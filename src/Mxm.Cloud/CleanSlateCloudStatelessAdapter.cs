@@ -92,6 +92,18 @@ public sealed record CloudAdvisoryOrderIntent(
     decimal EntryPrice,
     decimal StopPrice,
     int HorizonBars,
+    string Reason,
+    string? IdempotentLabel = null);
+
+public sealed record CloudHorizonExitIntent(
+    long TimestampUtcMs,
+    string PositionId,
+    string Symbol,
+    int Direction,
+    decimal VolumeUnits,
+    int HorizonBars,
+    int BarsHeld,
+    string Label,
     string Reason);
 
 public sealed record CloudBarEvaluationResult(
@@ -128,6 +140,7 @@ public sealed class CleanSlateCloudStatelessAdapter
     public CleanSlateCloudConfig Config => _config;
     public CloudStatelessOperationalState State { get; private set; }
     public string? HaltReason { get; private set; }
+    public bool IsMhTsrWarmedUp { get; private set; }
     public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational && _peakEngine is { IsValid: true };
     public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator? Allocator => _allocator;
@@ -504,6 +517,131 @@ public sealed class CleanSlateCloudStatelessAdapter
     }
 
     /// <summary>
+    /// Performs strictly causal MhTsrEngine warmup from historical closed bars (ordered by ascending timestamp).
+    /// Zero lookahead: only closed bars strictly older than the current bar are fed.
+    /// </summary>
+    public int WarmupClosedBars(IReadOnlyList<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)> historicalSteps)
+    {
+        if (historicalSteps is null || historicalSteps.Count == 0)
+        {
+            IsMhTsrWarmedUp = true;
+            return 0;
+        }
+
+        var fed = 0;
+        for (var s = 0; s < historicalSteps.Count; s++)
+        {
+            var (ts, bars) = historicalSteps[s];
+            if (bars is null || bars.Count == 0 || ts <= _lastBarTimestampUtcMs)
+                continue;
+
+            var mhBars = new List<MhTsrSymbolBar>(bars.Count);
+            for (var i = 0; i < bars.Count; i++)
+            {
+                var b = bars[i];
+                if (b is null || b.Bid <= 0m || b.Ask < b.Bid)
+                    continue;
+                var mid = (b.Bid + b.Ask) / 2m;
+                mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(ts, mid), b.CostBps));
+                _lastBarBySymbol[b.Symbol] = b;
+            }
+
+            if (mhBars.Count > 0)
+            {
+                _mhTsr.OnTimestampClosed(ts, mhBars);
+                _lastBarTimestampUtcMs = ts;
+                fed++;
+            }
+        }
+
+        IsMhTsrWarmedUp = true;
+        return fed;
+    }
+
+    /// <summary>
+    /// Statelessly computes deterministic HorizonExit intents from open broker positions by parsing
+    /// CleanSlateOrderLabel (MXM/CS/H{h}/{sym}/{dir}/{ts}) and comparing elapsed closed bars against HorizonBars.
+    /// Works identically across stop/restart cycles with ZERO LocalStorage.
+    /// </summary>
+    public static IReadOnlyList<CloudHorizonExitIntent> ComputeHorizonExitIntents(
+        long currentBarTimeUtcMs,
+        long barPeriodMs,
+        IReadOnlyList<CloudBrokerOpenPositionRaw>? openPositions,
+        IReadOnlyDictionary<string, IReadOnlyList<long>>? closedBarOpenTimesBySymbol = null,
+        IReadOnlyDictionary<string, MarketHoursSchedule>? marketHoursBySymbol = null)
+    {
+        if (openPositions is null || openPositions.Count == 0 || barPeriodMs <= 0L)
+            return Array.Empty<CloudHorizonExitIntent>();
+
+        var exits = new List<CloudHorizonExitIntent>();
+        for (var i = 0; i < openPositions.Count; i++)
+        {
+            var pos = openPositions[i];
+            if (pos is null || string.IsNullOrWhiteSpace(pos.PositionId))
+                continue;
+            if (!CleanSlateOrderLabel.TryParse(pos.Label, out var parsed) || parsed is null)
+                continue;
+
+            int barsHeld;
+            if (closedBarOpenTimesBySymbol is not null &&
+                closedBarOpenTimesBySymbol.TryGetValue(pos.Symbol, out var symClosedTimes) &&
+                symClosedTimes is { Count: > 0 })
+            {
+                barsHeld = CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(
+                    pos.EntryTimeUtcMs, currentBarTimeUtcMs, symClosedTimes);
+            }
+            else
+            {
+                MarketHoursSchedule? schedule = null;
+                marketHoursBySymbol?.TryGetValue(pos.Symbol, out schedule);
+                barsHeld = CleanSlateOrderLabel.ComputeBarsHeld(
+                    pos.EntryTimeUtcMs, currentBarTimeUtcMs, barPeriodMs, schedule);
+            }
+            if (barsHeld >= parsed.HorizonBars)
+            {
+                exits.Add(new CloudHorizonExitIntent(
+                    TimestampUtcMs: currentBarTimeUtcMs,
+                    PositionId: pos.PositionId,
+                    Symbol: pos.Symbol,
+                    Direction: pos.Direction,
+                    VolumeUnits: pos.VolumeUnits,
+                    HorizonBars: parsed.HorizonBars,
+                    BarsHeld: barsHeld,
+                    Label: parsed.RawLabel,
+                    Reason: "HORIZON_EXIT"));
+            }
+        }
+
+        return exits;
+    }
+
+    /// <summary>
+    /// Evaluates dynamic symbol eligibility strictly from actual live runtime equity &amp; free margin
+    /// (ZERO hardcoded 300 EUR constant).
+    /// </summary>
+    public CleanSlateDynamicSymbolEligibilityResult EvaluateDynamicSymbolEligibility(
+        CloudBarQuote bar,
+        decimal currentEquityEur,
+        decimal freeMarginEur)
+    {
+        ArgumentNullException.ThrowIfNull(bar);
+        var floorEur = _peakEngine is { IsValid: true }
+            ? _peakEngine.Snapshot().FloorEur
+            : currentEquityEur;
+        return DynamicRuntimeCapitalPolicy.EvaluateSymbolEligibility(
+            symbol: bar.Symbol,
+            currentEquityEur: currentEquityEur,
+            freeMarginEur: freeMarginEur,
+            floorEur: floorEur,
+            minVolumeUnits: bar.MinVolumeUnits,
+            marginPerUnitEur: bar.MarginPerUnitEur,
+            entryCostPerUnitEur: bar.EntryCostPerUnitEur,
+            closeCostPerUnitEur: bar.CloseCostPerUnitEur,
+            minimumCommissionEur: bar.MinimumCommissionEur,
+            riskConfig: _config.RiskConfig);
+    }
+
+    /// <summary>
     /// Evaluates a closed-bar timestamp using the EXACT same MhTsrEngine + DualModeContinuousRiskAllocator
     /// math as CleanSlateCoreSession.StepTimestamp, ensuring bit-exact Core == Replay == Cloud parity.
     /// Emits pure advisory order intents (ZERO direct broker order transmission).
@@ -712,6 +850,8 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             if (decision.Admitted && decision.VolumeUnits > 0m)
             {
+                var effectiveHorizon = Math.Max(1, horizonBars);
+                var label = CleanSlateOrderLabel.Format(effectiveHorizon, sym, candidate.Direction, timestampUtcMs);
                 intents.Add(new CloudAdvisoryOrderIntent(
                     TimestampUtcMs: timestampUtcMs,
                     Symbol: sym,
@@ -719,8 +859,9 @@ public sealed class CleanSlateCloudStatelessAdapter
                     VolumeUnits: decision.VolumeUnits,
                     EntryPrice: entryPrice,
                     StopPrice: stopPrice,
-                    HorizonBars: Math.Max(1, horizonBars),
-                    Reason: decision.Reason));
+                    HorizonBars: effectiveHorizon,
+                    Reason: decision.Reason,
+                    IdempotentLabel: label));
 
                 // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
                 // and margin immediately so subsequent symbols at the same timestamp see exact portfolio risk.

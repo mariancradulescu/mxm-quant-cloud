@@ -15,9 +15,17 @@ public partial class MxmCloud
     [Parameter("Clean-Slate stateless NAV observation (NO ORDERS)", DefaultValue = true)]
     public bool EnableCleanSlateStatelessObservation { get; set; } = true;
 
+    [Parameter("Clean-Slate dry-run OnBar evaluation (NO REAL ORDERS)", DefaultValue = true)]
+    public bool EnableCleanSlateOnBarDryRun { get; set; } = true;
+
+    [Parameter("Clean-Slate execution enabled (locked false in W4-A)", DefaultValue = false)]
+    public bool EnableCleanSlateExecution { get; set; } = false;
+
     private CleanSlateCloudStatelessAdapter? _cleanSlateAdapter;
     private CleanSlateHistoryLoader? _cleanSlateHistoryLoader;
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _cleanSlateHistoricalCoverage;
+    private readonly DryRunExecutionGateway _cleanSlateDryRunGateway = new();
+    private long _lastCleanSlateClosedBarMs = long.MinValue;
     private string _lastCleanSlateStatus = "";
 
     private void StartCleanSlateStateless()
@@ -54,6 +62,7 @@ public partial class MxmCloud
                     startup.HaltReason,
                     startup.PeakSnapshot,
                     startup.ImmediateFloorGuardCloseIds.Count);
+                WarmupCleanSlateMhTsrIfNeeded(Stamp(Server.TimeInUtc));
                 return;
             }
 
@@ -105,6 +114,7 @@ public partial class MxmCloud
                 startup.HaltReason,
                 startup.PeakSnapshot,
                 startup.ImmediateFloorGuardCloseIds.Count);
+            WarmupCleanSlateMhTsrIfNeeded(Stamp(Server.TimeInUtc));
         }
         catch (Exception)
         {
@@ -236,7 +246,8 @@ public partial class MxmCloud
                 Direction: h.TradeType == TradeType.Buy ? 1 : -1,
                 VolumeUnits: double.IsFinite(h.VolumeInUnits) && h.VolumeInUnits > 0d ? (decimal)h.VolumeInUnits : null,
                 CommissionsEur: double.IsFinite(h.Commissions) ? (decimal)h.Commissions : null,
-                SwapEur: double.IsFinite(h.Swap) ? (decimal)h.Swap : null));
+                SwapEur: double.IsFinite(h.Swap) ? (decimal)h.Swap : null,
+                Label: h.Label));
         }
 
         var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
@@ -250,7 +261,7 @@ public partial class MxmCloud
                 return cached;
 
             var sym = Symbols.Exists(symbolName) ? Symbols.GetSymbol(symbolName) : null;
-            if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out var err) || terms is null)
+            if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out var err, Symbols) || terms is null)
             {
                 contractFailure ??= err ?? $"CONTRACT_TERMS_UNAVAILABLE:{symbolName}";
                 return null;
@@ -320,7 +331,8 @@ public partial class MxmCloud
                 SwapPerDayPerUnitEur: terms?.WorstCaseSwapCostPerDayPerUnitEur ?? 0m,
                 MarginEur: double.IsFinite(p.Margin) ? (decimal)p.Margin : -1m,
                 FloatingNetProfitEur: double.IsFinite(p.NetProfit) ? (decimal)p.NetProfit : 0m,
-                BarsHeld: 0));
+                BarsHeld: 0,
+                Label: p.Label));
         }
 
         // P0.3: Capture real PendingOrders into the canonical Held+Pending risk book.
@@ -358,7 +370,8 @@ public partial class MxmCloud
                 EntryCostEur: oneSideComm,
                 CloseCostEur: oneSideComm,
                 MarginEur: estMargin,
-                OrderType: o.OrderType.ToString()));
+                OrderType: o.OrderType.ToString(),
+                Label: o.Label));
         }
 
         var ledger = new CloudBrokerLedgerSnapshot(
@@ -375,6 +388,315 @@ public partial class MxmCloud
             PendingOrders: pendingOrders);
 
         return (ledger, currentBars, contractFailure);
+    }
+
+    private void WarmupCleanSlateMhTsrIfNeeded(long asOfUtcMs)
+    {
+        if (!EnableCleanSlateOnBarDryRun || _cleanSlateAdapter is null || _cleanSlateAdapter.IsMhTsrWarmedUp)
+            return;
+        if (_cleanSlateAdapter.State != CloudStatelessOperationalState.Operational)
+            return;
+
+        try
+        {
+            var symName = SymbolName;
+            if (string.IsNullOrWhiteSpace(symName) || !Symbols.Exists(symName))
+                return;
+            var sym = Symbols.GetSymbol(symName);
+            var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
+            if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out _, Symbols) || terms is null)
+                return;
+
+            var bars = Bars;
+            if (bars is null || bars.Count < 3)
+            {
+                _cleanSlateAdapter.WarmupClosedBars(Array.Empty<(long, IReadOnlyList<CloudBarQuote>)>());
+                return;
+            }
+
+            // Strictly causal warmup: only closed bars strictly older than the last closed bar (index Count - 2).
+            var lastWarmupIdx = bars.Count - 3;
+            var firstWarmupIdx = Math.Max(0, lastWarmupIdx - 256);
+            var steps = new List<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)>();
+            for (var i = firstWarmupIdx; i <= lastWarmupIdx; i++)
+            {
+                var ts = Stamp(bars.OpenTimes[i]);
+                if (ts >= asOfUtcMs)
+                    break;
+                var closePx = bars.ClosePrices[i];
+                var highPx = bars.HighPrices[i];
+                var lowPx = bars.LowPrices[i];
+                if (!double.IsFinite(closePx) || closePx <= 0d || !double.IsFinite(highPx) || !double.IsFinite(lowPx))
+                    continue;
+                var bid = (decimal)closePx;
+                var spread = Math.Max(0m, terms.Ask - terms.Bid);
+                var ask = bid + spread;
+                var quote = new CloudBarQuote(
+                    TimestampUtcMs: ts,
+                    Symbol: symName,
+                    AssetClass: "LIVE_BROKER",
+                    Factor: symName,
+                    Family: "CLEAN_SLATE",
+                    Bid: bid,
+                    Ask: ask,
+                    High: Math.Max(ask, (decimal)highPx),
+                    Low: Math.Min(bid, (decimal)lowPx),
+                    EurPerUnitPerPrice: terms.EurPerUnitPerPrice,
+                    MarginPerUnitEur: terms.MarginPerUnitEur,
+                    EntryCostPerUnitEur: terms.EntryCostPerUnitEur,
+                    CloseCostPerUnitEur: terms.CloseCostPerUnitEur,
+                    AdverseSlippagePrice: terms.AdverseSlippagePrice,
+                    GapFractionQ99: terms.GapFractionQ99,
+                    CanCrossClose: terms.CanCrossClose,
+                    MinVolumeUnits: terms.MinVolumeUnits,
+                    VolumeStepUnits: terms.VolumeStepUnits,
+                    MaxVolumeUnits: terms.MaxVolumeUnits,
+                    CostBps: terms.CostBps,
+                    ObservedMarketPrice: (bid + ask) / 2m,
+                    MinimumCommissionEur: terms.MinimumCommissionEur,
+                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+                steps.Add((ts, new[] { quote }));
+            }
+
+            _cleanSlateAdapter.WarmupClosedBars(steps);
+        }
+        catch (Exception)
+        {
+            Print("MXM Clean-Slate causal warmup skipped due to broker data exception; dry-run only, orders=0.");
+        }
+    }
+
+    private void OnCleanSlateBar()
+    {
+        if (!EnableCleanSlateStatelessObservation || !EnableCleanSlateOnBarDryRun)
+            return;
+
+        if (EnableCleanSlateExecution)
+            Print("MXM Clean-Slate guardrail: EnableCleanSlateExecution ignored in W4-A; DryRunExecutionGateway enforced (orders=0).");
+
+        try
+        {
+            if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateAdapter is null ||
+                _cleanSlateAdapter.State == CloudStatelessOperationalState.Reconstructing)
+            {
+                return;
+            }
+
+            var bars = Bars;
+            if (bars is null || bars.Count < 2)
+                return;
+
+            var closedIdx = bars.Count - 2;
+            var closedBarOpenMs = Stamp(bars.OpenTimes[closedIdx]);
+            if (closedBarOpenMs <= _lastCleanSlateClosedBarMs)
+                return;
+
+            // R1-M1: Derive barPeriodMs from canonical TimeFrame (never delta of last 2 bars across a weekend!).
+            var barPeriodMs = CleanSlateOrderLabel.ResolveCanonicalTimeFramePeriodMs(TimeFrame?.ToString());
+
+            var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(closedBarOpenMs);
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate OnBar contract terms fail-closed: {0}; orders=0.", contractFailure);
+                return;
+            }
+
+            WarmupCleanSlateMhTsrIfNeeded(closedBarOpenMs);
+
+            var symName = SymbolName;
+            if (!currentBars.TryGetValue(symName, out var symQuote))
+            {
+                var sym = Symbols.Exists(symName) ? Symbols.GetSymbol(symName) : null;
+                var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
+                if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out var err, Symbols) || terms is null)
+                {
+                    _cleanSlateAdapter.HaltFailClosed(err ?? $"CONTRACT_TERMS_UNAVAILABLE:{symName}");
+                    return;
+                }
+                symQuote = new CloudBarQuote(
+                    TimestampUtcMs: closedBarOpenMs,
+                    Symbol: terms.Symbol,
+                    AssetClass: "LIVE_BROKER",
+                    Factor: terms.Symbol,
+                    Family: "CLEAN_SLATE",
+                    Bid: terms.Bid,
+                    Ask: terms.Ask,
+                    High: terms.Ask,
+                    Low: terms.Bid,
+                    EurPerUnitPerPrice: terms.EurPerUnitPerPrice,
+                    MarginPerUnitEur: terms.MarginPerUnitEur,
+                    EntryCostPerUnitEur: terms.EntryCostPerUnitEur,
+                    CloseCostPerUnitEur: terms.CloseCostPerUnitEur,
+                    AdverseSlippagePrice: terms.AdverseSlippagePrice,
+                    GapFractionQ99: terms.GapFractionQ99,
+                    CanCrossClose: terms.CanCrossClose,
+                    MinVolumeUnits: terms.MinVolumeUnits,
+                    VolumeStepUnits: terms.VolumeStepUnits,
+                    MaxVolumeUnits: terms.MaxVolumeUnits,
+                    CostBps: terms.CostBps,
+                    ObservedMarketPrice: terms.Mid,
+                    MinimumCommissionEur: terms.MinimumCommissionEur,
+                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+            }
+
+            // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
+            var eligibility = _cleanSlateAdapter.EvaluateDynamicSymbolEligibility(symQuote, ledger.EquityEur, ledger.FreeMarginEur);
+
+            var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
+                closedBarOpenMs,
+                new[] { symQuote },
+                ledger,
+                postSizingMarginEstimator: (s, dir, vol) =>
+                {
+                    if (!Symbols.Exists(s)) return null;
+                    var brokerSym = Symbols.GetSymbol(s);
+                    if (brokerSym is null) return null;
+                    var est = brokerSym.GetEstimatedMargin(dir > 0 ? TradeType.Buy : TradeType.Sell, (double)vol);
+                    return double.IsFinite(est) && est > 0d ? (decimal)est : null;
+                });
+            _lastCleanSlateClosedBarMs = closedBarOpenMs;
+
+            // R1-M1: Count actual closed bars per open position's symbol (immune to weekends/holidays).
+            var closedBarTimesBySymbol = new Dictionary<string, IReadOnlyList<long>>(StringComparer.Ordinal);
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var posSym = ledger.OpenPositions[i].Symbol;
+                if (string.IsNullOrWhiteSpace(posSym) || closedBarTimesBySymbol.ContainsKey(posSym))
+                    continue;
+                var symBars = string.Equals(posSym, symName, StringComparison.Ordinal)
+                    ? bars
+                    : (Symbols.Exists(posSym) ? MarketData.GetBars(TimeFrame, posSym) : null);
+                if (symBars is not null && symBars.Count >= 2)
+                {
+                    var times = new List<long>(symBars.Count - 1);
+                    for (var b = 0; b < symBars.Count - 1; b++)
+                        times.Add(Stamp(symBars.OpenTimes[b]));
+                    closedBarTimesBySymbol[posSym] = times;
+                }
+            }
+
+            var horizonExits = CleanSlateCloudStatelessAdapter.ComputeHorizonExitIntents(
+                closedBarOpenMs,
+                barPeriodMs,
+                ledger.OpenPositions,
+                closedBarOpenTimesBySymbol: closedBarTimesBySymbol);
+
+            // R1-m1: Build pre-flight context per target symbol (never reuse chart SymbolName for another symbol's close).
+            var preFlightBySymbol = new Dictionary<string, CloudExecutionPreFlightContext>(StringComparer.Ordinal);
+            CloudExecutionPreFlightContext GetPreFlight(string targetSym)
+            {
+                if (!preFlightBySymbol.TryGetValue(targetSym, out var ctx))
+                {
+                    ctx = BuildDryRunPreFlightContext(targetSym, ledger);
+                    preFlightBySymbol[targetSym] = ctx;
+                }
+                return ctx;
+            }
+
+            // Route FloorGuard closes -> HorizonExit closes -> New Entry intents through DryRunExecutionGateway (ZERO real orders).
+            for (var i = 0; i < eval.FloorGuardCloseIds.Count; i++)
+            {
+                var posId = eval.FloorGuardCloseIds[i];
+                var pos = ledger.OpenPositions.FirstOrDefault(p => string.Equals(p.PositionId, posId, StringComparison.Ordinal));
+                if (pos is null) continue;
+                _cleanSlateDryRunGateway.SubmitClose(
+                    new CloudCloseExecutionRequest(closedBarOpenMs, pos.PositionId, pos.Symbol, pos.VolumeUnits, "FLOOR_GUARD"),
+                    GetPreFlight(pos.Symbol));
+            }
+
+            for (var i = 0; i < horizonExits.Count; i++)
+            {
+                var hx = horizonExits[i];
+                _cleanSlateDryRunGateway.SubmitClose(
+                    new CloudCloseExecutionRequest(closedBarOpenMs, hx.PositionId, hx.Symbol, hx.VolumeUnits, hx.Reason),
+                    GetPreFlight(hx.Symbol));
+            }
+
+            if (eligibility.IsEligible && eval.CanOpenNewRisk)
+            {
+                for (var i = 0; i < eval.AdvisoryOrderIntents.Count; i++)
+                {
+                    var intent = eval.AdvisoryOrderIntents[i];
+                    var label = intent.IdempotentLabel
+                        ?? CleanSlateOrderLabel.Format(intent.HorizonBars, intent.Symbol, intent.Direction, intent.TimestampUtcMs);
+                    _cleanSlateDryRunGateway.SubmitEntry(
+                        new CloudEntryExecutionRequest(
+                            TimestampUtcMs: intent.TimestampUtcMs,
+                            Symbol: intent.Symbol,
+                            Direction: intent.Direction,
+                            RequestedVolumeUnits: intent.VolumeUnits,
+                            EntryPrice: intent.EntryPrice,
+                            StopPrice: intent.StopPrice,
+                            HorizonBars: intent.HorizonBars,
+                            Label: label,
+                            Reason: intent.Reason),
+                        GetPreFlight(intent.Symbol));
+                }
+            }
+
+            EmitCleanSlateStatus(
+                "ONBAR_DRYRUN",
+                eval.State,
+                eval.CanOpenNewRisk,
+                eval.HaltReason,
+                eval.PeakSnapshot,
+                eval.FloorGuardCloseIds.Count);
+        }
+        catch (Exception)
+        {
+            Print("MXM Clean-Slate OnBar dry-run exception; fail-closed, orders=0.");
+        }
+    }
+
+    private CloudExecutionPreFlightContext BuildDryRunPreFlightContext(string symbolName, CloudBrokerLedgerSnapshot ledger)
+    {
+        var sym = Symbols.Exists(symbolName) ? Symbols.GetSymbol(symbolName) : null;
+        var minVol = sym is not null && double.IsFinite(sym.VolumeInUnitsMin) ? (decimal)sym.VolumeInUnitsMin : 0m;
+        var stepVol = sym is not null && double.IsFinite(sym.VolumeInUnitsStep) ? (decimal)sym.VolumeInUnitsStep : 0m;
+        var maxVol = sym is not null && double.IsFinite(sym.VolumeInUnitsMax) ? (decimal)sym.VolumeInUnitsMax : 0m;
+        var minStopPrice = sym is not null && double.IsFinite(sym.PipSize) && sym.PipSize > 0d ? (decimal)sym.PipSize : 0m;
+        var marketOpen = sym?.MarketHours?.IsOpened() ?? false;
+        var isTradingEnabled = sym?.IsTradingEnabled ?? false;
+
+        var openLabels = new List<string>();
+        var openIds = new List<string>();
+        for (var i = 0; i < ledger.OpenPositions.Count; i++)
+        {
+            openIds.Add(ledger.OpenPositions[i].PositionId);
+            if (!string.IsNullOrWhiteSpace(ledger.OpenPositions[i].Label))
+                openLabels.Add(ledger.OpenPositions[i].Label!);
+        }
+
+        var pendingLabels = new List<string>();
+        if (ledger.PendingOrders is not null)
+        {
+            for (var i = 0; i < ledger.PendingOrders.Count; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(ledger.PendingOrders[i].Label))
+                    pendingLabels.Add(ledger.PendingOrders[i].Label!);
+            }
+        }
+
+        var historyLabels = new List<string>();
+        for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(ledger.ClosedDeals[i].Label))
+                historyLabels.Add(ledger.ClosedDeals[i].Label!);
+        }
+
+        return new CloudExecutionPreFlightContext(
+            IsTradingEnabled: isTradingEnabled,
+            MarketHoursIsOpened: marketOpen,
+            MinVolumeUnits: minVol,
+            VolumeStepUnits: stepVol,
+            MaxVolumeUnits: maxVol,
+            MinStopLossDistancePrice: minStopPrice,
+            ExistingOpenPositionLabels: openLabels,
+            ExistingPendingOrderLabels: pendingLabels,
+            ExistingHistoryLabels: historyLabels,
+            OpenPositionIds: openIds);
     }
 
     private void EmitCleanSlateStatus(

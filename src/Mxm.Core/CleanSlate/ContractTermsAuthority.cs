@@ -269,4 +269,68 @@ public static class CloudContractTermsValidator
             return false;
         }
     }
+
+    /// <summary>
+    /// Pure deterministic 2-hop FX quote resolver via USD (Quote -> USD -> AccountCurrency) for R2-m2.
+    /// Fails closed if either hop is unavailable or non-positive.
+    /// </summary>
+    public static bool TryResolveTwoHopUsdRate(
+        string? quoteAsset,
+        string? accountCurrency,
+        Func<string, decimal?> midPriceResolver,
+        out decimal rate)
+    {
+        rate = 0m;
+        if (string.IsNullOrWhiteSpace(quoteAsset) || string.IsNullOrWhiteSpace(accountCurrency) || midPriceResolver is null)
+            return false;
+
+        var q = quoteAsset.Trim().ToUpperInvariant();
+        var acct = accountCurrency.Trim().ToUpperInvariant();
+        if (string.Equals(q, acct, StringComparison.Ordinal))
+        {
+            rate = 1m;
+            return true;
+        }
+        if (string.Equals(q, "USD", StringComparison.Ordinal) || string.Equals(acct, "USD", StringComparison.Ordinal))
+            return false;
+
+        decimal leg1;
+        var qUsd = midPriceResolver(q + "USD");
+        if (qUsd.HasValue && qUsd.Value > 0m)
+        {
+            leg1 = qUsd.Value;
+        }
+        else
+        {
+            var usdQ = midPriceResolver("USD" + q);
+            if (!usdQ.HasValue || usdQ.Value <= 0m)
+                return false;
+            leg1 = 1m / usdQ.Value;
+        }
+
+        decimal leg2;
+        var usdAcct = midPriceResolver("USD" + acct);
+        if (usdAcct.HasValue && usdAcct.Value > 0m)
+        {
+            leg2 = usdAcct.Value;
+        }
+        else
+        {
+            var acctUsd = midPriceResolver(acct + "USD");
+            if (!acctUsd.HasValue || acctUsd.Value <= 0m)
+                return false;
+            leg2 = 1m / acctUsd.Value;
+        }
+
+        try
+        {
+            rate = checked(leg1 * leg2);
+            return rate > 0m;
+        }
+        catch (OverflowException)
+        {
+            rate = 0m;
+            return false;
+        }
+    }
 }

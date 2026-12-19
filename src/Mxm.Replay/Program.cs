@@ -1,5 +1,8 @@
 using System.Text.Json;
 using System.Security.Cryptography;
+using Mxm.Replay.CleanSlate;
+if(args.Length>0&&(args[0]=="clean-slate-replay"||args[0]=="--clean-slate-replay"))
+    return CleanSlateReplayCli.RunCli(args[1..]);
 if(args is ["--owner-official-deal-money-readback",var odInput,var odOutput])
     return OwnerOfficialDealMoneyReadback.Run(odInput,odOutput);
 if(args is ["--owner-economic-decision-audit",var edInput,var edBoundaries,var edOutput])
