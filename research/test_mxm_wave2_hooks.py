@@ -1681,6 +1681,102 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertEqual(str(cm_oob.exception), "MXM_WAVE2_OOS_CHUNK_BAR_OUT_OF_BOUNDS")
 
 
+    def test_mc25_unified_multi_chunk_artifact_compat_and_fail_closed(self):
+        """R1-B1: unified mxm-broker-readonly-collection multi-chunk layout (chunk-000/, chunk-001/, chunk-manifest.json) is verified & staged end-to-end."""
+        from research.custody import seal_new, unseal_new
+        from research.custody_new import derive_recipient
+
+        key = test_key()
+        pub, _ = derive_recipient(key)
+        d = Path(tempfile.mkdtemp(prefix="mc25-unified-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        s0 = ev.OOS_START_MS
+        s1 = s0 + 5 * ev.DAY
+        s2 = s0 + 10 * ev.DAY
+        oos_plan = {
+            "engine": "clean_slate_mhtsr",
+            "window": "oos_2025_2026_present",
+            "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2025-10-11"},
+        }
+
+        def build_unified(name: str, rid: str, mode: str, windows: list[tuple[int, int]]):
+            art = d / name
+            art.mkdir(parents=True)
+            chunk_entries = []
+            for idx, (c_start, c_end) in enumerate(windows):
+                dname = f"chunk-{idx:03d}"
+                cdir = art / dname
+                sdir = cdir / "cipher"
+                sdir.mkdir(parents=True)
+                files_meta = {}
+                def add_file(rel: str, data: bytes):
+                    blob = seal_new(data, pub, rid)
+                    sname = rel.replace("/", "__") + ".sealed"
+                    (sdir / sname).write_bytes(blob)
+                    files_meta[rel] = {
+                        "plainSha256": ev.hashlib.sha256(data).hexdigest(),
+                        "plainBytes": len(data),
+                        "sealed": "cipher/" + sname,
+                        "sealedSha256": ev.hashlib.sha256(blob).hexdigest(),
+                    }
+                cplan = {"mode": mode, "symbols": list(SY), "startMs": c_start, "endMs": c_end, "readOnly": True}
+                st = {"complete": True, "plan": cplan, "windowUtc": [ev.iso(c_start), ev.iso(c_end)]}
+                add_file("collection-status.json", json.dumps(st).encode())
+                add_file("contract_specs.json", json.dumps({"schema": "mxm.wave2.contract-specs.v1", "symbols": []}).encode())
+                for sym in SY:
+                    px = Decimal(SPEC[sym][0])
+                    if mode == "h1_m5_bid_ask":
+                        h1_txt = f"open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks\n{c_start},{px},{px},{px},{px},{px},{px},{px},{px},1,1\n"
+                        add_file(f"bars/{sym}-H1.csv", h1_txt.encode())
+                        add_file(f"bars/{sym}-M5.csv", h1_txt.encode())
+                        add_file(f"bars/{sym}-coverage.json", json.dumps({"bid": [[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]}).encode())
+                    else:
+                        dig = ev.hashlib.sha256(sym.encode()).hexdigest()
+                        pxi = int(px * ev.PRICE_SCALE)
+                        add_file(f"ticks/{dig}-bid-full-session.ticks", ev.D2_TICK.pack(c_start + 1000, pxi))
+                        add_file(f"ticks/{dig}-ask-full-session.ticks", ev.D2_TICK.pack(c_start + 1000, pxi + 10))
+                        add_file(f"ticks/{dig}-bid-full-session.coverage", json.dumps([[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]).encode())
+                        add_file(f"ticks/{dig}-ask-full-session.coverage", json.dumps([[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]).encode())
+                (cdir / "manifest.json").write_text(json.dumps({"sealed": True, "runId": rid, "files": files_meta, "status": st}))
+                with open(cdir / "SHA256SUMS", "w") as f:
+                    for p in sorted(cdir.rglob("*")):
+                        if p.is_file() and p.name != "SHA256SUMS":
+                            f.write(f"{ev.sha256_file(p)}  ./{p.relative_to(cdir).as_posix()}\n")
+                chunk_entries.append({"chunkIndex": idx, "startUtc": ev.iso(c_start), "endUtc": ev.iso(c_end), "dir": dname})
+            cm = {
+                "lane": "D1_bars_H1_M5" if mode == "h1_m5_bid_ask" else "D2_full_session_ticks",
+                "mode": mode, "symbols": list(SY), "tokenLane": "primary_readonly",
+                "readOnly": True, "orderExecutionAllowed": False, "chunks": chunk_entries,
+            }
+            (art / "chunk-manifest.json").write_text(json.dumps(cm, indent=2) + "\n")
+            with open(art / "SHA256SUMS", "w") as f:
+                for p in sorted(art.rglob("*")):
+                    if p.is_file() and p.relative_to(art).as_posix() != "SHA256SUMS":
+                        f.write(f"{ev.sha256_file(p)}  ./{p.relative_to(art).as_posix()}\n")
+            return art
+
+        # D1 unified 2-chunk PASS
+        a_d1 = build_unified("u-d1", "50000001", "h1_m5_bid_ask", [(s0, s1), (s1, s2)])
+        w_d1 = d / "w-d1"
+        w_d1.mkdir()
+        prov_d1 = ev.stage_collection(a_d1, w_d1, "50000001", unseal_new, key, plan=oos_plan)
+        self.assertEqual(prov_d1["chunkCount"], 2)
+        self.assertEqual(len((w_d1 / "plain" / "bars" / "EURUSD-H1.csv").read_text().strip().splitlines()), 3)
+
+        # D2 unified 2-chunk PASS
+        a_d2 = build_unified("u-d2", "50000002", "full_session_ticks", [(s0, s1), (s1, s2)])
+        w_d2 = d / "w-d2"
+        w_d2.mkdir()
+        prov_d2 = ev.stage_collection(a_d2, w_d2, "50000002", unseal_new, key, plan=oos_plan)
+        self.assertEqual(prov_d2["chunkCount"], 2)
+
+        # Gap inside unified multi-chunk FAIL
+        a_gap = build_unified("u-gap", "50000003", "h1_m5_bid_ask", [(s0, s1 - ev.DAY), (s1, s2)])
+        with self.assertRaises(SystemExit) as cm_gap:
+            ev.stage_collection(a_gap, d / "w-gap", "50000003", unseal_new, key, plan=oos_plan)
+        self.assertEqual(str(cm_gap.exception), "MXM_WAVE2_OOS_CHUNK_GAP")
+
+
 class FakeBroker:
     """In-memory stand-in for ReadOnlyBroker (no network). Symbol id = roster index + 1."""
     RECS: list = []
