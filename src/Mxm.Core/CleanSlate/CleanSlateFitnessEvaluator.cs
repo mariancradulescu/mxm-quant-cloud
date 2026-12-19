@@ -118,13 +118,25 @@ public static class CleanSlateFitnessEvaluator
     /// FLOOR_GUARD_PENDING_AT_END, and partial reduction closures.
     /// Empty exit reason is allowed when broker History does not expose an exit reason string.
     /// </summary>
+    /// <summary>
+    /// Identifies synthetic terminal exit reasons (END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END)
+    /// that permanently disqualify a position from HARD21 round-trip qualification.
+    /// </summary>
+    public static bool IsSyntheticTerminalExitReason(string? exitReason)
+    {
+        if (string.IsNullOrWhiteSpace(exitReason))
+            return false;
+        var r = exitReason.Trim();
+        return string.Equals(r, "END_OF_WINDOW", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(r, "FLOOR_GUARD_PENDING_AT_END", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsHard21EligibleExitReason(string? exitReason, bool requireNonEmpty = false)
     {
         if (string.IsNullOrWhiteSpace(exitReason))
             return !requireNonEmpty;
         var r = exitReason.Trim();
-        if (string.Equals(r, "END_OF_WINDOW", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(r, "FLOOR_GUARD_PENDING_AT_END", StringComparison.OrdinalIgnoreCase) ||
+        if (IsSyntheticTerminalExitReason(r) ||
             r.Contains("PARTIAL", StringComparison.OrdinalIgnoreCase))
             return false;
         return true;
@@ -391,7 +403,7 @@ public static class CleanSlateFitnessEvaluator
         public decimal SumNetPnl;
         public bool TerminalAllCompleting;
         public bool AllFunded;
-        public bool AnyHard21IneligibleExitReason;
+        public bool AnySyntheticTerminalExitReason;
         public int LegCount;
     }
 
@@ -477,6 +489,7 @@ public static class CleanSlateFitnessEvaluator
                 }
 
                 var exitReasonEligible = IsHard21EligibleExitReason(t.ExitReason);
+                var isSyntheticTerminal = IsSyntheticTerminalExitReason(t.ExitReason);
                 var isCompletingLeg = !t.IsSignalOnly &&
                                       t.IsCompleteRoundTrip &&
                                       t.IsLegitimatelyFunded &&
@@ -492,9 +505,12 @@ public static class CleanSlateFitnessEvaluator
                         continue;
                     }
 
-                    // R1-M2: Track terminal leg(s) at MaxCloseTs and ANY HARD21-ineligible exit reason.
-                    // An earlier partial close can NEVER validate a position whose terminal leg is
-                    // END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END, partial, signal-only, or unfunded.
+                    // Val 6 R1-M2 (W12): Distinguish legitimate intermediate partial reductions (PARTIAL_ACTIVE_REDUCE)
+                    // from synthetic terminal closures (END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END).
+                    // A partial reduction alone NEVER qualifies (TerminalAllCompleting == false), nor does any
+                    // position containing a synthetic terminal exit or still in OpenPositionIds; however, a
+                    // legitimate intermediate partial reduction followed by a legitimate full terminal closure
+                    // consolidates to exactly 1 CompleteRoundTrip at MaxCloseTs with combined NetProfitEur.
                     if (!groupedByPosId.TryGetValue(pid, out var agg))
                     {
                         groupedByPosId[pid] = new PositionConsolidationState
@@ -503,7 +519,7 @@ public static class CleanSlateFitnessEvaluator
                             SumNetPnl = t.NetProfitEur,
                             TerminalAllCompleting = isCompletingLeg,
                             AllFunded = t.IsLegitimatelyFunded && !t.IsSignalOnly,
-                            AnyHard21IneligibleExitReason = !exitReasonEligible,
+                            AnySyntheticTerminalExitReason = isSyntheticTerminal,
                             LegCount = 1,
                         };
                     }
@@ -521,7 +537,7 @@ public static class CleanSlateFitnessEvaluator
 
                         agg.SumNetPnl += t.NetProfitEur;
                         agg.AllFunded = agg.AllFunded && t.IsLegitimatelyFunded && !t.IsSignalOnly;
-                        agg.AnyHard21IneligibleExitReason = agg.AnyHard21IneligibleExitReason || !exitReasonEligible;
+                        agg.AnySyntheticTerminalExitReason = agg.AnySyntheticTerminalExitReason || isSyntheticTerminal;
                         agg.LegCount++;
                         groupedByPosId[pid] = agg;
                     }
@@ -542,7 +558,7 @@ public static class CleanSlateFitnessEvaluator
             foreach (var kvp in groupedByPosId)
             {
                 var agg = kvp.Value;
-                if (agg.TerminalAllCompleting && agg.AllFunded && !agg.AnyHard21IneligibleExitReason)
+                if (agg.TerminalAllCompleting && agg.AllFunded && !agg.AnySyntheticTerminalExitReason)
                 {
                     completedTrips.Add((agg.MaxCloseTs, agg.SumNetPnl));
                     if (agg.LegCount > 1)
