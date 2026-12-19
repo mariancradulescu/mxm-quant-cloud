@@ -310,7 +310,20 @@ public static class Val4W4aRuntimeAndFitnessChecks
             ExistingOpenPositionLabels: Array.Empty<string>(),
             ExistingPendingOrderLabels: Array.Empty<string>(),
             ExistingHistoryLabels: Array.Empty<string>(),
-            OpenPositionIds: new[] { "POS-42" });
+            OpenPositionIds: new[] { "POS-42" },
+            FillRevalidation: new CleanSlateFillRevalidationRequest(
+                Symbol: "EURUSD", Factor: "FX_USD", Direction: 1, VolumeUnits: 2_000m,
+                DecisionEntryPrice: 1.1000m, StopPrice: 1.0950m, DecisionSpreadPrice: 0.0002m,
+                CurrentBid: 1.0998m, CurrentAsk: 1.1000m, EurPerUnitPerPrice: 0.90m,
+                AdverseSlippagePrice: 0.0001m, GapFractionQ99: 0.005m, CanCrossClose: false,
+                EntryCostPerUnitEur: 0.00003m, CloseCostPerUnitEur: 0.00003m,
+                MinimumCommissionEur: 0.01m, EstimatedSwapPerUnitEur: 0m,
+                PnlConversionFeeRate: 0.005m, IsEurQuoted: false,
+                ExpectedGrossPerUnitEur: 0.0050m,
+                CurrentEquityEur: 1_000m, EffectivePeakEquityEur: 1_000m,
+                CurrentUsedMarginEur: 0m, CurrentFreeMarginEur: 1_000m,
+                RequiredMarginForOrderEur: 66m,
+                HeldPendingWorstCaseEur: 0m, ExistingFactorWorstCaseEur: 0m));
 
         var req = new CloudEntryExecutionRequest(
             TimestampUtcMs: entryTs, Symbol: "EURUSD", Direction: 1,

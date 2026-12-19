@@ -26,7 +26,8 @@ public sealed record CloudExecutionPreFlightContext(
     IReadOnlyCollection<string> ExistingOpenPositionLabels,
     IReadOnlyCollection<string> ExistingPendingOrderLabels,
     IReadOnlyCollection<string> ExistingHistoryLabels,
-    IReadOnlyCollection<string> OpenPositionIds);
+    IReadOnlyCollection<string> OpenPositionIds,
+    CleanSlateFillRevalidationRequest? FillRevalidation = null);
 
 public sealed record CloudEntryExecutionRequest(
     long TimestampUtcMs,
@@ -145,6 +146,15 @@ public sealed class DryRunExecutionGateway : ICloudExecutionGateway
         {
             return Reject("PREFLIGHT_STOP_WRONG_SIDE", normalizedVol);
         }
+
+        // SEM-M4 & R1-M3 (docs/OWNER_SPEC.md:119): Deterministic post-decision / pre-fill revalidation is MANDATORY (fail-closed if missing).
+        if (context.FillRevalidation is null)
+            return Reject("PREFLIGHT_MISSING_FILL_REVALIDATION", normalizedVol);
+
+        var revalReq = context.FillRevalidation with { VolumeUnits = normalizedVol };
+        var reval = CleanSlateFillRevalidator.Validate(revalReq);
+        if (!reval.Passed)
+            return Reject(reval.Reason, normalizedVol);
 
         _submittedDryRunLabels.Add(request.Label);
         var ok = new CloudExecutionReceipt(

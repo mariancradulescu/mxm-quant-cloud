@@ -93,7 +93,8 @@ public sealed record CloudAdvisoryOrderIntent(
     decimal StopPrice,
     int HorizonBars,
     string Reason,
-    string? IdempotentLabel = null);
+    string? IdempotentLabel = null,
+    decimal ExpectedGrossPerUnitEur = 0m);
 
 public sealed record CloudHorizonExitIntent(
     long TimestampUtcMs,
@@ -652,7 +653,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         CloudBrokerLedgerSnapshot currentLedger,
         CleanSlateBreakerState? breaker = null,
         Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?>? candidateOverride = null,
-        Func<string, int, decimal, decimal?>? postSizingMarginEstimator = null)
+        Func<string, int, decimal, decimal?>? postSizingMarginEstimator = null,
+        Func<string, CloudBarQuote?>? fillTimeQuoteProvider = null)
     {
         ArgumentNullException.ThrowIfNull(barsAtTimestamp);
         if (barsAtTimestamp.Count == 0)
@@ -789,7 +791,14 @@ public sealed class CleanSlateCloudStatelessAdapter
             if (candidate is null)
                 continue;
 
-            var estSwapPerUnit = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, horizonBars) / 24m);
+            // SEM-M2: Canonical Core causal swap with daily rollover + triple-swap Wednesday (3x Wed).
+            var estSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+                bar.SwapPerDayPerUnitEur,
+                timestampUtcMs,
+                Math.Max(1, horizonBars),
+                bar.RolloverUtcMinute,
+                bar.TripleSwapWeekday,
+                bar.ChargeSwapAtWeekends);
             var decision = _allocator.Evaluate(
                 currentLedger.EquityEur,
                 usedMargin,
@@ -831,6 +840,88 @@ public sealed class CleanSlateCloudStatelessAdapter
                 ? entryPrice - candidate.StopDistancePrice
                 : entryPrice + candidate.StopDistancePrice;
 
+            // SEM-M4 & R1-M4 (docs/OWNER_SPEC.md:119): Post-decision / pre-fill revalidation when fill-time quote is supplied.
+            var effectiveBar = bar;
+            decimal? revalidatedMarginEur = null;
+            if (decision.Admitted && decision.VolumeUnits > 0m && fillTimeQuoteProvider is not null)
+            {
+                var fillQuote = fillTimeQuoteProvider(sym);
+                if (fillQuote is null)
+                {
+                    decision = decision with
+                    {
+                        Admitted = false,
+                        Reason = CleanSlateFillRevalidator.ReasonInvalidQuote,
+                        VolumeUnits = 0m,
+                    };
+                }
+                else
+                {
+                    var totalCommittedMargin = usedMargin + pendingMargin;
+                    var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
+                    var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillQuote.MarginPerUnitEur);
+                    decimal existingFactorWcl = 0m;
+                    for (var ex = 0; ex < openExposures.Count; ex++)
+                    {
+                        if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
+                            existingFactorWcl += NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[ex]);
+                    }
+                    var fillEstSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+                        fillQuote.SwapPerDayPerUnitEur,
+                        timestampUtcMs,
+                        Math.Max(1, horizonBars),
+                        fillQuote.RolloverUtcMinute,
+                        fillQuote.TripleSwapWeekday,
+                        fillQuote.ChargeSwapAtWeekends);
+                    var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, fillQuote.QuoteAsset ?? bar.QuoteAsset);
+                    var revalReq = new CleanSlateFillRevalidationRequest(
+                        Symbol: sym,
+                        Factor: bar.Factor,
+                        Direction: candidate.Direction,
+                        VolumeUnits: decision.VolumeUnits,
+                        DecisionEntryPrice: entryPrice,
+                        StopPrice: stopPrice,
+                        DecisionSpreadPrice: Math.Max(0m, bar.Ask - bar.Bid),
+                        CurrentBid: fillQuote.Bid,
+                        CurrentAsk: fillQuote.Ask,
+                        EurPerUnitPerPrice: fillQuote.EurPerUnitPerPrice,
+                        AdverseSlippagePrice: fillQuote.AdverseSlippagePrice,
+                        GapFractionQ99: fillQuote.GapFractionQ99,
+                        CanCrossClose: fillQuote.CanCrossClose,
+                        EntryCostPerUnitEur: fillQuote.EntryCostPerUnitEur,
+                        CloseCostPerUnitEur: fillQuote.CloseCostPerUnitEur,
+                        MinimumCommissionEur: fillQuote.MinimumCommissionEur,
+                        EstimatedSwapPerUnitEur: fillEstSwapPerUnit,
+                        PnlConversionFeeRate: fillQuote.PnlConversionFeeRate,
+                        IsEurQuoted: taxonomy.IsEurQuoted,
+                        ExpectedGrossPerUnitEur: candidate.ExpectedGrossPerUnitEur,
+                        CurrentEquityEur: currentLedger.EquityEur,
+                        EffectivePeakEquityEur: _peakEngine.EffectivePeakEquityEur,
+                        CurrentUsedMarginEur: totalCommittedMargin,
+                        CurrentFreeMarginEur: availableFreeMargin,
+                        RequiredMarginForOrderEur: reqMargin,
+                        HeldPendingWorstCaseEur: decision.HeldPendingWorstCaseEur,
+                        ExistingFactorWorstCaseEur: existingFactorWcl,
+                        RiskConfig: _config.RiskConfig);
+                    var reval = CleanSlateFillRevalidator.Validate(revalReq);
+                    if (!reval.Passed)
+                    {
+                        decision = decision with
+                        {
+                            Admitted = false,
+                            Reason = reval.Reason,
+                            VolumeUnits = 0m,
+                        };
+                    }
+                    else
+                    {
+                        entryPrice = reval.ExecutableFillPrice;
+                        effectiveBar = fillQuote;
+                        revalidatedMarginEur = reqMargin;
+                    }
+                }
+            }
+
             decisions.Add(new CloudEvaluatedDecision(
                 TimestampUtcMs: timestampUtcMs,
                 Symbol: sym,
@@ -861,30 +952,31 @@ public sealed class CleanSlateCloudStatelessAdapter
                     StopPrice: stopPrice,
                     HorizonBars: effectiveHorizon,
                     Reason: decision.Reason,
-                    IdempotentLabel: label));
+                    IdempotentLabel: label,
+                    ExpectedGrossPerUnitEur: candidate.ExpectedGrossPerUnitEur));
 
                 // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
-                // and margin immediately so subsequent symbols at the same timestamp see exact portfolio risk.
-                var addedMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * bar.MarginPerUnitEur);
+                // and margin immediately using R1-M4 updated effectiveBar (fillQuote when revalidated).
+                var addedMargin = revalidatedMarginEur ?? verifiedPostSizingMargin ?? (decision.VolumeUnits * effectiveBar.MarginPerUnitEur);
                 usedMargin += addedMargin;
                 openSymbols.Add(sym);
                 openExposures.Add(new CleanSlateExposure(
                     Id: $"CS-INTENT-{intents.Count}",
                     Symbol: sym,
-                    Factor: bar.Factor,
-                    Family: bar.Family,
+                    Factor: effectiveBar.Factor,
+                    Family: effectiveBar.Family,
                     Kind: CleanSlateExposureKind.Held,
                     VolumeUnits: decision.VolumeUnits,
-                    ReferencePrice: candidate.Direction > 0 ? bar.Bid : bar.Ask,
+                    ReferencePrice: candidate.Direction > 0 ? effectiveBar.Bid : effectiveBar.Ask,
                     StopPrice: stopPrice,
-                    AdverseSlippagePrice: bar.AdverseSlippagePrice,
-                    EurPerUnitPerPrice: bar.EurPerUnitPerPrice,
-                    GapFractionQ99: bar.GapFractionQ99,
-                    CanCrossClose: bar.CanCrossClose,
-                    CloseCostEur: decision.VolumeUnits * bar.CloseCostPerUnitEur,
+                    AdverseSlippagePrice: effectiveBar.AdverseSlippagePrice,
+                    EurPerUnitPerPrice: effectiveBar.EurPerUnitPerPrice,
+                    GapFractionQ99: effectiveBar.GapFractionQ99,
+                    CanCrossClose: effectiveBar.CanCrossClose,
+                    CloseCostEur: Math.Max(decision.VolumeUnits * effectiveBar.CloseCostPerUnitEur, effectiveBar.MinimumCommissionEur),
                     EntryCostEur: 0m,
                     MarginEur: addedMargin,
-                    ObservedMarketPrice: bar.ObservedMarketPrice));
+                    ObservedMarketPrice: effectiveBar.ObservedMarketPrice));
             }
         }
 

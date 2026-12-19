@@ -49,7 +49,12 @@ public sealed record CleanSlateReplayBar(
     decimal? AccountPreciseLeverage = null,
     int RolloverUtcMinute = 1320,
     DayOfWeek TripleSwapWeekday = DayOfWeek.Wednesday,
-    bool ChargeSwapAtWeekends = false);
+    bool ChargeSwapAtWeekends = false,
+    decimal? AskHigh = null,
+    decimal? AskLow = null,
+    decimal? AskOpen = null,
+    decimal PnlConversionFeeRate = 0m,
+    string? QuoteAsset = null);
 
 public sealed record CleanSlateReplayPendingOrder(
     string OrderId,
@@ -83,7 +88,8 @@ public sealed record CleanSlateReplayConfig(
     ShadowReplayConfig? ShadowReplayConfig = null,
     bool ObserveIntrabarFloatingPeak = true,
     bool MinimumCommissionPerSide = true,
-    bool UseCalendarRolloverSwap = true)
+    bool UseCalendarRolloverSwap = true,
+    Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -417,25 +423,34 @@ public sealed class CleanSlateCoreSession
             if (!barBySymbol.TryGetValue(pos.Symbol, out var bar))
                 continue;
 
+            // SEM-M3 (docs/OWNER_SPEC.md:21): Long stops trigger on Bid (bar.Low), Short stops trigger on Ask (AskHigh = HighBid + spread).
+            var barSpread = Math.Max(0m, bar.Ask - bar.Bid);
+            var bidHigh = bar.High;
+            var bidLow = bar.Low;
+            var bidOpen = bar.Open;
+            var askHigh = bar.AskHigh ?? (bar.High + barSpread);
+            var askLow = bar.AskLow ?? (bar.Low + barSpread);
+            var askOpen = bar.AskOpen ?? (bar.Open.HasValue ? bar.Open.Value + barSpread : (decimal?)null);
+
             bool stopHit = pos.Direction > 0
-                ? bar.Low <= pos.StopPrice
-                : bar.High >= pos.StopPrice;
+                ? bidLow <= pos.StopPrice
+                : askHigh >= pos.StopPrice;
 
             if (stopHit)
             {
                 decimal fillExit;
                 if (pos.Direction > 0)
                 {
-                    var rawStopFill = bar.Open.HasValue
-                        ? (bar.Open.Value <= pos.StopPrice ? bar.Open.Value : Math.Min(pos.StopPrice, bar.High))
-                        : Math.Min(pos.StopPrice, bar.High);
+                    var rawStopFill = bidOpen.HasValue
+                        ? (bidOpen.Value <= pos.StopPrice ? bidOpen.Value : Math.Min(pos.StopPrice, bidHigh))
+                        : Math.Min(pos.StopPrice, bidHigh);
                     fillExit = Math.Max(0.00000001m, rawStopFill - pos.AdverseSlippagePrice);
                 }
                 else
                 {
-                    var rawStopFill = bar.Open.HasValue
-                        ? (bar.Open.Value >= pos.StopPrice ? bar.Open.Value : Math.Max(pos.StopPrice, bar.Low))
-                        : Math.Max(pos.StopPrice, bar.Low);
+                    var rawStopFill = askOpen.HasValue
+                        ? (askOpen.Value >= pos.StopPrice ? askOpen.Value : Math.Max(pos.StopPrice, askLow))
+                        : Math.Max(pos.StopPrice, askLow);
                     fillExit = Math.Max(0.00000001m, rawStopFill + pos.AdverseSlippagePrice);
                 }
                 ClosePosition(i, timestampUtcMs, fillExit, ExitReasonStopLoss, barBySymbol);
@@ -682,6 +697,8 @@ public sealed class CleanSlateCoreSession
             return null;
         return CausalFinancingCostEstimator.FromAdverseDailySwapPerUnitEur(
             bar.SwapPerDayPerUnitEur, mid, bar.EurPerUnitPerPrice,
+            tripleSwapDayOfWeek: bar.TripleSwapWeekday,
+            rolloverHourUtc: Math.Clamp(bar.RolloverUtcMinute / 60, 0, 23),
             decisionCloseTimeUtcMs: bar.TimestampUtcMs);
     }
 
@@ -748,7 +765,14 @@ public sealed class CleanSlateCoreSession
 
                 var cand = BuildCandidateFromSignal(bar, sig);
                 if (cand is null) continue;
-                var estSwap = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, sig.Horizon) / 24m);
+                // SEM-M3 + P1 swap: Canonical Core causal swap with daily rollover + 3x Wednesday.
+                var estSwap = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+                    bar.SwapPerDayPerUnitEur,
+                    timestampUtcMs,
+                    Math.Max(1, sig.Horizon),
+                    bar.RolloverUtcMinute,
+                    bar.TripleSwapWeekday,
+                    bar.ChargeSwapAtWeekends);
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur - estSwap) * cand.MinVolumeUnits);
                 var wcl = (double)((Math.Max(cand.StopDistancePrice, cand.ReferencePrice * cand.GapFractionQ99) + cand.AdverseSlippagePrice) * cand.MinVolumeUnits * cand.EurPerUnitPerPrice);
                 var key = (sig.Symbol, sig.Horizon, sig.Direction);
@@ -886,7 +910,14 @@ public sealed class CleanSlateCoreSession
         var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
         for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
-        var estSwapPerUnit = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, horizonBars) / 24m);
+        // SEM-M3 + P1 swap: Canonical Core causal swap with daily rollover + 3x Wednesday.
+        var estSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+            bar.SwapPerDayPerUnitEur,
+            timestampUtcMs,
+            Math.Max(1, horizonBars),
+            bar.RolloverUtcMinute,
+            bar.TripleSwapWeekday,
+            bar.ChargeSwapAtWeekends);
         var decision = _allocator.Evaluate(
             currentEquity, usedMargin, openExposures, candidate, breaker,
             minimumCommissionEur: bar.MinimumCommissionEur,
@@ -945,6 +976,97 @@ public sealed class CleanSlateCoreSession
             }
         }
 
+        var decisionEntryPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
+        var entryPrice = decisionEntryPrice;
+        var stopPrice = candidate.Direction > 0
+            ? decisionEntryPrice - candidate.StopDistancePrice
+            : decisionEntryPrice + candidate.StopDistancePrice;
+        var fillBar = bar;
+
+        // SEM-M4 (docs/OWNER_SPEC.md:119): Deterministic post-decision / pre-fill revalidation.
+        if (decision.Admitted && decision.VolumeUnits > 0m && _config.FillTimeQuoteProvider is not null)
+        {
+            var suppliedFillBar = _config.FillTimeQuoteProvider(bar, candidate, decision.VolumeUnits);
+            if (suppliedFillBar is null)
+            {
+                decision = decision with
+                {
+                    Admitted = false,
+                    Reason = CleanSlateFillRevalidator.ReasonInvalidQuote,
+                    VolumeUnits = 0m,
+                };
+            }
+            else
+            {
+                fillBar = suppliedFillBar;
+                decimal pendingMargin = 0m;
+                if (pendingOrders is not null)
+                {
+                    for (var po = 0; po < pendingOrders.Count; po++)
+                        pendingMargin += pendingOrders[po].MarginEur;
+                }
+                var committedMargin = usedMargin + pendingMargin;
+                var freeMargin = Math.Max(0m, currentEquity - committedMargin);
+                var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur);
+                decimal existingFactorWcl = 0m;
+                for (var ex = 0; ex < openExposures.Count; ex++)
+                {
+                    if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
+                        existingFactorWcl += NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[ex]);
+                }
+                var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, fillBar.QuoteAsset ?? bar.QuoteAsset);
+                var revalReq = new CleanSlateFillRevalidationRequest(
+                    Symbol: sym,
+                    Factor: bar.Factor,
+                    Direction: candidate.Direction,
+                    VolumeUnits: decision.VolumeUnits,
+                    DecisionEntryPrice: decisionEntryPrice,
+                    StopPrice: stopPrice,
+                    DecisionSpreadPrice: Math.Max(0m, bar.Ask - bar.Bid),
+                    CurrentBid: fillBar.Bid,
+                    CurrentAsk: fillBar.Ask,
+                    EurPerUnitPerPrice: fillBar.EurPerUnitPerPrice,
+                    AdverseSlippagePrice: fillBar.AdverseSlippagePrice,
+                    GapFractionQ99: fillBar.GapFractionQ99,
+                    CanCrossClose: fillBar.CanCrossClose,
+                    EntryCostPerUnitEur: fillBar.EntryCostPerUnitEur,
+                    CloseCostPerUnitEur: fillBar.CloseCostPerUnitEur,
+                    MinimumCommissionEur: fillBar.MinimumCommissionEur,
+                    EstimatedSwapPerUnitEur: CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+                        fillBar.SwapPerDayPerUnitEur,
+                        timestampUtcMs,
+                        Math.Max(1, horizonBars),
+                        fillBar.RolloverUtcMinute,
+                        fillBar.TripleSwapWeekday,
+                        fillBar.ChargeSwapAtWeekends),
+                    PnlConversionFeeRate: fillBar.PnlConversionFeeRate,
+                    IsEurQuoted: taxonomy.IsEurQuoted,
+                    ExpectedGrossPerUnitEur: candidate.ExpectedGrossPerUnitEur,
+                    CurrentEquityEur: currentEquity,
+                    EffectivePeakEquityEur: _peakEngine.EffectivePeakEquityEur,
+                    CurrentUsedMarginEur: committedMargin,
+                    CurrentFreeMarginEur: freeMargin,
+                    RequiredMarginForOrderEur: reqMargin,
+                    HeldPendingWorstCaseEur: decision.HeldPendingWorstCaseEur,
+                    ExistingFactorWorstCaseEur: existingFactorWcl,
+                    RiskConfig: _config.RiskConfig);
+                var reval = CleanSlateFillRevalidator.Validate(revalReq);
+                if (!reval.Passed)
+                {
+                    decision = decision with
+                    {
+                        Admitted = false,
+                        Reason = reval.Reason,
+                        VolumeUnits = 0m,
+                    };
+                }
+                else
+                {
+                    entryPrice = reval.ExecutableFillPrice;
+                }
+            }
+        }
+
         _decisions.Add(new CleanSlateReplayDecisionRecord(
             TimestampUtcMs: timestampUtcMs,
             Symbol: sym,
@@ -963,36 +1085,32 @@ public sealed class CleanSlateCoreSession
         if (!decision.Admitted || decision.VolumeUnits <= 0m)
             return false;
 
-        var entryPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
-        var stopPrice = candidate.Direction > 0
-            ? entryPrice - candidate.StopDistancePrice
-            : entryPrice + candidate.StopDistancePrice;
-
         _nextPositionSeq++;
+        // R1-M4: Record position using updated fillBar costs, margin, FX, and swap schedule (never stale decision bar).
         _openPositions.Add(new OpenPositionState
         {
             Id = $"CS-{_nextPositionSeq}",
             Symbol = sym,
-            Factor = bar.Factor,
-            Family = bar.Family,
+            Factor = fillBar.Factor,
+            Family = fillBar.Family,
             Direction = candidate.Direction,
             HorizonBars = Math.Max(1, horizonBars),
             VolumeUnits = decision.VolumeUnits,
             EntryTimeUtcMs = timestampUtcMs,
             EntryPrice = entryPrice,
             StopPrice = stopPrice,
-            AdverseSlippagePrice = bar.AdverseSlippagePrice,
-            EurPerUnitPerPrice = bar.EurPerUnitPerPrice,
-            GapFractionQ99 = bar.GapFractionQ99,
-            CanCrossClose = bar.CanCrossClose,
-            EntryCostEur = decision.VolumeUnits * bar.EntryCostPerUnitEur,
-            CloseCostEur = decision.VolumeUnits * bar.CloseCostPerUnitEur,
-            MinimumCommissionEur = bar.MinimumCommissionEur,
-            SwapPerDayPerUnitEur = bar.SwapPerDayPerUnitEur,
-            MarginEur = verifiedPostSizingMargin ?? (decision.VolumeUnits * bar.MarginPerUnitEur),
-            RolloverUtcMinute = bar.RolloverUtcMinute,
-            TripleSwapWeekday = bar.TripleSwapWeekday,
-            ChargeSwapAtWeekends = bar.ChargeSwapAtWeekends,
+            AdverseSlippagePrice = fillBar.AdverseSlippagePrice,
+            EurPerUnitPerPrice = fillBar.EurPerUnitPerPrice,
+            GapFractionQ99 = fillBar.GapFractionQ99,
+            CanCrossClose = fillBar.CanCrossClose,
+            EntryCostEur = decision.VolumeUnits * fillBar.EntryCostPerUnitEur,
+            CloseCostEur = decision.VolumeUnits * fillBar.CloseCostPerUnitEur,
+            MinimumCommissionEur = fillBar.MinimumCommissionEur,
+            SwapPerDayPerUnitEur = fillBar.SwapPerDayPerUnitEur,
+            MarginEur = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur),
+            RolloverUtcMinute = fillBar.RolloverUtcMinute,
+            TripleSwapWeekday = fillBar.TripleSwapWeekday,
+            ChargeSwapAtWeekends = fillBar.ChargeSwapAtWeekends,
             BarsHeld = 0,
         });
         return true;
@@ -1107,26 +1225,9 @@ public sealed class CleanSlateCoreSession
         long currentTimeUtcMs,
         int rolloverUtcMinute = 1320,
         DayOfWeek tripleSwapWeekday = DayOfWeek.Wednesday,
-        bool chargeWeekends = false)
-    {
-        if (currentTimeUtcMs <= entryTimeUtcMs || rolloverUtcMinute < 0 || rolloverUtcMinute >= 1440)
-            return 0;
-        const long dayMs = 86_400_000L;
-        var rolloverOffsetMs = rolloverUtcMinute * 60_000L;
-        var dayStart = (entryTimeUtcMs / dayMs) * dayMs;
-        var first = dayStart + rolloverOffsetMs;
-        if (first <= entryTimeUtcMs)
-            first += dayMs;
-        var totalDays = 0;
-        for (var charge = first; charge <= currentTimeUtcMs; charge += dayMs)
-        {
-            var dow = DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
-            if (!chargeWeekends && dow is DayOfWeek.Saturday or DayOfWeek.Sunday)
-                continue;
-            totalDays += dow == tripleSwapWeekday ? 3 : 1;
-        }
-        return totalDays;
-    }
+        bool chargeWeekends = false) =>
+        CausalFinancingCostEstimator.CountRolloverSwapDays(
+            entryTimeUtcMs, currentTimeUtcMs, rolloverUtcMinute, tripleSwapWeekday, chargeWeekends);
 
     private decimal ComputeIntrabarPeakEquityEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)
     {
@@ -1137,7 +1238,7 @@ public sealed class CleanSlateCoreSession
             if (!currentBars.TryGetValue(pos.Symbol, out var bar) &&
                 !_lastBarBySymbol.TryGetValue(pos.Symbol, out bar))
                 continue;
-            var peakPrice = pos.Direction > 0 ? bar.High : bar.Low;
+            var peakPrice = pos.Direction > 0 ? bar.High : (bar.AskLow ?? (bar.Low + Math.Max(0m, bar.Ask - bar.Bid)));
             var liveFx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
             var gross = pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
             var commission = ComputeRoundTripCommissionEur(pos);
@@ -1205,7 +1306,7 @@ public sealed class CleanSlateCoreSession
                 EurPerUnitPerPrice: pos.EurPerUnitPerPrice,
                 GapFractionQ99: pos.GapFractionQ99,
                 CanCrossClose: pos.CanCrossClose,
-                CloseCostEur: pos.CloseCostEur,
+                CloseCostEur: Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: bar.ObservedMarketPrice));
