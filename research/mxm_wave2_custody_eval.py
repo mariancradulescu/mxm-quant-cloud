@@ -2241,7 +2241,11 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         "aggregation": agg,
         "coverage": coverage,
         "termsUsed": terms_used,
-        "window": {"tradeFromUtc": iso(trade_from), "endUtc": iso(end), "dataFirstUtc": iso(first_data), "dataLastUtc": iso(last_data)},
+        "window": {"tradeFromUtc": iso(trade_from), "endUtc": iso(end), "dataFirstUtc": iso(first_data), "dataLastUtc": iso(last_data),
+                   "effectiveWindowStartUtc": iso(w_start), "effectiveWindowEndUtc": iso(w_end),
+                   "effectiveCalendarDays": round(max(0, w_end - w_start) / DAY, 2),
+                   "effectiveTradingDays": len([d for d in (active_days or set()) if iso(w_start)[:10] <= d <= iso(w_end)[:10]]) if active_days else round(max(0, w_end - w_start) / DAY, 2),
+                   "meets12MonthEffectiveHorizon": bool((w_end - w_start) >= 365 * DAY and len(eligible) >= 52)},
         "capital": {"initialEur": str(initial), "finalBalanceEur": str(summ["finalBalanceEur"]),
                     "netPct": str((net / initial * 100).quantize(Decimal("0.0001"))) if initial else None,
                     "minAdverseEquityEur": str(summ["minAdverseEquityEur"]), "maxCloseEquityEur": str(summ["maxCloseEquityEur"]),
@@ -2257,8 +2261,14 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
                      "maxContinuousDrawdownAbsEur": summ["maxContinuousDrawdownAbsEur"],
                      "maxContinuousDrawdownAtUtc": summ["maxContinuousDrawdownAtUtc"],
                      "peakEur": summ["maxContinuousDrawdownPeakEur"], "minAdverseEquityEur": summ["minAdverseEquityEur"],
+                     "maxFavorableEquityEur": summ.get("maxFavorableEquityEur"),
+                     "maxBalanceDrawdownFraction": summ.get("maxBalanceDrawdownFraction"),
+                     "intrabarMfePeakObserved": bool(summ.get("intrabarMfePeakObserved", False)),
                      "breachEventsAtOrAbove30Pct": summ["drawdownBreachEventsAtOrAbove30Pct"],
-                     "basis": "M5 adverse BID/ASK envelope, liquidation marks incl. exit costs", "ownerLimit": "< 0.30"},
+                     "basis": ("M5 continuous BID/ASK envelope with intrabar MFE peak observation (ObserveIntrabarFloatingPeak=true), liquidation marks incl. exit costs"
+                               if summ.get("intrabarMfePeakObserved")
+                               else "M5 adverse BID/ASK envelope, liquidation marks incl. exit costs"),
+                     "ownerLimit": "< 0.30"},
         "hard21": {"eligibleWeeks": len(eligible), "weeksWithAtLeast21ClosedCycles": len(hard_ok),
                    "all_eligible_weeks_ge_21": bool(eligible) and len(hard_ok) == len(eligible),
                    "eligibleWindowUtc": [iso(w_start), iso(w_end)],
@@ -2293,6 +2303,15 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
                        "deferredClosedMarket": summ.get("floorGuardDeferredClosedMarket", 0),
                        "deferredClosedAtReopen": summ.get("floorGuardDeferredClosedAtReopen", 0),
                        "pendingUnresolvedAtEnd": summ.get("floorGuardPendingUnresolvedAtEnd", 0)},
+        "cleanSlateFitness": ({**(summ.get("cleanSlateFitness") or {}),
+                               "ownerHard21WeeklyGatePassed": bool(eligible) and len(hard_ok) == len(eligible),
+                               "effectiveSearchEligible": bool((summ.get("cleanSlateFitness") or {}).get("searchEligible")) and bool(eligible) and len(hard_ok) == len(eligible)}
+                              if isinstance(summ.get("cleanSlateFitness"), dict) else None),
+        "dynamicUniverse": summ.get("dynamicUniverse"),
+        "shadowReplay": summ.get("shadowReplay"),
+        "crossMarket": summ.get("crossMarket"),
+        "activeDecisionGates": summ.get("activeDecisionGates"),
+        "passiveTelemetryObservers": summ.get("passiveTelemetryObservers"),
         "execution": summ.get("execution"),
         "costModel": summ.get("costModel"),
         "orders": 0, "liveOrDemoActivated": False, "cloudActivated": False,
@@ -2310,8 +2329,11 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         "| Costs (spread / comm / swap / slip) | %s / %s / %s / %s EUR (total %s EUR) |" % (
             summ["spreadCostEur"], summ["commissionEur"], summ["swapEur"], summ["slippageEur"], costs_total),
         "| NET | %s EUR |" % net,
-        "| Max continuous DD (M5 adverse) | %.4f%% (%s EUR at %s) |" % (
+        "| %s | %.4f%% (%s EUR at %s) |" % (
+            ("Max continuous DD (M5 intrabar MFE+MAE)" if summ.get("intrabarMfePeakObserved") else "Max continuous DD (M5 adverse)"),
             float(summ["maxContinuousDrawdownFraction"]) * 100, summ["maxContinuousDrawdownAbsEur"], summ["maxContinuousDrawdownAtUtc"]),
+        "| Effective horizon (trading days / meets >=12m OWNER) | %s days / %s |" % (
+            report["window"]["effectiveTradingDays"], report["window"]["meets12MonthEffectiveHorizon"]),
         "| HARD21 | %d/%d eligible weeks >= 21 (min=%s, med=%s, max=%s; excluded terminal=%d) |" % (
             len(hard_ok), len(eligible), report["hard21"]["minClosedCyclesPerEligibleWeek"],
             report["hard21"]["medianClosedCyclesPerEligibleWeek"], report["hard21"]["maxClosedCyclesPerEligibleWeek"],
@@ -2320,6 +2342,23 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         "| Positive months / longest neg / non-pos streak | %d/%d / %d / %d |" % (
             pos_months, len(month_list), worst_neg, worst_nonpos),
         "| First half / second half NET | %s / %s EUR |" % (first_half, second_half),
+        "| CleanSlateFitness (score / eligible / hard21Weeks / minWeekTrips / posWeekRec) | %s / %s / %s/%s / %s / %s |" % (
+            (summ.get("cleanSlateFitness") or {}).get("score"),
+            (summ.get("cleanSlateFitness") or {}).get("searchEligible"),
+            (summ.get("cleanSlateFitness") or {}).get("eligibleWeeksMeetingHard21"),
+            (summ.get("cleanSlateFitness") or {}).get("eligibleWeeksCount"),
+            (summ.get("cleanSlateFitness") or {}).get("minEligibleWeekRoundTrips"),
+            (summ.get("cleanSlateFitness") or {}).get("positiveWeekRecurrence")),
+        "| DynamicUniverse eligible (start / end) | %s/%s / %s/%s |" % (
+            ((summ.get("dynamicUniverse") or {}).get("atTradeStart") or {}).get("selectedCount"),
+            ((summ.get("dynamicUniverse") or {}).get("atTradeStart") or {}).get("totalAssessed"),
+            ((summ.get("dynamicUniverse") or {}).get("atEndOfWindow") or {}).get("selectedCount"),
+            ((summ.get("dynamicUniverse") or {}).get("atEndOfWindow") or {}).get("totalAssessed")),
+        "| ShadowReplay (matured / pending / evicted / meanNetBps) | %s / %s / %s / %s |" % (
+            (summ.get("shadowReplay") or {}).get("maturedEpisodes"),
+            (summ.get("shadowReplay") or {}).get("pendingEpisodes"),
+            (summ.get("shadowReplay") or {}).get("evictedEpisodes"),
+            (summ.get("shadowReplay") or {}).get("meanNetShadowBps")),
         "| Tariff projection | %s (historicalTermsCertified=false) |" % terms_used.get("tariffProjection", "NONE"),
     ]) + "\n"
     return report, md
