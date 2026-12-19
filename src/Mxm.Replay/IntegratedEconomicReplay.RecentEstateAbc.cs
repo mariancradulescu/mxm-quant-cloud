@@ -81,6 +81,7 @@ internal static partial class IntegratedEconomicReplay
     static string[] RecentScope(string arm,string[] reference,string[] expanded)=>arm=="C"?expanded:reference;
     public static int VerifyRecentEstateAbc()
     {
+        VerifyPavPathEvidence();
         var all=RecentReference.Concat(new[]{"ADDITIONAL"}).ToArray();
         RecentNeed(RecentReference.Length==13&&RecentReference.Distinct().Count()==13&&
             RecentScope("A",RecentReference,all).SequenceEqual(RecentScope("B",RecentReference,all))&&
@@ -91,7 +92,9 @@ internal static partial class IntegratedEconomicReplay
     {
         var p=ReadRecent<RecentEstateAbcPlan>(planPath);
         var manifestPath=Path.Combine(work,"cross-manifest.json");var categoryPath=Path.Combine(work,"abc-categories.json");
-        RecentNeed((p.Study=="OWNER_RECENT_ESTATE_ABC_NATIVE_1"||p.Study=="OWNER_RECENT_ESTATE_ABC_NATIVE_CONTRACT_RECOVERY_2")&&p.SourceSha256==FactorialFileSha(sourcePath)&&
+        // New recovery is opt-in to a distinct future registration only.
+        bool closedPrefixRecovery=p.Study=="OWNER_RECENT_ESTATE_ABC_HELD_AUTHORITY_3";
+        RecentNeed((p.Study=="OWNER_RECENT_ESTATE_ABC_NATIVE_1"||p.Study=="OWNER_RECENT_ESTATE_ABC_NATIVE_CONTRACT_RECOVERY_2"||closedPrefixRecovery)&&p.SourceSha256==FactorialFileSha(sourcePath)&&
             p.ManifestSha256==FactorialFileSha(manifestPath)&&p.CategoriesSha256==FactorialFileSha(categoryPath)&&
             p.RegistrySha256==FactorialFileSha(registryPath)&&p.From==1786320000000L&&p.Until==1795651200000L&&
             p.From<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.Until&&
@@ -141,7 +144,8 @@ internal static partial class IntegratedEconomicReplay
         using var tapeC=new EerProtectionTape(tapePath);
         EerEvidence CreateSource(EerProtectionTape tape)=>new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,MinimumFundingHorizonMs=3_600_000L,
             CaptureFamilyBarrierWindows=true,CaptureHoldingValuationGaps=true,RecoverFreshHoldingMarks=true,
-            CaptureBetweenDecisionValuationGaps=true,RecoverFreshRegistryHoldingMarks=true,HeldRegistry=LoadValuationRegistry(registryPath)};
+            CaptureBetweenDecisionValuationGaps=true,RecoverFreshRegistryHoldingMarks=true,
+            RecoverClosedFundingPrefixHoldingMarks=closedPrefixRecovery,HeldRegistry=LoadValuationRegistry(registryPath)};
         var sources=new Dictionary<string,EerEvidence>{{"A",CreateSource(tapeA)},{"B",CreateSource(tapeB)},{"C",CreateSource(tapeC)}};
         var tapes=new Dictionary<string,EerProtectionTape>{{"A",tapeA},{"B",tapeB},{"C",tapeC}};
         var armStreams=sources.Keys.ToDictionary(id=>id,id=>input.Markets.ToDictionary(m=>m.Market.Name,m=>new EerStream(m),StringComparer.Ordinal));
@@ -186,6 +190,14 @@ internal static partial class IntegratedEconomicReplay
                 "RECENT_ABC_CLOSED_MONETARY_ROSTER");
             c.Book.WriteHistoricalEurCheckpoint(Path.Combine(checkpoints,c.Id+".json"));
         }
+        // File presence is source provenance only, never executable coverage.
+        var protectionFileRoster=p.MonetarySymbols.Select(symbol=>new{Symbol=symbol,
+            Sides=new[]{true,false}.Select(bid=>new{Side=bid?"BID":"ASK",
+                Lanes=new[]{"eer1","full-session"}.Select(lane=>
+                {
+                    string prefix=Path.Combine(tapePath,GeneralSha(System.Text.Encoding.UTF8.GetBytes(symbol))+(bid?"-bid-":"-ask-")+lane);
+                    return new{Lane=lane,TicksFilePresent=File.Exists(prefix+".ticks"),CoverageFilePresent=File.Exists(prefix+".coverage")};
+                }).ToArray()}).ToArray()}).ToArray();
         var result=new{p.Study,ProtocolSha256=FactorialFileSha(planPath),p.SourceSha256,p.ManifestSha256,p.CategoriesSha256,p.RegistrySha256,
             p.From,p.SelectionFrom,p.EvaluationFrom,p.Until,MonetarySourceEnd=input.End,SourceMarketCount=input.Markets.Length,
             InformationMarkets=p.InformationSymbols.Length,VerifiedSeries=roster.Length,ConsumedTimeframes=new[]{"H1","M15","M5"},
@@ -195,6 +207,9 @@ internal static partial class IntegratedEconomicReplay
             AnnualQualification=false,IndependentConfirmationCertified=false,ContinuousDrawdownCertified=false,
             AdaptiveMonetaryAuthorityAtEachClock=true,AllPotentialMarketsExecutableCertified=false,OriginalPolicyReplayed=false,
             InformationLaneOccurrences=informationCounts.Select(x=>new{x.Key.Arm,Timeframe=x.Key.Tf,Count=x.Value}).ToArray(),
+            InformationLaneOccurrenceScope="SUPPLIED_NONEMPTY_LANES_BEFORE_ADVANCE_NOT_ACTUAL_PREDICTOR_USE",
+            ActualPredictiveConsumptionCertified=false,ProtectionFileRoster=protectionFileRoster,
+            ProtectionFilePresenceCertifiesExecutableCoverage=false,ClosedFundingPrefixRecoveryEnabled=closedPrefixRecovery,
             Books=cases.Select(c=>new{c.Id,InformationSymbols=c.Id=="A"?p.ReferenceSymbols:p.InformationSymbols,
                 MonetaryCandidateSymbols=RecentScope(c.Id,p.ReferenceSymbols,p.MonetarySymbols),MarketFrameCounts=frameCounts[c.Id],
                 Result=HistoricalBook(c.Book,new[]{p.From,p.SelectionFrom,p.EvaluationFrom,p.Until}),

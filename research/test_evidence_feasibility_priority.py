@@ -14,6 +14,18 @@ class FeasibilityPriority(unittest.TestCase):
     a=classify(dict(r,CurrentMinimumMarginCapacityPossible=False),None)
     self.assertEqual(a['EconomicResearchClass'],'LOW_CURRENT_DIRECT_FEASIBILITY');self.assertTrue(a['ContextResearchRetained']);self.assertFalse(a['DeepHistoryRequired'])
     self.assertEqual(classify(r,dict(Funded=2,Feasible=2,Positive=1))['EconomicResearchClass'],'DIRECT_PROMISING_EXPOSED_CONDITIONAL')
+ def test_global_frontier_invariants(self):
+    from .owner_global_adaptive_evidence_frontier import selftest
+    selftest()
+ def test_positive_proxy_does_not_override_dated_block(self):
+    r=dict(CollectedHistory=False,TradingMode=0,CurrentMinimumMarginCapacityPossible=True)
+    for change in (dict(TradingMode=1),dict(TradingMode=2),dict(CurrentMinimumMarginCapacityPossible=False)):
+        a=classify(dict(r,**change),dict(Funded=2,Feasible=2,Positive=1))
+        self.assertEqual(a['EconomicResearchClass'],'LOW_CURRENT_DIRECT_FEASIBILITY')
+        self.assertTrue(a['HistoricalPositiveProxyObserved'])
+        self.assertTrue(a['DatedDirectConstraintObserved'])
+        self.assertTrue(a['ContextResearchRetained'])
+        self.assertFalse(a['CurrentPortfolioFeasibilityCertified'])
  def test_native_source_scope(self):
     with tempfile.TemporaryDirectory() as d:
         root=Path(d);fixture(root);src=read(root/'source.json')

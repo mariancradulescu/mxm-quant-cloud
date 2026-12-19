@@ -271,16 +271,39 @@ def partition(p,work,stress):
 
 def select(rows):
     candidates=[]
+    def finite_number(value):
+        return type(value) in (int, Decimal) and Decimal(value).is_finite()
+    def finite_positive(value):
+        return finite_number(value) and value>0
+    def measured(value, maximum, strict=False):
+        return finite_number(value) and 0<=value and (
+            value<maximum if strict else value<=maximum)
     for id in sorted(set(r['Id'] for r in rows)-{'CASH_STRICT','CASH_MARKET_TIME'}):
         selected=[r for r in rows if r['Id']==id];scores=[r['Monetary']['Score'] for r in selected]
-        score=min(scores) if len(selected)==3 and all(s is not None for s in scores) else None
-        support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] and
-            r['Result']['SampledDrawdown'] is not None and r['Result']['SampledDrawdown']<Decimal('.30') and
-            (r['Result']['MaxSampledHeldPendingMarginFraction'] or 0)<=Decimal('.70') for r in selected)
-        candidates.append(dict(Id=id,Score=score,OwnerSampledConstraintsMet=support,Eligible=support and score is not None and score>0 and
-            all(r['Monetary']['GrossEur']>0 and r['Monetary']['NetEur']>0 for r in selected)))
-    eligible=sorted((c for c in candidates if c['Eligible']),key=lambda c:(-c['Score'],c['Id']))
-    return dict(Decision=eligible[0]['Id'] if eligible else 'WAIT',Candidates=candidates,
+        score=min(scores) if len(selected)==3 and all(finite_number(s) for s in scores) else None
+        # The frozen comparator remains readable, but new decisions must not turn a missing margin into zero
+        # or accept non-finite / boolean Score, GrossEur, or NetEur values.
+        legacy_support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] is True and
+            finite_number(r['Result']['SampledDrawdown']) and r['Result']['SampledDrawdown']<Decimal('.30') and
+            (r['Result']['MaxSampledHeldPendingMarginFraction'] is None or
+                (finite_number(r['Result']['MaxSampledHeldPendingMarginFraction']) and
+                 r['Result']['MaxSampledHeldPendingMarginFraction']<=Decimal('.70'))) for r in selected)
+        support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] is True and
+            measured(r['Result']['SampledDrawdown'],Decimal('.30'),True) and
+            measured(r['Result']['MaxSampledHeldPendingMarginFraction'],Decimal('.70')) for r in selected)
+        positive=score is not None and finite_positive(score) and all(
+            finite_positive(r['Monetary']['GrossEur']) and finite_positive(r['Monetary']['NetEur']) for r in selected)
+        candidates.append(dict(Id=id,Score=score,OwnerSampledConstraintsMet=support,Eligible=support and positive,
+            LegacyOwnerSampledConstraintsMet=legacy_support,LegacyEligible=legacy_support and positive))
+    def choose(key):
+        eligible=sorted((c for c in candidates if c[key]),key=lambda c:(-c['Score'],c['Id']))
+        return eligible[0]['Id'] if eligible else 'WAIT'
+    conditional=choose('Eligible')
+    return dict(Decision=conditional,ConditionalResearchDecision=conditional,LegacyDecision=choose('LegacyEligible'),
+        DecisionAuthority='CONDITIONAL_RESEARCH_ONLY',
+        ContinuousAuthorityDecision='WAIT',ContinuousAuthorityCertified=False,
+        ObservedPathInfluencesConditionalDecision=False,
+        Candidates=candidates,
         Basis='ONLY_SELECTION_SNAPSHOTS_TAKEN_BEFORE_LATER_PERIOD; SAME_CONFIG_ALL_COST_STRESSES',PromotionCertified=False)
 
 
