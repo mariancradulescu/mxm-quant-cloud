@@ -397,16 +397,12 @@ public static partial class NativeBrokerContractCosts
             _=>null
         };
 
-    public static decimal? ObservedDailySwapEur(NativeObservedContractTerms terms,long from,long through,
-        int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
-        Func<long,NativeObservedRolloverQuote> quoteAt,long? economicOpenedAt=null)
-        =>ObservedDailySwapEur(terms,from,through,side,units,accountSwapFree,accountType,moneyDigits,priceDigits,
-            quoteAt,economicOpenedAt,SwapAccrualRounding.PerChargeMoneyDigits);
-
     /// <summary>
     /// Track A PR-A1 (A3): ExactFractional accumulates every rollover without per-charge decimal.Round(..., moneyDigits),
     /// so sub-cent min-lot rollovers (e.g. ETHUSD 4h schedule) are never truncated to 0.00 in economic research accrual.
     /// PerChargeMoneyDigits keeps the broker-ledger settlement reading (half-up per charge) used by ledger parity checks.
+    /// Track A PR-A2 (R1-m4): the rounding mode is MANDATORY (no implicit PerChargeMoneyDigits overload), so no economic
+    /// caller can silently fall back to per-charge settlement rounding.
     /// </summary>
     public static decimal? ObservedDailySwapEur(NativeObservedContractTerms terms,long from,long through,
         int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,

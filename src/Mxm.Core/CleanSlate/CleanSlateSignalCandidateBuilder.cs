@@ -89,6 +89,50 @@ public static class CleanSlateSignalCandidateBuilder
             rejectionReason = "CANDIDATE_SIGNAL_INVALID_SCORE";
             return false;
         }
+        return TryBuildCore(market, sig.Direction, sig.StopDistanceFraction, sig.SigmaHorizon, sig.MuHatBps, sig.ScoreLowerBound,
+            out candidate, out rejectionReason);
+    }
+
+    /// <summary>
+    /// Track A PR-A2 (A5 cutover): canonical builder for candidates emitted by the native executive authority
+    /// (CausalRlsSignalCandidate). Exact field mapping: Direction, StopDistanceFraction, SigmaHorizon,
+    /// PredictedGrossEdgeBps (gross mu), ScoreLowerBound. Same fail-closed market validation and money math as MhTsr.
+    /// </summary>
+    public static bool TryBuildCandidateFromExecutive(
+        CleanSlateCandidateMarketInput? market,
+        CausalRlsSignalCandidate? sig,
+        out CleanSlateCandidate? candidate,
+        out string? rejectionReason)
+    {
+        candidate = null;
+        rejectionReason = null;
+        if (market is null) { rejectionReason = "CANDIDATE_MARKET_INPUT_NULL"; return false; }
+        if (sig is null) { rejectionReason = "CANDIDATE_SIGNAL_NULL"; return false; }
+        if (!string.Equals(sig.Symbol, market.Symbol, StringComparison.Ordinal)) { rejectionReason = "CANDIDATE_SIGNAL_SYMBOL_MISMATCH"; return false; }
+        if (sig.Direction != 1 && sig.Direction != -1) { rejectionReason = "CANDIDATE_SIGNAL_INVALID_DIRECTION"; return false; }
+        if (!double.IsFinite(sig.StopDistanceFraction) || sig.StopDistanceFraction <= 0d) { rejectionReason = "CANDIDATE_SIGNAL_INVALID_STOP_FRACTION"; return false; }
+        if (!double.IsFinite(sig.SigmaHorizon) || sig.SigmaHorizon <= 0d) { rejectionReason = "CANDIDATE_SIGNAL_INVALID_SIGMA_HORIZON"; return false; }
+        if (!double.IsFinite(sig.PredictedGrossEdgeBps)) { rejectionReason = "CANDIDATE_SIGNAL_INVALID_MU_HAT"; return false; }
+        if (!double.IsFinite(sig.ScoreLowerBound)) { rejectionReason = "CANDIDATE_SIGNAL_INVALID_SCORE"; return false; }
+        return TryBuildCore(market, sig.Direction, sig.StopDistanceFraction, sig.SigmaHorizon, sig.PredictedGrossEdgeBps, sig.ScoreLowerBound,
+            out candidate, out rejectionReason);
+    }
+
+    public static CleanSlateCandidate? BuildCandidateFromExecutive(CleanSlateCandidateMarketInput? market, CausalRlsSignalCandidate? sig) =>
+        TryBuildCandidateFromExecutive(market, sig, out var candidate, out _) ? candidate : null;
+
+    private static bool TryBuildCore(
+        CleanSlateCandidateMarketInput market,
+        int direction,
+        double stopDistanceFraction,
+        double sigmaHorizon,
+        double muHatBps,
+        double scoreLowerBound,
+        out CleanSlateCandidate? candidate,
+        out string? rejectionReason)
+    {
+        candidate = null;
+        rejectionReason = null;
         if (string.IsNullOrWhiteSpace(market.Symbol) ||
             string.IsNullOrWhiteSpace(market.Factor) ||
             string.IsNullOrWhiteSpace(market.Family))
@@ -139,8 +183,8 @@ public static class CleanSlateSignalCandidateBuilder
 
         try
         {
-            var entryPrice = sig.Direction > 0 ? market.Ask : market.Bid;
-            var stopFrac = Math.Min(sig.StopDistanceFraction, MaxStopDistanceFraction);
+            var entryPrice = direction > 0 ? market.Ask : market.Bid;
+            var stopFrac = Math.Min(stopDistanceFraction, MaxStopDistanceFraction);
             var stopDistance = checked(entryPrice * Convert.ToDecimal(stopFrac));
             if (stopDistance <= 0m)
             {
@@ -148,10 +192,10 @@ public static class CleanSlateSignalCandidateBuilder
                 return false;
             }
 
-            var muFrac = Math.Abs(sig.MuHatBps) / 10000d;
+            var muFrac = Math.Abs(muHatBps) / 10000d;
             var expectedGrossPerUnit = checked(entryPrice * Convert.ToDecimal(muFrac) * market.EurPerUnitPerPrice);
             var expectedCostPerUnit = checked(market.EntryCostPerUnitEur + market.CloseCostPerUnitEur);
-            var sigmaPerUnit = checked(entryPrice * Convert.ToDecimal(sig.SigmaHorizon) * market.EurPerUnitPerPrice);
+            var sigmaPerUnit = checked(entryPrice * Convert.ToDecimal(sigmaHorizon) * market.EurPerUnitPerPrice);
             if (sigmaPerUnit <= 0m)
             {
                 rejectionReason = "CANDIDATE_NON_POSITIVE_SIGMA";
@@ -162,7 +206,7 @@ public static class CleanSlateSignalCandidateBuilder
                 Symbol: market.Symbol,
                 Factor: market.Factor,
                 Family: market.Family,
-                Direction: sig.Direction,
+                Direction: direction,
                 ReferencePrice: entryPrice,
                 StopDistancePrice: stopDistance,
                 AdverseSlippagePrice: market.AdverseSlippagePrice,
@@ -178,7 +222,7 @@ public static class CleanSlateSignalCandidateBuilder
                 MinVolumeUnits: market.MinVolumeUnits,
                 VolumeStepUnits: market.VolumeStepUnits,
                 MaxVolumeUnits: market.MaxVolumeUnits,
-                ScoreLowerBound: sig.ScoreLowerBound,
+                ScoreLowerBound: scoreLowerBound,
                 ObservedMarketPrice: market.ObservedMarketPrice);
             return true;
         }

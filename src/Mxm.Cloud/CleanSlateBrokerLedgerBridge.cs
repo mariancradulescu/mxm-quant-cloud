@@ -1026,11 +1026,16 @@ public static class CleanSlateBrokerLedgerBridge
     /// Canonical signal-to-candidate mapping delegated directly to Mxm.Core CleanSlateSignalCandidateBuilder.
     /// Strictly fail-closed: returns null instead of fabricating 0.01/0.005 fallbacks.
     /// </summary>
-    public static CleanSlateCandidate? BuildCandidateFromSignal(CloudBarQuote bar, MhTsrSignal sig)
+    public static CleanSlateCandidate? BuildCandidateFromSignal(CloudBarQuote bar, MhTsrSignal sig) =>
+        bar is null || sig is null ? null : CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(ToCandidateMarketInput(bar), sig);
+
+    /// <summary>Track A PR-A2 (A5 cutover): exact candidate from the native executive authority (same builder as Replay).</summary>
+    public static CleanSlateCandidate? BuildCandidateFromExecutive(CloudBarQuote bar, CausalRlsSignalCandidate sig) =>
+        bar is null || sig is null ? null : CleanSlateSignalCandidateBuilder.BuildCandidateFromExecutive(ToCandidateMarketInput(bar), sig);
+
+    private static CleanSlateCandidateMarketInput ToCandidateMarketInput(CloudBarQuote bar)
     {
-        if (bar is null || sig is null)
-            return null;
-        var input = new CleanSlateCandidateMarketInput(
+        return new CleanSlateCandidateMarketInput(
             Symbol: bar.Symbol,
             Factor: bar.Factor,
             Family: bar.Family,
@@ -1047,7 +1052,6 @@ public static class CleanSlateBrokerLedgerBridge
             VolumeStepUnits: bar.VolumeStepUnits,
             MaxVolumeUnits: bar.MaxVolumeUnits,
             ObservedMarketPrice: bar.ObservedMarketPrice);
-        return CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(input, sig);
     }
 }
 

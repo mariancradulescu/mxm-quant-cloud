@@ -57,7 +57,7 @@ foreach(var book in input.GetProperty("Books").EnumerateArray())
             var fx=fxBid is >0m&&fxAsk>=fxBid?new NativeOriginalFxRate(1m/fxAsk.Value,1m/fxBid.Value,new[]{"EURUSD"}):null;
             chargeAudit.Add(new {At=at,Bid=bid,FxBid=fxBid,FxAsk=fxAsk,SupportedFx=fx is not null});
             return new NativeObservedRolloverQuote(bid,fx);
-        });
+        },null,SwapAccrualRounding.PerChargeMoneyDigits);
     decimal stress=book.GetProperty("Stress").GetDecimal();
     decimal? stressed=amount is decimal known?(known<0m?known*(1m+stress):known):null;
     decimal? adjustment=stressed-w.GetProperty("BookedSignedEur").GetDecimal();

@@ -1,6 +1,7 @@
 // MXM Phase 1 Native Clean-Slate Core -> Replay Runner.
 //
-// Wires MhTsrEngine + NativeContinuousRiskAllocator + CashFlowAdjustedPeakEngine into
+// Wires MhTsrEngine (legacy candidate path) + DualModeContinuousRiskAllocator + CashFlowAdjustedPeakEngine and the
+// canonical NativeExecutiveAuthority (Track A PR-A2 / A5, shared with Wave2Eval and Mxm.Cloud) into
 // a single deterministic, zero-I/O, fail-closed replay & step-session engine supporting both:
 //   * OperationalCapitalMode.HistoricalQualification (canonical 300 EUR OWNER_SPEC baseline)
 //   * OperationalCapitalMode.LiveOperational (any positive balance, deposit/withdrawal neutral unitized NAV HWM)
@@ -93,7 +94,10 @@ public sealed record CleanSlateReplayConfig(
     bool UseCalendarRolloverSwap = true,
     Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null,
     DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
-    bool EnforceDynamicUniverseGate = true)
+    bool EnforceDynamicUniverseGate = true,
+    CausalCompactAlphaConfig? ExecutiveSignalConfig = null,
+    UniversePartitionConfig? UniversePartitionConfig = null,
+    ExecutiveSignalMode SignalMode = ExecutiveSignalMode.NativeExecutiveAuthority)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -251,6 +255,10 @@ public sealed class CleanSlateCoreSession
 
     private readonly CleanSlateReplayConfig _config;
     private readonly MhTsrEngine _mhTsr;
+    // Track A PR-A2 (A5): single native executive authority shared with Wave2Eval and Mxm.Cloud.
+    private readonly NativeExecutiveAuthority _executive;
+    private readonly List<ExecutiveDecisionSet> _executiveDecisions = new();
+    private readonly List<ExecutiveEmittedCandidate> _executiveEmitted = new();
     private readonly CrossMarketIntelligenceEngine _crossMarket;
     private readonly ShadowCounterfactualReplay _shadowReplay;
     private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
@@ -284,6 +292,11 @@ public sealed class CleanSlateCoreSession
         ArgumentNullException.ThrowIfNull(config);
         _config = config;
         _mhTsr = new MhTsrEngine(config.MhTsrConfig);
+        _executive = new NativeExecutiveAuthority(config.ExecutiveSignalConfig, config.UniversePartitionConfig);
+        if (!Enum.IsDefined(config.SignalMode))
+            throw new ArgumentException("Invalid ExecutiveSignalMode.", nameof(config));
+        if (config.UsePortfolioCandidateRanking && config.SignalMode != ExecutiveSignalMode.LegacyMhTsr)
+            throw new ArgumentException("UsePortfolioCandidateRanking is a LegacyMhTsr-only path; opt in explicitly.", nameof(config));
         _crossMarket = new CrossMarketIntelligenceEngine(config.CrossMarketConfig ?? new CrossMarketConfig());
         _shadowReplay = new ShadowCounterfactualReplay(config.ShadowReplayConfig ?? new ShadowReplayConfig());
         _dynamicUniverseConfig = config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
@@ -326,6 +339,53 @@ public sealed class CleanSlateCoreSession
     public CashFlowAdjustedPeakEngine PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
+    /// <summary>Track A PR-A2 (A5): canonical native executive authority (same contract as Wave2Eval and Mxm.Cloud).</summary>
+    public IExecutiveAuthority ExecutiveAuthority => _executive;
+    public IReadOnlyList<ExecutiveDecisionSet> ExecutiveDecisions => _executiveDecisions;
+    public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
+    /// <summary>Executable candidates actually emitted into the allocator (NativeExecutiveAuthority mode).</summary>
+    public IReadOnlyList<ExecutiveEmittedCandidate> ExecutiveEmittedCandidates => _executiveEmitted;
+    public string ExecutiveEmittedCandidateDigest => ExecutiveOpenBook.ComputeEmittedCandidateDigest(_executiveEmitted);
+    public ExecutiveSignalMode SignalMode => _config.SignalMode;
+
+    private IReadOnlyCollection<(string Symbol, int HorizonHours)> OpenSymbolHorizons()
+    {
+        var set = new SortedSet<(string, int)>();
+        foreach (var p in _openPositions) set.Add((p.Symbol, p.HorizonBars));
+        var list = new List<(string Symbol, int HorizonHours)>(set.Count);
+        foreach (var x in set) list.Add(x);
+        return list;
+    }
+
+    /// <summary>Canonical executive inputs (H1 bar + min-lot economics) from a Replay bar; shared formula with Mxm.Cloud.</summary>
+    public static (CausalRlsH1Bar? Bar, ExecutiveInstrumentEconomics Economics) BuildExecutiveInputs(
+        CleanSlateReplayBar b, decimal worstStopFraction, bool includeCausalSwap)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        // R1-M1: the causal swap financing profile reaches the executive authority on every surface.
+        var financing = ExecutiveBarAdapter.FinancingFromDailySwap(
+            includeCausalSwap, b.SwapPerDayPerUnitEur, b.Bid, b.Ask, b.EurPerUnitPerPrice,
+            b.TripleSwapWeekday, b.RolloverUtcMinute, b.TimestampUtcMs, b.ChargeSwapAtWeekends);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing);
+        var econ = ExecutiveInstrumentEconomics.FromQuote(
+            b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
+            b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);
+        return (bar, econ);
+    }
+
+    private (List<CausalRlsH1Bar> Bars, Dictionary<string, ExecutiveInstrumentEconomics> Economics) BuildExecutiveSlice(
+        IReadOnlyList<CleanSlateReplayBar> bars)
+    {
+        var h1 = new List<CausalRlsH1Bar>(bars.Count);
+        var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(bars.Count, StringComparer.Ordinal);
+        for (var i = 0; i < bars.Count; i++)
+        {
+            var (bar, e) = BuildExecutiveInputs(bars[i], _executive.WorstStopFraction, _config.IncludeCausalSwapInSignalCostBps);
+            if (bar.HasValue) h1.Add(bar.Value);
+            econ[bars[i].Symbol] = e;
+        }
+        return (h1, econ);
+    }
     public CrossMarketIntelligenceEngine CrossMarket => _crossMarket;
     public ShadowCounterfactualReplay ShadowReplay => _shadowReplay;
     public DynamicUniverseEligibilityConfig DynamicUniverseConfig => _dynamicUniverseConfig;
@@ -367,7 +427,11 @@ public sealed class CleanSlateCoreSession
                 _crossMarket.OnTimestampClosed(ts, cmSlice);
                 _observability.RecordCrossMarketClosedTimestamp();
             }
-            _mhTsr.OnTimestampClosed(ts, slice);
+            if (_config.SignalMode == ExecutiveSignalMode.LegacyMhTsr)
+                _mhTsr.OnTimestampClosed(ts, slice);
+            var execBars = new List<CleanSlateReplayBar>();
+            for (var k = i - slice.Count; k < i; k++) execBars.Add(historicalBars[k]);
+            _executive.WarmupTimestamp(ts, BuildExecutiveSlice(execBars).Bars);
         }
     }
 
@@ -593,7 +657,13 @@ public sealed class CleanSlateCoreSession
         _observability.RecordCrossMarketClosedTimestamp();
         var maturedShadow = _shadowReplay.OnBarClosed(_stepBarIndex, shadowQuotes);
         _observability.RecordShadowMatured(maturedShadow);
-        var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
+        var signals = _config.SignalMode == ExecutiveSignalMode.LegacyMhTsr
+            ? _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars)
+            : Array.Empty<MhTsrSignal>();
+        var execSlice = BuildExecutiveSlice(barsAtTimestamp);
+        var execSet = _executive.Decide(new ExecutiveSnapshot(
+            timestampUtcMs, execSlice.Bars, currentEquity, execSlice.Economics, OpenSymbolHorizons()));
+        _executiveDecisions.Add(execSet);
 
         // Select strongest signal per symbol (by ScoreLowerBound, deterministic tie-break on Horizon).
         var bestSignalBySymbol = new Dictionary<string, MhTsrSignal>(StringComparer.Ordinal);
@@ -616,6 +686,21 @@ public sealed class CleanSlateCoreSession
         if (_config.UsePortfolioCandidateRanking)
         {
             EvaluateCandidatesWithPortfolioRanking(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, signals, breaker);
+        }
+        else if (_candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority)
+        {
+            // Track A PR-A2 (A5 cutover): the native executive authority is the ACTUAL candidate source.
+            // Open (symbol, horizon) pairs were already suppressed inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON).
+            foreach (var es in execSet.ExecutableSignals)
+            {
+                if (HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
+                    continue;
+                var ecand = BuildCandidateFromExecutive(ebar, es);
+                if (ecand is null)
+                    continue;
+                _executiveEmitted.Add(new ExecutiveEmittedCandidate(timestampUtcMs, es.HorizonHours, ecand));
+                EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, es.Symbol, ebar, null, ecand, es.HorizonHours, breaker);
+            }
         }
         else
         {
@@ -1204,9 +1289,16 @@ public sealed class CleanSlateCoreSession
         return true;
     }
 
-    private static CleanSlateCandidate? BuildCandidateFromSignal(CleanSlateReplayBar bar, MhTsrSignal sig)
+    /// <summary>Exact executive candidate for a Replay bar (shared Core builder; also used by parity checks).</summary>
+    public static CleanSlateCandidate? BuildCandidateFromExecutive(CleanSlateReplayBar bar, CausalRlsSignalCandidate sig) =>
+        CleanSlateSignalCandidateBuilder.BuildCandidateFromExecutive(ToCandidateMarketInput(bar), sig);
+
+    private static CleanSlateCandidate? BuildCandidateFromSignal(CleanSlateReplayBar bar, MhTsrSignal sig) =>
+        CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(ToCandidateMarketInput(bar), sig);
+
+    private static CleanSlateCandidateMarketInput ToCandidateMarketInput(CleanSlateReplayBar bar)
     {
-        var input = new CleanSlateCandidateMarketInput(
+        return new CleanSlateCandidateMarketInput(
             Symbol: bar.Symbol,
             Factor: bar.Factor,
             Family: bar.Family,
@@ -1223,7 +1315,6 @@ public sealed class CleanSlateCoreSession
             VolumeStepUnits: bar.VolumeStepUnits,
             MaxVolumeUnits: bar.MaxVolumeUnits,
             ObservedMarketPrice: bar.ObservedMarketPrice);
-        return CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(input, sig);
     }
 
     private void ClosePosition(
