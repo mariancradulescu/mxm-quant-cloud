@@ -209,7 +209,7 @@ public sealed class CausalUnitEconomicsAdapter
             if (decisionTimeUtcMs.HasValue && _cfg.DemotedCooldownBarsH1 > 0)
             {
                 var cooldownMs = (long)_cfg.DemotedCooldownBarsH1 * 3_600_000L;
-                var refMs = Math.Max(st.DemotedAtUtcMs, st.LastNegativeObsUtcMs);
+                var refMs = st.DemotedAtUtcMs;
                 if (decisionTimeUtcMs.Value >= refMs + cooldownMs)
                 {
                     // Causal cooldown expired -> re-admit for controlled probe and decay stale negative memory.

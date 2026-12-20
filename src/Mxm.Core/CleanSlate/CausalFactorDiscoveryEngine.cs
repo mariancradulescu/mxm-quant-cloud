@@ -703,7 +703,8 @@ public sealed class CausalFactorDiscoveryEngine
                 var dir = zf > 0d ? 1 : -1;
                 var gross = dir * grossBpsLong;
                 var signedSwap = dir > 0 ? swapLongBps : swapShortBps;
-                var trueCost = spreadBps + commBps + slipBps - signedSwap;
+                var adverseSwap = Math.Max(0d, -signedSwap);
+                var trueCost = spreadBps + commBps + slipBps + adverseSwap;
                 var net = gross - trueCost;
                 if (!double.IsFinite(net))
                     continue;
