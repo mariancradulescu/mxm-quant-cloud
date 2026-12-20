@@ -169,17 +169,34 @@ public sealed class CausalFactorDiscoveryEngine
     private int _invalidBarsRejected;
     private int _nonMonotonicBarsRejected;
 
+    public static bool IsValidConfig(CausalFactorDiscoveryConfig? cfg)
+    {
+        if (cfg is null) return false;
+        if (cfg.MaxHistoryBarsPerSymbol < 4) return false;
+        if (!double.IsFinite(cfg.EwmaAlpha) || cfg.EwmaAlpha <= 0d || cfg.EwmaAlpha >= 1.0d) return false;
+        if (cfg.MinStandardizationSamples < 2) return false;
+        if (!double.IsFinite(cfg.ActiveZThreshold) || cfg.ActiveZThreshold <= 0d) return false;
+        if (!double.IsFinite(cfg.ZClip) || cfg.ZClip <= 0d) return false;
+        if (!double.IsFinite(cfg.HighCorrelationThreshold) || cfg.HighCorrelationThreshold <= 0d || cfg.HighCorrelationThreshold > 1.0d) return false;
+        if (cfg.MaxRankSamplesPerPair < 2) return false;
+        if (cfg.TopAssetClassPairsCount < 1) return false;
+        if (cfg.HorizonsHours is null || cfg.HorizonsHours.Count == 0) return false;
+        var seen = new HashSet<int>();
+        foreach (var h in cfg.HorizonsHours)
+        {
+            if (h <= 0 || h > 720) return false;
+            if (!seen.Add(h)) return false;
+        }
+        return true;
+    }
+
     public CausalFactorDiscoveryEngine(CausalFactorDiscoveryConfig? config = null)
     {
         _config = config ?? new CausalFactorDiscoveryConfig();
-        _horizons = (_config.HorizonsHours is { Count: > 0 } hs ? hs : new[] { 4, 8, 16, 24, 48, 72 })
-            .Where(h => h > 0)
-            .Distinct()
-            .OrderBy(h => h)
-            .ToArray();
-        if (_horizons.Length == 0)
-            _horizons = new[] { 4, 8, 16, 24, 48, 72 };
+        if (!IsValidConfig(_config))
+            throw new ArgumentOutOfRangeException(nameof(config), "Invalid CausalFactorDiscoveryConfig.");
 
+        _horizons = _config.HorizonsHours.OrderBy(h => h).ToArray();
         _pairs = new PairAccumulator[FactorCount, _horizons.Length];
         for (var f = 0; f < FactorCount; f++)
             for (var h = 0; h < _horizons.Length; h++)
@@ -965,10 +982,10 @@ public sealed class CausalFactorDiscoveryEngine
         // Per-Asset-Class breakdown for top K pairs by |NetTstatNw| (tie-break |IcTstatNw|).
         var topIndices = Enumerable.Range(0, m)
             .Where(i => finalPairs[i].ActiveObs > 0)
-            .OrderByDescending(i => Math.Abs(finalPairs[i].NetTstatNw))
-            .ThenByDescending(i => Math.Abs(finalPairs[i].IcTstatNw))
-            .ThenBy(i => rawReports[i].FactorIdx)
-            .ThenBy(i => rawReports[i].HorizonIdx)
+            .OrderByDescending(i => finalPairs[i].NetTstatNw)
+            .ThenByDescending(i => finalPairs[i].MeanNetBps)
+            .ThenBy(i => finalPairs[i].FactorCode, StringComparer.Ordinal)
+            .ThenBy(i => finalPairs[i].HorizonHours)
             .Take(Math.Max(1, _config.TopAssetClassPairsCount))
             .ToArray();
 

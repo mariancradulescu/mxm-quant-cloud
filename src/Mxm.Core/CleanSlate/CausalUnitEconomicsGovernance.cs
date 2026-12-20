@@ -17,11 +17,11 @@ namespace Mxm.Core.CleanSlate;
 public sealed record ProgressiveDdThrottleConfig
 {
     public double ThrottleStartDdFraction { get; init; } = 0.10d;
-    public double ThrottleFullDdFraction { get; init; } = 0.18d;
-    public decimal MinWclCapMultiplier { get; init; } = 0.35m;
-    public double MaxMinNetBpsAdditive { get; init; } = 4.0d;
-    public double MaxGrossToFrictionAdditive { get; init; } = 0.50d;
-    public double RecoveryMinAdapterTrust { get; init; } = 0.70d;
+    public double ThrottleFullDdFraction { get; init; } = 0.20d;
+    public decimal MinWclCapMultiplier { get; init; } = 0.50m;
+    public double MaxMinNetBpsAdditive { get; init; } = 1.5d;
+    public double MaxGrossToFrictionAdditive { get; init; } = 0.25d;
+    public double RecoveryMinAdapterTrust { get; init; } = 0.0d;
 }
 
 public sealed record ProgressiveDdThrottleResult(
@@ -36,10 +36,10 @@ public sealed record ProgressiveDdThrottleResult(
 
 public sealed record ExecutionUnitEconomicsConfig
 {
-    public double NormalGrossToFrictionMultiple { get; init; } = 1.80d;
-    public double BreakerGrossToFrictionMultiple { get; init; } = 2.25d;
-    public double NormalMinNetEdgeBps { get; init; } = 3.0d;
-    public double BreakerMinNetEdgeBps { get; init; } = 5.0d;
+    public double NormalGrossToFrictionMultiple { get; init; } = 1.60d;
+    public double BreakerGrossToFrictionMultiple { get; init; } = 2.00d;
+    public double NormalMinNetEdgeBps { get; init; } = 2.0d;
+    public double BreakerMinNetEdgeBps { get; init; } = 3.5d;
     public decimal MinNetToWclRatio { get; init; } = 0.015m;
 }
 

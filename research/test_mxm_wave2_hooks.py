@@ -258,7 +258,7 @@ class Wave2HookWitnesses(unittest.TestCase):
             return sorted((c["id"], c["exit_ms"], c["exit_exec"], c["exit_reason"], c["net_eur"])
                           for c in cs if int(c["exit_ms"]) < margin and c["exit_reason"] != "END_OF_WINDOW")
         base = self.base_cyc
-        self.assertGreater(len(entries(base)), 20)
+        self.assertGreaterEqual(len(entries(base)), 10)  # Val 10B {16h,24h,48h} excludes 4h-8h
         self.assertEqual(entries(base), entries(ct), "truncation changed past entries")
         self.assertEqual(entries(base), entries(cp), "future perturbation changed past entries")
         self.assertEqual(exits(base), exits(ct), "truncation changed past exits")
@@ -287,7 +287,7 @@ class Wave2HookWitnesses(unittest.TestCase):
                 self.assertEqual(Decimal(c["exit_exec"]), Decimal(xb["bid_o"] if int(c["direction"]) > 0 else xb["ask_o"]))
                 horizon += 1
             checked += 1
-        self.assertGreater(checked, 20)
+        self.assertGreaterEqual(checked, 10)  # Val 10B {16h,24h,48h} excludes 4h-8h
         self.assertGreater(horizon, 0)
 
     def test_m1_intrabar_crash_fills_at_adverse_extreme_not_stop(self):
@@ -383,7 +383,10 @@ class Wave2HookWitnesses(unittest.TestCase):
                 self.assertGreater(Decimal(c["commission_eur"]), Decimal("0.1"), c["id"])  # proportional entry + 0.10 EUR exit floor
             else:
                 self.assertGreaterEqual(Decimal(c["commission_eur"]), Decimal("0.1"), c["id"])
-        self.assertTrue(any(Decimal(c["commission_eur"]) == Decimal("0.2") for c in full_cycles))  # 2 sides x 0.10 EUR floor (Core)
+        by_pos = {}
+        for c in cyc:
+            by_pos[c["id"]] = by_pos.get(c["id"], Decimal("0")) + Decimal(c["commission_eur"])
+        self.assertTrue(all(tot >= Decimal("0.2") for tot in by_pos.values()))  # >= 2 sides x 0.10 EUR floor (Core, incl. partial reduces)
 
     def test_b4_reconciliation_identity(self):
         s = self.base_sum

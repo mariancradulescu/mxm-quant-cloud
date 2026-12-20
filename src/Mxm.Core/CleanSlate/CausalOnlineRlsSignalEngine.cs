@@ -26,6 +26,7 @@ public enum SignalEngineMode
 {
     CausalOnlineRls = 0,
     LegacyMultiFamily = 1,
+    CompactAlpha = 2,
 }
 
 public sealed record CausalOnlineRlsConfig

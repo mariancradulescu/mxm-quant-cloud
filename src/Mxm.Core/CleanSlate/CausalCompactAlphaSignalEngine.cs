@@ -1,0 +1,730 @@
+// MXM Val 10 Phase B — Compact Causal Alpha Signal Engine (Native C# .NET 10).
+//
+// Design contract:
+//  * Pure C# .NET 10 computation: ZERO external dependencies, ZERO LocalStorage, ZERO file I/O,
+//    ZERO DateTime.UtcNow, ZERO Random, ZERO hardcoded symbols/dates/capital (300m never appears here).
+//  * Strictly causal (zero look-ahead bit-exact):
+//      - Features, cross-sectional medians, EWMA standardization (prior-before-update), and volatility
+//        at decisionTimeUtcMs use ONLY closed bars with CloseTimeUtcMs <= decisionTimeUtcMs.
+//      - Pending labels opened at t0 for horizon H mature ONLY when CloseTimeUtcMs >= t0 + H*3600000
+//        and CloseTimeUtcMs <= decisionTimeUtcMs; future bars are rejected fail-closed.
+//  * Active horizons exclusively H in {16h, 24h, 48h} (cost-crushed 4h-8h and decayed 72h excluded).
+//  * 3 orthogonal factors (carry_net_bps and donchian_24h excluded):
+//      1) xs_rel_strength_24h (weight 0.45): 24h vol-scaled return minus cross-sectional median.
+//      2) tsmom_2d            (weight 0.30): 48h vol-scaled return.
+//      3) donchian_72h        (weight 0.25): position within 72h high-low channel in [-1, +1].
+//  * Homoscedastic unit-variance target: y_{i,H} = clip(r_i(t0 -> t0+H) / max(sigma_{i,H}(t0), 1e-4), -4, +4).
+//  * 1D Bayesian-Shrinkage EWLS per horizon H (d_eff = 1, Newey-West omega = 1/H, tau_eff = 240,
+//    prior beta_0 = 0.025, lambda_0 = 60): native auto-silencing on pure random walk.
+//  * Generic XIX-A Friction-to-Volatility filter: TrueCostBps / (sigma_H * 10_000) <= 0.20.
+// Synthetic checks only; nothing here is an economic qualification.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Mxm.Core.CleanSlate;
+
+public sealed record CausalCompactAlphaConfig
+{
+    public int[] HorizonsHours { get; init; } = new[] { 16, 24, 48 };
+    public double WeightXsRelStrength24h { get; init; } = 0.45d;
+    public double WeightTsmom2d { get; init; } = 0.30d;
+    public double WeightDonchian72h { get; init; } = 0.25d;
+    public double FeatureEwmaAlpha { get; init; } = 1.0d / 336.0d;
+    public int MinStandardizationWarmupBars { get; init; } = 72;
+    public double FeatureWinsorClip { get; init; } = 3.0d;
+    public double TargetClipZ { get; init; } = 4.0d;
+    public double TargetSigmaFloor { get; init; } = 1e-4d;
+    public double EffectiveTauCycles { get; init; } = 240.0d;
+    public double PriorBeta0 { get; init; } = 0.025d;
+    public double PriorLambda0 { get; init; } = 60.0d;
+    public double InitialResidualVariance { get; init; } = 1.0d;
+    public double MinAbsCompositeScore { get; init; } = 0.75d;
+    public double LcbZ { get; init; } = 0.50d;
+    public double MaxFrictionToVolatilityRatio { get; init; } = 0.20d;
+    public double StopVolatilityMultiple { get; init; } = 2.0d;
+    public double MinStopFraction { get; init; } = 0.0020d;
+    public double MaxStopFraction { get; init; } = 0.0500d;
+    public int MinHistoryBarsForFeatures { get; init; } = 73;
+    public int MaxHistoryBarsPerSymbol { get; init; } = 96;
+    public int MaxPendingLabelsPerSymbol { get; init; } = 256;
+    public bool SelectBestHorizonPerSymbol { get; init; } = false;
+}
+
+public sealed record CausalCompactAlphaTelemetrySnapshot(
+    int HorizonsTracked,
+    int SymbolsTracked,
+    long TotalMaturedUpdates,
+    long IgnoredFutureUpdates,
+    long TotalEvaluations,
+    long WarmupRejects,
+    long FrictionToVolRejects,
+    long LcbRejects,
+    long EmittedCandidates,
+    long InvalidInputRejects,
+    IReadOnlyDictionary<int, double> SlopeBetaByHorizon,
+    IReadOnlyDictionary<int, double> StandardErrorByHorizon,
+    IReadOnlyDictionary<int, double> EffectiveObsByHorizon);
+
+public sealed class CausalCompactAlphaSignalEngine
+{
+    public const string FamilyCompactAlpha = "CAUSAL_COMPACT_ALPHA";
+    public const string TimeframeH1 = "H1";
+    public const int FactorDimension = 3;
+    private const long HourMs = 3_600_000L;
+
+    private sealed class HorizonHead
+    {
+        public double SumWSY;
+        public double SumWSS;
+        public double SumW;
+        public double Sigma2Eps;
+        public long Updates;
+
+        public HorizonHead(double initialResidualVar)
+        {
+            Sigma2Eps = initialResidualVar;
+        }
+    }
+
+    private sealed class PendingLabel
+    {
+        public required long OpenTimeUtcMs { get; init; }
+        public required int HorizonHours { get; init; }
+        public required double EntryMidDouble { get; init; }
+        public required double CompositeScore { get; init; }
+        public required double SigmaHorizon { get; init; }
+    }
+
+    private sealed class SymbolState
+    {
+        public readonly List<CausalRlsH1Bar> Bars = new();
+        public readonly LinkedList<PendingLabel> Pending = new();
+        public readonly double[] EwmaMean = new double[FactorDimension];
+        public readonly double[] EwmaVar = new double[FactorDimension];
+        public readonly int[] EwmaCount = new int[FactorDimension];
+        public long LastCloseTimeUtcMs = long.MinValue;
+    }
+
+    private readonly CausalCompactAlphaConfig _config;
+    private readonly int[] _horizons;
+    private readonly double[] _weights;
+    private readonly Dictionary<int, HorizonHead> _heads = new();
+    private readonly Dictionary<string, SymbolState> _symbols = new(StringComparer.Ordinal);
+
+    private long _totalMaturedUpdates;
+    private long _ignoredFutureUpdates;
+    private long _totalEvaluations;
+    private long _warmupRejects;
+    private long _frictionToVolRejects;
+    private long _lcbRejects;
+    private long _emittedCandidates;
+    private long _invalidInputRejects;
+    private long _lastDecayDecisionTimeUtcMs = long.MinValue;
+
+    public CausalCompactAlphaSignalEngine(CausalCompactAlphaConfig? config = null)
+    {
+        _config = config ?? new CausalCompactAlphaConfig();
+        ValidateConfigOrThrow(_config);
+
+        _horizons = _config.HorizonsHours.OrderBy(h => h).ToArray();
+        _weights = new[]
+        {
+            _config.WeightXsRelStrength24h,
+            _config.WeightTsmom2d,
+            _config.WeightDonchian72h,
+        };
+        foreach (var h in _horizons)
+            _heads[h] = new HorizonHead(_config.InitialResidualVariance);
+    }
+
+    public IReadOnlyList<int> HorizonsHours => _horizons;
+
+    public static bool IsValidConfig(CausalCompactAlphaConfig? cfg)
+    {
+        if (cfg is null) return false;
+        if (cfg.HorizonsHours is null || cfg.HorizonsHours.Length == 0) return false;
+        var seen = new HashSet<int>();
+        foreach (var h in cfg.HorizonsHours)
+        {
+            if (h <= 0 || h > 240) return false;
+            if (!seen.Add(h)) return false;
+        }
+        if (!double.IsFinite(cfg.WeightXsRelStrength24h) || cfg.WeightXsRelStrength24h < 0d) return false;
+        if (!double.IsFinite(cfg.WeightTsmom2d) || cfg.WeightTsmom2d < 0d) return false;
+        if (!double.IsFinite(cfg.WeightDonchian72h) || cfg.WeightDonchian72h < 0d) return false;
+        var wSum = cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h;
+        if (!double.IsFinite(wSum) || wSum <= 0d) return false;
+        if (!double.IsFinite(cfg.FeatureEwmaAlpha) || cfg.FeatureEwmaAlpha <= 0d || cfg.FeatureEwmaAlpha >= 1.0d) return false;
+        if (cfg.MinStandardizationWarmupBars < 2) return false;
+        if (!double.IsFinite(cfg.FeatureWinsorClip) || cfg.FeatureWinsorClip <= 0d) return false;
+        if (!double.IsFinite(cfg.TargetClipZ) || cfg.TargetClipZ <= 0d) return false;
+        if (!double.IsFinite(cfg.TargetSigmaFloor) || cfg.TargetSigmaFloor <= 0d) return false;
+        if (!double.IsFinite(cfg.EffectiveTauCycles) || cfg.EffectiveTauCycles < 2.0d) return false;
+        if (!double.IsFinite(cfg.PriorBeta0)) return false;
+        if (!double.IsFinite(cfg.PriorLambda0) || cfg.PriorLambda0 <= 0d) return false;
+        if (!double.IsFinite(cfg.InitialResidualVariance) || cfg.InitialResidualVariance <= 0d) return false;
+        if (!double.IsFinite(cfg.MinAbsCompositeScore) || cfg.MinAbsCompositeScore < 0d) return false;
+        if (!double.IsFinite(cfg.LcbZ) || cfg.LcbZ < 0d) return false;
+        if (!double.IsFinite(cfg.MaxFrictionToVolatilityRatio) || cfg.MaxFrictionToVolatilityRatio <= 0d) return false;
+        if (!double.IsFinite(cfg.StopVolatilityMultiple) || cfg.StopVolatilityMultiple <= 0d) return false;
+        if (!double.IsFinite(cfg.MinStopFraction) || cfg.MinStopFraction <= 0d) return false;
+        if (!double.IsFinite(cfg.MaxStopFraction) || cfg.MaxStopFraction < cfg.MinStopFraction) return false;
+        if (cfg.MinHistoryBarsForFeatures < 73) return false;
+        if (cfg.MaxHistoryBarsPerSymbol < cfg.MinHistoryBarsForFeatures) return false;
+        if (cfg.MaxPendingLabelsPerSymbol < 1) return false;
+        return true;
+    }
+
+    private static void ValidateConfigOrThrow(CausalCompactAlphaConfig cfg)
+    {
+        if (cfg is null)
+            throw new ArgumentNullException(nameof(cfg));
+        if (cfg.HorizonsHours is null || cfg.HorizonsHours.Length == 0)
+            throw new ArgumentException("HorizonsHours must be non-empty.", nameof(cfg));
+        var seen = new HashSet<int>();
+        foreach (var h in cfg.HorizonsHours)
+        {
+            if (h <= 0 || h > 240)
+                throw new ArgumentOutOfRangeException(nameof(cfg), "All HorizonsHours must be in (0, 240].");
+            if (!seen.Add(h))
+                throw new ArgumentException("HorizonsHours must not contain duplicates.", nameof(cfg));
+        }
+        if (!double.IsFinite(cfg.WeightXsRelStrength24h) || cfg.WeightXsRelStrength24h < 0d ||
+            !double.IsFinite(cfg.WeightTsmom2d) || cfg.WeightTsmom2d < 0d ||
+            !double.IsFinite(cfg.WeightDonchian72h) || cfg.WeightDonchian72h < 0d ||
+            !double.IsFinite(cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h) ||
+            (cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h) <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "Factor weights must be finite, non-negative, and have positive sum.");
+        if (!double.IsFinite(cfg.FeatureEwmaAlpha) || cfg.FeatureEwmaAlpha <= 0d || cfg.FeatureEwmaAlpha >= 1.0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "FeatureEwmaAlpha must be finite in (0, 1).");
+        if (cfg.MinStandardizationWarmupBars < 2)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MinStandardizationWarmupBars must be >= 2.");
+        if (!double.IsFinite(cfg.FeatureWinsorClip) || cfg.FeatureWinsorClip <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "FeatureWinsorClip must be finite and > 0.");
+        if (!double.IsFinite(cfg.TargetClipZ) || cfg.TargetClipZ <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "TargetClipZ must be finite and > 0.");
+        if (!double.IsFinite(cfg.TargetSigmaFloor) || cfg.TargetSigmaFloor <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "TargetSigmaFloor must be finite and > 0.");
+        if (!double.IsFinite(cfg.EffectiveTauCycles) || cfg.EffectiveTauCycles < 2.0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "EffectiveTauCycles must be finite and >= 2.");
+        if (!double.IsFinite(cfg.PriorBeta0))
+            throw new ArgumentOutOfRangeException(nameof(cfg), "PriorBeta0 must be finite.");
+        if (!double.IsFinite(cfg.PriorLambda0) || cfg.PriorLambda0 <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "PriorLambda0 must be finite and > 0.");
+        if (!double.IsFinite(cfg.InitialResidualVariance) || cfg.InitialResidualVariance <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "InitialResidualVariance must be finite and > 0.");
+        if (!double.IsFinite(cfg.MinAbsCompositeScore) || cfg.MinAbsCompositeScore < 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MinAbsCompositeScore must be finite and >= 0.");
+        if (!double.IsFinite(cfg.LcbZ) || cfg.LcbZ < 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "LcbZ must be finite and >= 0.");
+        if (!double.IsFinite(cfg.MaxFrictionToVolatilityRatio) || cfg.MaxFrictionToVolatilityRatio <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MaxFrictionToVolatilityRatio must be finite and > 0.");
+        if (!double.IsFinite(cfg.StopVolatilityMultiple) || cfg.StopVolatilityMultiple <= 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "StopVolatilityMultiple must be finite and > 0.");
+        if (!double.IsFinite(cfg.MinStopFraction) || cfg.MinStopFraction <= 0d ||
+            !double.IsFinite(cfg.MaxStopFraction) || cfg.MaxStopFraction < cfg.MinStopFraction)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "Stop fraction bounds must be finite with 0 < Min <= Max.");
+        if (cfg.MinHistoryBarsForFeatures < 73)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MinHistoryBarsForFeatures must be >= 73.");
+        if (cfg.MaxHistoryBarsPerSymbol < cfg.MinHistoryBarsForFeatures)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MaxHistoryBarsPerSymbol must be >= MinHistoryBarsForFeatures.");
+        if (cfg.MaxPendingLabelsPerSymbol < 1)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MaxPendingLabelsPerSymbol must be >= 1.");
+    }
+
+    public bool TryGetHorizonSlope(int horizonHours, out double betaHat, out double seBeta, out double nEff)
+    {
+        if (!_heads.TryGetValue(horizonHours, out var head))
+        {
+            betaHat = 0d;
+            seBeta = 0d;
+            nEff = 0d;
+            return false;
+        }
+        var denom = head.SumWSS + _config.PriorLambda0;
+        betaHat = (head.SumWSY + _config.PriorLambda0 * _config.PriorBeta0) / denom;
+        seBeta = Math.Sqrt(Math.Max(1e-12d, head.Sigma2Eps / denom));
+        nEff = head.SumW;
+        return true;
+    }
+
+    public CausalCompactAlphaTelemetrySnapshot GetTelemetrySnapshot()
+    {
+        var betas = new Dictionary<int, double>(_horizons.Length);
+        var ses = new Dictionary<int, double>(_horizons.Length);
+        var neffs = new Dictionary<int, double>(_horizons.Length);
+        foreach (var h in _horizons)
+        {
+            TryGetHorizonSlope(h, out var b, out var se, out var n);
+            betas[h] = b;
+            ses[h] = se;
+            neffs[h] = n;
+        }
+        return new CausalCompactAlphaTelemetrySnapshot(
+            HorizonsTracked: _horizons.Length,
+            SymbolsTracked: _symbols.Count,
+            TotalMaturedUpdates: _totalMaturedUpdates,
+            IgnoredFutureUpdates: _ignoredFutureUpdates,
+            TotalEvaluations: _totalEvaluations,
+            WarmupRejects: _warmupRejects,
+            FrictionToVolRejects: _frictionToVolRejects,
+            LcbRejects: _lcbRejects,
+            EmittedCandidates: _emittedCandidates,
+            InvalidInputRejects: _invalidInputRejects,
+            SlopeBetaByHorizon: betas,
+            StandardErrorByHorizon: ses,
+            EffectiveObsByHorizon: neffs);
+    }
+
+    /// <summary>
+    /// Strictly causal step at H1 bar close timestamp.
+    /// Guarantees permutation invariance (sorts by Symbol Ordinal, CloseTimeUtcMs, OpenTimeUtcMs),
+    /// bit-exact zero look-ahead, and overflow safety on extreme decimal prices.
+    /// </summary>
+    public IReadOnlyList<CausalRlsSignalCandidate> OnTimestampClosed(
+        long decisionTimeUtcMs,
+        IReadOnlyList<CausalRlsH1Bar> closedBars)
+    {
+        if (closedBars is null || closedBars.Count == 0)
+            return Array.Empty<CausalRlsSignalCandidate>();
+
+        // Permutation-invariant deterministic ordering (with CloseTimeUtcMs tie-breaker).
+        var ordered = new List<CausalRlsH1Bar>(closedBars.Count);
+        for (var i = 0; i < closedBars.Count; i++)
+            ordered.Add(closedBars[i]);
+        ordered.Sort((a, b) =>
+        {
+            var cmp = string.CompareOrdinal(a.Symbol, b.Symbol);
+            if (cmp != 0) return cmp;
+            cmp = a.CloseTimeUtcMs.CompareTo(b.CloseTimeUtcMs);
+            if (cmp != 0) return cmp;
+            return a.OpenTimeUtcMs.CompareTo(b.OpenTimeUtcMs);
+        });
+
+        var accepted = new List<(CausalRlsH1Bar Bar, SymbolState State)>(ordered.Count);
+
+        // Apply per-timestamp exponential decay ONCE per unique decision timestamp (not per symbol),
+        // preserving exact effective memory tau_eff cycles across an M-symbol universe.
+        if (decisionTimeUtcMs > _lastDecayDecisionTimeUtcMs)
+        {
+            if (_lastDecayDecisionTimeUtcMs != long.MinValue)
+            {
+                foreach (var h in _horizons)
+                {
+                    var head = _heads[h];
+                    var tauH = _config.EffectiveTauCycles * h;
+                    var lambda = 1.0d - 1.0d / tauH;
+                    head.SumWSY *= lambda;
+                    head.SumWSS *= lambda;
+                    head.SumW *= lambda;
+                }
+            }
+            _lastDecayDecisionTimeUtcMs = decisionTimeUtcMs;
+        }
+
+        // Pass 1: validate, ingest strictly causal bars, and mature eligible pending labels.
+        foreach (var bar in ordered)
+        {
+            if (string.IsNullOrWhiteSpace(bar.Symbol) ||
+                bar.OpenMid <= 0m || bar.HighMid <= 0m || bar.LowMid <= 0m || bar.CloseMid <= 0m ||
+                bar.HighMid < bar.LowMid ||
+                !double.IsFinite(bar.SpreadBps) || bar.SpreadBps < 0d ||
+                !double.IsFinite(bar.RoundTripCostBps) || bar.RoundTripCostBps < 0d)
+            {
+                _invalidInputRejects++;
+                continue;
+            }
+
+            if (bar.CloseTimeUtcMs > decisionTimeUtcMs)
+            {
+                _ignoredFutureUpdates++;
+                continue;
+            }
+
+            var closeDouble = (double)bar.CloseMid;
+            if (!double.IsFinite(closeDouble) || closeDouble <= 0d)
+            {
+                _invalidInputRejects++;
+                continue;
+            }
+
+            if (!_symbols.TryGetValue(bar.Symbol, out var st))
+            {
+                st = new SymbolState();
+                _symbols[bar.Symbol] = st;
+            }
+
+            if (bar.CloseTimeUtcMs <= st.LastCloseTimeUtcMs)
+            {
+                _invalidInputRejects++;
+                continue;
+            }
+
+            st.LastCloseTimeUtcMs = bar.CloseTimeUtcMs;
+            st.Bars.Add(bar);
+            if (st.Bars.Count > _config.MaxHistoryBarsPerSymbol)
+                st.Bars.RemoveAt(0);
+
+            // Mature pending labels strictly at CloseTimeUtcMs >= OpenTimeUtcMs + H * HourMs.
+            var node = st.Pending.First;
+            while (node is not null)
+            {
+                var next = node.Next;
+                var lbl = node.Value;
+                var maturityMs = checked(lbl.OpenTimeUtcMs + (long)lbl.HorizonHours * HourMs);
+                if (bar.CloseTimeUtcMs >= maturityMs)
+                {
+                    var relRet = SafeRelativeReturn(closeDouble, lbl.EntryMidDouble);
+                    var sigmaEff = Math.Max(lbl.SigmaHorizon, _config.TargetSigmaFloor);
+                    var y = Math.Clamp(relRet / sigmaEff, -_config.TargetClipZ, _config.TargetClipZ);
+                    if (double.IsFinite(y) && double.IsFinite(lbl.CompositeScore))
+                        UpdateHorizonHead(lbl.HorizonHours, lbl.CompositeScore, y);
+                    st.Pending.Remove(node);
+                }
+                node = next;
+            }
+
+            accepted.Add((bar, st));
+        }
+
+        if (accepted.Count == 0)
+            return Array.Empty<CausalRlsSignalCandidate>();
+
+        // Pass 2: compute raw 24h vol-scaled returns across universe for cross-sectional median.
+        var rawXsList = new List<double>(accepted.Count);
+        var perSymRaw = new Dictionary<string, (double RawXs24, double Tsmom2d, double Donchian72, double Sigma1h)>(
+            accepted.Count, StringComparer.Ordinal);
+
+        foreach (var (bar, st) in accepted)
+        {
+            if (st.Bars.Count < _config.MinHistoryBarsForFeatures)
+                continue;
+
+            var n = st.Bars.Count;
+            var cNow = (double)st.Bars[n - 1].CloseMid;
+            var c24 = (double)st.Bars[n - 1 - 24].CloseMid;
+            var c48 = (double)st.Bars[n - 1 - 48].CloseMid;
+
+            var r24 = SafeRelativeReturn(cNow, c24);
+            var r48 = SafeRelativeReturn(cNow, c48);
+
+            var sigma1h24 = ComputeReturnStdDev(st.Bars, 24);
+            var sigma1h48 = ComputeReturnStdDev(st.Bars, 48);
+            var sigma1h72 = ComputeReturnStdDev(st.Bars, 72);
+
+            var sigma24h = Math.Max(sigma1h24 * Math.Sqrt(24.0d), 1e-5d);
+            var sigma48h = Math.Max(sigma1h48 * Math.Sqrt(48.0d), 1e-5d);
+
+            var rawXs24 = r24 / sigma24h;
+            var tsmom2d = r48 / sigma48h;
+            var donchian72 = ComputeDonchianPosition(st.Bars, 72);
+
+            if (!double.IsFinite(rawXs24) || !double.IsFinite(tsmom2d) ||
+                !double.IsFinite(donchian72) || !double.IsFinite(sigma1h72) || sigma1h72 <= 0d)
+                continue;
+
+            rawXsList.Add(rawXs24);
+            perSymRaw[bar.Symbol] = (rawXs24, tsmom2d, donchian72, sigma1h72);
+        }
+
+        if (perSymRaw.Count == 0)
+            return Array.Empty<CausalRlsSignalCandidate>();
+
+        var xsMedian = ComputeMedian(rawXsList);
+        var candidates = new List<CausalRlsSignalCandidate>(accepted.Count);
+
+        // Pass 3: standardize causally (prior before update), compute composite score S, enqueue labels, emit signals.
+        foreach (var (bar, st) in accepted)
+        {
+            if (!perSymRaw.TryGetValue(bar.Symbol, out var raw))
+                continue;
+
+            var rawVec = new[]
+            {
+                raw.RawXs24 - xsMedian,
+                raw.Tsmom2d,
+                raw.Donchian72,
+            };
+
+            // Strictly causal EWMA standardization: compute z BEFORE updating EWMA with bar t.
+            var zVec = new double[FactorDimension];
+            var warmedUp = true;
+            for (var k = 0; k < FactorDimension; k++)
+            {
+                var x = rawVec[k];
+                if (!double.IsFinite(x)) x = 0d;
+
+                var cnt = st.EwmaCount[k];
+                if (cnt < _config.MinStandardizationWarmupBars)
+                    warmedUp = false;
+
+                if (cnt >= 2)
+                {
+                    var std = Math.Sqrt(Math.Max(st.EwmaVar[k], 1e-12d));
+                    var z = (x - st.EwmaMean[k]) / std;
+                    zVec[k] = double.IsFinite(z)
+                        ? Math.Clamp(z, -_config.FeatureWinsorClip, _config.FeatureWinsorClip)
+                        : 0d;
+                }
+                else
+                {
+                    zVec[k] = 0d;
+                }
+
+                // Update EWMA AFTER computing z.
+                if (cnt == 0)
+                {
+                    st.EwmaMean[k] = x;
+                    st.EwmaVar[k] = 1.0d;
+                    st.EwmaCount[k] = 1;
+                }
+                else
+                {
+                    var alpha = _config.FeatureEwmaAlpha;
+                    var diff = x - st.EwmaMean[k];
+                    st.EwmaMean[k] += alpha * diff;
+                    var diff2 = x - st.EwmaMean[k];
+                    st.EwmaVar[k] = (1.0d - alpha) * st.EwmaVar[k] + alpha * diff * diff2;
+                    if (!double.IsFinite(st.EwmaVar[k]) || st.EwmaVar[k] < 1e-12d)
+                        st.EwmaVar[k] = 1e-12d;
+                    st.EwmaCount[k] = cnt + 1;
+                }
+            }
+
+            if (!warmedUp)
+            {
+                _warmupRejects += _horizons.Length;
+                continue;
+            }
+
+            var compositeScore =
+                _weights[0] * zVec[0] +
+                _weights[1] * zVec[1] +
+                _weights[2] * zVec[2];
+
+            if (!double.IsFinite(compositeScore))
+                continue;
+
+            var closeDouble = (double)bar.CloseMid;
+
+            // Enqueue strictly causal pending labels for every active horizon.
+            foreach (var h in _horizons)
+            {
+                var sigmaH = raw.Sigma1h * Math.Sqrt(h);
+                if (!double.IsFinite(sigmaH) || sigmaH <= 0d)
+                    continue;
+
+                if (st.Pending.Count >= _config.MaxPendingLabelsPerSymbol)
+                    st.Pending.RemoveFirst();
+
+                st.Pending.AddLast(new PendingLabel
+                {
+                    OpenTimeUtcMs = bar.CloseTimeUtcMs,
+                    HorizonHours = h,
+                    EntryMidDouble = closeDouble,
+                    CompositeScore = compositeScore,
+                    SigmaHorizon = sigmaH,
+                });
+            }
+
+            var absScore = Math.Abs(compositeScore);
+            var direction = compositeScore > 0d ? 1 : (compositeScore < 0d ? -1 : 0);
+
+            CausalRlsSignalCandidate? bestForSymbol = null;
+
+            foreach (var h in _horizons)
+            {
+                _totalEvaluations++;
+                if (direction == 0 || absScore < _config.MinAbsCompositeScore)
+                {
+                    _lcbRejects++;
+                    continue;
+                }
+
+                var sigmaH = raw.Sigma1h * Math.Sqrt(h);
+                var sigmaHBps = sigmaH * 10_000d;
+                if (!double.IsFinite(sigmaHBps) || sigmaHBps <= 1e-9d)
+                {
+                    _invalidInputRejects++;
+                    continue;
+                }
+
+                // Conservative TrueCostBps including adverse swap (strictly non-negative; swap credit never lowers cost).
+                var adverseSwapBps = bar.Financing.HasValue
+                    ? CausalFinancingCostEstimator.EstimateAdverseSwapBps(
+                        direction,
+                        h,
+                        bar.CloseTimeUtcMs,
+                        bar.Financing.Value)
+                    : 0d;
+                if (!double.IsFinite(adverseSwapBps) || adverseSwapBps < 0d)
+                    adverseSwapBps = 0d;
+
+                var trueCostBps = bar.RoundTripCostBps + adverseSwapBps;
+                if (!double.IsFinite(trueCostBps) || trueCostBps < 0d)
+                {
+                    _invalidInputRejects++;
+                    continue;
+                }
+
+                // Generic XIX-A Friction-to-Volatility gate (zero hardcoded symbols/dates/capital).
+                if (trueCostBps > 0d && (trueCostBps / sigmaHBps) > _config.MaxFrictionToVolatilityRatio)
+                {
+                    _frictionToVolRejects++;
+                    continue;
+                }
+
+                TryGetHorizonSlope(h, out var betaHat, out var seBeta, out var nEff);
+                if (!double.IsFinite(betaHat) || betaHat <= 0d || !double.IsFinite(seBeta))
+                {
+                    _lcbRejects++;
+                    continue;
+                }
+
+                var expectedGrossBps = betaHat * absScore * sigmaHBps;
+                var seBps = seBeta * absScore * sigmaHBps;
+                var edgeLcbBps = expectedGrossBps - _config.LcbZ * seBps - trueCostBps;
+
+                if (!double.IsFinite(edgeLcbBps) || edgeLcbBps <= 0d)
+                {
+                    _lcbRejects++;
+                    continue;
+                }
+
+                var stopDist = Math.Clamp(
+                    _config.StopVolatilityMultiple * sigmaH,
+                    _config.MinStopFraction,
+                    _config.MaxStopFraction);
+                var scoreLowerBound = edgeLcbBps / Math.Max(1.0d, sigmaHBps);
+
+                var cand = new CausalRlsSignalCandidate(
+                    Symbol: bar.Symbol,
+                    FamilyId: FamilyCompactAlpha,
+                    Timeframe: TimeframeH1,
+                    HorizonHours: h,
+                    Direction: direction,
+                    PredictedGrossEdgeBps: expectedGrossBps,
+                    StandardErrorBps: seBps,
+                    EdgeLcbBps: edgeLcbBps,
+                    EstimatedTrueCostBps: trueCostBps,
+                    StopDistanceFraction: stopDist,
+                    SigmaHorizon: sigmaH,
+                    ScoreLowerBound: scoreLowerBound,
+                    PooledEffectiveObs: nEff,
+                    ResidualEffectiveObs: 0d,
+                    FeatureSnapshot: (double[])zVec.Clone());
+
+                if (_config.SelectBestHorizonPerSymbol)
+                {
+                    if (bestForSymbol is null ||
+                        cand.EdgeLcbBps > bestForSymbol.EdgeLcbBps ||
+                        (cand.EdgeLcbBps == bestForSymbol.EdgeLcbBps && cand.ScoreLowerBound > bestForSymbol.ScoreLowerBound) ||
+                        (cand.EdgeLcbBps == bestForSymbol.EdgeLcbBps && cand.ScoreLowerBound == bestForSymbol.ScoreLowerBound && cand.HorizonHours < bestForSymbol.HorizonHours))
+                    {
+                        bestForSymbol = cand;
+                    }
+                }
+                else
+                {
+                    candidates.Add(cand);
+                    _emittedCandidates++;
+                }
+            }
+
+            if (_config.SelectBestHorizonPerSymbol && bestForSymbol is not null)
+            {
+                candidates.Add(bestForSymbol);
+                _emittedCandidates++;
+            }
+        }
+
+        return candidates;
+    }
+
+    private void UpdateHorizonHead(int horizonHours, double score, double y)
+    {
+        if (!_heads.TryGetValue(horizonHours, out var head))
+            return;
+
+        var omega = 1.0d / horizonHours;
+        var tauH = _config.EffectiveTauCycles * horizonHours;
+        var eta = 1.0d / tauH;
+
+        var denomBefore = head.SumWSS + _config.PriorLambda0;
+        var betaBefore = (head.SumWSY + _config.PriorLambda0 * _config.PriorBeta0) / denomBefore;
+        var residual = y - betaBefore * score;
+
+        head.SumWSY += omega * score * y;
+        head.SumWSS += omega * score * score;
+        head.SumW += omega;
+        head.Sigma2Eps = Math.Clamp((1.0d - eta) * head.Sigma2Eps + eta * residual * residual, 1e-4d, 16.0d);
+        head.Updates++;
+        _totalMaturedUpdates++;
+    }
+
+    private static double SafeRelativeReturn(double cur, double prev)
+    {
+        if (!double.IsFinite(cur) || !double.IsFinite(prev) || prev <= 0d)
+            return 0d;
+        var r = (cur - prev) / prev;
+        return double.IsFinite(r) ? r : 0d;
+    }
+
+    private static double ComputeReturnStdDev(List<CausalRlsH1Bar> bars, int window)
+    {
+        var n = bars.Count;
+        var count = Math.Min(window, n - 1);
+        if (count < 2) return 0d;
+        var start = n - count;
+        var mean = 0d;
+        var rets = new double[count];
+        for (var i = 0; i < count; i++)
+        {
+            var r = SafeRelativeReturn((double)bars[start + i].CloseMid, (double)bars[start + i - 1].CloseMid);
+            rets[i] = r;
+            mean += r;
+        }
+        mean /= count;
+        var sq = 0d;
+        for (var i = 0; i < count; i++)
+        {
+            var d = rets[i] - mean;
+            sq += d * d;
+        }
+        var varVal = sq / (count - 1);
+        return double.IsFinite(varVal) && varVal > 0d ? Math.Sqrt(varVal) : 0d;
+    }
+
+    private static double ComputeDonchianPosition(List<CausalRlsH1Bar> bars, int window)
+    {
+        var n = bars.Count;
+        var count = Math.Min(window, n);
+        if (count < 2) return 0d;
+        var start = n - count;
+        var high = double.NegativeInfinity;
+        var low = double.PositiveInfinity;
+        for (var i = start; i < n; i++)
+        {
+            var h = (double)bars[i].HighMid;
+            var l = (double)bars[i].LowMid;
+            if (h > high) high = h;
+            if (l < low) low = l;
+        }
+        var close = (double)bars[n - 1].CloseMid;
+        var range = high - low;
+        if (!double.IsFinite(range) || range <= 1e-8d * Math.Max(1.0d, Math.Abs(close)))
+            return 0d;
+        var pos = (2.0d * close - high - low) / range;
+        return double.IsFinite(pos) ? Math.Clamp(pos, -1.0d, 1.0d) : 0d;
+    }
+
+    private static double ComputeMedian(List<double> values)
+    {
+        if (values.Count == 0) return 0d;
+        values.Sort();
+        var mid = values.Count / 2;
+        return (values.Count & 1) == 1 ? values[mid] : 0.5d * (values[mid - 1] + values[mid]);
+    }
+}
