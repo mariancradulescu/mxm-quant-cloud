@@ -871,7 +871,9 @@ class Wave2HookWitnesses(unittest.TestCase):
             if x - e < 3 * HOUR or ((e // DAY) + 3) % 7 in (4, 5):
                 continue
             ncand += 1
-            if ncand > 12:
+            # Val 12: H12..H48 horizons change the synthetic baseline cycle mix; search bound widened 12 -> 40
+            # (scenario search only, all FloorGuard deferral assertions below are unchanged).
+            if ncand > 40:
                 break
             g0, g1 = e + HOUR, e + 3 * HOUR
             for nm, src in (("m5", self.m5), ("h1", self.h1)):

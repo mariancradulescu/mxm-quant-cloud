@@ -134,7 +134,9 @@ internal static class W11PerAssetClassAlphaChecks
         var maxAbsClassBeta = snap.SlopeBetaByClassHorizon is { Count: > 0 }
             ? snap.SlopeBetaByClassHorizon.Values.Max(Math.Abs)
             : 1d;
-        var rejectRate = snap.TotalEvaluations > 0 ? (double)snap.LcbRejects / snap.TotalEvaluations : 0d;
+        // Val 12: silenced fraction = 1 - emitted / evaluations (LCB rejects + MinEffectiveObsForLive warmup rejects).
+        var emittedRw = snap.EmittedTrendCandidates + snap.EmittedContrarianCandidates;
+        var rejectRate = snap.TotalEvaluations > 0 ? 1.0d - (double)emittedRw / snap.TotalEvaluations : 0d;
 
         check(
             cfg.PriorBeta0 == 0.0d &&
@@ -244,7 +246,16 @@ internal static class W11PerAssetClassAlphaChecks
 
     private static void CheckStopAnchorAt24hHorizon(Action<bool, string> check)
     {
-        var eng = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+        // Val 12 moved defaults to a 16h anchor (covered by W12 checks); this legacy Val 11 check pins Val 11 parameters.
+        var eng = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig
+        {
+            HorizonsHours = new[] { 16, 24, 48 },
+            LcbZ = 0.35d,
+            MinEffectiveObsForLive = 0.0d,
+            StopVolatilityMultiple = 1.25d,
+            MaxStopHorizonRefHours = 24,
+            MaxStopFraction = 0.0250d,
+        });
         double p1 = 100d, p2 = 100d;
         var matchedPairs = 0;
         var allWithinBounds = true;

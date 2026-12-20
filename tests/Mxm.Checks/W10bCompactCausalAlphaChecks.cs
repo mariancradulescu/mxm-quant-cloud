@@ -199,7 +199,7 @@ internal static class W10bCompactCausalAlphaChecks
             }
         }
 
-        var allHorizonsAllowed = emitted.All(c => c.HorizonHours is 16 or 24 or 48);
+        var allHorizonsAllowed = emitted.All(c => c.HorizonHours is 12 or 16 or 24 or 48);
         eng.TryGetHorizonSlope(24, out var beta24, out _, out _);
         check(emitted.Count >= 20 && allHorizonsAllowed && beta24 > 0.05d && (double)aligned / emitted.Count >= 0.75d,
             "W10B_SYNTHETIC_MOMENTUM_RECOVERY");
@@ -427,7 +427,8 @@ internal static class W10bCompactCausalAlphaChecks
         var caps20 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m, dd20.WclCapMultiplier);
 
         // 2) CausalUnitEconomicsAdapter soft-demotes on negative streak, then re-admits automatically after 168 H1 bars cooldown
-        var adapter = new CausalUnitEconomicsAdapter();
+        // Val 12 changed the default cooldown to 48 H1 bars; this legacy W10B check pins 168 explicitly.
+        var adapter = new CausalUnitEconomicsAdapter(new CausalUnitEconomicsAdapterConfig { DemotedCooldownBarsH1 = 168 });
         var tDemote = BaseMs + 20 * HourMs;
         for (var k = 0; k < 15; k++)
             adapter.ObserveEpisode(new UnitEconomicsObservation("SYNTH_CD", "CAUSAL_COMPACT_ALPHA", "H1", -10d, 0d, 10d, BaseMs + (k + 1) * HourMs, true), tDemote);

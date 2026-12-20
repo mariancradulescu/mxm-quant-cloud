@@ -37,7 +37,7 @@ public sealed record CausalUnitEconomicsAdapterConfig
     /// <summary>Symmetric clip for observed net bps.</summary>
     public double ObservationClipBps { get; init; } = 500.0d;
     /// <summary>Causal cooldown in H1 bars before re-probing a soft-demoted tuple (0 disables cooldown).</summary>
-    public int DemotedCooldownBarsH1 { get; init; } = 168;
+    public int DemotedCooldownBarsH1 { get; init; } = 48;
 }
 
 public readonly record struct UnitEconomicsObservation(
@@ -48,7 +48,8 @@ public readonly record struct UnitEconomicsObservation(
     double RealizedGrossBps,
     double RealizedCostBps,
     long CloseTimeUtcMs,
-    bool IsShadowEpisode);
+    bool IsShadowEpisode,
+    int OverlapHorizonBars = 1);
 
 public readonly record struct TupleEconomicsAssessment(
     bool Admitted,
@@ -124,6 +125,9 @@ public sealed class CausalUnitEconomicsAdapter
             !double.IsFinite(obs.RealizedCostBps) ||
             obs.RealizedCostBps < 0d)
             return false;
+        // Val 12: Newey-West overlap weighting requires OverlapHorizonBars >= 1 (fail-closed).
+        if (obs.OverlapHorizonBars < 1)
+            return false;
         if (obs.CloseTimeUtcMs > decisionTimeUtcMs)
         {
             _ignoredFutureCount++;
@@ -142,12 +146,14 @@ public sealed class CausalUnitEconomicsAdapter
         var cost = Clip(obs.RealizedCostBps, _cfg.ObservationClipBps);
         if (cost < 0d) cost = 0d;
 
-        var lam = _cfg.DecayLambda;
-        st.Weight = lam * st.Weight + 1.0d;
-        st.SumNet = lam * st.SumNet + net;
-        st.SumNetSq = lam * st.SumNetSq + net * net;
-        st.SumGross = lam * st.SumGross + gross;
-        st.SumCost = lam * st.SumCost + cost;
+        // Val 12 Newey-West anti-overlap weighting: H overlapping H1 episodes count as ~1 independent cycle.
+        var wObs = 1.0d / obs.OverlapHorizonBars;
+        var effLam = 1.0d - (1.0d - _cfg.DecayLambda) * wObs;
+        st.Weight = effLam * st.Weight + wObs;
+        st.SumNet = effLam * st.SumNet + wObs * net;
+        st.SumNetSq = effLam * st.SumNetSq + wObs * net * net;
+        st.SumGross = effLam * st.SumGross + wObs * gross;
+        st.SumCost = effLam * st.SumCost + wObs * cost;
 
         // Update demote / re-admit state with hysteresis.
         if (st.Weight >= _cfg.MinObservationsForDemote)
@@ -212,18 +218,15 @@ public sealed class CausalUnitEconomicsAdapter
                 var refMs = st.DemotedAtUtcMs;
                 if (decisionTimeUtcMs.Value >= refMs + cooldownMs)
                 {
-                    // Causal cooldown expired -> re-admit for controlled probe and decay stale negative memory.
+                    // Val 12: causal cooldown expired -> re-admit and reset stale negative memory to neutral zero,
+                    // so the post-cooldown probe gets a fair MinObservationsForDemote effective cycles.
                     st.IsDemoted = false;
-                    var targetWeight = Math.Min(st.Weight, _cfg.MinObservationsForDemote * 0.5d);
-                    if (st.Weight > targetWeight && st.Weight > 1e-12d)
-                    {
-                        var scale = targetWeight / st.Weight;
-                        st.Weight = targetWeight;
-                        st.SumNet *= scale;
-                        st.SumNetSq *= scale;
-                        st.SumGross *= scale;
-                        st.SumCost *= scale;
-                    }
+                    st.Weight = 0d;
+                    st.SumNet = 0d;
+                    st.SumNetSq = 0d;
+                    st.SumGross = 0d;
+                    st.SumCost = 0d;
+                    st.DemotedAtUtcMs = 0L;
                     var probeTrust = 1.0d;
                     var okProbe = probeTrust >= minRequiredTrust;
                     return new TupleEconomicsAssessment(
