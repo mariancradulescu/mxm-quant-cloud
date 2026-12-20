@@ -36,7 +36,8 @@ public sealed record CleanSlateReplayCliSummary(
     CleanSlateFitnessReceipt Fitness,
     DynamicUniverseTelemetrySummary? DynamicUniverseTelemetry = null,
     ShadowCounterfactualTelemetrySummary? ShadowCounterfactualTelemetry = null,
-    CrossMarketTelemetrySummary? CrossMarketTelemetry = null);
+    CrossMarketTelemetrySummary? CrossMarketTelemetry = null,
+    decimal MaxBalanceDrawdownFraction = 0m);
 
 public static class CleanSlateReplayCli
 {
@@ -171,11 +172,13 @@ public static class CleanSlateReplayCli
             ? (double)(grossWin / grossLoss)
             : (grossWin > 0m ? double.PositiveInfinity : 0.0d);
 
+        // Track A PR-A1 (A4): equity DD (continuous mark) and realized balance DD are distinct quantities.
+        var (equityDd, balanceDd) = ComputeFitnessDrawdowns(result, initialEquity);
         var fitness = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
             NetProfitEur: result.RealizedNetPnlEur,
             InitialEquityEur: initialEquity,
-            MaxEquityDrawdownFraction: result.MaxDrawdownFraction,
-            MaxBalanceDrawdownFraction: result.MaxDrawdownFraction,
+            MaxEquityDrawdownFraction: equityDd,
+            MaxBalanceDrawdownFraction: balanceDd,
             TotalTrades: result.TotalClosedCycles,
             WinningTrades: wins,
             LosingTrades: losses,
@@ -204,7 +207,21 @@ public static class CleanSlateReplayCli
             Fitness: fitness,
             DynamicUniverseTelemetry: result.DynamicUniverseTelemetry,
             ShadowCounterfactualTelemetry: result.ShadowCounterfactualTelemetry,
-            CrossMarketTelemetry: result.CrossMarketTelemetry);
+            CrossMarketTelemetry: result.CrossMarketTelemetry,
+            MaxBalanceDrawdownFraction: balanceDd);
+    }
+
+    /// <summary>
+    /// Track A PR-A1 (A4): equity DD = continuous mark-to-market DD of the runner; balance DD = DD of the realized
+    /// balance path from chronologically ordered closed cycles (never the same value printed twice).
+    /// </summary>
+    public static (decimal EquityDrawdownFraction, decimal BalanceDrawdownFraction) ComputeFitnessDrawdowns(
+        CleanSlateReplayResult result, decimal initialEquity)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var balanceDd = DualContinuousDrawdownTracker.BalanceDrawdownFraction(initialEquity,
+            result.ClosedCycles.Select(c => (c.ExitTimeUtcMs, c.NetPnlEur)));
+        return (result.MaxDrawdownFraction, balanceDd);
     }
 
     public static IReadOnlyList<CleanSlateReplayBar> BuildDeterministicSyntheticSmokeBars(int barCount = 48)

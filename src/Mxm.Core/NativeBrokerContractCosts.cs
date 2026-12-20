@@ -371,17 +371,49 @@ public static partial class NativeBrokerContractCosts
             var weekday=DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
             if(!weekends&&weekday is (DayOfWeek.Saturday or DayOfWeek.Sunday))continue;
             if(skip>0){skip--;continue;}
-            if(terms.TripleSwapWeekday is not (>=0 and <=7)||
+            // Track A PR-A1 (A3): a zero rate is a no-charge witness only for a known calculation type.
+            if(terms.TripleSwapWeekday is not (>=0 and <=7)||terms.SwapCalculationType is not (0 or 1 or 2)||
                 (side>0?terms.LongSwap:terms.ShortSwap) is not decimal swap)return null;
             if(swap!=0m)clocks.Add(charge);
         }
         return clocks.ToArray();
     }
 
+    // Track A PR-A1 (A3): explicit day-count basis of SwapCalculationType=1 (percentage p.a.).
+    // Spotware/cTrader percentage swap: price * rate% / 365 per charge (ACT/365 fixed); one authority for Core and Cloud.
+    public const decimal PercentageSwapDayCountBasis=365m;
+
+    /// <summary>
+    /// Track A PR-A1 (A3): single canonical per-unit, per-charge swap amount in QUOTE currency (before triple multiplier).
+    /// 0 = pips (swap * pipSize), 1 = percentage (bid * swap / 100 / PercentageSwapDayCountBasis), 2 = points (swap * pointSize).
+    /// Null when the type is unknown or a required input is missing/non-positive (fail-closed, never an invented zero).
+    /// </summary>
+    public static decimal? SwapAmountPerUnitQuote(int calculationType,decimal swap,decimal? bid,decimal? pipSize,decimal? pointSize)
+        =>calculationType switch
+        {
+            0 when pipSize is >0m=>swap*pipSize.Value,
+            1 when bid is >0m=>bid.Value*swap/100m/PercentageSwapDayCountBasis,
+            2 when pointSize is >0m=>swap*pointSize.Value,
+            _=>null
+        };
+
     public static decimal? ObservedDailySwapEur(NativeObservedContractTerms terms,long from,long through,
         int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
         Func<long,NativeObservedRolloverQuote> quoteAt,long? economicOpenedAt=null)
+        =>ObservedDailySwapEur(terms,from,through,side,units,accountSwapFree,accountType,moneyDigits,priceDigits,
+            quoteAt,economicOpenedAt,SwapAccrualRounding.PerChargeMoneyDigits);
+
+    /// <summary>
+    /// Track A PR-A1 (A3): ExactFractional accumulates every rollover without per-charge decimal.Round(..., moneyDigits),
+    /// so sub-cent min-lot rollovers (e.g. ETHUSD 4h schedule) are never truncated to 0.00 in economic research accrual.
+    /// PerChargeMoneyDigits keeps the broker-ledger settlement reading (half-up per charge) used by ledger parity checks.
+    /// </summary>
+    public static decimal? ObservedDailySwapEur(NativeObservedContractTerms terms,long from,long through,
+        int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
+        Func<long,NativeObservedRolloverQuote> quoteAt,long? economicOpenedAt,SwapAccrualRounding rounding)
     {
+        if(rounding is not (SwapAccrualRounding.PerChargeMoneyDigits or SwapAccrualRounding.ExactFractional))
+            throw new ArgumentException("NATIVE_SWAP_ROUNDING_INVALID");
         var clocks=ObservedDailySwapChargeClocks(terms,from,through,side,units,accountSwapFree,economicOpenedAt);
         if(clocks is null)return null;
         decimal total=0m;
@@ -393,8 +425,9 @@ public static partial class NativeBrokerContractCosts
                 fx.DebitToEur<fx.CreditToEur)return null;
             decimal? amount=ConditionalRawSwap(terms,charge,side,units,quote.Bid,priceDigits);
             if(amount is null)return null;
-            total+=decimal.Round(amount.Value*(amount.Value>=0m?fx.CreditToEur:fx.DebitToEur),
-                moneyDigits.Value,MidpointRounding.AwayFromZero);
+            var eur=amount.Value*(amount.Value>=0m?fx.CreditToEur:fx.DebitToEur);
+            total+=rounding==SwapAccrualRounding.ExactFractional?eur
+                :decimal.Round(eur,moneyDigits.Value,MidpointRounding.AwayFromZero);
         }
         return total;
     }
@@ -407,13 +440,10 @@ public static partial class NativeBrokerContractCosts
         if(terms.SwapPeriodHours!=24&&(terms.SwapCalculationType==1||terms.TripleSwapWeekday==iso))
             return null;
         if((side>0?terms.LongSwap:terms.ShortSwap) is not decimal swap)return null;
-        decimal? perUnit=terms.SwapCalculationType switch
-        {
-            0 when terms.PipPosition is >=0 and <=18=>swap*Pip(terms.PipPosition.Value),
-            1 when bid is >0m=>bid.Value*swap/100m/365m,
-            2 when priceDigits is >=0 and <=18=>swap*Pip(priceDigits.Value),
-            _=>null
-        };
+        if(terms.SwapCalculationType is not int calcType)return null;
+        decimal? perUnit=SwapAmountPerUnitQuote(calcType,swap,bid,
+            terms.PipPosition is >=0 and <=18?Pip(terms.PipPosition.Value):null,
+            priceDigits is >=0 and <=18?Pip(priceDigits.Value):null);
         return perUnit is null?null:perUnit.Value*units*(iso==terms.TripleSwapWeekday?3m:1m);
     }
 
@@ -421,13 +451,14 @@ public static partial class NativeBrokerContractCosts
     {
         if(fromExclusive<0||terms.SwapPeriodHours is not int hours||hours<=0||24%hours!=0||
             terms.SwapTimeUtcMinute is not (>=0 and <1440))return null;
-        // A first UTC charge beyond one period makes daily-reset and
-        // continuous-phase readings disagree (actual 4h/22:00 case).
-        // Refuse rather than certify a false no-charge window.
-        if(terms.SwapTimeUtcMinute.Value>=hours*60)return null;
+        // Track A PR-A1 (A3): with 24 % hours == 0 the schedule is a continuous
+        // grid of period 'hours' anchored at SwapTime, so daily-reset and
+        // continuous-phase readings coincide on phase = SwapTime mod period
+        // (actual 4h/22:00 case -> 02,06,10,14,18,22 UTC). No refusal needed.
         long interval=hours*3_600_000L;
+        long phaseMinute=terms.SwapTimeUtcMinute.Value%(hours*60);
         long dayStart=fromExclusive/86_400_000L*86_400_000L;
-        long first=dayStart+terms.SwapTimeUtcMinute.Value*60_000L;
+        long first=dayStart+phaseMinute*60_000L;
         if(first>fromExclusive)return first;
         long next=first+((fromExclusive-first)/interval+1)*interval;
         return next<dayStart+86_400_000L?next:first+86_400_000L;
@@ -450,4 +481,13 @@ public static partial class NativeBrokerContractCosts
     }
     static decimal PnlConversionRate(this NativeMarketCostContext q,int bps)=>
         bps/10000m;
+}
+
+/// <summary>Track A PR-A1 (A3): how per-rollover swap amounts are accumulated.</summary>
+public enum SwapAccrualRounding
+{
+    /// <summary>Broker-ledger settlement reading: each charge rounded half-up to account money digits.</summary>
+    PerChargeMoneyDigits=0,
+    /// <summary>Economic accrual: exact fractional decimal sum, no per-charge rounding.</summary>
+    ExactFractional=1,
 }

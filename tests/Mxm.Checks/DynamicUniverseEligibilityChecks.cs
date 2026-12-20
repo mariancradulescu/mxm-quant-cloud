@@ -135,7 +135,7 @@ internal static class DynamicUniverseEligibilityChecks
                 StopDistanceFraction: 0.0120d, AdverseSlippageBps: 1.0d, GapFractionQ99: 0.0080m,
                 ExpectedGrossEdgeBps: 22.0d, CandidateDirection: 1),
 
-            // Crypto CFD: BTCUSD (4-hour swap schedule -> rejected fail-closed by canonical daily swap gate without hardcoding symbol name!)
+            // Crypto CFD: BTCUSD with a synthetic non-canonical swap schedule flag -> rejected fail-closed by the swap-schedule gate when required (no symbol-name hardcoding)
             new("BTCUSD", PepperstoneAssetClass.CryptoCfd, "CRYPTO",
                 Bid: 90_000m, Ask: 90_050m, EurPerUnitPerPrice: 0.9259m,
                 MinVolumeUnits: 0.01m, VolumeStepUnits: 0.01m, MaxVolumeUnits: 10m,
@@ -261,8 +261,16 @@ internal static class DynamicUniverseEligibilityChecks
         check(!rCrossed.AllAssessments[0].Eligible && rCrossed.AllAssessments[0].RejectionReason == "REJECT_ZERO_OR_CROSSED_SPREAD",
             "W4B-3c: Crossed quote (Ask < Bid) fails closed");
         var rZeroSpread = DynamicUniverseEligibilityEngine.Evaluate(acct, new[] { valid with { Bid = 1.0800m, Ask = 1.0800m } });
-        check(!rZeroSpread.AllAssessments[0].Eligible && rZeroSpread.AllAssessments[0].RejectionReason == "REJECT_ZERO_OR_CROSSED_SPREAD",
-            "W4B-3d: Zero spread (Ask == Bid) fails closed");
+        check(rZeroSpread.AllAssessments[0].Eligible && rZeroSpread.AllAssessments[0].RejectionReason != "REJECT_ZERO_OR_CROSSED_SPREAD" &&
+              rZeroSpread.AllAssessments[0].RejectionReason != "REJECT_ILLIQUID_SPREAD",
+            "W4B-3d (Track A PR-A1 R2): valid zero-spread Razor quote (Ask == Bid > 0) is Eligible");
+        var rZeroBid = DynamicUniverseEligibilityEngine.Evaluate(acct, new[] { valid with { Bid = 0m, Ask = 1.0800m } });
+        var rZeroBoth = DynamicUniverseEligibilityEngine.Evaluate(acct, new[] { valid with { Bid = 0m, Ask = 0m } });
+        var rNegBid = DynamicUniverseEligibilityEngine.Evaluate(acct, new[] { valid with { Bid = -1.08m, Ask = 1.0800m } });
+        check(!rZeroBid.AllAssessments[0].Eligible && rZeroBid.AllAssessments[0].RejectionReason == "REJECT_ZERO_OR_CROSSED_SPREAD" &&
+              !rZeroBoth.AllAssessments[0].Eligible && rZeroBoth.AllAssessments[0].RejectionReason == "REJECT_ZERO_OR_CROSSED_SPREAD" &&
+              !rNegBid.AllAssessments[0].Eligible && rNegBid.AllAssessments[0].RejectionReason == "REJECT_ZERO_OR_CROSSED_SPREAD",
+            "W4B-3d2 (Track A PR-A1 R2): non-positive Bid/Ask quotes fail closed (decimal quotes cannot be NaN; NaN specs covered by W4B-3a/3b)");
 
         // Duplicate leverage tiers -> fail closed
         var dupTiers = new[] { new DynamicLeverageTierSpec(10_000m, 30m), new DynamicLeverageTierSpec(10_000m, 20m) };

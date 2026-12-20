@@ -376,13 +376,9 @@ public static class CloudContractTermsResolver
     {
         if (swapValue == 0m)
             return 0m;
-        return swapTypeCode switch
-        {
-            0 => swapValue * pipSize * quoteToEur, // Pips
-            1 => bid * (swapValue / 100m) / 365m * quoteToEur, // Percentage
-            2 => swapValue * tickSize * quoteToEur, // Points
-            _ => 0m,
-        };
+        // Track A PR-A1 (A3): single swap authority in Mxm.Core (no duplicated formula / day-count here).
+        var perUnitQuote = Mxm.Core.NativeBrokerContractCosts.SwapAmountPerUnitQuote(swapTypeCode, swapValue, bid, pipSize, tickSize);
+        return perUnitQuote is decimal q ? q * quoteToEur : 0m;
     }
 
     /// <summary>

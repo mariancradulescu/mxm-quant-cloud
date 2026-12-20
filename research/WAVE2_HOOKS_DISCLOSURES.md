@@ -27,8 +27,7 @@ their docstrings, and every evaluation report carries the same list in `knownLim
 
 ## Costs and terms
 
-- BTCUSD and ETHUSD use a 4-hour swap schedule that the canonical Core swap model does not price.
-  They are excluded from trading and always listed in `excludedSymbols`.
+- Intraday swap schedules (e.g. BTCUSD and ETHUSD, 4-hour) are priced by the canonical Core swap model (modulo-period phase, exact fractional accrual, explicit ACT/365 percentage day-count); excludedSymbols lists only actual fail-closed exclusions (Track A PR-A1 corrected a false exclusion claim).
 - Current contract terms are projected backward onto historical windows
   (`projectCurrentTariffBackward`); `historicalTermsCertified` is `false`.
 - The EUR margin per unit is the currently captured margin and is not rescaled with historical prices.

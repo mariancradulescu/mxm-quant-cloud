@@ -37,7 +37,8 @@ Nothing in this file places orders, contacts a broker or writes to GitHub.
 
 Known limits (MC-18 R3, N5; full text in research/WAVE2_HOOKS_DISCLOSURES.md):
   * OOS evaluation supports both D1 (h1_m5_bid_ask) and D2 (full_session_ticks), single or multi-chunk;
-  * BTCUSD/ETHUSD 4-hour swap schedule -> declared exclusion, always in excludedSymbols;
+  * intraday (e.g. BTCUSD/ETHUSD 4-hour) swap schedules are priced by the canonical Core swap model
+    (modulo-period phase, exact fractional accrual); excludedSymbols lists only actual fail-closed exclusions;
   * current tariff projected backward (historicalTermsCertified: false);
   * 300-minute collection timeout; tick windows split into <= 400-day chunks;
   * economicStatus is always UNDEMONSTRATED; unauditedConditionalWindowChecksPassed is a
@@ -1467,7 +1468,7 @@ def build_native(build_dir: Path):
 
 KNOWN_LIMITS = (
     "OOS evaluation supports both D1 bars (H1/M5 BID/ASK) and D2 full-session ticks (single or multi-chunk).",
-    "BTCUSD and ETHUSD use a 4-hour swap schedule outside the canonical Core swap model and are excluded; exclusions are always listed in excludedSymbols.",
+    "Intraday swap schedules (e.g. BTCUSD/ETHUSD 4-hour) are priced by the canonical Core swap model (modulo-period phase, exact fractional accrual); excludedSymbols reports only the symbols actually excluded fail-closed by the native run.",
     "Current contract terms are projected backward onto historical windows (projectCurrentTariffBackward); historicalTermsCertified=false.",
     "The EUR margin per unit is the currently captured margin, not rescaled with historical prices.",
     "The collection workflow has a 300-minute timeout; long OOS windows can be split into contiguous chunks and aggregated via comma-separated collection_run_id.",
@@ -2267,7 +2268,8 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
                      "breachEventsAtOrAbove30Pct": summ["drawdownBreachEventsAtOrAbove30Pct"],
                      "basis": ("M5 continuous BID/ASK envelope with intrabar MFE peak observation (ObserveIntrabarFloatingPeak=true), liquidation marks incl. exit costs"
                                if summ.get("intrabarMfePeakObserved")
-                               else "M5 adverse BID/ASK envelope, liquidation marks incl. exit costs"),
+                               else "M5 dual continuous DD (Track A PR-A1): DD_A exact simultaneous close path carries the peak; DD_B conservative adverse BID/ASK envelope incl. pre-removal marks (reported); liquidation marks incl. exit costs"),
+                     "dualCertification": summ.get("trackAPrA1"),
                      "ownerLimit": "< 0.30"},
         "hard21": {"eligibleWeeks": len(eligible), "weeksWithAtLeast21ClosedCycles": len(hard_ok),
                    "all_eligible_weeks_ge_21": bool(eligible) and len(hard_ok) == len(eligible),
@@ -2330,7 +2332,7 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
             summ["spreadCostEur"], summ["commissionEur"], summ["swapEur"], summ["slippageEur"], costs_total),
         "| NET | %s EUR |" % net,
         "| %s | %.4f%% (%s EUR at %s) |" % (
-            ("Max continuous DD (M5 intrabar MFE+MAE)" if summ.get("intrabarMfePeakObserved") else "Max continuous DD (M5 adverse)"),
+            ("Max continuous DD (M5 intrabar MFE+MAE)" if summ.get("intrabarMfePeakObserved") else "Max continuous DD (M5 dual: DD_B envelope, peak on DD_A exact path)"),
             float(summ["maxContinuousDrawdownFraction"]) * 100, summ["maxContinuousDrawdownAbsEur"], summ["maxContinuousDrawdownAtUtc"]),
         "| Effective horizon (trading days / meets >=12m OWNER) | %s days / %s |" % (
             report["window"]["effectiveTradingDays"], report["window"]["meets12MonthEffectiveHorizon"]),

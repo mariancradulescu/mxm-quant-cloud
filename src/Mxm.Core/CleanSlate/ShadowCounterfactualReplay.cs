@@ -26,6 +26,8 @@ public sealed record ShadowReplayConfig
     public double ForgettingFactor { get; init; } = 0.998d;
     /// <summary>Diagonal ridge prior lambda &gt; 0 (P_0 = I / lambda, beta_0 = 0).</summary>
     public double RidgeLambda { get; init; } = 10.0d;
+    /// <summary>Track A PR-A1 (A1-bis): information-form prior anchor lambda0 &gt; 0 (H_t &gt;= lambda0 I).</summary>
+    public double InformationAnchorLambda0 { get; init; } = 0.1d;
     /// <summary>FTRL quadratic regularization eta &gt; 0.</summary>
     public double FtrlRegularization { get; init; } = 1.0d;
     /// <summary>Minimum matured episodes before exposing non-zero context adjustment.</summary>
@@ -64,7 +66,8 @@ public readonly record struct ShadowClosedQuote(
     double RealizedCommissionBps,
     double RealizedSwapBps,
     double RealizedSlippageBps,
-    double RealizedSwapBpsPerDay = 0d);
+    double RealizedSwapBpsPerDay = 0d,
+    CausalFinancingProfile? RealizedFinancing = null);
 
 public readonly record struct ShadowMaturedOutcome(
     string Symbol,
@@ -100,6 +103,9 @@ public sealed class ShadowCounterfactualReplay
     private readonly double[] _beta;
     private readonly double[,] _p;
     private double _nEff;
+    private long _rlsAcceptedUpdates, _rlsRejectedUpdates;
+    private readonly double[,] _h, _l;
+    private readonly double[] _g;
     private double _rss;
     private int _maturedCount;
     private int _evictedCount;
@@ -117,6 +123,7 @@ public sealed class ShadowCounterfactualReplay
         if (_config.NumExperts < 1 || _config.NumExperts > 32) throw new ArgumentOutOfRangeException(nameof(config), "NumExperts must be in [1, 32].");
         if (!(_config.ForgettingFactor > 0d && _config.ForgettingFactor <= 1d)) throw new ArgumentOutOfRangeException(nameof(config), "ForgettingFactor must be in (0, 1].");
         if (!(_config.RidgeLambda > 0d) || !double.IsFinite(_config.RidgeLambda)) throw new ArgumentOutOfRangeException(nameof(config), "RidgeLambda must be finite and > 0.");
+        if (!(_config.InformationAnchorLambda0 > 0d) || !double.IsFinite(_config.InformationAnchorLambda0)) throw new ArgumentOutOfRangeException(nameof(config), "InformationAnchorLambda0 must be finite and > 0.");
         if (!(_config.FtrlRegularization > 0d) || !double.IsFinite(_config.FtrlRegularization)) throw new ArgumentOutOfRangeException(nameof(config), "FtrlRegularization must be finite and > 0.");
 
         _d = _config.FeatureDimension;
@@ -125,6 +132,11 @@ public sealed class ShadowCounterfactualReplay
         _p = new double[_d, _d];
         var invLambda = 1d / _config.RidgeLambda;
         for (var i = 0; i < _d; i++) _p[i, i] = invLambda;
+        _h = new double[_d, _d];
+        _l = new double[_d, _d];
+        _g = new double[_d];
+        var sqrtLambda = Math.Sqrt(_config.RidgeLambda);
+        for (var i = 0; i < _d; i++) { _h[i, i] = _config.RidgeLambda; _l[i, i] = sqrtLambda; }
 
         _cumLossGrad = new double[_k];
         _expertWeights = new double[_k];
@@ -137,6 +149,76 @@ public sealed class ShadowCounterfactualReplay
     public int MaturedCount => _maturedCount;
     public int EvictedCount => _evictedCount;
     public double EffectiveObservations => _nEff;
+    /// <summary>Track A PR-A1 (A1-bis): RLS updates accepted / rejected (rejected must stay 0).</summary>
+    public long RlsAcceptedUpdates => _rlsAcceptedUpdates;
+    public long RlsRejectedUpdates => _rlsRejectedUpdates;
+
+    /// <summary>Smallest eigenvalue of the current RLS covariance P (Jacobi, deterministic).</summary>
+    public double RlsCovarianceMinEigenvalue()
+    {
+        var m = (double[,])_p.Clone();
+        var ev = JacobiEigen(m, out _);
+        var min = double.PositiveInfinity;
+        foreach (var e in ev) if (e < min) min = e;
+        return min;
+    }
+
+    /// <summary>Quadratic form x^T P x of the current RLS covariance.</summary>
+    public double RlsQuadraticForm(IReadOnlyList<double> x)
+    {
+        if (x is null || x.Count != _d) throw new ArgumentException("x dimension mismatch", nameof(x));
+        var q = 0d;
+        for (var i = 0; i < _d; i++) for (var j = 0; j < _d; j++) q += x[i] * _p[i, j] * x[j];
+        return q;
+    }
+
+    /// <summary>Cyclic Jacobi eigen-decomposition of a symmetric matrix (overwrites a). Columns of v are eigenvectors.</summary>
+    private static double[] JacobiEigen(double[,] a, out double[,] v)
+    {
+        var n = a.GetLength(0);
+        v = new double[n, n];
+        for (var i = 0; i < n; i++) v[i, i] = 1d;
+        for (var sweep = 0; sweep < 64; sweep++)
+        {
+            var off = 0d;
+            for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) off += a[p, q] * a[p, q];
+            if (off < 1e-30d) break;
+            for (var p = 0; p < n; p++)
+                for (var q = p + 1; q < n; q++)
+                {
+                    if (Math.Abs(a[p, q]) < 1e-300d) continue;
+                    var theta = (a[q, q] - a[p, p]) / (2d * a[p, q]);
+                    var t = Math.Sign(theta) / (Math.Abs(theta) + Math.Sqrt(theta * theta + 1d));
+                    if (theta == 0d) t = 1d;
+                    var c = 1d / Math.Sqrt(t * t + 1d);
+                    var s = t * c;
+                    for (var k = 0; k < n; k++)
+                    {
+                        var akp = a[k, p];
+                        var akq = a[k, q];
+                        a[k, p] = c * akp - s * akq;
+                        a[k, q] = s * akp + c * akq;
+                    }
+                    for (var k = 0; k < n; k++)
+                    {
+                        var apk = a[p, k];
+                        var aqk = a[q, k];
+                        a[p, k] = c * apk - s * aqk;
+                        a[q, k] = s * apk + c * aqk;
+                    }
+                    for (var k = 0; k < n; k++)
+                    {
+                        var vkp = v[k, p];
+                        var vkq = v[k, q];
+                        v[k, p] = c * vkp - s * vkq;
+                        v[k, q] = s * vkp + c * vkq;
+                    }
+                }
+        }
+        var ev = new double[n];
+        for (var i = 0; i < n; i++) ev[i] = a[i, i];
+        return ev;
+    }
 
     public double ResidualVarianceBps2 =>
         (_rss + _config.PriorResidualDegrees * _config.PriorResidualVarianceBps2) /
@@ -237,6 +319,13 @@ public sealed class ShadowCounterfactualReplay
                     if (quote.RealizedSwapBps > 0d)
                     {
                         swap = quote.RealizedSwapBps;
+                    }
+                    else if (quote.RealizedFinancing.HasValue && ep.CreatedTimestampUtcMs > 0L)
+                    {
+                        // Track A PR-A1 (A1-bis): realized (maturity-time) contract financing over the episode's exact
+                        // rollover schedule [CreatedTimestampUtcMs, +HorizonBars], direction-aware.
+                        swap = CausalFinancingCostEstimator.EstimateAdverseSwapBps(
+                            ep.Direction, ep.HorizonBars, ep.CreatedTimestampUtcMs, quote.RealizedFinancing.Value);
                     }
                     else if (ep.Financing.HasValue && ep.CreatedTimestampUtcMs > 0L)
                     {
@@ -350,54 +439,113 @@ public sealed class ShadowCounterfactualReplay
 
     private void UpdateBayesianRls(double[] x, double y)
     {
+        // Track A PR-A1 (A1-bis, MXM QUANT RESEARCHER ask-77pah2): prior-anchored Cholesky information-form RLS.
+        //   H_t = rho * H_{t-1} + (1 - rho) * lambda0 * I + x x^T     (H_t >= lambda0 * I forever: SPD, no nullspace blow-up)
+        //   g_t = rho * g_{t-1} + x y
+        //   H_t = L L^T (exact Cholesky); theta = H_t^{-1} g_t; P_t = H_t^{-1} (predictive variance x^T P x = ||L^{-1} x||^2).
+        // Replaces the covariance-form update whose diagonal-only clamp broke PSD and froze 93.24% of updates.
         var rho = _config.ForgettingFactor;
-        var px = new double[_d];
-        for (var i = 0; i < _d; i++)
-        {
-            var s = 0d;
-            for (var j = 0; j < _d; j++) s += _p[i, j] * x[j];
-            px[i] = s;
-        }
-
-        var xpx = 0d;
-        for (var i = 0; i < _d; i++) xpx += x[i] * px[i];
-        var denom = rho + xpx;
-        if (!(denom > 1e-12d) || !double.IsFinite(denom)) return;
-
+        var lambda0 = _config.InformationAnchorLambda0;
         var yHat = 0d;
         for (var i = 0; i < _d; i++) yHat += _beta[i] * x[i];
         var err = y - yHat;
 
-        var invRho = 1d / rho;
-        var kGain = new double[_d];
+        var hNew = new double[_d, _d];
+        var gNew = new double[_d];
         for (var i = 0; i < _d; i++)
         {
-            kGain[i] = px[i] / denom;
-            var newBeta = _beta[i] + kGain[i] * err;
-            if (double.IsFinite(newBeta))
-                _beta[i] = newBeta;
+            for (var j = 0; j < _d; j++)
+                hNew[i, j] = rho * _h[i, j] + (i == j ? (1d - rho) * lambda0 : 0d) + x[i] * x[j];
+            gNew[i] = rho * _g[i] + x[i] * y;
         }
+        var l = new double[_d, _d];
+        if (!TryCholesky(hNew, l)) { _rlsRejectedUpdates++; return; }
+        var theta = CholeskySolve(l, gNew);
+        for (var i = 0; i < _d; i++) if (!double.IsFinite(theta[i])) { _rlsRejectedUpdates++; return; }
 
-        // Update covariance P with symmetric enforcement and bounded diagonal cap to prevent blow-up.
-        var maxDiag = 100d / _config.RidgeLambda;
         for (var i = 0; i < _d; i++)
         {
-            for (var j = i; j < _d; j++)
-            {
-                var updated = (_p[i, j] - kGain[i] * px[j]) * invRho;
-                if (!double.IsFinite(updated)) updated = i == j ? 1d / _config.RidgeLambda : 0d;
-                if (i == j)
-                {
-                    if (updated < 1e-9d) updated = 1e-9d;
-                    if (updated > maxDiag) updated = maxDiag;
-                }
-                _p[i, j] = updated;
-                _p[j, i] = updated;
-            }
+            _g[i] = gNew[i];
+            _beta[i] = theta[i];
+            for (var j = 0; j < _d; j++) { _h[i, j] = hNew[i, j]; _l[i, j] = l[i, j]; }
         }
+        // P = H^{-1} column by column (kept for the existing predictive-variance / IsFinite consumers).
+        var e = new double[_d];
+        for (var c = 0; c < _d; c++)
+        {
+            for (var i = 0; i < _d; i++) e[i] = i == c ? 1d : 0d;
+            var col = CholeskySolve(l, e);
+            for (var i = 0; i < _d; i++) _p[i, c] = col[i];
+        }
+        for (var i = 0; i < _d; i++)
+            for (var j = i + 1; j < _d; j++) { var m = 0.5d * (_p[i, j] + _p[j, i]); _p[i, j] = m; _p[j, i] = m; }
+        _rlsAcceptedUpdates++;
 
         _nEff = rho * _nEff + 1d;
         _rss = rho * _rss + err * err;
+    }
+
+    private static bool TryCholesky(double[,] a, double[,] l)
+    {
+        var n = a.GetLength(0);
+        for (var i = 0; i < n; i++)
+            for (var j = 0; j <= i; j++)
+            {
+                var sum = a[i, j];
+                for (var k = 0; k < j; k++) sum -= l[i, k] * l[j, k];
+                if (i == j)
+                {
+                    if (!(sum > 0d) || !double.IsFinite(sum)) return false;
+                    l[i, i] = Math.Sqrt(sum);
+                }
+                else
+                {
+                    l[i, j] = sum / l[j, j];
+                    if (!double.IsFinite(l[i, j])) return false;
+                }
+            }
+        return true;
+    }
+
+    private static double[] ForwardSolve(double[,] l, double[] b)
+    {
+        var n = b.Length; var z = new double[n];
+        for (var i = 0; i < n; i++) { var s = b[i]; for (var k = 0; k < i; k++) s -= l[i, k] * z[k]; z[i] = s / l[i, i]; }
+        return z;
+    }
+
+    private static double[] CholeskySolve(double[,] l, double[] b)
+    {
+        var n = b.Length; var z = ForwardSolve(l, b); var xs = new double[n];
+        for (var i = n - 1; i >= 0; i--) { var s = z[i]; for (var k = i + 1; k < n; k++) s -= l[k, i] * xs[k]; xs[i] = s / l[i, i]; }
+        return xs;
+    }
+
+    /// <summary>Smallest diagonal entry of the Cholesky factor L of the information matrix H (strictly &gt; 0 = SPD).</summary>
+    public double RlsCholeskyMinDiagonal()
+    {
+        var m = double.PositiveInfinity;
+        for (var i = 0; i < _d; i++) m = Math.Min(m, _l[i, i]);
+        return m;
+    }
+
+    /// <summary>Smallest eigenvalue of the information matrix H (guaranteed &gt;= InformationAnchorLambda0 after warm-up).</summary>
+    public double RlsInformationMinEigenvalue()
+    {
+        var ev = JacobiEigen((double[,])_h.Clone(), out _);
+        var min = double.PositiveInfinity;
+        foreach (var v in ev) if (v < min) min = v;
+        return min;
+    }
+
+    /// <summary>Predictive variance x^T H^{-1} x = ||L^{-1} x||^2 (strictly positive for x != 0).</summary>
+    public double RlsPredictiveVariance(IReadOnlyList<double> x)
+    {
+        if (x is null || x.Count != _d) throw new ArgumentException("x dimension mismatch", nameof(x));
+        var b = new double[_d]; for (var i = 0; i < _d; i++) b[i] = x[i];
+        var z = ForwardSolve(_l, b);
+        var q = 0d; foreach (var v in z) q += v * v;
+        return q;
     }
 
     private void UpdateQuadraticFtrl(double[] expertPredsBps, double realizedNetBps)

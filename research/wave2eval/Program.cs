@@ -107,6 +107,8 @@ internal sealed class Position
     public string Timeframe = "H1";
     public double EntryVolatilityBps;
     public decimal InitialExpectedEdgeEur;
+    /// <summary>Track A PR-A1 (A1): uncalibrated GROSS prediction |MuHatBps| given to the calibrator at inference.</summary>
+    public double InitialPredictedGrossBps;
     public decimal BestUnrealizedNetEur;
     public decimal RealizedSoFarEur;
 }
@@ -449,6 +451,8 @@ internal static class Program
     private static readonly ProgressiveDdThrottleConfig Wave2DdThrottleConfig = new();
 
     /// <summary>Val 13: calibrator without double LCB penalty (CompactAlpha already applies LcbZ): faster decay 0.96, z_unc 0.25.</summary>
+    /// <summary>Track A PR-A1 (A1-bis): mid-to-mid shadow -> edge calibrator feed is OFF until Track B validates H3.</summary>
+    internal static readonly ShadowCalibratorFeedPolicy Wave2ShadowCalibratorFeedPolicy = new() { FeedMidToMidShadowIntoEdgeCalibrator = false };
     internal static readonly CausalEdgeCalibratorConfig Wave2EdgeCalibratorConfig = new()
     {
         DecayLambda = 0.96d,
@@ -504,6 +508,7 @@ internal static class Program
         var clamped = keepRatio < 0m ? 0m : (keepRatio > 1m ? 1m : keepRatio);
         p.InitialExpectedEdgeEur *= clamped;
         p.BestUnrealizedNetEur *= clamped;
+        p.SigmaEurAtEntry *= clamped; // Track A PR-A1 R2 (R1-m2): sigma risk scales with the remaining units
     }
 
     /// <summary>R2-m1: Fail-closed abort of Phase B2 pending fills if any Phase A planned active close failed to execute in Phase B1.</summary>
@@ -1105,6 +1110,24 @@ internal static class Program
                   Math.Abs(ueAd.EvaluateTuple("S", "F", "H24", 0d, 1L).EffectiveObservations - 1d / 24d) < 1e-15d &&
                   CausalCompactAlphaSignalEngine.TimeframeForHorizon(12) == "H12",
                 "W12_OVERLAP_HORIZON_PROPAGATION_SELFTEST");
+
+            // Track A PR-A1 selftest witnesses (wave2eval wiring; full suite in tests/Mxm.Checks/TrackAPrA1SurgicalCorrectnessChecks.cs).
+            Check(!Wave2ShadowCalibratorFeedPolicy.FeedMidToMidShadowIntoEdgeCalibrator &&
+                  !Wave2ShadowCalibratorFeedPolicy.ShouldFeedEdgeCalibrator(isMidToMidShadowEpisode: true) &&
+                  Wave2ShadowCalibratorFeedPolicy.ShouldFeedEdgeCalibrator(isMidToMidShadowEpisode: false),
+                "TRACKA_A1BIS_SHADOW_CALIBRATOR_FEED_DECOUPLED_BY_DEFAULT");
+            Check(CalibratorPredictionScale.UncalibratedGrossPredictionBps(-12.5d) == 12.5d &&
+                  double.IsNaN(CalibratorPredictionScale.UncalibratedGrossPredictionBps(double.NaN)) &&
+                  TrackACostAccounting.ExpectedRoundTripCostPerUnitEur(0.0001m, 1m, 0m, 0m, 0m, 0m, 1m, 0.0002m) == 0.0003m,
+                "TRACKA_A1_GROSS_SCALE_AND_STOP_TAIL_IN_EXPECTED_COST");
+            var ddSelf = new DualContinuousDrawdownTracker(100m);
+            ddSelf.Observe(100m, 90m); ddSelf.Observe(95m, 80m);
+            Check(ddSelf.Peak == 100m && ddSelf.MaxDdExact == 0.05m && ddSelf.MaxDdEnvelope == 0.20m && ddSelf.InvariantViolations == 0,
+                "TRACKA_A4_DUAL_DD_PEAK_ON_EXACT_PATH");
+            var prSelf = new Position { Units = 4m, SigmaEurAtEntry = 10m, InitialExpectedEdgeEur = 2m, BestUnrealizedNetEur = 1m };
+            RescalePositionAfterPartialReduction(prSelf, 0.25m);
+            Check(prSelf.SigmaEurAtEntry == 2.5m && prSelf.InitialExpectedEdgeEur == 0.5m && prSelf.BestUnrealizedNetEur == 0.25m,
+                "TRACKA_R2_R1M2_SIGMA_EUR_SCALES_ON_PARTIAL_REDUCTION");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1259,6 +1282,11 @@ internal static class Program
         decimal balancePeak = initialCapital, maxBalanceDdFraction = 0m;
         long maxDdAt = 0;
         int ddBreachEvents = 0; bool inBreach = false;
+        var dualDd = new DualContinuousDrawdownTracker(initialCapital); // Track A PR-A1 (A4)
+        var pendingCloseBook = new PendingCloseBook(); // Track A PR-A1 (A2)
+        int apmExecutedCloses = 0, apmExecutedReduces = 0, apmExecutedRotations = 0;
+        var shadowCalibratorFeedPolicy = Wave2ShadowCalibratorFeedPolicy; // Track A PR-A1 (A1-bis)
+        long shadowCalibratorFeedSkipped = 0, shadowCalibratorFeedAccepted = 0;
         var monthlyEquity = new SortedDictionary<string, decimal>(StringComparer.Ordinal);
         var equityDaily = new SortedDictionary<long, (decimal Close, decimal AdverseMin)>();
         var lastH1 = new Dictionary<string, H1Bar>(StringComparer.Ordinal);
@@ -1331,11 +1359,12 @@ internal static class Program
 
         void MarkEquity(long at, decimal adverse, decimal close, decimal favorable)
         {
-            var observedPeak = Math.Max(close, Math.Max(adverse, favorable));
-            if (observedPeak > peakEquity) peakEquity = observedPeak;
-            // MC-30 ObserveIntrabarFloatingPeak=true: synchronize continuous HWM peak with intrabar MFE peak.
-            allocator.ObserveEquity(observedPeak);
-            var dd = peakEquity > 0m ? (peakEquity - adverse) / peakEquity : 1m;
+            // Track A PR-A1 (A4): dual continuous DD. Peak ONLY on the exact simultaneous M5 close path (DD_A); never
+            // inflated by non-simultaneous favorable extremes. Reported/gated DD is the conservative envelope DD_B.
+            var (_, ddEnvelope) = dualDd.Observe(close, adverse);
+            peakEquity = dualDd.Peak;
+            allocator.ObserveEquity(close);
+            var dd = ddEnvelope;
             if (dd > maxDdFraction) { maxDdFraction = dd; maxDdAt = at; maxDdEquity = adverse; maxDdPeak = peakEquity; }
             if (dd >= 0.30m) { if (!inBreach) { ddBreachEvents++; inBreach = true; } } else inBreach = false;
             if (peakEquity - adverse > maxDdAbs) maxDdAbs = peakEquity - adverse;
@@ -1393,7 +1422,8 @@ internal static class Program
                     var longVol = ewmaLongRangeFracBySymbol.GetValueOrDefault(p.Symbol, shortVol);
                     var volRatio = longVol > 1e-9d ? shortVol / longVol : 1.0d;
                     var volReg = edgeCalibrator.ClassifyVolatilityRegime(volRatio);
-                    var predGrossBps = p.InitialExpectedEdgeEur > 0m ? (double)(p.InitialExpectedEdgeEur / notionalCloseEur * 10_000m) : 0d;
+                    // Track A PR-A1 (A1): train on the SAME uncalibrated gross scale (|MuHatBps|) seen at inference, never NET.
+                    var predGrossBps = p.InitialPredictedGrossBps;
                     edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
                         CalibratorFamilyKey(t.AssetClass, p.FamilyId), p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
                     unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
@@ -1402,6 +1432,7 @@ internal static class Program
                 }
             }
             positions.Remove(p);
+            pendingCloseBook.Cancel(p.Id); // A2: a stop/horizon/FloorGuard exit before the planned fill supersedes it
             if (reason.StartsWith("STOP", StringComparison.Ordinal)) stopExits++;
             if (reason == "STOP_GAP") gapStopExits++;
             if (reason == "HORIZON") horizonExits++;
@@ -1473,6 +1504,18 @@ internal static class Program
                     m5Cursor[s] = idx;
                 }
                 if (fresh.Count == 0 && positions.Count == 0) continue;
+                // Track A PR-A1 (A4): preStopAdvSum — simultaneous adverse mark of the FULL book captured BEFORE any
+                // Step 0/1/3 removal, so positions stopped/closed inside this bar still enter the DD_B envelope.
+                decimal preStopAdvSum = 0m, preStopPendingCosts = 0m;
+                foreach (var p in positions)
+                {
+                    if (c <= p.EntryMs) { preStopPendingCosts += p.EntryCommissionEur + p.EntrySlippageEur; continue; }
+                    if (fresh.TryGetValue(p.Symbol, out var abar) && abar.OpenMs >= p.EntryMs)
+                        preStopAdvSum += p.Direction > 0 ? Liquidation(p, abar.BidL, Math.Max(abar.BidL, abar.AskL), c) : Liquidation(p, Math.Min(abar.BidH, abar.AskH), abar.AskH, c);
+                    else if (lastM5.TryGetValue(p.Symbol, out var albar)) preStopAdvSum += Liquidation(p, albar.BidC, albar.AskC, c);
+                    else { var aq = lastH1[p.Symbol]; preStopAdvSum += Liquidation(p, aq.BidC, aq.AskC, c); }
+                }
+                var preStopAdverseEquity = cash + preStopPendingCosts + preStopAdvSum;
                 // 0) N4: deferred FloorGuard liquidations execute on the symbol's next (reopening) bar
                 foreach (var p in positions.Where(x => x.FloorGuardPending).ToList())
                 {
@@ -1486,6 +1529,27 @@ internal static class Program
                 foreach (var p in positions.ToList())
                     if (p.ExitDueMs > 0 && fresh.TryGetValue(p.Symbol, out var bx) && bx.OpenMs >= p.ExitDueMs)
                         Close(p, NextOpenFill(p.Direction, bx, entry: false), bx.AskO - bx.BidO, bx.OpenMs, "HORIZON");
+                // 1b) Track A PR-A1 (A2): PendingClose / ReducePartial fill on the first executable bar with OpenMs >= due.
+                //     Until this point the position kept margin, risk, direction, marking, stop, FloorGuard and swap.
+                foreach (var p in positions.ToList())
+                {
+                    if (!fresh.TryGetValue(p.Symbol, out var pbx) || pbx.AskO < pbx.BidO || pbx.BidO <= 0m) continue;
+                    var po = pendingCloseBook.TakeIfDue(p.Id, pbx.OpenMs);
+                    if (po is null) continue;
+                    var pfill = NextOpenFill(p.Direction, pbx, entry: false);
+                    var pspread = pbx.AskO - pbx.BidO;
+                    if (!po.IsPartial)
+                    {
+                        Close(p, pfill, pspread, pbx.OpenMs, po.Reason);
+                        apmExecutedCloses++;
+                        if (po.Reason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation) apmExecutedRotations++;
+                    }
+                    else if (po.CloseUnits < p.Units)
+                    {
+                        ReducePartial(p, po.CloseUnits, pfill, pspread, pbx.OpenMs, po.Reason);
+                        apmExecutedReduces++;
+                    }
+                }
                 // 2) swap charges inside (c - M5, c], canonical Core model
                 foreach (var p in positions)
                 {
@@ -1495,56 +1559,11 @@ internal static class Program
                     var swap = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, swapFrom, c, p.Direction, p.Units,
                         t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
                         _ => new NativeObservedRolloverQuote(latest.TryGetValue(p.Symbol, out var q) ? q.Bid : null, Fx(t.Contract.QuoteAsset)),
-                        p.EntryMs) ?? throw new Wave2Failure("INPUT_SWAP_UNPRICEABLE_AT_RUNTIME");
+                        p.EntryMs, SwapAccrualRounding.ExactFractional) ?? throw new Wave2Failure("INPUT_SWAP_UNPRICEABLE_AT_RUNTIME");
                     if (swap != 0m) { p.SwapEur += swap; cash += swap; }
                 }
-                // 2.5) R1-m1: conservatively observe intrabar MFE peak for non-gap stopped positions BEFORE Step 3 removes them.
-                //      Strictly guarded by c > p.EntryMs and fresh bar with bar.OpenMs >= p.EntryMs (R1-M1).
-                var hasNonGapStopThisBar = false;
-                foreach (var p in positions)
-                {
-                    if (c <= p.EntryMs) continue;
-                    if (fresh.TryGetValue(p.Symbol, out var sbar) && sbar.OpenMs >= p.EntryMs && StopTriggered(p.Direction, p.StopPrice, sbar))
-                    {
-                        var isGapStop = sbar.OpenMs > p.EntryMs && StopIsGap(p.Direction, p.StopPrice, sbar);
-                        if (!isGapStop) { hasNonGapStopThisBar = true; break; }
-                    }
-                }
-                if (hasNonGapStopThisBar)
-                {
-                    decimal preStopFavSum = 0m, pendingCostsPre = 0m;
-                    foreach (var p in positions)
-                    {
-                        if (c <= p.EntryMs) { pendingCostsPre += p.EntryCommissionEur + p.EntrySlippageEur; continue; }
-                        if (fresh.TryGetValue(p.Symbol, out var fbar) && fbar.OpenMs >= p.EntryMs)
-                        {
-                            var isGap = fbar.OpenMs > p.EntryMs && StopIsGap(p.Direction, p.StopPrice, fbar);
-                            if (isGap && StopTriggered(p.Direction, p.StopPrice, fbar))
-                            {
-                                var gfill = StopFill(p.Direction, p.StopPrice, p.SlipReserve, fbar);
-                                preStopFavSum += p.Direction > 0
-                                    ? Liquidation(p, gfill, Math.Max(gfill, fbar.AskO), c)
-                                    : Liquidation(p, Math.Min(fbar.BidO, gfill), gfill, c);
-                            }
-                            else
-                            {
-                                preStopFavSum += p.Direction > 0
-                                    ? Liquidation(p, fbar.BidH, Math.Max(fbar.BidH, fbar.AskH), c)
-                                    : Liquidation(p, Math.Min(fbar.BidL, fbar.AskL), fbar.AskL, c);
-                            }
-                        }
-                        else if (lastM5.TryGetValue(p.Symbol, out var lbar))
-                            preStopFavSum += Liquidation(p, lbar.BidC, lbar.AskC, c);
-                        else
-                        {
-                            var q = lastH1[p.Symbol];
-                            preStopFavSum += Liquidation(p, q.BidC, q.AskC, c);
-                        }
-                    }
-                    var preStopEqFav = cash + pendingCostsPre + preStopFavSum;
-                    if (preStopEqFav > peakEquity) { peakEquity = preStopEqFav; allocator.ObserveEquity(preStopEqFav); }
-                    if (preStopEqFav > maxFavorableEquity) maxFavorableEquity = preStopEqFav;
-                }
+                // 2.5) Track A PR-A1 (A4): the former preStopFavSum peak inflation (non-simultaneous MFE) is removed; the
+                //      peak is maintained exclusively on the exact simultaneous path (DD_A) inside MarkEquity.
                 // 3) pessimistic stops (M1)
                 foreach (var p in positions.ToList())
                 {
@@ -1599,7 +1618,7 @@ internal static class Program
                 }
                 var effectiveCash = cash + pendingEntryCosts;
                 var eqClose = effectiveCash + closeSum;
-                var eqAdverse = Math.Min(eqClose, effectiveCash + adverseSum);
+                var eqAdverse = Math.Min(Math.Min(eqClose, effectiveCash + adverseSum), preStopAdverseEquity);
                 var eqFavorable = Math.Max(eqClose, effectiveCash + favorableSum);
                 MarkEquity(c, eqAdverse, eqClose, eqFavorable);
                 // 5) continuous floor guard on the adverse mark; only positions already open at c (c > p.EntryMs)
@@ -1675,7 +1694,6 @@ internal static class Program
         var entriesByFamily = new Dictionary<string, int>(StringComparer.Ordinal);
         var entriesByTimeframe = new Dictionary<string, int>(StringComparer.Ordinal);
         int apmEvaluations = 0, apmHoldDecisions = 0, apmCloseDecisions = 0, apmReduceDecisions = 0, apmRotationDecisions = 0;
-        int apmExecutedCloses = 0, apmExecutedReduces = 0, apmExecutedRotations = 0;
 
         decimal ResolveMinCommissionPerSideEur(SymbolTerms st, NativeOriginalFxRate fxq)
         {
@@ -1854,11 +1872,11 @@ internal static class Program
                             var longSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
                                 t.Contract, closeTime, closeTime + probeSpan, 1, probeUnits,
                                 t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
-                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
+                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime, SwapAccrualRounding.ExactFractional);
                             var shortSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
                                 t.Contract, closeTime, closeTime + probeSpan, -1, probeUnits,
                                 t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
-                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
+                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime, SwapAccrualRounding.ExactFractional);
                             var longDailyBps = longSwap is decimal ls ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ls, probeNotionalSwapEur) / probeDays : 0d;
                             var shortDailyBps = shortSwap is decimal ss ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ss, probeNotionalSwapEur) / probeDays : 0d;
                             financing = new CausalFinancingProfile(
@@ -1905,9 +1923,12 @@ internal static class Program
                     }
                     shadowQuotes[b.Symbol] = new ShadowClosedQuote(
                         b.Symbol, mid, Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(commBps)),
-                        RealizedSwapBps: 0d,
+                        RealizedSwapBps: 0d, // episode-specific: derived per episode from RealizedFinancing (A1-bis)
                         RealizedSlippageBps: Math.Max(0d, (double)slippageBps),
-                        RealizedSwapBpsPerDay: 0d);
+                        RealizedSwapBpsPerDay: financing.HasValue
+                            ? Math.Max(0d, -Math.Min(FiniteOrZero(financing.Value.SwapLongBpsPerDay), FiniteOrZero(financing.Value.SwapShortBpsPerDay)))
+                            : 0d,
+                        RealizedFinancing: financing);
                 }
             }
             crossMarket.OnTimestampClosed(closeTime, cmBatch);
@@ -1919,8 +1940,14 @@ internal static class Program
                 shadowNetBpsSum += mo.NetShadowBps;
                 if (mo.NetShadowBps > 0d) shadowPositiveNetCount++;
                 var shVolReg = edgeCalibrator.ClassifyVolatilityRegime(mo.VolatilityRatio);
-                edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
-                    CalibratorFamilyKey(terms[mo.Symbol].AssetClass, mo.FamilyId), mo.Timeframe, shVolReg, mo.PredictedGrossEdgeBps, mo.GrossBps, closeTime), closeTime);
+                // Track A PR-A1 (A1-bis): mid-to-mid shadow episodes feed the edge calibrator only when explicitly enabled.
+                if (shadowCalibratorFeedPolicy.ShouldFeedEdgeCalibrator(isMidToMidShadowEpisode: true))
+                {
+                    edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
+                        CalibratorFamilyKey(terms[mo.Symbol].AssetClass, mo.FamilyId), mo.Timeframe, shVolReg, mo.PredictedGrossEdgeBps, mo.GrossBps, closeTime), closeTime);
+                    shadowCalibratorFeedAccepted++;
+                }
+                else shadowCalibratorFeedSkipped++;
                 unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
                     mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true,
                     OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime);
@@ -2132,7 +2159,7 @@ internal static class Program
                 var sExitComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sMinU;
                 var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
                     st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
-                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime);
+                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime, SwapAccrualRounding.ExactFractional);
                 if (sSwapRaw is not decimal sv) continue;
                 var sSwapCost = sv < 0m ? -sv / sMinU : 0m;
                 var sExpCost = sSpread * scv + sEntryComm + sExitComm + sSwapCost + 2m * slippageBps / 10_000m * sb.MidC * scv;
@@ -2151,7 +2178,6 @@ internal static class Program
 
             // R1-M4 (SEM-M1 active in-loop): evaluate every open position with CleanSlateActivePositionManager.
             var pendingActiveActions = new List<(Position Pos, ActivePositionDecision Decision)>();
-            var activeClosedPositionIds = new HashSet<string>(StringComparer.Ordinal);
             var usedRiskAtClose = positions.Sum(p =>
             {
                 var pfx = Fx(terms[p.Symbol].Contract.QuoteAsset);
@@ -2277,9 +2303,8 @@ internal static class Program
                     if (apmDec.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation)
                         apmRotationDecisions++;
                     pendingActiveActions.Add((p, apmDec));
-                    activeClosedPositionIds.Add(p.Id);
-                    freeMarginForApm = Math.Max(0m, freeMarginForApm + p.MarginEur - closeCostEur);
-                    freeRiskForApm = Math.Max(0m, freeRiskForApm + riskUsedEur - closeCostEur);
+                    // Track A PR-A1 R2 (R1-m3): no premature release of margin/risk before the PendingClose fill, so a
+                    // second APM rotation on the same H1 tick cannot consume unreleased capital.
                 }
                 else if (apmDec.Action == ActivePositionAction.Reduce)
                 {
@@ -2288,7 +2313,9 @@ internal static class Program
                 }
             }
 
-            var remainingPositions = positions.Where(p => !activeClosedPositionIds.Contains(p.Id)).ToList();
+            // Track A PR-A1 (A2): a decided close is only PendingClose until its fill; its margin, stop/stress WCL and
+            // direction remain locked in the decision book (no premature release funding new entries).
+            var remainingPositions = positions.ToList();
             usedMarginAtClose = remainingPositions.Sum(p => p.MarginEur);
             var decisionBook = remainingPositions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
             var openRiskBook = remainingPositions.Select(p =>
@@ -2328,7 +2355,7 @@ internal static class Program
                 var sExitComm = Commission(st, sRefCommU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sRefCommU;
                 var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
                     st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
-                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime);
+                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime, SwapAccrualRounding.ExactFractional);
                 if (sSwapRaw is not decimal sv) { decisions["SKIP_SWAP_UNPRICEABLE"] = decisions.GetValueOrDefault("SKIP_SWAP_UNPRICEABLE") + 1; continue; }
                 var sSwapCost = sv < 0m ? -sv / sMinU : 0m;
                 var sExpCost = sSpread * scv + sEntryComm + sExitComm + sSwapCost + 2m * slippageBps / 10_000m * sb.MidC * scv;
@@ -2350,7 +2377,7 @@ internal static class Program
             }
 
             var pendingSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
-            var pendingFills = new List<(UnifiedEvalCandidate Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross, decimal ExpectedNetEur)>();
+            var pendingFills = new List<(UnifiedEvalCandidate Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross, decimal ExpectedNetEur, double PredictedGrossBps, decimal SigmaEurPerUnit)>();
             var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
             var effectivePeakAtClose = Math.Max(peakEquity, equityAtClose);
             var ddThrottle = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(equityAtClose, effectivePeakAtClose, Wave2DdThrottleConfig);
@@ -2388,7 +2415,7 @@ internal static class Program
                 // MAI-20 R1-m1: an unpriceable expected swap (null) rejects the candidate fail-closed, never treated as 0.
                 var expectedSwapMinU = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, closeTime, closeTime + s.Horizon * Hour, s.Direction, minU,
                     t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
-                    _ => new NativeObservedRolloverQuote(bar.BidC, fxd), closeTime);
+                    _ => new NativeObservedRolloverQuote(bar.BidC, fxd), closeTime, SwapAccrualRounding.ExactFractional);
                 if (expectedSwapMinU is not decimal expectedSwapValue) { Count("SKIP_SWAP_UNPRICEABLE"); continue; }
                 var expectedSwapCostPerUnit = expectedSwapValue < 0m ? -expectedSwapValue / minU : 0m;
                 var sigmaCycle = (decimal)s.SigmaHorizon * bar.MidC * cv;
@@ -2433,7 +2460,12 @@ internal static class Program
                 var longVolS = ewmaLongRangeFracBySymbol.GetValueOrDefault(s.Symbol, shortVolS);
                 var volRatioS = longVolS > 1e-9d ? shortVolS / longVolS : 1.0d;
                 var volRegS = edgeCalibrator.ClassifyVolatilityRegime(volRatioS);
-                var rawGrossBps = Math.Abs(s.MuHatBps);
+                var rawGrossBps = CalibratorPredictionScale.UncalibratedGrossPredictionBps(s.MuHatBps);
+                if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }
+                // Track A PR-A1 (A1): stop-tail EWMA is part of the candidate cost seen by the allocator (same as XIX-A).
+                var stopTailBpsCand = edgeCalibrator.GetStopTailCostBps(s.Symbol, curSpreadBps);
+                if (!double.IsFinite(stopTailBpsCand) || stopTailBpsCand < 0d) { Count("REJECT_STOP_TAIL_UNPRICEABLE"); continue; }
+                var stopTailPerUnitEurCand = TrackACostAccounting.StopTailPerUnitEur(stopTailBpsCand, bar.MidC, cv);
                 var calEst = edgeCalibrator.CalibrateGrossEdgeBps(CalibratorFamilyKey(terms[s.Symbol].AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps);
                 var warmupBlendW = Math.Min(10.0d, calEst.EffectiveObservations) / 10.0d;
                 var calibratedGrossBps = (warmupBlendW * calEst.CalibratedGrossEdgeBps + (1.0d - warmupBlendW) * rawGrossBps) * adapterEval.TrustMultiplier;
@@ -2444,7 +2476,8 @@ internal static class Program
                     var uq = quoteUnits >= minU ? quoteUnits : minU;
                     var entryCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / uq;
                     var exitCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / uq;
-                    var expCost = spread * cv + entryCpu + exitCpu + expectedSwapCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
+                    var expCost = TrackACostAccounting.ExpectedRoundTripCostPerUnitEur(spread, cv, entryCpu, exitCpu,
+                        expectedSwapCostPerUnit, slippageBps, bar.MidC, stopTailPerUnitEurCand);
                     // Val 9: Cap MaxVolumeUnits deterministically to BOTH tiers (StopRiskCap + StressWclCap, incl. DD-Throttle)
                     // so multi-lot allocations can NEVER bypass either risk tier.
                     var perUnitStopWcl = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
@@ -2495,9 +2528,8 @@ internal static class Program
                     }
                     var isBreakerMinVol = decision.BreakerTripped || string.Equals(decision.Reason, "ADMIT_BREAKER_MIN_VOLUME", StringComparison.Ordinal);
                     var grossAtExecEur = cand.ExpectedGrossPerUnitEur * decision.VolumeUnits;
-                    var stopTailBps = edgeCalibrator.GetStopTailCostBps(s.Symbol, curSpreadBps);
-                    var stopTailPerUnitEur = (decimal)(stopTailBps / 10_000d) * bar.MidC * cv;
-                    var trueFrictionAtExecEur = (cand.ExpectedCostPerUnitEur + stopTailPerUnitEur) * decision.VolumeUnits;
+                    // Track A PR-A1 (A1): ExpectedCostPerUnitEur already includes the stop tail (no double count).
+                    var trueFrictionAtExecEur = cand.ExpectedCostPerUnitEur * decision.VolumeUnits;
                     var execNotionalEur = decision.VolumeUnits * bar.MidC * cv;
                     var trueCostAtExecBps = execNotionalEur > 0m ? (double)(trueFrictionAtExecEur / execNotionalEur * 10_000m) : trueCostBps;
                     if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
@@ -2529,7 +2561,8 @@ internal static class Program
                 decisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(cand, decision.VolumeUnits,
                     "P-" + s.Symbol + "-" + s.Horizon.ToString(Inv)));
                 var expNetTotalEur = Math.Max(0m, (cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * decision.VolumeUnits);
-                pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross, expNetTotalEur));
+                pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross, expNetTotalEur,
+                    rawGrossBps, TrackACostAccounting.SigmaEurAtEntry(s.SigmaHorizon, bar.MidC, 1m, cv)));
             }
 
             // Phase B1: execute active position management exits/partial reductions at next executable M5 open.
@@ -2548,20 +2581,12 @@ internal static class Program
                     if (apDec.Action == ActivePositionAction.Close) unexecutedActiveCloses++;
                     continue;
                 }
-                var fill = NextOpenFill(ap.Direction, next, entry: false);
-                var fillSpread = next.AskO - next.BidO;
+                // Track A PR-A1 (A2): register PendingClose; cash/PnL, learning and capital release happen only at the fill
+                // inside ProcessM5Window (no future next.OpenMs price used at closeTime).
                 if (apDec.Action == ActivePositionAction.Close)
-                {
-                    Close(ap, fill, fillSpread, next.OpenMs, apDec.ExitReason);
-                    apmExecutedCloses++;
-                    if (apDec.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation)
-                        apmExecutedRotations++;
-                }
+                    pendingCloseBook.Register(new PendingCloseOrder(ap.Id, ap.Symbol, next.OpenMs, ap.Units, false, apDec.ExitReason));
                 else if (apDec.Action == ActivePositionAction.Reduce && apDec.CloseVolume > 0m && apDec.CloseVolume < ap.Units)
-                {
-                    ReducePartial(ap, apDec.CloseVolume, fill, fillSpread, next.OpenMs, apDec.ExitReason);
-                    apmExecutedReduces++;
-                }
+                    pendingCloseBook.Register(new PendingCloseOrder(ap.Id, ap.Symbol, next.OpenMs, apDec.CloseVolume, true, apDec.ExitReason));
             }
             if (ShouldAbortPendingFillsOnUnexecutedCloses(unexecutedActiveCloses, pendingFills.Count))
             {
@@ -2595,9 +2620,9 @@ internal static class Program
                     StopDistance = pf.StopDistance, StopPrice = s.Direction > 0 ? fill - pf.StopDistance : fill + pf.StopDistance,
                     SlipReserve = pf.SlipReserve, GapQ99 = pf.GapQ, CanCross = pf.CanCross,
                     MarginEur = t.MarginPerUnitEur * units, EntryCommissionEur = entryComm, EntrySlippageEur = entrySlip,
-                    SigmaEurAtEntry = pf.StopDistance / 3m * units * pf.Cv, ScoreLb = (decimal)s.ScoreLowerBound,
+                    SigmaEurAtEntry = pf.SigmaEurPerUnit * units, ScoreLb = (decimal)s.ScoreLowerBound, // A1: true sigma, not StopDistance/3
                     FamilyId = s.FamilyId, Timeframe = s.Timeframe, EntryVolatilityBps = entryVolBps,
-                    InitialExpectedEdgeEur = pf.ExpectedNetEur, BestUnrealizedNetEur = 0m,
+                    InitialExpectedEdgeEur = pf.ExpectedNetEur, InitialPredictedGrossBps = pf.PredictedGrossBps, BestUnrealizedNetEur = 0m,
                 });
             }
         }
@@ -2715,7 +2740,24 @@ internal static class Program
             ["maxCloseEquityEur"] = maxEquity,
             ["maxFavorableEquityEur"] = maxFavorableEquity,
             ["maxBalanceDrawdownFraction"] = maxBalanceDdFraction,
-            ["intrabarMfePeakObserved"] = true,
+            ["intrabarMfePeakObserved"] = false,
+            ["trackAPrA1"] = new Dictionary<string, object?>
+            {
+                ["ddExactSimultaneousMax"] = dualDd.MaxDdExact,
+                ["ddConservativeEnvelopeMax"] = dualDd.MaxDdEnvelope,
+                ["ddPeakOnExactPathEur"] = dualDd.Peak,
+                ["ddInvariantViolations"] = dualDd.InvariantViolations,
+                ["ddCertifiedBelow30Pct"] = dualDd.IsCertifiedBelow(0.30m),
+                ["pendingCloseRegistered"] = pendingCloseBook.Registered,
+                ["pendingCloseExecuted"] = pendingCloseBook.Executed,
+                ["pendingCloseSupersededBeforeFill"] = pendingCloseBook.Cancelled,
+                ["shadowCalibratorFeedEnabled"] = shadowCalibratorFeedPolicy.FeedMidToMidShadowIntoEdgeCalibrator,
+                ["shadowCalibratorFeedAccepted"] = shadowCalibratorFeedAccepted,
+                ["shadowCalibratorFeedSkipped"] = shadowCalibratorFeedSkipped,
+                ["shadowRlsAcceptedUpdates"] = shadowReplay.RlsAcceptedUpdates,
+                ["shadowRlsRejectedUpdates"] = shadowReplay.RlsRejectedUpdates,
+                ["swapAccrual"] = "ExactFractional",
+            },
             ["monthEndEquityEur"] = monthlyEquity.ToDictionary(k => k.Key, v => v.Value),
             ["decisions"] = decisions.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
             ["signalsEmitted"] = signalsSeen,
