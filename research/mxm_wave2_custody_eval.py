@@ -1328,6 +1328,12 @@ def normalize_custody_captured(rows) -> dict:
 
 def normalize_collector_specs(specs: dict) -> dict:
     """mxm.wave2.contract-specs.v2 written by mxm_wave2_readonly_collect.py (ProtoOASymbol wire names)."""
+    terms_status = specs.get("termsStatus")
+    # R1-m2: strict allowlist -- any non-None status other than TERMS_CAPTURED fails closed.
+    if (terms_status is not None and terms_status != "TERMS_CAPTURED") or specs.get("termsComplete") is False:
+        raise SystemExit("MXM_WAVE2_TERMS_NOT_VERIFIED:" + str(terms_status or "TERMS_INCOMPLETE"))
+    if specs.get("captureErrors"):
+        raise SystemExit("MXM_WAVE2_TERMS_CAPTURE_ERRORS_PRESENT")
     acct = specs.get("account") or {}
     if acct.get("depositAsset") != "EUR":
         raise SystemExit("MXM_WAVE2_TERMS_ACCOUNT_DEPOSIT_NOT_EUR")
