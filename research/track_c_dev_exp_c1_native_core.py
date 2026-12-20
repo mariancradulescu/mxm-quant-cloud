@@ -37,24 +37,28 @@ EXP_C1_ARMS: tuple[dict[str, str], ...] = (
         "arm_id": "arm0_control",
         "role": "control",
         "signal_engine_mode": "CompactAlpha",
+        "macro_micro_arm": "Arm0ControlCompactAlpha",
         "label": "Arm 0 Control (CompactAlpha)",
     },
     {
         "arm_id": "arm1_macro_dir",
         "role": "treatment",
         "signal_engine_mode": "MacroMicroArm1MacroDir",
+        "macro_micro_arm": "Arm1MacroDir",
         "label": "Arm 1 (MacroMicroArm1MacroDir)",
     },
     {
         "arm_id": "arm2_rv_ratio",
         "role": "treatment",
         "signal_engine_mode": "MacroMicroArm2RvRatio",
+        "macro_micro_arm": "Arm2RvM5H1Ratio",
         "label": "Arm 2 (MacroMicroArm2RvRatio)",
     },
     {
         "arm_id": "arm3_combined",
         "role": "treatment",
         "signal_engine_mode": "MacroMicroArm3Combined",
+        "macro_micro_arm": "Arm3Combined",
         "label": "Arm 3 (MacroMicroArm3Combined)",
     },
 )
@@ -435,6 +439,7 @@ def extract_arm_metrics(
     """Read-only extraction of authoritative Mxm.Core metrics from Wave2Eval outputs."""
     arm_id = arm_meta["arm_id"]
     expected_mode = arm_meta["signal_engine_mode"]
+    expected_macro_micro_arm = arm_meta["macro_micro_arm"]
     w2_path = arm_out_dir / "wave2_custody_evaluation.json"
     ns_path = arm_out_dir / "native_summary.json"
     if not w2_path.is_file():
@@ -446,12 +451,24 @@ def extract_arm_metrics(
     ns = json.loads(ns_path.read_text(encoding="utf-8"))
     _check_json_oos_bounds(arm_id, w2, ns)
 
-    exec_auth = ns.get("trackAPrA2ExecutiveAuthority") or {}
+    # R1-M2 (fail-closed): both signalEngineMode and macroMicroArm must be present, non-empty strings
+    # matching the expected arm identity; missing / None / mismatched values fail closed.
+    exec_auth = ns.get("trackAPrA2ExecutiveAuthority")
+    if not isinstance(exec_auth, dict):
+        raise NativeParityError(
+            f"MXM_EXP_C1_EXECUTIVE_AUTHORITY_MISSING: {arm_id} missing trackAPrA2ExecutiveAuthority in native_summary.json"
+        )
     reported_mode = exec_auth.get("signalEngineMode")
-    if reported_mode is not None and reported_mode != expected_mode:
+    if not isinstance(reported_mode, str) or not reported_mode.strip() or reported_mode != expected_mode:
         raise NativeParityError(
             f"MXM_EXP_C1_SIGNAL_MODE_MISMATCH: {arm_id} expected signalEngineMode={expected_mode!r}, "
             f"native_summary reported {reported_mode!r}"
+        )
+    reported_arm = exec_auth.get("macroMicroArm")
+    if not isinstance(reported_arm, str) or not reported_arm.strip() or reported_arm != expected_macro_micro_arm:
+        raise NativeParityError(
+            f"MXM_EXP_C1_MACRO_MICRO_ARM_MISMATCH: {arm_id} expected macroMicroArm={expected_macro_micro_arm!r}, "
+            f"native_summary reported {reported_arm!r}"
         )
 
     cycles, oos_cycles = load_and_validate_cycles_csv(arm_ledgers_dir / "cycles.csv", arm_id)
@@ -476,6 +493,24 @@ def extract_arm_metrics(
 
     csf = ns.get("cleanSlateFitness") or w2.get("cleanSlateFitness") or {}
     eligible_net_eur = _finite_float(csf.get("eligibleNetProfitEur", 0.0), f"{arm_id}.eligibleNetProfitEur")
+
+    # R1-m1 (fail-closed): cross-reconcile cycles.csv net_eur sums against native JSON totals (1e-3 EUR tolerance).
+    cycles_all_closed_net_eur = sum(float(c["net_eur"]) for c in cycles)
+    all_closed_csv_delta = abs(cycles_all_closed_net_eur - all_closed_net_eur)
+    if all_closed_csv_delta > 1e-3:
+        raise NativeParityError(
+            f"MXM_EXP_C1_CYCLES_CSV_ALL_CLOSED_NET_MISMATCH: {arm_id} "
+            f"sum(cycles.csv net_eur)={cycles_all_closed_net_eur:.6f} vs "
+            f"json all_closed_net_eur={all_closed_net_eur:.6f} (delta={all_closed_csv_delta:.6f})"
+        )
+    cycles_eligible_net_eur = sum(float(c["net_eur"]) for c in cycles if c["hard21_eligible"])
+    eligible_csv_delta = abs(cycles_eligible_net_eur - eligible_net_eur)
+    if eligible_csv_delta > 1e-3:
+        raise NativeParityError(
+            f"MXM_EXP_C1_CYCLES_CSV_ELIGIBLE_NET_MISMATCH: {arm_id} "
+            f"sum(cycles.csv eligible net_eur)={cycles_eligible_net_eur:.6f} vs "
+            f"json eligible_net_eur={eligible_net_eur:.6f} (delta={eligible_csv_delta:.6f})"
+        )
     raw_pf = csf.get("profitFactor")
     profit_factor = 0.0 if raw_pf is None else _finite_float(raw_pf, f"{arm_id}.profitFactor")
 
@@ -565,7 +600,7 @@ def extract_arm_metrics(
         "label": arm_meta["label"],
         "signal_engine_mode": expected_mode,
         "native_reported_signal_engine_mode": reported_mode,
-        "native_reported_macro_micro_arm": exec_auth.get("macroMicroArm"),
+        "native_reported_macro_micro_arm": reported_arm,
         "native_status": str(ns.get("status") or w2.get("status") or "UNKNOWN"),
         "native_exit_code": int(native_exit_code),
         "oos_rows_seen": oos_rows_seen,

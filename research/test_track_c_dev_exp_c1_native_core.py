@@ -87,6 +87,7 @@ def _write_arm_fixture(
     ledgers_dir: Path,
     *,
     signal_engine_mode: str,
+    macro_micro_arm: str,
     cycles: list[dict[str, object]],
     dd_a: float = 0.05,
     dd_b: float = 0.07,
@@ -112,7 +113,8 @@ def _write_arm_fixture(
     net = sum(float(r["net_eur"]) for r in cycles)
     if all_closed_net_override is not None:
         net = all_closed_net_override
-    elig_net = net if eligible_net_override is None else eligible_net_override
+    elig_net_from_cycles = sum(float(r["net_eur"]) for r in cycles if str(r.get("hard21_eligible")) == "1")
+    elig_net = elig_net_from_cycles if eligible_net_override is None else eligible_net_override
 
     per_week: dict[str, int] = {}
     for i in range(eligible_weeks):
@@ -194,7 +196,7 @@ def _write_arm_fixture(
         "trackAPrA2ExecutiveAuthority": {
             "authority": "NativeExecutiveAuthority",
             "signalEngineMode": signal_engine_mode,
-            "macroMicroArm": signal_engine_mode,
+            "macroMicroArm": macro_micro_arm,
             "decisionSets": 1000,
             "admittedSignals": 200,
             "notExecutableUniverseRejects": 300,
@@ -277,7 +279,13 @@ def _build_four_arms(root: Path, overrides: dict[str, dict[str, object]] | None 
         cfg.update(overrides.get(aid, {}))
         out_dir = root / "out" / aid
         led_dir = root / "ledgers" / aid
-        _write_arm_fixture(out_dir, led_dir, signal_engine_mode=meta["signal_engine_mode"], **cfg)
+        _write_arm_fixture(
+            out_dir,
+            led_dir,
+            signal_engine_mode=meta["signal_engine_mode"],
+            macro_micro_arm=meta["macro_micro_arm"],
+            **cfg,
+        )
         arm_inputs[aid] = {"out_dir": out_dir, "ledgers_dir": led_dir, "native_exit_code": 0}
     return arm_inputs
 
@@ -392,7 +400,21 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
 
     def test_04_binary_gate_thresholds_individually(self):
         cases = [
-            ("eligible_net_le_10", {"eligible_net_override": 10.0}, "eligible_net_gt_10"),
+            (
+                "eligible_net_le_10",
+                {
+                    "cycles": _make_synthetic_cycles(n_per_quarter=8, net_per_cycle=0.30)
+                    + [
+                        {
+                            **_make_synthetic_cycles(n_per_quarter=1, net_per_cycle=16.0)[0],
+                            "id": "c_term_1",
+                            "exit_reason": "END_OF_WINDOW",
+                            "hard21_eligible": "0",
+                        }
+                    ],
+                },
+                "eligible_net_gt_10",
+            ),
             ("all_closed_net_le_15", {"cycles": _make_synthetic_cycles(n_per_quarter=5, net_per_cycle=0.70)}, "all_closed_net_gt_15"),
             ("pf_below_1_15", {"profit_factor": 1.14}, "profit_factor_ge_1_15"),
             ("dd_b_ge_25pct", {"dd_a": 0.20, "dd_b": 0.25}, "dd_b_lt_25pct"),
@@ -461,10 +483,12 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
                 seen_cmds.append(list(cmd))
                 arm_out = Path(cmd[cmd.index("--out") + 1])
                 mode = cmd[cmd.index("--signal-engine-mode") + 1]
+                arm_enum = next(m["macro_micro_arm"] for m in exp_c1.EXP_C1_ARMS if m["signal_engine_mode"] == mode)
                 _write_arm_fixture(
                     arm_out,
                     shared_priv,
                     signal_engine_mode=mode,
+                    macro_micro_arm=arm_enum,
                     cycles=_make_synthetic_cycles(n_per_quarter=4, net_per_cycle=0.50),
                 )
                 return mock.Mock(returncode=0)
@@ -542,6 +566,98 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
             with self.subTest(bad_override=bad_ov):
                 p2, _ = _run_embedded_plan("mxm-custody-evaluation-and-research.yml", "technical", "plan", env)
                 self.assertNotEqual(p2.returncode, 0)
+
+
+    def test_08_r1_m2_signal_engine_mode_and_macro_micro_arm_fail_closed(self):
+        # Missing trackAPrA2ExecutiveAuthority -> fail-closed
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            arm_inputs = _build_four_arms(root)
+            ns_path = Path(arm_inputs["arm1_macro_dir"]["out_dir"]) / "native_summary.json"
+            ns = json.loads(ns_path.read_text(encoding="utf-8"))
+            ns.pop("trackAPrA2ExecutiveAuthority", None)
+            ns_path.write_text(json.dumps(ns), encoding="utf-8")
+            with self.assertRaises(exp_c1.NativeParityError) as ctx:
+                exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+            self.assertIn("MXM_EXP_C1_EXECUTIVE_AUTHORITY_MISSING", str(ctx.exception))
+
+        # signalEngineMode missing / None / empty / wrong -> fail-closed
+        for bad_mode in ("__DELETE__", None, "", "   ", "CompactAlpha"):
+            with self.subTest(bad_signal_engine_mode=bad_mode), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                arm_inputs = _build_four_arms(root)
+                ns_path = Path(arm_inputs["arm1_macro_dir"]["out_dir"]) / "native_summary.json"
+                ns = json.loads(ns_path.read_text(encoding="utf-8"))
+                if bad_mode == "__DELETE__":
+                    ns["trackAPrA2ExecutiveAuthority"].pop("signalEngineMode", None)
+                else:
+                    ns["trackAPrA2ExecutiveAuthority"]["signalEngineMode"] = bad_mode
+                ns_path.write_text(json.dumps(ns), encoding="utf-8")
+                with self.assertRaises(exp_c1.NativeParityError) as ctx:
+                    exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+                self.assertIn("MXM_EXP_C1_SIGNAL_MODE_MISMATCH", str(ctx.exception))
+
+        # macroMicroArm missing / None / empty / mismatched (e.g. Arm1 mode + Arm0ControlCompactAlpha arm) -> fail-closed
+        for bad_arm in ("__DELETE__", None, "", "   ", "Arm0ControlCompactAlpha"):
+            with self.subTest(bad_macro_micro_arm=bad_arm), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                arm_inputs = _build_four_arms(root)
+                ns_path = Path(arm_inputs["arm1_macro_dir"]["out_dir"]) / "native_summary.json"
+                ns = json.loads(ns_path.read_text(encoding="utf-8"))
+                if bad_arm == "__DELETE__":
+                    ns["trackAPrA2ExecutiveAuthority"].pop("macroMicroArm", None)
+                else:
+                    ns["trackAPrA2ExecutiveAuthority"]["macroMicroArm"] = bad_arm
+                ns_path.write_text(json.dumps(ns), encoding="utf-8")
+                with self.assertRaises(exp_c1.NativeParityError) as ctx:
+                    exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+                self.assertIn("MXM_EXP_C1_MACRO_MICRO_ARM_MISMATCH", str(ctx.exception))
+
+    def test_09_r1_m1_cycles_csv_vs_json_cross_reconciliation_fail_closed(self):
+        # W-PY3 adversarial witness: cycles.csv sum(net_eur) == -50.0 EUR next to JSON netEur == +25.0 EUR
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            arm_inputs = _build_four_arms(root)
+            arm1_out = Path(arm_inputs["arm1_macro_dir"]["out_dir"])
+            arm1_led = Path(arm_inputs["arm1_macro_dir"]["ledgers_dir"])
+
+            # Overwrite JSON totals to +25.0 EUR (internally consistent BRUT - costs = +25.0)
+            w2 = json.loads((arm1_out / "wave2_custody_evaluation.json").read_text(encoding="utf-8"))
+            w2["pnl"] = {
+                "grossMidEur": "25.000000",
+                "spreadCostEur": "0.000000",
+                "commissionEur": "0.000000",
+                "slippageEur": "0.000000",
+                "swapEur": "0.000000",
+                "netEur": "25.000000",
+            }
+            (arm1_out / "wave2_custody_evaluation.json").write_text(json.dumps(w2), encoding="utf-8")
+            ns = json.loads((arm1_out / "native_summary.json").read_text(encoding="utf-8"))
+            ns["netEur"] = 25.0
+            ns["cleanSlateFitness"]["allClosedNetProfitEur"] = 25.0
+            ns["cleanSlateFitness"]["eligibleNetProfitEur"] = 25.0
+            (arm1_out / "native_summary.json").write_text(json.dumps(ns), encoding="utf-8")
+
+            # Overwrite cycles.csv so sum(net_eur) == -50.0 EUR
+            neg_cycles = _make_synthetic_cycles(n_per_quarter=5, net_per_cycle=-2.50)  # 20 * -2.50 = -50.0 EUR
+            fieldnames = list(neg_cycles[0].keys())
+            with (arm1_led / "cycles.csv").open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=fieldnames)
+                w.writeheader()
+                for r in neg_cycles:
+                    w.writerow(r)
+
+            with self.assertRaises(exp_c1.NativeParityError) as ctx:
+                exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+            self.assertIn("MXM_EXP_C1_CYCLES_CSV_ALL_CLOSED_NET_MISMATCH", str(ctx.exception))
+
+        # Eligible net mismatch: all_closed matches, but eligibleNetProfitEur diverges from sum(hard21_eligible==1)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            arm_inputs = _build_four_arms(root, {"arm1_macro_dir": {"eligible_net_override": 1.0}})
+            with self.assertRaises(exp_c1.NativeParityError) as ctx:
+                exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+            self.assertIn("MXM_EXP_C1_CYCLES_CSV_ELIGIBLE_NET_MISMATCH", str(ctx.exception))
 
 
 if __name__ == "__main__":
