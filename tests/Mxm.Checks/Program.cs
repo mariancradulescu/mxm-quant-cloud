@@ -157,6 +157,7 @@ W9CausalRlsSignalChecks.Run(Check);
 W10aCausalFactorDiscoveryChecks.Run(Check);
 W10bCompactCausalAlphaChecks.Run(Check);
 W11PerAssetClassAlphaChecks.Run(Check);
+W12Hard21AndRecurrentAlphaChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked

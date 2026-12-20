@@ -295,6 +295,17 @@ internal static class Program
         };
     }
 
+    /// <summary>Val 12: CausalOnlineEdgeCalibrator family key isolated per AssetClass ("AssetClass:FamilyId").</summary>
+    internal static string CalibratorFamilyKey(string assetClass, string familyId) => $"{assetClass}:{familyId}";
+
+    /// <summary>Val 12: generic pre-shadow margin feasibility, MarginPerUnitEur * MinimumUnits &lt;= 50% equity (fail-closed).</summary>
+    internal static bool IsShadowMarginFeasible(decimal marginPerUnitEur, decimal minimumUnits, decimal equityEur)
+    {
+        if (marginPerUnitEur < 0m || minimumUnits <= 0m || equityEur <= 0m) return false;
+        if (minimumUnits > 1m && marginPerUnitEur > decimal.MaxValue / minimumUnits) return false;
+        return marginPerUnitEur * minimumUnits <= 0.50m * equityEur;
+    }
+
     internal static PepperstoneAssetClass MapPepperstoneAssetClass(string symbol, string assetClass)
     {
         var ac = (assetClass ?? string.Empty).Trim().ToLowerInvariant();
@@ -957,7 +968,7 @@ internal static class Program
             var wkndDays = CausalFinancingCostEstimator.CountEffectiveSwapDays(
                 1_736_550_000_000L, 24, DayOfWeek.Wednesday, 21, chargeWeekends: true);
             Check(badCfgThrew &&
-                  w10b.HorizonsHours.SequenceEqual(new[] { 16, 24, 48 }) &&
+                  w10b.HorizonsHours.SequenceEqual(new[] { 12, 16, 24, 48 }) &&
                   futOut.Count == 0 && w10b.GetTelemetrySnapshot().IgnoredFutureUpdates == 1 &&
                   wkndDays == 1,
                 "W10B_COMPACT_CAUSAL_ALPHA_SELFTEST");
@@ -965,7 +976,16 @@ internal static class Program
         // 9. Val 11: Per-AssetClass bidirectional causal alpha, R1-m1 zero-decay on empty/invalid calls,
         //    24h stop anchor, 168h cooldown under negative noise, and adverse-only swap in CausalFactorDiscoveryEngine.
         {
-            var w11 = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+            // Val 12 changed defaults (H12, LcbZ 0.65, MinEffectiveObsForLive 15, 16h stop); this legacy W11 selftest pins Val 11 parameters.
+            var w11 = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig
+            {
+                HorizonsHours = new[] { 16, 24, 48 },
+                LcbZ = 0.35d,
+                MinEffectiveObsForLive = 0.0d,
+                StopVolatilityMultiple = 1.25d,
+                MaxStopHorizonRefHours = 24,
+                MaxStopFraction = 0.0250d,
+            });
             double pTrend = 100d, pContr = 100d;
             long trendEmit = 0, contrEmit = 0;
             double stop24 = 0d, stop48 = 0d;
@@ -1026,6 +1046,42 @@ internal static class Program
                   stop24 > 0d && Math.Abs(stop48 - stop24) <= 1e-12d && stop48 <= 0.0250d + 1e-12d &&
                   !assessBefore.Admitted && assessAfter.Admitted && assessAfter.ReasonCode == "ADMIT_ADAPTER_COOLDOWN_PROBE",
                 "W11_PER_ASSET_CLASS_BIDIRECTIONAL_SELFTEST");
+        }
+
+        // Val 12: generic pre-shadow margin feasibility + AssetClass:FamilyId calibrator key isolation.
+        {
+            var feas300 = IsShadowMarginFeasible(16.134m, 10m, 300m);   // 161.34 EUR > 150 EUR -> infeasible
+            var feas3000 = IsShadowMarginFeasible(16.134m, 10m, 3000m); // 161.34 EUR <= 1500 EUR -> feasible
+            var feasEdge = IsShadowMarginFeasible(15m, 10m, 300m);      // exactly 50% -> feasible
+            var feasLow = IsShadowMarginFeasible(3.0m, 10m, 300m);
+            Check(!feas300 && feas3000 && feasEdge && feasLow &&
+                  !IsShadowMarginFeasible(1m, 1m, 0m) && !IsShadowMarginFeasible(1m, 1m, -5m) &&
+                  !IsShadowMarginFeasible(-1m, 1m, 300m) && !IsShadowMarginFeasible(1m, 0m, 300m) &&
+                  !IsShadowMarginFeasible(decimal.MaxValue, 2m, 300m),
+                "W12_PRE_SHADOW_MARGIN_FILTER_DYNAMIC_EQUITY");
+
+            var keyFx = CalibratorFamilyKey("fx", CausalCompactAlphaSignalEngine.FamilyCompactAlpha);
+            var keyMetal = CalibratorFamilyKey("metal", CausalCompactAlphaSignalEngine.FamilyCompactAlpha);
+            var calIso = new CausalOnlineEdgeCalibrator();
+            var calFresh = new CausalOnlineEdgeCalibrator();
+            for (var k = 0; k < 60; k++)
+                calIso.ObserveIfMatured(new EdgeCalibrationObservation(keyMetal, "H24", CausalVolatilityRegime.Mid, 20d, -30d, 1000L + k), 5000L);
+            var estFxIso = calIso.CalibrateGrossEdgeBps(keyFx, "H24", CausalVolatilityRegime.Mid, 20d);
+            var estFxFresh = calFresh.CalibrateGrossEdgeBps(keyFx, "H24", CausalVolatilityRegime.Mid, 20d);
+            var estMetal = calIso.CalibrateGrossEdgeBps(keyMetal, "H24", CausalVolatilityRegime.Mid, 20d);
+            var estMetalH48 = calIso.CalibrateGrossEdgeBps(keyMetal, "H48", CausalVolatilityRegime.Mid, 20d);
+            Check(keyFx == "fx:" + CausalCompactAlphaSignalEngine.FamilyCompactAlpha && keyFx != keyMetal &&
+                  estFxIso.Equals(estFxFresh) &&
+                  estMetalH48.Equals(estFxFresh) &&
+                  !estMetal.Equals(estFxFresh),
+                "W12_CALIBRATOR_ASSETCLASS_FAMILY_KEY_ISOLATION");
+
+            var ueAd = new CausalUnitEconomicsAdapter();
+            Check(!ueAd.ObserveEpisode(new UnitEconomicsObservation("S", "F", "H24", 1d, 1d, 0d, 0L, true, OverlapHorizonBars: 0), 1L) &&
+                  ueAd.ObserveEpisode(new UnitEconomicsObservation("S", "F", "H24", 1d, 1d, 0d, 0L, true, OverlapHorizonBars: 24), 1L) &&
+                  Math.Abs(ueAd.EvaluateTuple("S", "F", "H24", 0d, 1L).EffectiveObservations - 1d / 24d) < 1e-15d &&
+                  CausalCompactAlphaSignalEngine.TimeframeForHorizon(12) == "H12",
+                "W12_OVERLAP_HORIZON_PROPAGATION_SELFTEST");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1316,9 +1372,10 @@ internal static class Program
                     var volReg = edgeCalibrator.ClassifyVolatilityRegime(volRatio);
                     var predGrossBps = p.InitialExpectedEdgeEur > 0m ? (double)(p.InitialExpectedEdgeEur / notionalCloseEur * 10_000m) : 0d;
                     edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
-                        p.FamilyId, p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
+                        CalibratorFamilyKey(t.AssetClass, p.FamilyId), p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
                     unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
-                        p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false), at);
+                        p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false,
+                        OverlapHorizonBars: 1), at);
                 }
             }
             positions.Remove(p);
@@ -1576,6 +1633,7 @@ internal static class Program
         decimal val8MinWclCapMultiplierObserved = 1.0m;
         long h1StepIndex = 0;
         int shadowEnqueuedCount = 0;
+        int shadowMarginInfeasibleSkipped = 0;
         int shadowMaturedCount = 0;
         int shadowPositiveNetCount = 0;
         double shadowNetBpsSum = 0d;
@@ -1838,9 +1896,10 @@ internal static class Program
                 if (mo.NetShadowBps > 0d) shadowPositiveNetCount++;
                 var shVolReg = edgeCalibrator.ClassifyVolatilityRegime(mo.VolatilityRatio);
                 edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
-                    mo.FamilyId, mo.Timeframe, shVolReg, mo.PredictedGrossEdgeBps, mo.GrossBps, closeTime), closeTime);
+                    CalibratorFamilyKey(terms[mo.Symbol].AssetClass, mo.FamilyId), mo.Timeframe, shVolReg, mo.PredictedGrossEdgeBps, mo.GrossBps, closeTime), closeTime);
                 unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
-                    mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true), closeTime);
+                    mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true,
+                    OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime);
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             var compactAlphaSignals = signalEngineMode == SignalEngineMode.CompactAlpha
@@ -1980,9 +2039,17 @@ internal static class Program
 
             // Val 8 Component E: Enqueue multi-family + MTF rawCandidates into ShadowCounterfactualReplay
             // (including candidates later soft-demoted by CausalUnitEconomicsAdapter so re-admission is 100% causal).
+            var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
             foreach (var sigShadow in rawCandidates)
             {
                 if (sigShadow.Direction == 0 || !lastH1.TryGetValue(sigShadow.Symbol, out var shBar) || shBar.MidC <= 0m) continue;
+                // Val 12: generic pre-shadow structural margin feasibility at current equity (0 hardcoded symbols).
+                if (!terms.TryGetValue(sigShadow.Symbol, out var shTerms) ||
+                    !IsShadowMarginFeasible(shTerms.MarginPerUnitEur, shTerms.Contract.MinimumUnits, equityAtClose))
+                {
+                    shadowMarginInfeasibleSkipped++;
+                    continue;
+                }
                 var cmCtx = crossMarket.GetSymbolContext(sigShadow.Symbol);
                 var feat = new[]
                 {
@@ -2018,7 +2085,6 @@ internal static class Program
             // DEFECT-3 fix: Phase A evaluates all active position management decisions AND all new candidates strictly
             // causally against the current H1 close state (zero future-price lookahead); Phase B commits next-M5 fills
             // only AFTER every decision at closeTime has been finalized.
-            var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
             allocator.ObserveEquity(equityAtClose);
             var usedMarginAtClose = positions.Sum(p => p.MarginEur);
 
@@ -2344,7 +2410,7 @@ internal static class Program
                 var volRatioS = longVolS > 1e-9d ? shortVolS / longVolS : 1.0d;
                 var volRegS = edgeCalibrator.ClassifyVolatilityRegime(volRatioS);
                 var rawGrossBps = Math.Abs(s.MuHatBps);
-                var calEst = edgeCalibrator.CalibrateGrossEdgeBps(s.FamilyId, s.Timeframe, volRegS, rawGrossBps);
+                var calEst = edgeCalibrator.CalibrateGrossEdgeBps(CalibratorFamilyKey(terms[s.Symbol].AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps);
                 var warmupBlendW = Math.Min(10.0d, calEst.EffectiveObservations) / 10.0d;
                 var calibratedGrossBps = (warmupBlendW * calEst.CalibratedGrossEdgeBps + (1.0d - warmupBlendW) * rawGrossBps) * adapterEval.TrustMultiplier;
                 var grossPerUnit = (decimal)calibratedGrossBps / 10_000m * bar.MidC * cv;
@@ -2653,6 +2719,7 @@ internal static class Program
             ["shadowReplay"] = new Dictionary<string, object?>
             {
                 ["enqueuedEpisodes"] = shadowEnqueuedCount,
+                ["preShadowMarginInfeasibleSkipped"] = shadowMarginInfeasibleSkipped,
                 ["pendingEpisodes"] = shadowReplay.PendingCount,
                 ["maxPendingEpisodes"] = shadowReplay.MaxPendingEpisodes,
                 ["maturedEpisodes"] = shadowReplay.MaturedCount,

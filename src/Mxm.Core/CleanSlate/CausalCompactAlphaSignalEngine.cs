@@ -35,7 +35,7 @@ namespace Mxm.Core.CleanSlate;
 
 public sealed record CausalCompactAlphaConfig
 {
-    public int[] HorizonsHours { get; init; } = new[] { 16, 24, 48 };
+    public int[] HorizonsHours { get; init; } = new[] { 12, 16, 24, 48 };
     public double WeightXsRelStrength24h { get; init; } = 0.45d;
     public double WeightTsmom2d { get; init; } = 0.30d;
     public double WeightDonchian72h { get; init; } = 0.25d;
@@ -49,12 +49,13 @@ public sealed record CausalCompactAlphaConfig
     public double PriorLambda0 { get; init; } = 20.0d;
     public double InitialResidualVariance { get; init; } = 1.0d;
     public double MinAbsCompositeScore { get; init; } = 0.50d;
-    public double LcbZ { get; init; } = 0.35d;
+    public double LcbZ { get; init; } = 0.65d;
+    public double MinEffectiveObsForLive { get; init; } = 15.0d;
     public double MaxFrictionToVolatilityRatio { get; init; } = 0.20d;
-    public double StopVolatilityMultiple { get; init; } = 1.25d;
-    public int MaxStopHorizonRefHours { get; init; } = 24;
+    public double StopVolatilityMultiple { get; init; } = 1.15d;
+    public int MaxStopHorizonRefHours { get; init; } = 16;
     public double MinStopFraction { get; init; } = 0.0020d;
-    public double MaxStopFraction { get; init; } = 0.0250d;
+    public double MaxStopFraction { get; init; } = 0.0200d;
     public int MinHistoryBarsForFeatures { get; init; } = 73;
     public int MaxHistoryBarsPerSymbol { get; init; } = 96;
     public int MaxPendingLabelsPerSymbol { get; init; } = 256;
@@ -88,6 +89,14 @@ public sealed class CausalCompactAlphaSignalEngine
 {
     public const string FamilyCompactAlpha = "CAUSAL_COMPACT_ALPHA";
     public const string TimeframeH1 = "H1";
+
+    /// <summary>Val 12: per-horizon timeframe key ("H12", "H16", "H24", "H48") isolating adapter/calibrator tuples.</summary>
+    public static string TimeframeForHorizon(int horizonHours)
+    {
+        if (horizonHours < 1)
+            throw new ArgumentOutOfRangeException(nameof(horizonHours), "horizonHours must be >= 1.");
+        return "H" + horizonHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
     public const int FactorDimension = 3;
     private const long HourMs = 3_600_000L;
 
@@ -189,6 +198,7 @@ public sealed class CausalCompactAlphaSignalEngine
         if (!double.IsFinite(cfg.InitialResidualVariance) || cfg.InitialResidualVariance <= 0d) return false;
         if (!double.IsFinite(cfg.MinAbsCompositeScore) || cfg.MinAbsCompositeScore < 0d) return false;
         if (!double.IsFinite(cfg.LcbZ) || cfg.LcbZ < 0d) return false;
+        if (!double.IsFinite(cfg.MinEffectiveObsForLive) || cfg.MinEffectiveObsForLive < 0d) return false;
         if (!double.IsFinite(cfg.MaxFrictionToVolatilityRatio) || cfg.MaxFrictionToVolatilityRatio <= 0d) return false;
         if (!double.IsFinite(cfg.StopVolatilityMultiple) || cfg.StopVolatilityMultiple <= 0d) return false;
         if (cfg.MaxStopHorizonRefHours < 1 || cfg.MaxStopHorizonRefHours > 240) return false;
@@ -242,6 +252,8 @@ public sealed class CausalCompactAlphaSignalEngine
             throw new ArgumentOutOfRangeException(nameof(cfg), "MinAbsCompositeScore must be finite and >= 0.");
         if (!double.IsFinite(cfg.LcbZ) || cfg.LcbZ < 0d)
             throw new ArgumentOutOfRangeException(nameof(cfg), "LcbZ must be finite and >= 0.");
+        if (!double.IsFinite(cfg.MinEffectiveObsForLive) || cfg.MinEffectiveObsForLive < 0d)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MinEffectiveObsForLive must be finite and >= 0.");
         if (!double.IsFinite(cfg.MaxFrictionToVolatilityRatio) || cfg.MaxFrictionToVolatilityRatio <= 0d)
             throw new ArgumentOutOfRangeException(nameof(cfg), "MaxFrictionToVolatilityRatio must be finite and > 0.");
         if (!double.IsFinite(cfg.StopVolatilityMultiple) || cfg.StopVolatilityMultiple <= 0d)
@@ -548,6 +560,7 @@ public sealed class CausalCompactAlphaSignalEngine
 
         // Pass 2: compute raw 24h vol-scaled returns across universe for cross-sectional median.
         var rawXsList = new List<double>(accepted.Count);
+        var rawXsByClass = new Dictionary<PepperstoneAssetClass, List<double>>();
         var perSymRaw = new Dictionary<string, (double RawXs24, double Tsmom2d, double Donchian72, double Sigma1h)>(
             accepted.Count, StringComparer.Ordinal);
 
@@ -580,13 +593,24 @@ public sealed class CausalCompactAlphaSignalEngine
                 continue;
 
             rawXsList.Add(rawXs24);
+            if (!rawXsByClass.TryGetValue(st.AssetClass, out var classList))
+            {
+                classList = new List<double>();
+                rawXsByClass[st.AssetClass] = classList;
+            }
+            classList.Add(rawXs24);
             perSymRaw[bar.Symbol] = (rawXs24, tsmom2d, donchian72, sigma1h72);
         }
 
         if (perSymRaw.Count == 0)
             return Array.Empty<CausalRlsSignalCandidate>();
 
-        var xsMedian = ComputeMedian(rawXsList);
+        // Val 12 R1-m3: cross-sectional median per PepperstoneAssetClass when the class has >= 2 active
+        // symbols at this decision timestamp; global median fallback only for singleton classes.
+        var globalXsMedian = ComputeMedian(rawXsList);
+        var xsMedianByClass = new Dictionary<PepperstoneAssetClass, double>(rawXsByClass.Count);
+        foreach (var kv in rawXsByClass)
+            xsMedianByClass[kv.Key] = kv.Value.Count >= 2 ? ComputeMedian(kv.Value) : globalXsMedian;
         var candidates = new List<CausalRlsSignalCandidate>(accepted.Count);
 
         // Pass 3: standardize causally (prior before update), compute composite score S, enqueue labels, emit signals.
@@ -597,7 +621,7 @@ public sealed class CausalCompactAlphaSignalEngine
 
             var rawVec = new[]
             {
-                raw.RawXs24 - xsMedian,
+                raw.RawXs24 - (xsMedianByClass.TryGetValue(st.AssetClass, out var classMedian) ? classMedian : globalXsMedian),
                 raw.Tsmom2d,
                 raw.Donchian72,
             };
@@ -710,6 +734,13 @@ public sealed class CausalCompactAlphaSignalEngine
                     continue;
                 }
 
+                // Val 12 R1-m2: anti-warmup-loss gate — no live emission before enough effective observations.
+                if (!double.IsFinite(nEff) || nEff < _config.MinEffectiveObsForLive)
+                {
+                    _warmupRejects++;
+                    continue;
+                }
+
                 int direction;
                 double expectedGrossBps;
                 if (_config.AllowBidirectionalSign)
@@ -742,8 +773,12 @@ public sealed class CausalCompactAlphaSignalEngine
                         bar.CloseTimeUtcMs,
                         bar.Financing.Value)
                     : 0d;
+                // Val 12 R1-m1: fail-closed on invalid swap estimate (never coerced to 0).
                 if (!double.IsFinite(adverseSwapBps) || adverseSwapBps < 0d)
-                    adverseSwapBps = 0d;
+                {
+                    _invalidInputRejects++;
+                    continue;
+                }
 
                 var trueCostBps = bar.RoundTripCostBps + adverseSwapBps;
                 if (!double.IsFinite(trueCostBps) || trueCostBps < 0d)
@@ -781,7 +816,7 @@ public sealed class CausalCompactAlphaSignalEngine
                 var cand = new CausalRlsSignalCandidate(
                     Symbol: bar.Symbol,
                     FamilyId: FamilyCompactAlpha,
-                    Timeframe: TimeframeH1,
+                    Timeframe: TimeframeForHorizon(h),
                     HorizonHours: h,
                     Direction: direction,
                     PredictedGrossEdgeBps: expectedGrossBps,
