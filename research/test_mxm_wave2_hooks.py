@@ -1933,6 +1933,259 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertEqual(summ["floorGuardEvents"], 0)
         self.assertLess(Decimal(str(summ["maxContinuousDrawdownFraction"])), Decimal("0.10"))
 
+    def test_decouple_readonly_collector_contract_terms_and_eval_fail_closed(self):
+        from research.custody import unseal_new
+        from research.guard import CaptureContractError
+
+        # 1) D1 partial terms (expected_margin returns None for XAUUSD): historical collection succeeds, zero fabrication
+        class PartialMarginBroker(FakeBroker):
+            def expected_margin(self, sid, volume):
+                if SY[sid - 1] == "XAUUSD":
+                    return None
+                return super().expected_margin(sid, volume)
+
+        s0 = ev.OOS_START_MS
+        synth_recs = gen_records(days=3, symbols=SY, start=s0)
+        PartialMarginBroker.RECS = synth_recs
+        plan_d1 = {"mode": "h1_m5_bid_ask", "symbols": list(SY),
+                   "startMs": s0, "endMs": s0 + 3 * DAY, "readOnly": True}
+        out_partial = self.tmp / "coll-decouple-d1-partial"
+        rc, key = self._collector(out_partial, PartialMarginBroker, plan_d1)
+        self.assertEqual(rc, 0)
+        self.assertFalse((out_partial / "plain").exists())
+        chk = subprocess.run(["sha256sum", "-c", "SHA256SUMS"], cwd=str(out_partial), capture_output=True)
+        self.assertEqual(chk.returncode, 0, chk.stdout)
+
+        def unseal_bundle(coll_dir, priv_key):
+            man = json.loads((coll_dir / "manifest.json").read_text())
+            plain = coll_dir / "_unsealed_check"
+            plain.mkdir(parents=True, exist_ok=True)
+            for rel, meta in man["files"].items():
+                dst = plain / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(unseal_new((coll_dir / meta["sealed"]).read_bytes(), priv_key, "987654321"))
+            return plain
+
+        plain_partial = unseal_bundle(out_partial, key)
+        specs_partial = json.loads((plain_partial / "contract_specs.json").read_text())
+        st_partial = json.loads((plain_partial / "collection-status.json").read_text())
+        self.assertTrue(st_partial["complete"])
+        self.assertEqual(specs_partial["termsStatus"], "TERMS_INCOMPLETE")
+        self.assertFalse(specs_partial["termsComplete"])
+        self.assertEqual(specs_partial["capturedSymbols"], [s for s in SY if s != "XAUUSD"])
+        self.assertEqual(specs_partial["incompleteSymbols"], ["XAUUSD"])
+        self.assertEqual(st_partial["contractSpecs"]["termsStatus"], "TERMS_INCOMPLETE")
+        by_sym = {r["symbol"]: r for r in specs_partial["symbols"]}
+        self.assertEqual(by_sym["EURUSD"]["status"], "CAPTURED")
+        self.assertEqual(by_sym["XAUUSD"]["status"], "TERMS_INCOMPLETE")
+        self.assertIsNone(by_sym["XAUUSD"]["expectedMarginAtMinVolume"])  # zero fabricated margin
+        self.assertIn("expectedMarginAtMinVolume", by_sym["XAUUSD"]["missingFields"])
+        for sym in ("EURUSD", "XAUUSD"):
+            self.assertTrue((plain_partial / "bars" / f"{sym}-H1.csv").is_file())
+            self.assertTrue((plain_partial / "bars" / f"{sym}-M5.csv").is_file())
+            self.assertTrue((plain_partial / "gaps" / f"{sym}-D4.json").is_file())
+            self.assertTrue((plain_partial / "bars" / f"{sym}-coverage.json").is_file())
+
+        # Evaluator MUST remain 100% fail-closed on TERMS_INCOMPLETE
+        with self.assertRaises(SystemExit) as cm_inc:
+            ev.normalize_terms(specs_partial, list(SY))
+        self.assertEqual(str(cm_inc.exception), "MXM_WAVE2_TERMS_NOT_VERIFIED:TERMS_INCOMPLETE")
+
+        eval_out = self.tmp / "eval-decouple-partial-fail-closed"
+        eval_plan = {
+            "engine": "clean_slate_mhtsr",
+            "window": "oos_2025_2026_present",
+            "source": {
+                "kind": "NEW_D1_D4_COLLECTION",
+                "startUtc": col.iso(s0),
+                "endUtc": col.iso(s0 + 3 * DAY),
+            },
+        }
+        with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": json.dumps(eval_plan)}):
+            with self.assertRaises(SystemExit) as cm_eval:
+                ev.main(["evaluate", "--plain", str(plain_partial), "--out", str(eval_out),
+                         "--warmup-days", "1", "--non-canonical"])
+        self.assertNotEqual(cm_eval.exception.code, 0)
+        eval_st = json.loads((eval_out / "status.json").read_text())
+        self.assertEqual(eval_st["status"], "FAILED_CLOSED")
+        self.assertEqual(eval_st["code"], "TERMS_NOT_VERIFIED:TERMS_INCOMPLETE")
+
+        # 2) D2 full_session_ticks with expected_margin raising CaptureContractError: ticks still collected cleanly
+        class MarginErrBroker(FakeBroker):
+            def expected_margin(self, sid, volume):
+                raise CaptureContractError("EXPECTED_MARGIN_UNAVAILABLE")
+
+        MarginErrBroker.RECS = synth_recs
+        plan_d2 = {"mode": "full_session_ticks", "symbols": ["EURUSD"],
+                   "startMs": s0, "endMs": s0 + 2 * DAY, "readOnly": True}
+        out_d2 = self.tmp / "coll-decouple-d2-margin-err"
+        rc_d2, key_d2 = self._collector(out_d2, MarginErrBroker, plan_d2)
+        self.assertEqual(rc_d2, 0)
+        plain_d2 = unseal_bundle(out_d2, key_d2)
+        specs_d2 = json.loads((plain_d2 / "contract_specs.json").read_text())
+        self.assertEqual(specs_d2["termsStatus"], "TERMS_INCOMPLETE")
+        self.assertFalse(specs_d2["termsComplete"])
+        self.assertIsNone(specs_d2["symbols"][0]["expectedMarginAtMinVolume"])
+        self.assertTrue(any("EXPECTED_MARGIN_UNAVAILABLE" in e["code"] for e in specs_d2["captureErrors"]))
+        self.assertTrue(any((plain_d2 / "ticks").glob("*-bid-full-session.ticks")))
+        self.assertTrue(any((plain_d2 / "ticks").glob("*-ask-full-session.ticks")))
+
+        # 3) D1 total contract-terms RPC failure (CaptureContractError on symbol_details/assets/trader):
+        #    historical bars STILL collected cleanly, zero fabricated terms, TERMS_UNAVAILABLE_AT_CAPTURE recorded
+        class TotalTermsFailBroker(FakeBroker):
+            def symbol_details(self, ids):
+                raise CaptureContractError("SYMBOL_DETAILS_UNAVAILABLE")
+            def assets(self):
+                raise CaptureContractError("ASSET_LIST_UNAVAILABLE")
+            def trader(self):
+                raise CaptureContractError("TRADER_UNAVAILABLE")
+
+        TotalTermsFailBroker.RECS = synth_recs
+        out_unavail = self.tmp / "coll-decouple-d1-unavail"
+        rc_u, key_u = self._collector(out_unavail, TotalTermsFailBroker, plan_d1)
+        self.assertEqual(rc_u, 0)
+        plain_u = unseal_bundle(out_unavail, key_u)
+        specs_u = json.loads((plain_u / "contract_specs.json").read_text())
+        self.assertEqual(specs_u["termsStatus"], "TERMS_UNAVAILABLE_AT_CAPTURE")
+        self.assertFalse(specs_u["termsComplete"])
+        self.assertIsNone(specs_u["account"]["depositAsset"])  # zero fabricated account currency
+        self.assertEqual(specs_u["accountMissingFields"], ["depositAsset"])
+        self.assertEqual(len(specs_u["captureErrors"]), 3)
+        for row in specs_u["symbols"]:
+            self.assertEqual(row["status"], "TERMS_UNAVAILABLE_AT_CAPTURE")
+            self.assertIsNone(row["quoteAsset"])
+        for sym in ("EURUSD", "XAUUSD"):
+            self.assertTrue((plain_u / "bars" / f"{sym}-H1.csv").is_file())
+            self.assertTrue((plain_u / "bars" / f"{sym}-M5.csv").is_file())
+
+        with self.assertRaises(SystemExit) as cm_unavail:
+            ev.normalize_terms(specs_u, list(SY))
+        self.assertEqual(str(cm_unavail.exception), "MXM_WAVE2_TERMS_NOT_VERIFIED:TERMS_UNAVAILABLE_AT_CAPTURE")
+
+        # 4) Strict D3 mode (contract_specs) MUST still fail closed when contract terms are incomplete
+        plan_d3 = {"mode": "contract_specs", "symbols": ["EURUSD", "XAUUSD"],
+                   "startMs": START, "endMs": START + DAY, "readOnly": True}
+        out_d3 = self.tmp / "coll-d3-strict-fail"
+        rc_d3, _ = self._collector(out_d3, PartialMarginBroker, plan_d3)
+        self.assertEqual(rc_d3, 1)
+        self.assertEqual(json.loads((out_d3 / "collection-failed.json").read_text())["code"],
+                         "MXM_WAVE2_CONTRACT_SPECS_INCOMPLETE")
+
+        # 5) public_code preserves static uppercase CaptureContractError codes and redacts everything else
+        self.assertEqual(
+            col.public_code(CaptureContractError("TOKEN_INVALID_OR_EXPIRED")),
+            "MXM_WAVE2_COLLECTION_FAILED_CaptureContractError:TOKEN_INVALID_OR_EXPIRED",
+        )
+        self.assertEqual(
+            col.public_code(CaptureContractError("secret lowercase broker message")),
+            "MXM_WAVE2_COLLECTION_FAILED_CaptureContractError:DETAIL_WITHHELD",
+        )
+        self.assertEqual(
+            col.public_code(RuntimeError("SECRET_TOKEN")),
+            "MXM_WAVE2_COLLECTION_FAILED_RuntimeError:DETAIL_WITHHELD",
+        )
+
+
+    def test_leaf_retry_reconnect_per_symbol_isolation_and_auth_code(self):
+        from research.ctrader_proto import OpenApiMessages_pb2 as om, OpenApiModelMessages_pb2 as omm
+        from research.custody import unseal_new
+        from research.guard import CaptureContractError
+        from research import owner_readonly_auth
+
+        # 1) Leaf-level retry + reconnect (3x backoff): 2 transient failures then valid page -> succeeds
+        class RetryProbeBroker(col.ReadOnlyBroker):
+            def __init__(self):
+                self.m, self.e = om, omm
+                self.decode_side = lambda ticks, a, b: [[a, 110000]]
+                self.account = 1
+                self.requests = 0
+                self.reconnects = 0
+                self.calls = 0
+
+            def reconnect(self):
+                self.reconnects += 1
+                return self.account
+
+            def request(self, q):
+                self.calls += 1
+                if self.calls == 1:
+                    raise OSError("transient_socket_reset")
+                if self.calls == 2:
+                    return None
+                res = om.ProtoOAGetTickDataRes(ctidTraderAccountId=1, hasMore=False)
+                res.tickData.add(timestamp=q.fromTimestamp, tick=110000)
+                return res
+
+        with mock.patch.object(col, "LEAF_RETRY_BACKOFF_BASE_S", 0.0):
+            rb = RetryProbeBroker()
+            budget = [10]
+            rows, leaves = rb.tick_window(1, omm.BID, START, START + 1000, budget)
+            self.assertEqual(rb.reconnects, 2)
+            self.assertEqual(rb.calls, 3)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(leaves[0][2], "VERIFIED_COMPLETE_PAGE")
+
+            # Exhausting all 3 retries stays strictly fail-closed (NO_RESPONSE not in ACCEPTED_LEAVES)
+            class AlwaysFailBroker(RetryProbeBroker):
+                def request(self, q):
+                    self.calls += 1
+                    return None
+
+            afb = AlwaysFailBroker()
+            rows_f, leaves_f = afb.tick_window(1, omm.BID, START, START + 1000, [10])
+            self.assertEqual(afb.reconnects, col.LEAF_MAX_RETRIES)
+            self.assertEqual(afb.calls, col.LEAF_MAX_RETRIES + 1)
+            self.assertEqual(rows_f, [])
+            self.assertEqual(leaves_f[0][2], "NO_RESPONSE")
+            self.assertNotIn(leaves_f[0][2], col.ACCEPTED_LEAVES)
+
+        # 2) Per-symbol failure isolation: EURUSD completes cleanly, XAUUSD fails -> EURUSD preserved, XAUUSD no partial bars
+        class PartialSymbolFailBroker(FakeBroker):
+            def tick_window(self, sid, side, lo, hi, budget):
+                if SY[sid - 1] == "XAUUSD":
+                    return [], [[lo, hi, "NO_RESPONSE", 0]]
+                return super().tick_window(sid, side, lo, hi, budget)
+
+        PartialSymbolFailBroker.RECS = self.recs
+        out_iso = self.tmp / "coll-per-sym-isolation"
+        plan_iso = {"mode": "h1_m5_bid_ask", "symbols": ["EURUSD", "XAUUSD"],
+                    "startMs": START, "endMs": START + 2 * DAY, "readOnly": True}
+        rc_iso, key_iso = self._collector(out_iso, PartialSymbolFailBroker, plan_iso)
+        self.assertEqual(rc_iso, 0)
+        man_iso = json.loads((out_iso / "manifest.json").read_text())
+        self.assertIn("bars/EURUSD-H1.csv", man_iso["files"])
+        self.assertNotIn("bars/XAUUSD-H1.csv", man_iso["files"])
+        self.assertFalse(man_iso["status"]["complete"])
+        self.assertTrue(man_iso["status"]["partialSymbolFailure"])
+        self.assertEqual(man_iso["status"]["completedSymbols"], ["EURUSD"])
+        self.assertEqual(man_iso["status"]["failedSymbols"], ["XAUUSD"])
+
+        # 3) skipContractSpecs=True skips redundant D3 RPCs on subsequent chunks
+        class NoSpecsCallBroker(FakeBroker):
+            def symbol_details(self, ids):
+                raise AssertionError("symbol_details must not be called when skipContractSpecs=True")
+
+        NoSpecsCallBroker.RECS = self.recs
+        out_skip = self.tmp / "coll-skip-specs"
+        plan_skip = {"mode": "h1_m5_bid_ask", "symbols": ["EURUSD"],
+                     "startMs": START, "endMs": START + 2 * DAY, "readOnly": True, "skipContractSpecs": True}
+        rc_skip, _ = self._collector(out_skip, NoSpecsCallBroker, plan_skip)
+        self.assertEqual(rc_skip, 0)
+        man_skip = json.loads((out_skip / "manifest.json").read_text())
+        self.assertTrue(man_skip["status"]["contractSpecs"]["skipped"])
+        self.assertNotIn("contract_specs.json", man_skip["files"])
+
+        # 4) Auth: expired token raises safe static CaptureContractError("TOKEN_INVALID_OR_EXPIRED")
+        err_res = om.ProtoOAErrorRes(errorCode="CH_ACCESS_TOKEN_INVALID", description="expired")
+        with self.assertRaises(CaptureContractError) as cm_auth:
+            owner_readonly_auth.read_only_scope_attestation(err_res)
+        self.assertEqual(str(cm_auth.exception), "TOKEN_INVALID_OR_EXPIRED")
+        self.assertEqual(
+            col.public_code(cm_auth.exception),
+            "MXM_WAVE2_COLLECTION_FAILED_CaptureContractError:TOKEN_INVALID_OR_EXPIRED",
+        )
+
+
 class FakeBroker:
     """In-memory stand-in for ReadOnlyBroker (no network). Symbol id = roster index + 1."""
     RECS: list = []

@@ -13,8 +13,9 @@ from .guard import require_read_only_request
 
 def read_only_scope_attestation(accounts):
     """Return an honest category; absence NEVER means asserted VIEW/TRADE."""
-    need(isinstance(accounts, m.ProtoOAGetAccountListByAccessTokenRes),
-         "TOKEN_INVALID_OR_EXPIRED")
+    if not isinstance(accounts, m.ProtoOAGetAccountListByAccessTokenRes):
+        print("ACCESS_TOKEN_REJECTED_TOKEN_INVALID_OR_EXPIRED", flush=True)
+        need(False, "TOKEN_INVALID_OR_EXPIRED")
     if not accounts.HasField("permissionScope"):
         return "NOT_ATTESTED"
     need(accounts.permissionScope in (e.SCOPE_VIEW, e.SCOPE_TRADE),

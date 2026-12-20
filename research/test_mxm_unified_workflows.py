@@ -1269,5 +1269,103 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0, "W10: whitespace-only custody_archive_dir must fail closed")
 
 
+    def test_20_forensic_per_chunk_checkpoint_sigterm_set_resume_and_once_per_session_specs(self):
+        import signal
+        from research import mxm_unified_workflow_helpers as h
+
+        plan = {
+            "lane": "D1_h1_m5_bid_ask",
+            "mode": "h1_m5_bid_ask",
+            "symbols": ["US500", "SpotCrude", "SpotBrent"],
+            "tokenLane": "manual_view_readonly",
+            "chunks": [
+                {"chunkIndex": 0, "startUtc": "2025-10-01T00:00:00Z", "endUtc": "2025-10-11T00:00:00Z", "startMs": 100, "endMs": 200},
+                {"chunkIndex": 1, "startUtc": "2025-10-11T00:00:00Z", "endUtc": "2025-10-21T00:00:00Z", "startMs": 200, "endMs": 300},
+                {"chunkIndex": 2, "startUtc": "2025-10-21T00:00:00Z", "endUtc": "2025-10-31T00:00:00Z", "startMs": 300, "endMs": 400},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rec = root / "rec"
+            rec.mkdir()
+
+            # 1) Per-chunk checkpoint + once-per-session skipContractSpecs + SIGTERM flush
+            run_sig = root / "run_sigterm"
+            seen_skip_flags = []
+            checkpoint_verified_mid_run = []
+
+            def runner_with_sigterm(chunk_plan, _rec, cdir):
+                seen_skip_flags.append((chunk_plan["startMs"], chunk_plan.get("skipContractSpecs")))
+                if chunk_plan["startMs"] == 200:
+                    # Verify chunk-000 checkpoint (chunk-manifest.json + SHA256SUMS) ALREADY flushed!
+                    h.verify_directory_sha256sums(run_sig)
+                    mid = json.loads((run_sig / "chunk-manifest.json").read_text(encoding="utf-8"))
+                    checkpoint_verified_mid_run.append(mid["completedChunks"])
+                    os.kill(os.getpid(), signal.SIGTERM)
+                cdir.mkdir(parents=True, exist_ok=True)
+                (cdir / "manifest.json").write_text(
+                    json.dumps({"sealed": True, "status": {"complete": True, "plan": chunk_plan}}) + "\n",
+                    encoding="utf-8",
+                )
+                (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
+                h.write_directory_sha256sums(cdir)
+
+            with self.assertRaises(SystemExit) as cm_sig:
+                h.run_resumable_collection(plan, rec, run_sig, chunk_runner=runner_with_sigterm)
+            self.assertEqual(cm_sig.exception.code, 143)
+            self.assertEqual(checkpoint_verified_mid_run, [1])
+            self.assertEqual(seen_skip_flags, [(100, False), (200, True)])
+            h.verify_directory_sha256sums(run_sig)
+            m_sig = json.loads((run_sig / "chunk-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(m_sig["terminatedBySignal"], "SIGTERM")
+            self.assertEqual(m_sig["completedChunks"], 1)
+            self.assertEqual(m_sig["failedChunkIndex"], 1)
+
+            # 2) Resume with REORDERED symbol list (set comparison!) succeeds and skips chunk 0
+            plan_reordered = dict(plan, symbols=["SpotCrude", "SpotBrent", "US500"])
+            run_reordered = root / "run_reordered"
+            ran_chunks = []
+
+            def succeed_runner(chunk_plan, _rec, cdir):
+                ran_chunks.append((chunk_plan["startMs"], chunk_plan.get("skipContractSpecs")))
+                cdir.mkdir(parents=True, exist_ok=True)
+                (cdir / "manifest.json").write_text(
+                    json.dumps({"sealed": True, "status": {"complete": True, "plan": chunk_plan}}) + "\n",
+                    encoding="utf-8",
+                )
+                (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
+                h.write_directory_sha256sums(cdir)
+
+            m_re = h.run_resumable_collection(
+                plan_reordered, rec, run_reordered, resume_dir=run_sig, chunk_runner=succeed_runner
+            )
+            self.assertTrue(m_re["complete"])
+            self.assertEqual(m_re["completedChunks"], 3)
+            self.assertEqual(ran_chunks, [(200, True), (300, True)])
+
+            # 3) Legacy timeout-killed prior artifact WITHOUT root SHA256SUMS or chunk-manifest.json:
+            #    validated per-chunk resume recovers verified chunk-000, while tampered chunk fails closed
+            legacy_dir = root / "legacy_timeout_artifact"
+            legacy_c0 = legacy_dir / "chunk-000"
+            legacy_c0.mkdir(parents=True)
+            c0_plan = {"mode": "h1_m5_bid_ask", "symbols": ["US500", "SpotCrude", "SpotBrent"],
+                       "startMs": 100, "endMs": 200, "readOnly": True}
+            (legacy_c0 / "manifest.json").write_text(
+                json.dumps({"sealed": True, "status": {"complete": True, "plan": c0_plan}}) + "\n",
+                encoding="utf-8",
+            )
+            (legacy_c0 / "payload.sealed").write_text("verified-chunk-0", encoding="utf-8")
+            h.write_directory_sha256sums(legacy_c0)
+
+            resumed_legacy = h._load_resumable_chunks(legacy_dir, plan_reordered)
+            self.assertEqual(list(resumed_legacy.keys()), [0])
+
+            # Tampering chunk-000 in legacy recovery MUST still fail closed
+            (legacy_c0 / "payload.sealed").write_text("TAMPERED", encoding="utf-8")
+            with self.assertRaises(SystemExit) as cm_tamp:
+                h._load_resumable_chunks(legacy_dir, plan_reordered)
+            self.assertIn("MXM_CUSTODY_SHA256_MISMATCH", str(cm_tamp.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

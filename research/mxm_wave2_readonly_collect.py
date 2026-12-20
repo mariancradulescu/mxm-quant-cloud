@@ -67,8 +67,24 @@ PRICE_SCALE = Decimal(100_000)
 QQ = struct.Struct("<qq")
 MAX_TICK_PAGES_DEFAULT = 200_000
 REQUEST_SPACING_S = 0.25  # historical requests are rate limited by the server
+LEAF_MAX_RETRIES = 3
+LEAF_RETRY_BACKOFF_BASE_S = 1.0
 # A leaf is acceptable only when the provider verified it complete or explicitly had no quotes.
 ACCEPTED_LEAVES = ("VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES")
+TERMS_STATUS_CAPTURED = "TERMS_CAPTURED"
+TERMS_STATUS_INCOMPLETE = "TERMS_INCOMPLETE"
+TERMS_STATUS_UNAVAILABLE = "TERMS_UNAVAILABLE_AT_CAPTURE"
+REQUIRED_CONTRACT_FIELDS = (
+    "digits",
+    "pipPosition",
+    "minVolume",
+    "stepVolume",
+    "maxVolume",
+    "lotSize",
+    "commissionType",
+    "preciseTradingCommissionRate",
+    "pnlConversionFeeRate",
+)
 
 
 class CollectionFailure(Exception):
@@ -151,6 +167,13 @@ class ReadOnlyBroker:
         except Exception:
             pass
 
+    def reconnect(self):
+        """Close and re-establish the read-only transport + authenticated binding."""
+        from research.owner_official_eur_source import OfficialEvidenceTransport  # type: ignore
+        self.close()
+        self.t = OfficialEvidenceTransport()
+        return self.connect()
+
     def request(self, q):
         self.guard(q)
         for attempt in range(6):
@@ -199,7 +222,14 @@ class ReadOnlyBroker:
 
     def tick_window(self, sid, side, lo, hi, budget):
         """BID/ASK ticks in [lo, hi]; verified-complete paging by bisection on hasMore
-        (same contract as research/owner_eur_rollover_continuity.tick_window)."""
+        with leaf-level retry + reconnect (3x exponential backoff) while keeping
+        ACCEPTED_LEAVES strictly fail-closed."""
+        try:
+            from research.ctrader_transport import TransportError  # type: ignore
+            transient_exc = (OSError, TimeoutError, ConnectionError, TransportError)
+        except Exception:
+            transient_exc = (OSError, TimeoutError, ConnectionError)
+
         pending = deque([(lo, hi)])
         accepted, leaves = [], []
         while pending:
@@ -207,18 +237,51 @@ class ReadOnlyBroker:
             if budget[0] <= 0:
                 leaves.append([a, b, "PENDING_BUDGET", 0])
                 continue
-            budget[0] -= 1
-            res = self.request(self.m.ProtoOAGetTickDataReq(ctidTraderAccountId=self.account, symbolId=sid,
-                                                            type=side, fromTimestamp=a, toTimestamp=b))
-            if res is None:
-                leaves.append([a, b, "NO_RESPONSE", 0])
+            res = None
+            last_reason = "NO_RESPONSE"
+            valid_res = None
+            for attempt in range(LEAF_MAX_RETRIES + 1):
+                if attempt > 0:
+                    if budget[0] <= 0:
+                        last_reason = "PENDING_BUDGET"
+                        break
+                    backoff = LEAF_RETRY_BACKOFF_BASE_S * (2 ** (attempt - 1))
+                    if backoff > 0:
+                        time.sleep(backoff)
+                    try:
+                        self.reconnect()
+                    except transient_exc:
+                        last_reason = "NO_RESPONSE"
+                        continue
+                budget[0] -= 1
+                try:
+                    res = self.request(self.m.ProtoOAGetTickDataReq(
+                        ctidTraderAccountId=self.account, symbolId=sid,
+                        type=side, fromTimestamp=a, toTimestamp=b,
+                    ))
+                except transient_exc:
+                    res = None
+                    last_reason = "NO_RESPONSE"
+                    continue
+                if res is None:
+                    last_reason = "NO_RESPONSE"
+                    continue
+                if isinstance(res, self.m.ProtoOAErrorRes) and res.errorCode == "NO_QUOTES":
+                    last_reason = "PROVIDER_NO_QUOTES"
+                    valid_res = "NO_QUOTES"
+                    break
+                if type(res) is self.m.ProtoOAGetTickDataRes and res.IsInitialized() and res.HasField("hasMore"):
+                    valid_res = res
+                    break
+                last_reason = "UNVERIFIED_RESPONSE"
+
+            if valid_res is None:
+                leaves.append([a, b, last_reason, 0])
                 continue
-            if type(res) is not self.m.ProtoOAGetTickDataRes or not res.IsInitialized() or not res.HasField("hasMore"):
-                reason = ("PROVIDER_NO_QUOTES" if isinstance(res, self.m.ProtoOAErrorRes)
-                          and res.errorCode == "NO_QUOTES" else "UNVERIFIED_RESPONSE")
-                leaves.append([a, b, reason, 0])
+            if valid_res == "NO_QUOTES":
+                leaves.append([a, b, "PROVIDER_NO_QUOTES", 0])
                 continue
-            if res.hasMore:
+            if valid_res.hasMore:
                 if a == b:
                     leaves.append([a, b, "TRUNCATED_SINGLE_MILLISECOND", 0])
                 else:
@@ -226,7 +289,7 @@ class ReadOnlyBroker:
                     pending.appendleft((mid + 1, b))
                     pending.appendleft((a, mid))
                 continue
-            rows = self.decode_side(res.tickData, a, b)
+            rows = self.decode_side(valid_res.tickData, a, b)
             accepted.extend(rows)
             leaves.append([a, b, "VERIFIED_COMPLETE_PAGE", len(rows)])
         accepted.sort(key=lambda r: r[0])
@@ -297,14 +360,46 @@ def derive_gaps(h1_path: Path, out_path: Path) -> dict:
 
 
 # --------------------------------------------------------------------------- collection modes
-def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path) -> dict:
-    details = {d.symbolId: d for d in b.symbol_details(list(ids.values()))}
-    assets = b.assets()
-    account = b.trader()
-    account["depositAsset"] = assets.get(account.get("depositAssetId"))
+def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: bool | None = None) -> dict:
+    """Capture current contract terms; decoupled from historical bar/tick collection when strict=False.
+
+    Zero fabrication: missing or failed contract fields remain None and are recorded with
+    explicit provenance (TERMS_INCOMPLETE / TERMS_UNAVAILABLE_AT_CAPTURE) so downstream
+    economic evaluation stays 100% fail-closed.
+    """
+    if strict is None:
+        strict = (plan.get("mode") == "contract_specs")
+    capture_errors = []
+
+    def _capture_step(step: str, fn, fallback):
+        if strict:
+            return fn()
+        try:
+            return fn()
+        except Exception as exc:
+            capture_errors.append({"step": step, "symbol": None, "code": public_code(exc)})
+            return fallback
+
+    details_list = _capture_step("symbol_details", lambda: b.symbol_details(list(ids.values())), [])
+    details = {d.symbolId: d for d in details_list}
+    assets = _capture_step("assets", b.assets, {})
+    account = _capture_step(
+        "trader",
+        b.trader,
+        {"accountType": None, "moneyDigits": None, "swapFree": None, "depositAssetId": None},
+    )
+    account["depositAsset"] = assets.get(account.get("depositAssetId")) if assets else None
+    account_missing = [] if account.get("depositAsset") else ["depositAsset"]
+
     now = int(time.time() * 1000)
-    specs = {"schema": "mxm.wave2.contract-specs.v2", "observedAtUtc": iso(now), "observedAtMs": now,
-             "historicalApplicability": "CURRENT_CAPTURE_CONDITIONAL_NOT_HISTORICAL", "account": account, "symbols": []}
+    specs = {
+        "schema": "mxm.wave2.contract-specs.v2",
+        "observedAtUtc": iso(now),
+        "observedAtMs": now,
+        "historicalApplicability": "CURRENT_CAPTURE_CONDITIONAL_NOT_HISTORICAL",
+        "account": account,
+        "symbols": [],
+    }
     fields = ["digits", "pipPosition", "minVolume", "stepVolume", "maxVolume", "lotSize", "commission",
               "commissionType", "preciseTradingCommissionRate", "minCommission", "minCommissionType",
               "swapLong", "swapShort", "swapCalculationType", "swapRollover3Days", "swapPeriod", "swapTime",
@@ -314,8 +409,15 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path) -> dict:
     for name, sid in ids.items():
         d = details.get(sid)
         row = {"symbol": name, "symbolId": sid, "quoteAsset": assets.get(b.quote_asset_ids.get(name))}
+        missing_fields = []
+        sym_errors = []
         if d is None:
-            row["status"] = "DETAILS_MISSING"
+            missing_fields.append("symbolDetails")
+            if not row["quoteAsset"]:
+                missing_fields.append("quoteAsset")
+            missing_fields.append("expectedMarginAtMinVolume")
+            row["status"] = TERMS_STATUS_UNAVAILABLE
+            row["missingFields"] = missing_fields
         else:
             for f in fields:
                 row[f] = getattr(d, f) if d.HasField(f) or f in ("digits",) else None
@@ -328,14 +430,62 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path) -> dict:
                 row["stepVolumeUnits"] = str(Decimal(row["stepVolume"]) / 100) if row.get("stepVolume") else None
                 row["maxVolumeUnits"] = str(Decimal(row["maxVolume"]) / 100) if row.get("maxVolume") else None
                 row["lotUnits"] = str(Decimal(row["lotSize"]) / 100) if row.get("lotSize") else None
-                row["expectedMarginAtMinVolume"] = b.expected_margin(sid, d.minVolume)
-            row["status"] = "CAPTURED" if row.get("expectedMarginAtMinVolume") and row["quoteAsset"] else "INCOMPLETE"
+                if strict:
+                    row["expectedMarginAtMinVolume"] = b.expected_margin(sid, d.minVolume)
+                else:
+                    try:
+                        row["expectedMarginAtMinVolume"] = b.expected_margin(sid, d.minVolume)
+                    except Exception as exc:
+                        err = {"step": "expected_margin", "symbol": name, "code": public_code(exc)}
+                        capture_errors.append(err)
+                        sym_errors.append(err)
+                        row["expectedMarginAtMinVolume"] = None
+            else:
+                row["expectedMarginAtMinVolume"] = None
+            if not row.get("quoteAsset"):
+                missing_fields.append("quoteAsset")
+            for req_f in REQUIRED_CONTRACT_FIELDS:
+                if row.get(req_f) is None:
+                    missing_fields.append(req_f)
+            em = row.get("expectedMarginAtMinVolume")
+            if not (isinstance(em, dict) and em.get("buyMargin") is not None and em.get("sellMargin") is not None):
+                missing_fields.append("expectedMarginAtMinVolume")
+            if not missing_fields and not sym_errors:
+                row["status"] = "CAPTURED"
+            else:
+                row["status"] = TERMS_STATUS_INCOMPLETE
+                row["missingFields"] = missing_fields
+                if sym_errors:
+                    row["captureErrors"] = sym_errors
         specs["symbols"].append(row)
-    bad = [r["symbol"] for r in specs["symbols"] if r["status"] != "CAPTURED"]
-    if bad:
+
+    captured_syms = [r["symbol"] for r in specs["symbols"] if r["status"] == "CAPTURED"]
+    incomplete_syms = [r["symbol"] for r in specs["symbols"] if r["status"] != "CAPTURED"]
+    if not incomplete_syms and not account_missing and not capture_errors:
+        terms_status = TERMS_STATUS_CAPTURED
+    elif not captured_syms and (not details or all(r["status"] == TERMS_STATUS_UNAVAILABLE for r in specs["symbols"])):
+        terms_status = TERMS_STATUS_UNAVAILABLE
+    else:
+        terms_status = TERMS_STATUS_INCOMPLETE
+
+    specs["termsStatus"] = terms_status
+    specs["termsComplete"] = (terms_status == TERMS_STATUS_CAPTURED)
+    specs["capturedSymbols"] = captured_syms
+    specs["incompleteSymbols"] = incomplete_syms
+    specs["accountMissingFields"] = account_missing
+    specs["captureErrors"] = capture_errors
+
+    if strict and terms_status != TERMS_STATUS_CAPTURED:
         raise CollectionFailure("MXM_WAVE2_CONTRACT_SPECS_INCOMPLETE")
     write_json(out / "contract_specs.json", specs)
-    return {"symbols": len(specs["symbols"])}
+    return {
+        "symbols": len(specs["symbols"]),
+        "termsStatus": terms_status,
+        "termsComplete": terms_status == TERMS_STATUS_CAPTURED,
+        "capturedSymbols": len(captured_syms),
+        "incompleteSymbols": incomplete_syms,
+        "captureErrors": len(capture_errors),
+    }
 
 
 def split_collection_chunks(start_ms: int, end_ms: int, max_days: int = 60) -> list[tuple[int, int]]:
@@ -357,6 +507,7 @@ def collect_bars_from_ticks(b: ReadOnlyBroker, plan, ids, out: Path, budget) -> 
     (out / "bars").mkdir(parents=True, exist_ok=True)
     (out / "gaps").mkdir(parents=True, exist_ok=True)
     summary = {}
+    failed_symbols = []
     for name, sid in ids.items():
         h1, m5 = {}, {}
         coverage = {"BID": [], "ASK": []}
@@ -366,43 +517,69 @@ def collect_bars_from_ticks(b: ReadOnlyBroker, plan, ids, out: Path, budget) -> 
                 coverage[label].extend(leaves)
                 add_ticks_to_bars(h1, rows, idx, HOUR)
                 add_ticks_to_bars(m5, rows, idx, M5)
+        incomplete = {lab: sum(1 for l in coverage[lab] if l[2] not in ACCEPTED_LEAVES) for lab in coverage}
+        if any(incomplete.values()):
+            # M3 + per-symbol isolation: never emit partial bars for a failed symbol,
+            # while preserving already-verified completed symbols in multi-symbol runs.
+            failed_symbols.append(name)
+            summary[name] = {"status": "FAILED_INCOMPLETE_LEAVES", "incompleteLeaves": incomplete}
+            print("WAVE2_D1_SYMBOL_FAILED_INCOMPLETE_LEAVES", name, json.dumps(incomplete), flush=True)
+            continue
         s1 = write_bars(out / "bars" / (name + "-H1.csv"), h1, HOUR)
         s5 = write_bars(out / "bars" / (name + "-M5.csv"), m5, M5)
         g = derive_gaps(out / "bars" / (name + "-H1.csv"), out / "gaps" / (name + "-D4.json"))
-        incomplete = {lab: sum(1 for l in coverage[lab] if l[2] not in ACCEPTED_LEAVES) for lab in coverage}
-        if any(incomplete.values()):
-            raise CollectionFailure("MXM_WAVE2_COLLECTION_INCOMPLETE_LEAVES")  # M3: never emit partial bars
         write_json(out / "bars" / (name + "-coverage.json"), coverage)
-        summary[name] = {"H1": s1, "M5": s5, "D4": g, "incompleteLeaves": incomplete}
+        summary[name] = {"status": "COMPLETE", "H1": s1, "M5": s5, "D4": g, "incompleteLeaves": incomplete}
         print("WAVE2_D1_SYMBOL_DONE", name, json.dumps(s1), flush=True)
+    if failed_symbols and len(failed_symbols) == len(ids):
+        raise CollectionFailure("MXM_WAVE2_COLLECTION_INCOMPLETE_LEAVES")
     return summary
 
 
 def collect_full_session_ticks(b: ReadOnlyBroker, plan, ids, out: Path, budget) -> dict:
     (out / "ticks").mkdir(parents=True, exist_ok=True)
     summary = {}
+    failed_symbols = []
     for name, sid in ids.items():
         digest = hashlib.sha256(name.encode()).hexdigest()
-        summary[name] = {}
+        sym_summary = {}
+        sym_files = []
+        sym_incomplete = {}
         for side, label in ((b.e.BID, "bid"), (b.e.ASK, "ask")):
             base = out / "ticks" / (digest + "-" + label + "-full-session")
+            t_path = base.with_suffix(".ticks")
+            c_path = base.with_suffix(".coverage")
+            sym_files.extend([t_path, c_path])
             count = 0
             leaves_all = []
-            with open(base.with_suffix(".ticks"), "wb") as ft:
+            with open(t_path, "wb") as ft:
                 for lo, hi in day_chunks(plan["startMs"], plan["endMs"], 1):
                     rows, leaves = b.tick_window(sid, side, lo, hi - 1, budget)
                     leaves_all.extend(leaves)
                     for at, price in rows:
                         ft.write(QQ.pack(int(at), int(price)))
                     count += len(rows)
-            with open(base.with_suffix(".coverage"), "w") as fc:
+            with open(c_path, "w") as fc:
                 json.dump(leaves_all, fc)
-            if any(l[2] not in ACCEPTED_LEAVES for l in leaves_all):
-                raise CollectionFailure("MXM_WAVE2_COLLECTION_INCOMPLETE_LEAVES")
-            summary[name][label] = {"ticks": count,
-                                    "incompleteLeaves": sum(1 for l in leaves_all if l[2] != "VERIFIED_COMPLETE_PAGE"),
-                                    "providerNoQuotesLeaves": sum(1 for l in leaves_all if l[2] == "PROVIDER_NO_QUOTES")}
+            bad_cnt = sum(1 for l in leaves_all if l[2] not in ACCEPTED_LEAVES)
+            if bad_cnt:
+                sym_incomplete[label] = bad_cnt
+            sym_summary[label] = {"ticks": count,
+                                  "incompleteLeaves": sum(1 for l in leaves_all if l[2] != "VERIFIED_COMPLETE_PAGE"),
+                                  "providerNoQuotesLeaves": sum(1 for l in leaves_all if l[2] == "PROVIDER_NO_QUOTES")}
+        if sym_incomplete:
+            for p in sym_files:
+                if p.exists():
+                    p.unlink()
+            failed_symbols.append(name)
+            summary[name] = {"status": "FAILED_INCOMPLETE_LEAVES", "incompleteLeaves": sym_incomplete}
+            print("WAVE2_D2_SYMBOL_FAILED_INCOMPLETE_LEAVES", name, json.dumps(sym_incomplete), flush=True)
+            continue
+        sym_summary["status"] = "COMPLETE"
+        summary[name] = sym_summary
         print("WAVE2_D2_SYMBOL_DONE", name, json.dumps(summary[name]), flush=True)
+    if failed_symbols and len(failed_symbols) == len(ids):
+        raise CollectionFailure("MXM_WAVE2_COLLECTION_INCOMPLETE_LEAVES")
     return summary
 
 
@@ -442,7 +619,11 @@ def public_code(exc: BaseException) -> str:
     if isinstance(exc, SystemExit) and isinstance(exc.code, str) and exc.code.startswith("MXM_WAVE2_"):
         return exc.code
     try:
-        from research.guard import redact_text  # type: ignore
+        from research.guard import CaptureContractError, redact_text  # type: ignore
+        if isinstance(exc, CaptureContractError):
+            code = str(exc)
+            if code and code.isascii() and code.isupper() and code.replace("_", "").isalnum():
+                return "MXM_WAVE2_COLLECTION_FAILED_CaptureContractError:" + code
         detail = redact_text(str(exc))
     except Exception:
         detail = "DETAIL_WITHHELD"
@@ -464,19 +645,32 @@ def run_collection(args, plan, out: Path, plain: Path) -> dict:
             raise CollectionFailure("MXM_WAVE2_SYMBOLS_NOT_IN_BROKER_ROSTER:" + ",".join(missing))
         ids = {s: roster[s] for s in plan["symbols"]}
         status["symbolIds"] = ids
-        status["contractSpecs"] = collect_contract_specs(broker, plan, ids, plain)
+        if plan.get("skipContractSpecs") is True and plan["mode"] != "contract_specs":
+            status["contractSpecs"] = {"skipped": True, "reason": "CAPTURED_ONCE_PER_SESSION"}
+        else:
+            status["contractSpecs"] = collect_contract_specs(
+                broker, plan, ids, plain, strict=(plan["mode"] == "contract_specs")
+            )
         if plan["mode"] == "h1_m5_bid_ask":
             status["result"] = collect_bars_from_ticks(broker, plan, ids, plain, budget)
         elif plan["mode"] == "full_session_ticks":
             status["result"] = collect_full_session_ticks(broker, plan, ids, plain, budget)
-        if budget[0] <= 0:
+        failed_syms = [
+            s for s, info in (status.get("result") or {}).items()
+            if isinstance(info, dict) and info.get("status") == "FAILED_INCOMPLETE_LEAVES"
+        ]
+        if failed_syms:
+            status["failedSymbols"] = failed_syms
+            status["completedSymbols"] = [s for s in ids if s not in failed_syms]
+            status["partialSymbolFailure"] = True
+        if budget[0] <= 0 and not failed_syms:
             raise CollectionFailure("MXM_WAVE2_TICK_PAGE_BUDGET_EXHAUSTED")
     finally:
         broker.close()
     status["brokerRequests"] = broker.requests
     status["tickPageBudgetRemaining"] = budget[0]
     status["finishedUtc"] = iso(int(time.time() * 1000))
-    status["complete"] = True
+    status["complete"] = not bool(status.get("failedSymbols"))
     write_json(plain / "collection-status.json", status)
     return status
 
