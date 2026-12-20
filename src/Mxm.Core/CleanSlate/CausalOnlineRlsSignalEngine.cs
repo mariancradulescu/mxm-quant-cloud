@@ -27,6 +27,9 @@ public enum SignalEngineMode
     CausalOnlineRls = 0,
     LegacyMultiFamily = 1,
     CompactAlpha = 2,
+    MacroMicroArm1MacroDir = 3,
+    MacroMicroArm2RvRatio = 4,
+    MacroMicroArm3Combined = 5,
 }
 
 public sealed record CausalOnlineRlsConfig
@@ -63,7 +66,8 @@ public readonly record struct CausalRlsH1Bar(
     decimal CloseMid,
     double SpreadBps,
     double RoundTripCostBps,
-    CausalFinancingProfile? Financing = null);
+    CausalFinancingProfile? Financing = null,
+    double M5ToH1RealizedVolRatio = double.NaN);
 
 public sealed record CausalRlsSignalCandidate(
     string Symbol,

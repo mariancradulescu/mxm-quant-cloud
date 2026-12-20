@@ -166,23 +166,42 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
     public const string ReasonNotExecutable = "REJECT_NOT_IN_EXECUTABLE_UNIVERSE";
     public const string ReasonAlreadyOpen = "SKIP_ALREADY_OPEN_SYMBOL_HORIZON";
 
-    private readonly CausalCompactAlphaSignalEngine _engine;
+    private readonly CausalCompactAlphaSignalEngine? _engine;
+    private readonly CausalMacroMicroSignalEngine? _macroMicroEngine;
     private long _lastDecisionTimeUtcMs = long.MinValue;
 
-    public NativeExecutiveAuthority(CausalCompactAlphaConfig? signalConfig = null, UniversePartitionConfig? partitionConfig = null)
+    public NativeExecutiveAuthority(
+        CausalCompactAlphaConfig? signalConfig = null,
+        UniversePartitionConfig? partitionConfig = null,
+        CausalMacroMicroConfig? macroMicroConfig = null)
     {
         SignalConfig = signalConfig ?? new CausalCompactAlphaConfig();
         PartitionConfig = partitionConfig ?? new UniversePartitionConfig();
         if (!UniversePartitionConfig.IsValid(PartitionConfig))
             throw new ArgumentException("Invalid UniversePartitionConfig.", nameof(partitionConfig));
-        _engine = new CausalCompactAlphaSignalEngine(SignalConfig);
+        MacroMicroConfig = macroMicroConfig;
+        if (macroMicroConfig is null || macroMicroConfig.Arm == MacroMicroArm.Arm0ControlCompactAlpha)
+        {
+            ActiveArm = MacroMicroArm.Arm0ControlCompactAlpha;
+            _engine = new CausalCompactAlphaSignalEngine(SignalConfig);
+        }
+        else
+        {
+            ActiveArm = macroMicroConfig.Arm;
+            _macroMicroEngine = new CausalMacroMicroSignalEngine(macroMicroConfig);
+        }
     }
 
     public UniversePartitionConfig PartitionConfig { get; }
     public CausalCompactAlphaConfig SignalConfig { get; }
-    public IReadOnlyList<int> HorizonsHours => _engine.HorizonsHours;
-    public decimal WorstStopFraction => (decimal)SignalConfig.MaxStopFraction;
-    public CausalCompactAlphaTelemetrySnapshot GetTelemetrySnapshot() => _engine.GetTelemetrySnapshot();
+    public CausalMacroMicroConfig? MacroMicroConfig { get; }
+    public MacroMicroArm ActiveArm { get; }
+    public IReadOnlyList<int> HorizonsHours => _macroMicroEngine is not null ? _macroMicroEngine.HorizonsHours : _engine!.HorizonsHours;
+    public decimal WorstStopFraction => _macroMicroEngine is not null ? _macroMicroEngine.WorstStopFraction : (decimal)SignalConfig.MaxStopFraction;
+    public CausalCompactAlphaTelemetrySnapshot GetTelemetrySnapshot() => _macroMicroEngine is not null
+        ? _macroMicroEngine.GetCompactCompatibleTelemetrySnapshot()
+        : _engine!.GetTelemetrySnapshot();
+    public CausalMacroMicroTelemetrySnapshot? GetMacroMicroTelemetrySnapshot() => _macroMicroEngine?.GetMacroMicroTelemetrySnapshot();
 
     /// <summary>
     /// AUTO-01: rebuilds an authority purely from broker closed-bar history (zero LocalStorage). Each historical
@@ -192,21 +211,26 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
     public static NativeExecutiveAuthority ReconstructFromHistory(
         IEnumerable<(long DecisionTimeUtcMs, IReadOnlyList<CausalRlsH1Bar> ClosedBars)> history,
         CausalCompactAlphaConfig? signalConfig = null,
-        UniversePartitionConfig? partitionConfig = null)
+        UniversePartitionConfig? partitionConfig = null,
+        CausalMacroMicroConfig? macroMicroConfig = null)
     {
         ArgumentNullException.ThrowIfNull(history);
-        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig);
+        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig, macroMicroConfig);
         foreach (var (t, bars) in history)
             a.WarmupTimestamp(t, bars);
         return a;
     }
 
     /// <summary>Causal warmup of one historical timestamp (no decisions emitted).</summary>
-    public void WarmupTimestamp(long decisionTimeUtcMs, IReadOnlyList<CausalRlsH1Bar> closedBars)
+    public void WarmupTimestamp(
+        long decisionTimeUtcMs,
+        IReadOnlyList<CausalRlsH1Bar> closedBars)
     {
         ArgumentNullException.ThrowIfNull(closedBars);
         AdvanceClock(decisionTimeUtcMs);
-        _ = _engine.OnTimestampClosed(decisionTimeUtcMs, closedBars);
+        _ = _macroMicroEngine is not null
+            ? _macroMicroEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars)
+            : _engine!.OnTimestampClosed(decisionTimeUtcMs, closedBars);
     }
 
     public ExecutiveDecisionSet Decide(ExecutiveSnapshot snapshot)
@@ -220,7 +244,9 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         var partition = UniversePartition.Compute(snapshot.EquityEur, infoSymbols, snapshot.Economics, PartitionConfig);
 
         // Informational universe always feeds the causal state (class pooling/telemetry), regardless of capital.
-        var signals = _engine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars);
+        var signals = _macroMicroEngine is not null
+            ? _macroMicroEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars)
+            : _engine!.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars);
 
         var open = new SortedSet<(string, int)>();
         if (snapshot.OpenSymbolHorizons is not null)
@@ -321,7 +347,7 @@ public static class ExecutiveBarAdapter
     /// <summary>Builds the canonical closed H1 bar from bid/ask quote fields; returns null when not usable (fail-closed).</summary>
     public static CausalRlsH1Bar? FromQuote(
         string symbol, long closeTimeUtcMs, decimal bid, decimal ask, decimal high, decimal low, decimal? open,
-        double costBps, CausalFinancingProfile? financing = null)
+        double costBps, CausalFinancingProfile? financing = null, double m5ToH1RealizedVolRatio = double.NaN)
     {
         if (string.IsNullOrWhiteSpace(symbol) || bid <= 0m || ask < bid) return null;
         // Track A PR-A2 R1-m1: invalid round-trip cost is fail-closed (never coerced to 0).
@@ -331,9 +357,12 @@ public static class ExecutiveBarAdapter
         var h = Math.Max(Math.Max(high, o), mid);
         var l = low > 0m ? Math.Min(Math.Min(low, o), mid) : Math.Min(o, mid);
         var spreadBps = (double)((ask - bid) / mid * 10_000m);
+        var sanitizedRvRatio = double.IsFinite(m5ToH1RealizedVolRatio) && m5ToH1RealizedVolRatio > 0d
+            ? m5ToH1RealizedVolRatio
+            : double.NaN;
         return new CausalRlsH1Bar(symbol, closeTimeUtcMs - H1Ms, closeTimeUtcMs, o, h, l, mid,
             Math.Max(0d, double.IsFinite(spreadBps) ? spreadBps : 0d),
-            costBps, financing);
+            costBps, financing, sanitizedRvRatio);
     }
 
     /// <summary>
