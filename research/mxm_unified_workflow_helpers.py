@@ -134,7 +134,7 @@ def verify_directory_sha256sums(directory: Path) -> dict[str, str]:
     return sums
 
 
-def write_directory_sha256sums(directory: Path) -> dict[str, str]:
+def write_directory_sha256sums(directory: Path, atomic: bool = False) -> dict[str, str]:
     root = directory.resolve()
     entries: list[tuple[str, str]] = []
     for p in sorted(root.rglob("*")):
@@ -147,7 +147,11 @@ def write_directory_sha256sums(directory: Path) -> dict[str, str]:
             continue
         entries.append((rel, sha256_file(p)))
     lines = [f"{digest}  ./{rel}" for rel, digest in entries]
-    (root / "SHA256SUMS").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    body = "\n".join(lines) + ("\n" if lines else "")
+    if atomic:
+        _atomic_write_text(root / "SHA256SUMS", body)
+    else:
+        (root / "SHA256SUMS").write_text(body, encoding="utf-8")
     return {rel: digest for rel, digest in entries}
 
 
@@ -577,12 +581,48 @@ def _load_resumable_chunks(resume_dir: Path, plan: dict) -> dict[int, Path]:
         seen_dirs.add(dname)
         cdir = _validate_chunk_dir(resume_dir, dname)
         verify_directory_sha256sums(cdir)
+        # R1-M1: only chunks whose own sealed manifest.json reports status.complete is True
+        # are resumable; partialSymbolFailure chunks are re-collected, never skipped.
+        if _read_chunk_status(cdir).get("complete") is not True:
+            continue
         verified[idx] = cdir
     return verified
 
 
+def _read_chunk_status(cdir: Path) -> dict:
+    """Return chunk manifest.json["status"] (fail-closed: {} when missing/invalid)."""
+    mpath = cdir / "manifest.json"
+    if not mpath.is_file():
+        return {}
+    try:
+        man = json.loads(mpath.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+    st = man.get("status") if isinstance(man, dict) else None
+    return st if isinstance(st, dict) else {}
+
+
+def _chunk_terms_complete(cdir: Path) -> bool:
+    cs = _read_chunk_status(cdir).get("contractSpecs")
+    return isinstance(cs, dict) and cs.get("termsComplete") is True
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """R1-m2: temp file in the same directory + fsync + os.replace (atomic on POSIX)."""
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
 def _write_collection_checkpoint(out_root: Path, manifest: dict, plan: dict) -> None:
-    (out_root / "chunk-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_text(out_root / "chunk-manifest.json", json.dumps(manifest, indent=2) + "\n")
     if plan["lane"] == "D4_gap_audit":
         d4_report = {
             "schema": "MXM_D4_GAP_AUDIT_SUMMARY_V1",
@@ -595,10 +635,8 @@ def _write_collection_checkpoint(out_root: Path, manifest: dict, plan: dict) -> 
             "complete": manifest["complete"],
             "note": "D4 session/weekend close gaps are deterministically derived from collected D1 H1 BID/ASK bars inside each chunk.",
         }
-        (out_root / "d4-gap-audit-summary.json").write_text(
-            json.dumps(d4_report, indent=2) + "\n", encoding="utf-8"
-        )
-    write_directory_sha256sums(out_root)
+        _atomic_write_text(out_root / "d4-gap-audit-summary.json", json.dumps(d4_report, indent=2) + "\n")
+    write_directory_sha256sums(out_root, atomic=True)
 
 
 def run_resumable_collection(
@@ -642,6 +680,8 @@ def run_resumable_collection(
         "completedChunks": 0,
         "complete": False,
         "failedChunkIndex": None,
+        "failedSymbols": [],
+        "incompleteChunks": [],
         "chunks": [],
     }
 
@@ -658,7 +698,8 @@ def run_resumable_collection(
         except ValueError:
             prev_sigterm = None
 
-    contract_specs_captured = bool(resumable)
+    # R1-m1: only resumed chunks whose sealed manifest proves termsComplete is True count.
+    contract_specs_captured = any(_chunk_terms_complete(p) for p in resumable.values())
     try:
         for chunk in plan["chunks"]:
             idx = chunk["chunkIndex"]
@@ -673,6 +714,7 @@ def run_resumable_collection(
                     "endUtc": chunk["endUtc"],
                     "dir": chunk_dir.name,
                     "resumed": True,
+                    "complete": True,
                 })
                 manifest["completedChunks"] = len(manifest["chunks"])
                 _write_collection_checkpoint(out_root, manifest, plan)
@@ -693,16 +735,30 @@ def run_resumable_collection(
                 manifest["failedChunkIndex"] = idx
                 raise
             contract_specs_captured = True
-            manifest["chunks"].append({
+            cstatus = _read_chunk_status(chunk_dir)
+            chunk_complete = cstatus.get("complete") is True
+            entry = {
                 "chunkIndex": idx,
                 "startUtc": chunk["startUtc"],
                 "endUtc": chunk["endUtc"],
                 "dir": chunk_dir.name,
                 "resumed": False,
-            })
-            manifest["completedChunks"] = len(manifest["chunks"])
+                "complete": chunk_complete,
+            }
+            if not chunk_complete:
+                # R1-M1: chunk stays sealed (its own SHA256SUMS), but is NOT counted complete.
+                fsyms = cstatus.get("failedSymbols")
+                fsyms = [s for s in fsyms if isinstance(s, str)] if isinstance(fsyms, list) else []
+                entry["failedSymbols"] = fsyms
+                entry["partialSymbolFailure"] = cstatus.get("partialSymbolFailure") is True
+                manifest["incompleteChunks"].append(idx)
+                for s in fsyms:
+                    if s not in manifest["failedSymbols"]:
+                        manifest["failedSymbols"].append(s)
+            manifest["chunks"].append(entry)
+            manifest["completedChunks"] = sum(1 for c in manifest["chunks"] if c.get("complete", True) is True)
             _write_collection_checkpoint(out_root, manifest, plan)
-        manifest["complete"] = True
+        manifest["complete"] = not manifest["incompleteChunks"] and manifest["completedChunks"] == len(plan["chunks"])
     finally:
         _write_collection_checkpoint(out_root, manifest, plan)
         if has_sigterm and prev_sigterm is not None:
@@ -756,6 +812,10 @@ def main(argv: list[str] | None = None) -> int:
         rdir = Path(args.resume_dir) if args.resume_dir.strip() else None
         receipt = run_resumable_collection(plan, Path(args.recipient), Path(args.out), resume_dir=rdir)
         print(json.dumps(receipt, indent=2))
+        if receipt.get("complete") is not True:
+            print("MXM_COLLECTION_INCOMPLETE:incompleteChunks=" + ",".join(str(i) for i in receipt.get("incompleteChunks", []))
+                  + ";failedSymbols=" + ",".join(receipt.get("failedSymbols", [])), file=sys.stderr)
+            return 3
         return 0
 
     raise SystemExit(f"UNKNOWN_CMD:{args.cmd}")

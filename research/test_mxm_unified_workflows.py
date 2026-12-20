@@ -948,7 +948,7 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                 if chunk_plan["startMs"] == 2:
                     raise RuntimeError("SIMULATED_TRANSIENT_BROKER_TIMEOUT")
                 cdir.mkdir(parents=True, exist_ok=True)
-                (cdir / "manifest.json").write_text(json.dumps({"ok": True}) + "\n", encoding="utf-8")
+                (cdir / "manifest.json").write_text(json.dumps({"ok": True, "status": {"complete": True}}) + "\n", encoding="utf-8")
                 (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
                 h.write_directory_sha256sums(cdir)
 
@@ -973,7 +973,7 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             def succeed_all(chunk_plan, _rec, cdir):
                 called_2.append(chunk_plan["startMs"])
                 cdir.mkdir(parents=True, exist_ok=True)
-                (cdir / "manifest.json").write_text(json.dumps({"ok": True}) + "\n", encoding="utf-8")
+                (cdir / "manifest.json").write_text(json.dumps({"ok": True, "status": {"complete": True}}) + "\n", encoding="utf-8")
                 (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
                 h.write_directory_sha256sums(cdir)
 
@@ -1341,7 +1341,8 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             )
             self.assertTrue(m_re["complete"])
             self.assertEqual(m_re["completedChunks"], 3)
-            self.assertEqual(ran_chunks, [(200, True), (300, True)])
+            # R1-m1: resumed chunk-000 carries no contractSpecs.termsComplete proof -> D3 re-attempted on chunk 200
+            self.assertEqual(ran_chunks, [(200, False), (300, True)])
 
             # 3) Legacy timeout-killed prior artifact WITHOUT root SHA256SUMS or chunk-manifest.json:
             #    validated per-chunk resume recovers verified chunk-000, while tampered chunk fails closed
@@ -1365,6 +1366,165 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm_tamp:
                 h._load_resumable_chunks(legacy_dir, plan_reordered)
             self.assertIn("MXM_CUSTODY_SHA256_MISMATCH", str(cm_tamp.exception))
+
+
+    def _r2_plan(self, n=2):
+        return {
+            "lane": "D1_h1_m5_bid_ask",
+            "mode": "h1_m5_bid_ask",
+            "symbols": ["EURUSD", "XAUUSD"],
+            "tokenLane": "manual_view_readonly",
+            "chunks": [
+                {"chunkIndex": i, "startUtc": f"2025-10-{1 + 10 * i:02d}T00:00:00Z",
+                 "endUtc": f"2025-10-{11 + 10 * i:02d}T00:00:00Z", "startMs": 100 * (i + 1), "endMs": 100 * (i + 2)}
+                for i in range(n)
+            ],
+        }
+
+    @staticmethod
+    def _r2_write_chunk(h, cdir, chunk_plan, status):
+        cdir.mkdir(parents=True, exist_ok=True)
+        st = dict(status, plan=chunk_plan)
+        (cdir / "manifest.json").write_text(json.dumps({"sealed": True, "status": st}) + "\n", encoding="utf-8")
+        (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
+        h.write_directory_sha256sums(cdir)
+
+    def test_21_r2_w2f_partial_symbol_failure_not_complete_and_not_skipped_on_resume(self):
+        from research import mxm_unified_workflow_helpers as h
+        plan = self._r2_plan(2)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rec = root / "rec"
+            rec.mkdir()
+
+            def partial_on_chunk0(chunk_plan, _rec, cdir):
+                if chunk_plan["startMs"] == 100:
+                    status = {"complete": False, "partialSymbolFailure": True,
+                              "failedSymbols": ["XAUUSD"], "completedSymbols": ["EURUSD"]}
+                else:
+                    status = {"complete": True}
+                self._r2_write_chunk(h, cdir, chunk_plan, status)
+
+            run1 = root / "run1"
+            m1 = h.run_resumable_collection(plan, rec, run1, chunk_runner=partial_on_chunk0)
+            self.assertFalse(m1["complete"])
+            self.assertEqual(m1["incompleteChunks"], [0])
+            self.assertEqual(m1["failedSymbols"], ["XAUUSD"])
+            self.assertEqual(m1["completedChunks"], 1)
+            self.assertFalse(m1["chunks"][0]["complete"])
+            self.assertTrue(m1["chunks"][0]["partialSymbolFailure"])
+            disk = json.loads((run1 / "chunk-manifest.json").read_text(encoding="utf-8"))
+            self.assertIs(disk["complete"], False)
+            self.assertEqual(disk["incompleteChunks"], [0])
+            self.assertEqual(disk["failedSymbols"], ["XAUUSD"])
+            # chunk stays sealed and the whole artifact verifies
+            h.verify_directory_sha256sums(run1 / "chunk-000")
+            h.verify_directory_sha256sums(run1)
+
+            # resume: partial chunk-000 is NOT accepted, only complete chunk-001 is
+            self.assertEqual(list(h._load_resumable_chunks(run1, plan).keys()), [1])
+            ran = []
+
+            def succeed(chunk_plan, _rec, cdir):
+                ran.append(chunk_plan["startMs"])
+                self._r2_write_chunk(h, cdir, chunk_plan, {"complete": True})
+
+            m2 = h.run_resumable_collection(plan, rec, root / "run2", resume_dir=run1, chunk_runner=succeed)
+            self.assertEqual(ran, [100])
+            self.assertTrue(m2["complete"])
+            self.assertEqual(m2["incompleteChunks"], [])
+
+            # CLI exit code is non-zero on partial failure (real main() path)
+            import contextlib, io
+            from unittest import mock
+            with mock.patch.dict(os.environ, {"MXM_UNIFIED_PLAN": json.dumps(plan)}),                  mock.patch.object(h, "run_resumable_collection", return_value=m1),                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                rc = h.main(["run-resumable-collection", "--recipient", str(rec), "--out", str(root / "run3")])
+            self.assertNotEqual(rc, 0)
+            self.assertIn("MXM_COLLECTION_INCOMPLETE:incompleteChunks=0;failedSymbols=XAUUSD", err.getvalue())
+
+    def test_22_r2_w1d_resume_terms_complete_gates_d3_skip(self):
+        from research import mxm_unified_workflow_helpers as h
+        plan = self._r2_plan(2)
+        for terms_cs, expect_skip in (
+            (None, False),
+            ({"termsComplete": False, "termsStatus": "TERMS_INCOMPLETE"}, False),
+            ({"skipped": True, "reason": "CAPTURED_ONCE_PER_SESSION"}, False),
+            ({"termsComplete": "true"}, False),
+            ({"termsComplete": True, "termsStatus": "TERMS_CAPTURED"}, True),
+        ):
+            with self.subTest(terms_cs=terms_cs), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                rec = root / "rec"
+                rec.mkdir()
+
+                def first(chunk_plan, _rec, cdir):
+                    if chunk_plan["startMs"] == 200:
+                        raise RuntimeError("SIMULATED_TIMEOUT")
+                    st = {"complete": True}
+                    if terms_cs is not None:
+                        st["contractSpecs"] = terms_cs
+                    self._r2_write_chunk(h, cdir, chunk_plan, st)
+
+                run1 = root / "run1"
+                with self.assertRaises(RuntimeError):
+                    h.run_resumable_collection(plan, rec, run1, chunk_runner=first)
+                flags = []
+
+                def second(chunk_plan, _rec, cdir):
+                    flags.append(chunk_plan["skipContractSpecs"])
+                    self._r2_write_chunk(h, cdir, chunk_plan, {"complete": True})
+
+                m = h.run_resumable_collection(plan, rec, root / "run2", resume_dir=run1, chunk_runner=second)
+                self.assertTrue(m["complete"])
+                self.assertEqual(flags, [expect_skip])
+
+    def test_23_r2_m2_allowlist_terms_status_and_atomic_checkpoint(self):
+        from research import mxm_wave2_custody_eval as ev
+        from research import mxm_unified_workflow_helpers as h
+        for bad in ("TERMS_INCOMPLETE", "TERMS_UNAVAILABLE_AT_CAPTURE", "TERMS_CORRUPTED", "", "terms_captured", 0, False):
+            with self.subTest(bad=bad):
+                with self.assertRaises(SystemExit) as cm:
+                    ev.normalize_collector_specs({"termsStatus": bad, "termsComplete": True,
+                                                  "account": {"depositAsset": "EUR"}})
+                self.assertIn("MXM_WAVE2_TERMS_NOT_VERIFIED", str(cm.exception))
+        # TERMS_CAPTURED passes the status gate (fails later only on other missing fields, not on status)
+        try:
+            ev.normalize_collector_specs({"termsStatus": "TERMS_CAPTURED", "termsComplete": True,
+                                          "account": {"depositAsset": "EUR"}})
+        except SystemExit as e:
+            self.assertNotIn("MXM_WAVE2_TERMS_NOT_VERIFIED", str(e))
+
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            plan = self._r2_plan(1)
+            manifest = {"plannedChunks": 1, "completedChunks": 0, "complete": False, "chunks": []}
+            h._write_collection_checkpoint(out, manifest, plan)
+            before = (out / "chunk-manifest.json").read_bytes()
+            sums_before = (out / "SHA256SUMS").read_bytes()
+            calls = []
+            real_replace = os.replace
+
+            def boom(src, dst):
+                calls.append((Path(src).parent == Path(dst).parent, Path(dst).name))
+                raise OSError("SIMULATED_CRASH_BEFORE_RENAME")
+
+            manifest2 = dict(manifest, completedChunks=1, complete=True)
+            with mock.patch.object(h.os, "replace", side_effect=boom):
+                with self.assertRaises(OSError):
+                    h._write_collection_checkpoint(out, manifest2, plan)
+            self.assertEqual(calls, [(True, "chunk-manifest.json")])
+            # crash before rename: prior checkpoint intact, no temp debris, still verifies
+            self.assertEqual((out / "chunk-manifest.json").read_bytes(), before)
+            self.assertEqual((out / "SHA256SUMS").read_bytes(), sums_before)
+            self.assertEqual(sorted(p.name for p in out.iterdir()), ["SHA256SUMS", "chunk-manifest.json"])
+            h.verify_directory_sha256sums(out)
+            self.assertIs(os.replace, real_replace)
+            seen = []
+            with mock.patch.object(h.os, "replace", side_effect=lambda a, b: (seen.append(Path(b).name), real_replace(a, b))):
+                h._write_collection_checkpoint(out, manifest2, plan)
+            self.assertEqual(seen, ["chunk-manifest.json", "SHA256SUMS"])
+            h.verify_directory_sha256sums(out)
 
 
 if __name__ == "__main__":
