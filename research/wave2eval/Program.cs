@@ -301,7 +301,7 @@ internal static class Program
     /// <summary>Val 12: generic pre-shadow margin feasibility, MarginPerUnitEur * MinimumUnits &lt;= 50% equity (fail-closed).</summary>
     internal static bool IsShadowMarginFeasible(decimal marginPerUnitEur, decimal minimumUnits, decimal equityEur)
     {
-        if (marginPerUnitEur < 0m || minimumUnits <= 0m || equityEur <= 0m) return false;
+        if (marginPerUnitEur <= 0m || minimumUnits <= 0m || equityEur <= 0m) return false;
         if (minimumUnits > 1m && marginPerUnitEur > decimal.MaxValue / minimumUnits) return false;
         return marginPerUnitEur * minimumUnits <= 0.50m * equityEur;
     }
@@ -447,6 +447,13 @@ internal static class Program
     // Val 8 Core parity: delegate execution unit-economics gate to Mxm.Core.CleanSlate.CausalUnitEconomicsGovernance.
     private static readonly ExecutionUnitEconomicsConfig Wave2ExecutionUnitEconomicsConfig = new();
     private static readonly ProgressiveDdThrottleConfig Wave2DdThrottleConfig = new();
+
+    /// <summary>Val 13: calibrator without double LCB penalty (CompactAlpha already applies LcbZ): faster decay 0.96, z_unc 0.25.</summary>
+    internal static readonly CausalEdgeCalibratorConfig Wave2EdgeCalibratorConfig = new()
+    {
+        DecayLambda = 0.96d,
+        UncertaintyZ = 0.25d,
+    };
 
     private static readonly ActivePositionManagementConfig Wave2AntiChurnApmConfig = new()
     {
@@ -816,9 +823,19 @@ internal static class Program
             // 1b. Component C & D: SinglePositionWclCap + Progressive DD-Throttle + ACTIVE_EDGE_DEGRADATION fix
             var cap300 = CausalUnitEconomicsGovernance.ComputeSinglePositionWclCapEur(300m, 300m);
             Check(cap300 == 12.0m, "W8_SINGLE_POS_WCL_CAP_DYNAMIC_300");
-            var thrLow = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(280m, 300m);
-            var thrMid = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m); // 14% DD
-            var thrHi = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);  // 20% DD
+            // Val 13 moved the DD-throttle defaults to 14% -> 24% (MinWcl 0.70); this legacy Val 8 selftest pins 10% -> 20% (0.50).
+            var legacyVal8Dd = new ProgressiveDdThrottleConfig { ThrottleStartDdFraction = 0.10d, ThrottleFullDdFraction = 0.20d, MinWclCapMultiplier = 0.50m };
+            var thrLow = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(280m, 300m, legacyVal8Dd);
+            var thrMid = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m, legacyVal8Dd); // 14% DD
+            var thrHi = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m, legacyVal8Dd);  // 20% DD
+            var v13Dd19 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(243m, 300m, Wave2DdThrottleConfig); // 19% DD (Val 13)
+            var v13Dd24 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(228m, 300m, Wave2DdThrottleConfig); // 24% DD (Val 13)
+            Check(Wave2DdThrottleConfig.ThrottleStartDdFraction == 0.14d && Wave2DdThrottleConfig.ThrottleFullDdFraction == 0.24d &&
+                  Wave2DdThrottleConfig.MinWclCapMultiplier == 0.70m &&
+                  Math.Abs((double)v13Dd19.WclCapMultiplier - 0.85d) < 1e-9d && v13Dd24.WclCapMultiplier == 0.70m &&
+                  Wave2EdgeCalibratorConfig.DecayLambda == 0.96d && Wave2EdgeCalibratorConfig.UncertaintyZ == 0.25d &&
+                  CausalOnlineEdgeCalibrator.IsValidConfig(Wave2EdgeCalibratorConfig),
+                "W13_DD_THROTTLE_AND_CALIBRATOR_CONFIG_SELFTEST");
             Check(thrLow.InputValid && !thrLow.IsThrottled && thrLow.WclCapMultiplier == 1.0m &&
                   thrMid.IsThrottled && thrMid.WclCapMultiplier < 1.0m && thrMid.WclCapMultiplier > 0.50m &&
                   thrHi.IsRecoveryMode && thrHi.WclCapMultiplier == 0.50m && thrHi.MinAdapterTrustMultiplier == 0.0d,
@@ -903,8 +920,8 @@ internal static class Program
             // 6. Val 9: Two-Tier Pre-Allocator Risk Cap + CausalOnlineRlsSignalEngine anti-look-ahead witness.
             var w9Caps300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m);
             var w9Caps3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(3000m, 3000m);
-            Check(w9Caps300.Valid && w9Caps300.StopRiskCapEur == 10.50m && w9Caps300.StressWclCapEur == 37.50m &&
-                  w9Caps3000.Valid && w9Caps3000.StopRiskCapEur == 105.00m && w9Caps3000.StressWclCapEur == 375.00m,
+            Check(w9Caps300.Valid && w9Caps300.StopRiskCapEur == 13.50m && w9Caps300.StressWclCapEur == 45.00m &&
+                  w9Caps3000.Valid && w9Caps3000.StopRiskCapEur == 135.00m && w9Caps3000.StressWclCapEur == 450.00m,
                 "W9_TWO_TIER_CAPS_DYNAMIC_SCALE_INVARIANT");
 
             var fxStopPerUnit = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
@@ -968,7 +985,7 @@ internal static class Program
             var wkndDays = CausalFinancingCostEstimator.CountEffectiveSwapDays(
                 1_736_550_000_000L, 24, DayOfWeek.Wednesday, 21, chargeWeekends: true);
             Check(badCfgThrew &&
-                  w10b.HorizonsHours.SequenceEqual(new[] { 12, 16, 24, 48 }) &&
+                  w10b.HorizonsHours.SequenceEqual(new[] { 12, 24, 48 }) &&
                   futOut.Count == 0 && w10b.GetTelemetrySnapshot().IgnoredFutureUpdates == 1 &&
                   wkndDays == 1,
                 "W10B_COMPACT_CAUSAL_ALPHA_SELFTEST");
@@ -976,10 +993,16 @@ internal static class Program
         // 9. Val 11: Per-AssetClass bidirectional causal alpha, R1-m1 zero-decay on empty/invalid calls,
         //    24h stop anchor, 168h cooldown under negative noise, and adverse-only swap in CausalFactorDiscoveryEngine.
         {
-            // Val 12 changed defaults (H12, LcbZ 0.65, MinEffectiveObsForLive 15, 16h stop); this legacy W11 selftest pins Val 11 parameters.
+            // Val 12/13 changed defaults; this legacy W11 selftest pins Val 11 estimator/stop parameters (unpooled heads).
+            // Val 13: +300 steps for the 241-bar tsmom_10d warmup and a 72h contrarian wave (48h is invisible to tsmom_2d).
             var w11 = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig
             {
                 HorizonsHours = new[] { 16, 24, 48 },
+                EffectiveTauCycles = 180.0d,
+                PriorLambda0 = 20.0d,
+                MinAbsCompositeScore = 0.50d,
+                MinStopFraction = 0.0020d,
+                PoolHorizonsPerAssetClass = false,
                 LcbZ = 0.35d,
                 MinEffectiveObsForLive = 0.0d,
                 StopVolatilityMultiple = 1.25d,
@@ -989,12 +1012,12 @@ internal static class Program
             double pTrend = 100d, pContr = 100d;
             long trendEmit = 0, contrEmit = 0;
             double stop24 = 0d, stop48 = 0d;
-            for (var step = 1; step <= 420; step++)
+            for (var step = 1; step <= 720; step++)
             {
                 var tClose = 1_735_689_600_000L + step * Hour;
                 // Persistent wave for EnergyCfd (+beta) vs fast oscillating wave for FxMinorOrCross (-beta)
                 var rTrend = 0.0035d * Math.Sin(step * 2.0d * Math.PI / 220.0d) + 0.0004d * Math.Cos(step * 0.7d);
-                var rContr = 0.0040d * Math.Sin(step * 2.0d * Math.PI / 48.0d) + 0.0003d * Math.Cos(step * 1.1d);
+                var rContr = 0.0040d * Math.Sin(step * 2.0d * Math.PI / 72.0d) + 0.0003d * Math.Cos(step * 1.1d);
                 pTrend *= (1.0d + rTrend);
                 pContr *= (1.0d + rContr);
                 var cands = w11.OnTimestampClosed(tClose, new[]
@@ -1013,9 +1036,9 @@ internal static class Program
             w11.TryGetClassHorizonSlope(PepperstoneAssetClass.EnergyCfd, 24, out var betaEnergy, out _, out var nEnergyBefore);
             w11.TryGetClassHorizonSlope(PepperstoneAssetClass.FxMinorOrCross, 24, out var betaCross, out _, out _);
             // R1-m1: calling with only invalid/future bar must cause ZERO decay on nEnergyBefore.
-            w11.OnTimestampClosed(1_735_689_600_000L + 500 * Hour, new[]
+            w11.OnTimestampClosed(1_735_689_600_000L + 800 * Hour, new[]
             {
-                new CausalRlsH1Bar("SpotCrude", 1_735_689_600_000L + 500 * Hour, 1_735_689_600_000L + 501 * Hour, 100m, 101m, 99m, 100m, 1.0d, 2.0d)
+                new CausalRlsH1Bar("SpotCrude", 1_735_689_600_000L + 800 * Hour, 1_735_689_600_000L + 801 * Hour, 100m, 101m, 99m, 100m, 1.0d, 2.0d)
             });
             w11.TryGetClassHorizonSlope(PepperstoneAssetClass.EnergyCfd, 24, out _, out _, out var nEnergyAfter);
 
@@ -1056,7 +1079,7 @@ internal static class Program
             var feasLow = IsShadowMarginFeasible(3.0m, 10m, 300m);
             Check(!feas300 && feas3000 && feasEdge && feasLow &&
                   !IsShadowMarginFeasible(1m, 1m, 0m) && !IsShadowMarginFeasible(1m, 1m, -5m) &&
-                  !IsShadowMarginFeasible(-1m, 1m, 300m) && !IsShadowMarginFeasible(1m, 0m, 300m) &&
+                  !IsShadowMarginFeasible(-1m, 1m, 300m) && !IsShadowMarginFeasible(0m, 1m, 300m) && !IsShadowMarginFeasible(1m, 0m, 300m) &&
                   !IsShadowMarginFeasible(decimal.MaxValue, 2m, 300m),
                 "W12_PRE_SHADOW_MARGIN_FILTER_DYNAMIC_EQUITY");
 
@@ -1324,7 +1347,7 @@ internal static class Program
             monthlyEquity[DateTimeOffset.FromUnixTimeMilliseconds(at).UtcDateTime.ToString("yyyy-MM", Inv)] = close;
         }
 
-        var edgeCalibrator = new CausalOnlineEdgeCalibrator();
+        var edgeCalibrator = new CausalOnlineEdgeCalibrator(Wave2EdgeCalibratorConfig);
         var unitEconAdapter = new CausalUnitEconomicsAdapter();
         var ewmaLongRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
         var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -1624,7 +1647,8 @@ internal static class Program
 
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
-        var compactAlphaEngine = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+        var compactAlphaConfig = new CausalCompactAlphaConfig();
+        var compactAlphaEngine = new CausalCompactAlphaSignalEngine(compactAlphaConfig);
         var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
         var factorDiscovery = new CausalFactorDiscoveryEngine();
         int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
@@ -2773,16 +2797,18 @@ internal static class Program
             ["val11PerAssetClassGovernance"] = new Dictionary<string, object?>
             {
                 ["signalEngineMode"] = signalEngineMode.ToString(),
-                ["usePerAssetClassHeads"] = true,
-                ["allowBidirectionalSign"] = true,
-                ["priorBeta0"] = 0.0d,
-                ["priorLambda0"] = 20.0d,
-                ["effectiveTauCycles"] = 180.0d,
-                ["minAbsCompositeScore"] = 0.50d,
-                ["lcbZ"] = 0.35d,
-                ["stopVolatilityMultiple"] = 1.25d,
-                ["maxStopHorizonRefHours"] = 24,
-                ["maxStopFraction"] = 0.0250d,
+                ["usePerAssetClassHeads"] = compactAlphaConfig.UsePerAssetClassHeads,
+                ["allowBidirectionalSign"] = compactAlphaConfig.AllowBidirectionalSign,
+                ["priorBeta0"] = compactAlphaConfig.PriorBeta0,
+                ["priorLambda0"] = compactAlphaConfig.PriorLambda0,
+                ["effectiveTauCycles"] = compactAlphaConfig.EffectiveTauCycles,
+                ["minAbsCompositeScore"] = compactAlphaConfig.MinAbsCompositeScore,
+                ["lcbZ"] = compactAlphaConfig.LcbZ,
+                ["minEffectiveObsForLive"] = compactAlphaConfig.MinEffectiveObsForLive,
+                ["stopVolatilityMultiple"] = compactAlphaConfig.StopVolatilityMultiple,
+                ["maxStopHorizonRefHours"] = compactAlphaConfig.MaxStopHorizonRefHours,
+                ["minStopFraction"] = compactAlphaConfig.MinStopFraction,
+                ["maxStopFraction"] = compactAlphaConfig.MaxStopFraction,
                 ["emittedCandidates"] = compactAlphaSnap.EmittedCandidates,
                 ["emittedTrendVsContrarian"] = new Dictionary<string, long>
                 {
@@ -2793,6 +2819,47 @@ internal static class Program
                 ["slopeBetaByClassHorizon"] = compactAlphaSnap.SlopeBetaByClassHorizon,
                 ["standardErrorByClassHorizon"] = compactAlphaSnap.StandardErrorByClassHorizon,
                 ["effectiveObsByClassHorizon"] = compactAlphaSnap.EffectiveObsByClassHorizon,
+            },
+            ["val13PureTsPooledGovernance"] = new Dictionary<string, object?>
+            {
+                ["horizonsHours"] = compactAlphaConfig.HorizonsHours.OrderBy(h => h).ToArray(),
+                ["selectBestHorizonPerSymbol"] = compactAlphaConfig.SelectBestHorizonPerSymbol,
+                ["poolHorizonsPerAssetClass"] = compactAlphaConfig.PoolHorizonsPerAssetClass,
+                ["factorWeights"] = new Dictionary<string, double>
+                {
+                    ["tsmom_2d"] = compactAlphaConfig.WeightTsmom2d,
+                    ["tsmom_10d"] = compactAlphaConfig.WeightTsmom10d,
+                    ["donchian_72h"] = compactAlphaConfig.WeightDonchian72h,
+                },
+                ["minHistoryBarsForFeatures"] = compactAlphaConfig.MinHistoryBarsForFeatures,
+                ["effectiveTauCycles"] = compactAlphaConfig.EffectiveTauCycles,
+                ["priorBeta0"] = compactAlphaConfig.PriorBeta0,
+                ["priorLambda0"] = compactAlphaConfig.PriorLambda0,
+                ["lcbZ"] = compactAlphaConfig.LcbZ,
+                ["minEffectiveObsForLive"] = compactAlphaConfig.MinEffectiveObsForLive,
+                ["minAbsCompositeScore"] = compactAlphaConfig.MinAbsCompositeScore,
+                ["stopVolatilityMultiple"] = compactAlphaConfig.StopVolatilityMultiple,
+                ["maxStopHorizonRefHours"] = compactAlphaConfig.MaxStopHorizonRefHours,
+                ["minStopFraction"] = compactAlphaConfig.MinStopFraction,
+                ["maxStopFraction"] = compactAlphaConfig.MaxStopFraction,
+                ["ddThrottle"] = new Dictionary<string, object?>
+                {
+                    ["throttleStartDdFraction"] = Wave2DdThrottleConfig.ThrottleStartDdFraction,
+                    ["throttleFullDdFraction"] = Wave2DdThrottleConfig.ThrottleFullDdFraction,
+                    ["minWclCapMultiplier"] = Wave2DdThrottleConfig.MinWclCapMultiplier,
+                },
+                ["twoTierRiskCaps"] = new Dictionary<string, object?>
+                {
+                    ["stopRiskRoomCapFraction"] = CausalUnitEconomicsGovernance.DefaultStopRiskRoomCapFraction,
+                    ["stopRiskEquityCapFraction"] = CausalUnitEconomicsGovernance.DefaultStopRiskEquityCapFraction,
+                    ["stressWclRoomCapFraction"] = CausalUnitEconomicsGovernance.DefaultStressWclRoomCapFraction,
+                    ["stressWclEquityCapFraction"] = CausalUnitEconomicsGovernance.DefaultStressWclEquityCapFraction,
+                },
+                ["edgeCalibrator"] = new Dictionary<string, object?>
+                {
+                    ["decayLambda"] = Wave2EdgeCalibratorConfig.DecayLambda,
+                    ["uncertaintyZ"] = Wave2EdgeCalibratorConfig.UncertaintyZ,
+                },
             },
             ["val9RlsGovernance"] = new Dictionary<string, object?>
             {

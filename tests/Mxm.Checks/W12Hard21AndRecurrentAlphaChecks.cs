@@ -35,12 +35,16 @@ internal static class W12Hard21AndRecurrentAlphaChecks
         var c = new CausalCompactAlphaConfig();
         var a = new CausalUnitEconomicsAdapterConfig();
         bool Throws(Action f) { try { f(); return false; } catch (ArgumentException) { return true; } }
-        check(c.HorizonsHours.SequenceEqual(new[] { 12, 16, 24, 48 }) &&
-              c.LcbZ == 0.65d && c.MinEffectiveObsForLive == 15.0d &&
-              c.StopVolatilityMultiple == 1.15d && c.MaxStopHorizonRefHours == 16 && c.MaxStopFraction == 0.0200d &&
+        // Val 13 moved the CompactAlpha defaults (asserted in W13PureTsPooledAlphaChecks); the Val 12 parameter set
+        // must remain an explicitly pinnable, valid configuration and the Val 12 adapter defaults stay unchanged.
+        var v12 = LegacyGovernanceConfigs.Val12CompactAlpha;
+        check(CausalCompactAlphaSignalEngine.IsValidConfig(v12) &&
+              v12.HorizonsHours.SequenceEqual(new[] { 12, 16, 24, 48 }) &&
+              v12.LcbZ == 0.65d && v12.MinEffectiveObsForLive == 15.0d &&
+              v12.StopVolatilityMultiple == 1.15d && v12.MaxStopHorizonRefHours == 16 && v12.MaxStopFraction == 0.0200d &&
               a.DemotedCooldownBarsH1 == 48 &&
               new UnitEconomicsObservation("S", "F", "H12", 0d, 0d, 0d, 0L, true).OverlapHorizonBars == 1,
-            "W12_DEFAULTS_HORIZONS_LCB_MINEFF_STOP16_COOLDOWN48");
+            "W12_LEGACY_PIN_HORIZONS_LCB_MINEFF_STOP16_AND_ADAPTER_COOLDOWN48");
 
         check(!CausalCompactAlphaSignalEngine.IsValidConfig(c with { MinEffectiveObsForLive = double.NaN }) &&
               !CausalCompactAlphaSignalEngine.IsValidConfig(c with { MinEffectiveObsForLive = double.PositiveInfinity }) &&
@@ -162,8 +166,9 @@ internal static class W12Hard21AndRecurrentAlphaChecks
             return (snap.EmittedCandidates, snap.TotalEvaluations, gate);
         }
 
-        var v12 = RunRw(new CausalCompactAlphaConfig());
-        var v11 = RunRw(new CausalCompactAlphaConfig { LcbZ = 0.35d, MinEffectiveObsForLive = 0d });
+        // Explicit Val 12 LcbZ = 0.65 invariant (named in the check) pinned; Val 13 defaults covered in W13 suite.
+        var v12 = RunRw(LegacyGovernanceConfigs.Val12CompactAlpha);
+        var v11 = RunRw(LegacyGovernanceConfigs.Val12CompactAlpha with { LcbZ = 0.35d, MinEffectiveObsForLive = 0d });
         var rate12 = v12.Evals > 0 ? (double)v12.Emitted / v12.Evals : 1d;
         check(v12.Gate && v12.Emitted <= v11.Emitted && rate12 <= 0.10d,
             "W12_R1M2_RANDOM_WALK_AUTO_SILENCING_LCBZ065 e12=" + v12.Emitted.ToString(CultureInfo.InvariantCulture) +
@@ -213,12 +218,14 @@ internal static class W12Hard21AndRecurrentAlphaChecks
             "W12_R1M3_PER_CLASS_XS_MEDIAN_CRYPTO_SHOCK_DOES_NOT_LEAK_INTO_FX");
         RunXs(false, true, out var sFxA, out _);
         RunXs(true, true, out var sFxB, out _);
-        check(!sFxA.Equals(sFxB), "W12_R1M3_SINGLETON_CLASS_GLOBAL_MEDIAN_FALLBACK");
+        // Val 13 removed xs_rel_strength_24h (and its global-median singleton fallback) per design: a singleton FX
+        // class is now strictly independent of any crypto shock (zero cross-symbol dependency).
+        check(sFxA.Equals(sFxB), "W12_R1M3_SUPERSEDED_VAL13_SINGLETON_ZERO_CROSS_SYMBOL_LEAK");
     }
 
     private static void CheckStopAnchor16h(Action<bool, string> check)
     {
-        var stepped = RunTrendSteps(() => new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig { MinEffectiveObsForLive = 0d, LcbZ = 0.35d }), null, out _);
+        var stepped = RunTrendSteps(() => new CausalCompactAlphaSignalEngine(LegacyGovernanceConfigs.Val12CompactAlpha with { MinEffectiveObsForLive = 0d, LcbZ = 0.35d }), null, out _);
         var cands = stepped.Select(x => x.C).ToList();
         var bounds = cands.All(c => c.StopDistanceFraction >= 0.0020d - 1e-12d && c.StopDistanceFraction <= 0.0200d + 1e-12d);
         var groups = stepped.GroupBy(x => (x.C.Symbol, x.Step), x => x.C).ToList();

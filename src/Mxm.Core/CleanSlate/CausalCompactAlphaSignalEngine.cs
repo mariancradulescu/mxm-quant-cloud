@@ -1,4 +1,4 @@
-// MXM Val 11 — Per-AssetClass Bidirectional Compact Causal Alpha Signal Engine (Native C# .NET 10).
+// MXM Val 13 — Pure Time-Series, Long-Memory Pooled Per-AssetClass Compact Causal Alpha Signal Engine (Native C# .NET 10).
 //
 // Design contract:
 //  * Pure C# .NET 10 computation: ZERO external dependencies, ZERO LocalStorage, ZERO file I/O,
@@ -11,19 +11,21 @@
 //        and CloseTimeUtcMs <= decisionTimeUtcMs; future bars are rejected fail-closed.
 //      - R1-m1 fix: EWLS exponential decay is applied per active asset class ONLY AFTER bar validation
 //        confirms accepted.Count > 0 (zero decay on invalid/duplicate/future-only calls or closed-market classes).
-//  * Active horizons exclusively H in {16h, 24h, 48h} (cost-crushed 4h-8h and decayed 72h excluded).
-//  * 3 orthogonal factors (carry_net_bps and donchian_24h excluded):
-//      1) xs_rel_strength_24h (weight 0.45): 24h vol-scaled return minus cross-sectional median.
-//      2) tsmom_2d            (weight 0.30): 48h vol-scaled return.
-//      3) donchian_72h        (weight 0.25): position within 72h high-low channel in [-1, +1].
+//  * Val 13: active horizons exclusively H in {12h, 24h, 48h}; SelectBestHorizonPerSymbol = false emits every
+//    eligible horizon (deduplicated downstream by SKIP_ALREADY_OPEN_SYMBOL_HORIZON).
+//  * Val 13 pure time-series 3-factor composite (ZERO cross-symbol dependency; xs_rel_strength_24h removed):
+//      1) tsmom_2d     (weight 0.40): 48h vol-scaled return.
+//      2) tsmom_10d    (weight 0.35): 240h vol-scaled return (MinHistoryBarsForFeatures = 241).
+//      3) donchian_72h (weight 0.25): position within 72h high-low channel in [-1, +1].
 //  * Homoscedastic unit-variance target: y_{i,H} = clip(r_i(t0 -> t0+H) / max(sigma_{i,H}(t0), 1e-4), -4, +4).
-//  * 1D Bayesian-Shrinkage EWLS per (AssetClass, H) with strictly neutral prior (PriorBeta0 = 0.0,
-//    PriorLambda0 = 20, EffectiveTauCycles = 180, Newey-West omega = 1/H):
-//      - Bidirectional causal direction: sign(beta_hat_{c,H} * S_i(t)) learns trend (+beta) vs contrarian (-beta)
-//        independently per generic asset class, with native auto-silencing on pure random walk.
+//  * Val 13 long-memory 1D Bayesian-Shrinkage EWLS per (AssetClass, H) accumulators (PriorBeta0 = 0.0,
+//    PriorLambda0 = 30, EffectiveTauCycles = 1500, Newey-West omega = 1/H), POOLED across all horizons of the
+//    asset class (PoolHorizonsPerAssetClass = true): beta_hat_c is identical for every H of class c.
+//      - Bidirectional causal direction: sign(beta_hat_c * S_i(t)) learns trend (+beta) vs contrarian (-beta)
+//        per generic asset class, with native auto-silencing on pure random walk (LcbZ = 0.25, MinEffectiveObs = 30).
 //      - Adverse swap is evaluated on the EFFECTIVE proposed direction (not raw sign(S)).
 //  * Generic XIX-A Friction-to-Volatility filter: TrueCostBps / (sigma_H * 10_000) <= 0.20.
-//  * Stop distance anchored at max 24h horizon reference: Clamp(1.25 * sigma_1h * sqrt(min(H, 24)), 0.002, 0.025).
+//  * Val 13 horizon-aligned stop: Clamp(1.35 * sigma_1h * sqrt(min(H, 36)), 0.0025, 0.0250).
 // Synthetic checks only; nothing here is an economic qualification.
 #nullable enable
 using System;
@@ -35,32 +37,34 @@ namespace Mxm.Core.CleanSlate;
 
 public sealed record CausalCompactAlphaConfig
 {
-    public int[] HorizonsHours { get; init; } = new[] { 12, 16, 24, 48 };
-    public double WeightXsRelStrength24h { get; init; } = 0.45d;
-    public double WeightTsmom2d { get; init; } = 0.30d;
+    public int[] HorizonsHours { get; init; } = new[] { 12, 24, 48 };
+    public double WeightTsmom2d { get; init; } = 0.40d;
+    public double WeightTsmom10d { get; init; } = 0.35d;
     public double WeightDonchian72h { get; init; } = 0.25d;
     public double FeatureEwmaAlpha { get; init; } = 1.0d / 336.0d;
     public int MinStandardizationWarmupBars { get; init; } = 72;
     public double FeatureWinsorClip { get; init; } = 3.0d;
     public double TargetClipZ { get; init; } = 4.0d;
     public double TargetSigmaFloor { get; init; } = 1e-4d;
-    public double EffectiveTauCycles { get; init; } = 180.0d;
+    public double EffectiveTauCycles { get; init; } = 1500.0d;
     public double PriorBeta0 { get; init; } = 0.0d;
-    public double PriorLambda0 { get; init; } = 20.0d;
+    public double PriorLambda0 { get; init; } = 30.0d;
     public double InitialResidualVariance { get; init; } = 1.0d;
-    public double MinAbsCompositeScore { get; init; } = 0.50d;
-    public double LcbZ { get; init; } = 0.65d;
-    public double MinEffectiveObsForLive { get; init; } = 15.0d;
+    public double MinAbsCompositeScore { get; init; } = 0.45d;
+    public double LcbZ { get; init; } = 0.25d;
+    public double MinEffectiveObsForLive { get; init; } = 30.0d;
     public double MaxFrictionToVolatilityRatio { get; init; } = 0.20d;
-    public double StopVolatilityMultiple { get; init; } = 1.15d;
-    public int MaxStopHorizonRefHours { get; init; } = 16;
-    public double MinStopFraction { get; init; } = 0.0020d;
-    public double MaxStopFraction { get; init; } = 0.0200d;
-    public int MinHistoryBarsForFeatures { get; init; } = 73;
-    public int MaxHistoryBarsPerSymbol { get; init; } = 96;
+    public double StopVolatilityMultiple { get; init; } = 1.35d;
+    public int MaxStopHorizonRefHours { get; init; } = 36;
+    public double MinStopFraction { get; init; } = 0.0025d;
+    public double MaxStopFraction { get; init; } = 0.0250d;
+    public int MinHistoryBarsForFeatures { get; init; } = 241;
+    public int MaxHistoryBarsPerSymbol { get; init; } = 264;
     public int MaxPendingLabelsPerSymbol { get; init; } = 256;
     public bool SelectBestHorizonPerSymbol { get; init; } = false;
     public bool UsePerAssetClassHeads { get; init; } = true;
+    /// <summary>Val 13: pool the (AssetClass, H) EWLS accumulators across all horizons of the class (beta_hat_c).</summary>
+    public bool PoolHorizonsPerAssetClass { get; init; } = true;
     public bool AllowBidirectionalSign { get; init; } = true;
 }
 
@@ -164,8 +168,8 @@ public sealed class CausalCompactAlphaSignalEngine
         _horizons = _config.HorizonsHours.OrderBy(h => h).ToArray();
         _weights = new[]
         {
-            _config.WeightXsRelStrength24h,
             _config.WeightTsmom2d,
+            _config.WeightTsmom10d,
             _config.WeightDonchian72h,
         };
     }
@@ -182,10 +186,10 @@ public sealed class CausalCompactAlphaSignalEngine
             if (h <= 0 || h > 240) return false;
             if (!seen.Add(h)) return false;
         }
-        if (!double.IsFinite(cfg.WeightXsRelStrength24h) || cfg.WeightXsRelStrength24h < 0d) return false;
         if (!double.IsFinite(cfg.WeightTsmom2d) || cfg.WeightTsmom2d < 0d) return false;
+        if (!double.IsFinite(cfg.WeightTsmom10d) || cfg.WeightTsmom10d < 0d) return false;
         if (!double.IsFinite(cfg.WeightDonchian72h) || cfg.WeightDonchian72h < 0d) return false;
-        var wSum = cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h;
+        var wSum = cfg.WeightTsmom2d + cfg.WeightTsmom10d + cfg.WeightDonchian72h;
         if (!double.IsFinite(wSum) || wSum <= 0d) return false;
         if (!double.IsFinite(cfg.FeatureEwmaAlpha) || cfg.FeatureEwmaAlpha <= 0d || cfg.FeatureEwmaAlpha >= 1.0d) return false;
         if (cfg.MinStandardizationWarmupBars < 2) return false;
@@ -204,7 +208,7 @@ public sealed class CausalCompactAlphaSignalEngine
         if (cfg.MaxStopHorizonRefHours < 1 || cfg.MaxStopHorizonRefHours > 240) return false;
         if (!double.IsFinite(cfg.MinStopFraction) || cfg.MinStopFraction <= 0d) return false;
         if (!double.IsFinite(cfg.MaxStopFraction) || cfg.MaxStopFraction < cfg.MinStopFraction) return false;
-        if (cfg.MinHistoryBarsForFeatures < 73) return false;
+        if (cfg.MinHistoryBarsForFeatures < 241) return false;
         if (cfg.MaxHistoryBarsPerSymbol < cfg.MinHistoryBarsForFeatures) return false;
         if (cfg.MaxPendingLabelsPerSymbol < 1) return false;
         return true;
@@ -224,11 +228,11 @@ public sealed class CausalCompactAlphaSignalEngine
             if (!seen.Add(h))
                 throw new ArgumentException("HorizonsHours must not contain duplicates.", nameof(cfg));
         }
-        if (!double.IsFinite(cfg.WeightXsRelStrength24h) || cfg.WeightXsRelStrength24h < 0d ||
-            !double.IsFinite(cfg.WeightTsmom2d) || cfg.WeightTsmom2d < 0d ||
+        if (!double.IsFinite(cfg.WeightTsmom2d) || cfg.WeightTsmom2d < 0d ||
+            !double.IsFinite(cfg.WeightTsmom10d) || cfg.WeightTsmom10d < 0d ||
             !double.IsFinite(cfg.WeightDonchian72h) || cfg.WeightDonchian72h < 0d ||
-            !double.IsFinite(cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h) ||
-            (cfg.WeightXsRelStrength24h + cfg.WeightTsmom2d + cfg.WeightDonchian72h) <= 0d)
+            !double.IsFinite(cfg.WeightTsmom2d + cfg.WeightTsmom10d + cfg.WeightDonchian72h) ||
+            (cfg.WeightTsmom2d + cfg.WeightTsmom10d + cfg.WeightDonchian72h) <= 0d)
             throw new ArgumentOutOfRangeException(nameof(cfg), "Factor weights must be finite, non-negative, and have positive sum.");
         if (!double.IsFinite(cfg.FeatureEwmaAlpha) || cfg.FeatureEwmaAlpha <= 0d || cfg.FeatureEwmaAlpha >= 1.0d)
             throw new ArgumentOutOfRangeException(nameof(cfg), "FeatureEwmaAlpha must be finite in (0, 1).");
@@ -263,8 +267,8 @@ public sealed class CausalCompactAlphaSignalEngine
         if (!double.IsFinite(cfg.MinStopFraction) || cfg.MinStopFraction <= 0d ||
             !double.IsFinite(cfg.MaxStopFraction) || cfg.MaxStopFraction < cfg.MinStopFraction)
             throw new ArgumentOutOfRangeException(nameof(cfg), "Stop fraction bounds must be finite with 0 < Min <= Max.");
-        if (cfg.MinHistoryBarsForFeatures < 73)
-            throw new ArgumentOutOfRangeException(nameof(cfg), "MinHistoryBarsForFeatures must be >= 73.");
+        if (cfg.MinHistoryBarsForFeatures < 241)
+            throw new ArgumentOutOfRangeException(nameof(cfg), "MinHistoryBarsForFeatures must be >= 241 (tsmom_10d needs 240 closed returns).");
         if (cfg.MaxHistoryBarsPerSymbol < cfg.MinHistoryBarsForFeatures)
             throw new ArgumentOutOfRangeException(nameof(cfg), "MaxHistoryBarsPerSymbol must be >= MinHistoryBarsForFeatures.");
         if (cfg.MaxPendingLabelsPerSymbol < 1)
@@ -306,6 +310,11 @@ public sealed class CausalCompactAlphaSignalEngine
         }
 
         var bucket = _config.UsePerAssetClassHeads ? assetClass : PepperstoneAssetClass.Unknown;
+        if (_config.PoolHorizonsPerAssetClass)
+        {
+            ComputePooledClassSlope(bucket, out betaHat, out seBeta, out nEff);
+            return true;
+        }
         if (!_classHeads.TryGetValue((bucket, horizonHours), out var head))
         {
             betaHat = _config.PriorBeta0;
@@ -316,6 +325,42 @@ public sealed class CausalCompactAlphaSignalEngine
 
         ComputeSlopeFromHead(head, out betaHat, out seBeta, out nEff);
         return true;
+    }
+
+    /// <summary>
+    /// Val 13: beta_hat_c pooled across all active horizons of the asset class (omega = 1/H already applied
+    /// on update). Deterministic iteration over the sorted horizon array; identical for every H of class c.
+    /// </summary>
+    private void ComputePooledClassSlope(PepperstoneAssetClass bucket, out double betaHat, out double seBeta, out double nEff)
+    {
+        double sumWsy = 0d, sumWss = 0d, sumW = 0d, weightedVar = 0d;
+        var matched = 0;
+        foreach (var h in _horizons)
+        {
+            if (!_classHeads.TryGetValue((bucket, h), out var head))
+                continue;
+            sumWsy += head.SumWSY;
+            sumWss += head.SumWSS;
+            sumW += head.SumW;
+            weightedVar += Math.Max(1e-9d, head.SumW) * head.Sigma2Eps;
+            matched++;
+        }
+        if (matched == 0)
+        {
+            betaHat = _config.PriorBeta0;
+            seBeta = Math.Sqrt(Math.Max(1e-12d, _config.InitialResidualVariance / _config.PriorLambda0));
+            nEff = 0d;
+            return;
+        }
+        var weightSum = 0d;
+        foreach (var h in _horizons)
+            if (_classHeads.TryGetValue((bucket, h), out var hd))
+                weightSum += Math.Max(1e-9d, hd.SumW);
+        var sigma2 = weightSum > 1e-9d ? weightedVar / weightSum : _config.InitialResidualVariance;
+        var denom = sumWss + _config.PriorLambda0;
+        betaHat = (sumWsy + _config.PriorLambda0 * _config.PriorBeta0) / denom;
+        seBeta = Math.Sqrt(Math.Max(1e-12d, sigma2 / denom));
+        nEff = sumW;
     }
 
     public bool TryGetHorizonSlope(int horizonHours, out double betaHat, out double seBeta, out double nEff)
@@ -558,10 +603,8 @@ public sealed class CausalCompactAlphaSignalEngine
             }
         }
 
-        // Pass 2: compute raw 24h vol-scaled returns across universe for cross-sectional median.
-        var rawXsList = new List<double>(accepted.Count);
-        var rawXsByClass = new Dictionary<PepperstoneAssetClass, List<double>>();
-        var perSymRaw = new Dictionary<string, (double RawXs24, double Tsmom2d, double Donchian72, double Sigma1h)>(
+        // Pass 2 (Val 13): pure per-symbol time-series features (ZERO cross-symbol dependency).
+        var perSymRaw = new Dictionary<string, (double Tsmom2d, double Tsmom10d, double Donchian72, double Sigma1h)>(
             accepted.Count, StringComparer.Ordinal);
 
         foreach (var (bar, st, _) in accepted)
@@ -571,46 +614,33 @@ public sealed class CausalCompactAlphaSignalEngine
 
             var n = st.Bars.Count;
             var cNow = (double)st.Bars[n - 1].CloseMid;
-            var c24 = (double)st.Bars[n - 1 - 24].CloseMid;
             var c48 = (double)st.Bars[n - 1 - 48].CloseMid;
+            var c240 = (double)st.Bars[n - 1 - 240].CloseMid;
 
-            var r24 = SafeRelativeReturn(cNow, c24);
             var r48 = SafeRelativeReturn(cNow, c48);
+            var r240 = SafeRelativeReturn(cNow, c240);
 
-            var sigma1h24 = ComputeReturnStdDev(st.Bars, 24);
             var sigma1h48 = ComputeReturnStdDev(st.Bars, 48);
             var sigma1h72 = ComputeReturnStdDev(st.Bars, 72);
+            var sigma1h240 = ComputeReturnStdDev(st.Bars, 240);
 
-            var sigma24h = Math.Max(sigma1h24 * Math.Sqrt(24.0d), 1e-5d);
             var sigma48h = Math.Max(sigma1h48 * Math.Sqrt(48.0d), 1e-5d);
+            var sigma240h = Math.Max(sigma1h240 * Math.Sqrt(240.0d), 1e-5d);
 
-            var rawXs24 = r24 / sigma24h;
             var tsmom2d = r48 / sigma48h;
+            var tsmom10d = r240 / sigma240h;
             var donchian72 = ComputeDonchianPosition(st.Bars, 72);
 
-            if (!double.IsFinite(rawXs24) || !double.IsFinite(tsmom2d) ||
+            if (!double.IsFinite(tsmom2d) || !double.IsFinite(tsmom10d) ||
                 !double.IsFinite(donchian72) || !double.IsFinite(sigma1h72) || sigma1h72 <= 0d)
                 continue;
 
-            rawXsList.Add(rawXs24);
-            if (!rawXsByClass.TryGetValue(st.AssetClass, out var classList))
-            {
-                classList = new List<double>();
-                rawXsByClass[st.AssetClass] = classList;
-            }
-            classList.Add(rawXs24);
-            perSymRaw[bar.Symbol] = (rawXs24, tsmom2d, donchian72, sigma1h72);
+            perSymRaw[bar.Symbol] = (tsmom2d, tsmom10d, donchian72, sigma1h72);
         }
 
         if (perSymRaw.Count == 0)
             return Array.Empty<CausalRlsSignalCandidate>();
 
-        // Val 12 R1-m3: cross-sectional median per PepperstoneAssetClass when the class has >= 2 active
-        // symbols at this decision timestamp; global median fallback only for singleton classes.
-        var globalXsMedian = ComputeMedian(rawXsList);
-        var xsMedianByClass = new Dictionary<PepperstoneAssetClass, double>(rawXsByClass.Count);
-        foreach (var kv in rawXsByClass)
-            xsMedianByClass[kv.Key] = kv.Value.Count >= 2 ? ComputeMedian(kv.Value) : globalXsMedian;
         var candidates = new List<CausalRlsSignalCandidate>(accepted.Count);
 
         // Pass 3: standardize causally (prior before update), compute composite score S, enqueue labels, emit signals.
@@ -621,8 +651,8 @@ public sealed class CausalCompactAlphaSignalEngine
 
             var rawVec = new[]
             {
-                raw.RawXs24 - (xsMedianByClass.TryGetValue(st.AssetClass, out var classMedian) ? classMedian : globalXsMedian),
                 raw.Tsmom2d,
+                raw.Tsmom10d,
                 raw.Donchian72,
             };
 
@@ -803,7 +833,7 @@ public sealed class CausalCompactAlphaSignalEngine
                     continue;
                 }
 
-                // Stop distance anchored at risk horizon cap (default 24h) to prevent 48h stop inflation.
+                // Val 13: stop distance anchored at min(H, MaxStopHorizonRefHours = 36h) => 1.35 sigma_36h at H = 48h.
                 var stopHorizonRef = Math.Min(h, _config.MaxStopHorizonRefHours);
                 var sigmaStopRef = raw.Sigma1h * Math.Sqrt(stopHorizonRef);
                 var stopDist = Math.Clamp(
@@ -940,13 +970,5 @@ public sealed class CausalCompactAlphaSignalEngine
             return 0d;
         var pos = (2.0d * close - high - low) / range;
         return double.IsFinite(pos) ? Math.Clamp(pos, -1.0d, 1.0d) : 0d;
-    }
-
-    private static double ComputeMedian(List<double> values)
-    {
-        if (values.Count == 0) return 0d;
-        values.Sort();
-        var mid = values.Count / 2;
-        return (values.Count & 1) == 1 ? values[mid] : 0.5d * (values[mid - 1] + values[mid]);
     }
 }

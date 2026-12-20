@@ -42,8 +42,8 @@ internal static class W10bCompactCausalAlphaChecks
             ThrowsCompact(new CausalCompactAlphaConfig { HorizonsHours = Array.Empty<int>() }) &&
             ThrowsCompact(new CausalCompactAlphaConfig { HorizonsHours = new[] { 16, 16 } }) &&
             ThrowsCompact(new CausalCompactAlphaConfig { HorizonsHours = new[] { 0, 24 } }) &&
-            ThrowsCompact(new CausalCompactAlphaConfig { WeightXsRelStrength24h = -0.1d }) &&
-            ThrowsCompact(new CausalCompactAlphaConfig { WeightXsRelStrength24h = 0d, WeightTsmom2d = 0d, WeightDonchian72h = 0d }) &&
+            ThrowsCompact(new CausalCompactAlphaConfig { WeightTsmom10d = -0.1d }) &&
+            ThrowsCompact(new CausalCompactAlphaConfig { WeightTsmom2d = 0d, WeightTsmom10d = 0d, WeightDonchian72h = 0d }) &&
             ThrowsCompact(new CausalCompactAlphaConfig { FeatureEwmaAlpha = 0d }) &&
             ThrowsCompact(new CausalCompactAlphaConfig { FeatureEwmaAlpha = double.NaN }) &&
             ThrowsCompact(new CausalCompactAlphaConfig { FeatureWinsorClip = 0d }) &&
@@ -129,7 +129,9 @@ internal static class W10bCompactCausalAlphaChecks
 
     private static void CheckRandomWalkAutoSilencing(Action<bool, string> check)
     {
-        var eng = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+        // Val 13: this legacy check verifies the Val 10b/12 LCB silencing parameters (LcbZ 0.65, tau 180, unpooled);
+        // Val 13 defaults are covered by W13PureTsPooledAlphaChecks.CheckRandomWalkAutoSilencingVal13.
+        var eng = new CausalCompactAlphaSignalEngine(LegacyGovernanceConfigs.Val12CompactAlpha);
         ulong state = 0x9E3779B97F4A7C15UL;
         static double NextSignedUnit(ref ulong s)
         {
@@ -248,10 +250,10 @@ internal static class W10bCompactCausalAlphaChecks
     private static void CheckCapitalScaleInvariance(Action<bool, string> check)
     {
         // Engine scoring has zero capital dependency; governance caps & DD-throttle scale identically at 300 vs 3,000 EUR.
-        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m);
-        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(2400m, 3000m);
-        var dd300 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);
-        var dd3000 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(2400m, 3000m);
+        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
+        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(2400m, 3000m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
+        var dd300 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);
+        var dd3000 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(2400m, 3000m, LegacyGovernanceConfigs.Val8DdThrottle);
 
         var gate300 = new ExecutionUnitEconomicsInput(12d, 5d, 0.12m, 0.05m, 3.0m, 1m, 1m, false, dd300);
         var gate3000 = new ExecutionUnitEconomicsInput(12d, 5d, 1.20m, 0.50m, 30.0m, 10m, 10m, false, dd3000);
@@ -423,8 +425,8 @@ internal static class W10bCompactCausalAlphaChecks
     private static void CheckAntiFreezeHard21AndCooldown(Action<bool, string> check)
     {
         // 1) At DD = 20% (240 / 300 EUR), ProgressiveDdThrottle keeps WclCapMultiplier = 0.50m and MinAdapterTrustMultiplier = 0.0d
-        var dd20 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);
-        var caps20 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m, dd20.WclCapMultiplier);
+        var dd20 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);
+        var caps20 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m, dd20.WclCapMultiplier, LegacyGovernanceConfigs.Val9TwoTier);
 
         // 2) CausalUnitEconomicsAdapter soft-demotes on negative streak, then re-admits automatically after 168 H1 bars cooldown
         // Val 12 changed the default cooldown to 48 H1 bars; this legacy W10B check pins 168 explicitly.

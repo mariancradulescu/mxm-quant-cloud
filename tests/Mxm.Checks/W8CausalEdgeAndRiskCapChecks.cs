@@ -181,12 +181,12 @@ internal static class W8CausalEdgeAndRiskCapChecks
             "W8_SINGLE_POSITION_WCL_CAP_DYNAMIC_FORMULA");
 
         // DD-Throttle monotonicity and capital-scale invariance (300 EUR vs 3,000 EUR)
-        var t0 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(300m, 300m);    // 0% DD
-        var t10 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(270m, 300m);   // 10% DD
-        var t14 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m);   // 14% DD
-        var t14Big = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(2580m, 3000m); // 14% DD at 10x capital
-        var t20 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);   // 20% DD
-        var t22 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(234m, 300m);   // 22% DD
+        var t0 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(300m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);    // 0% DD
+        var t10 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(270m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);   // 10% DD
+        var t14 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);   // 14% DD
+        var t14Big = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(2580m, 3000m, LegacyGovernanceConfigs.Val8DdThrottle); // 14% DD at 10x capital
+        var t20 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);   // 20% DD
+        var t22 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(234m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);   // 22% DD
         check(t0.InputValid && !t0.IsThrottled && t0.WclCapMultiplier == 1.0m &&
               !t10.IsThrottled && t10.WclCapMultiplier == 1.0m &&
               t14.IsThrottled && !t14.IsRecoveryMode && t14.WclCapMultiplier < 1.0m && t14.WclCapMultiplier > 0.50m &&
@@ -194,7 +194,7 @@ internal static class W8CausalEdgeAndRiskCapChecks
               t20.IsRecoveryMode && t20.WclCapMultiplier == 0.50m && t20.MinAdapterTrustMultiplier == 0.0d &&
               t22.IsRecoveryMode && t22.WclCapMultiplier == 0.50m,
             "W8_DD_THROTTLE_MONOTONE_AND_CAPITAL_SCALE_INVARIANT");
-        check(!CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(-10m, 300m).InputValid,
+        check(!CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(-10m, 300m, LegacyGovernanceConfigs.Val8DdThrottle).InputValid,
             "W8_DD_THROTTLE_INVALID_INPUT_FAIL_CLOSED");
 
         // APM MinHoldingBarsBeforeRotation = 3 blocks rotation at HoldingBars=2, allows at HoldingBars=3
@@ -273,7 +273,7 @@ internal static class W8CausalEdgeAndRiskCapChecks
             "W8_R2_R1M1_MULTILOT_CAPPED_AT_SINGLE_POSITION_WCL_CAP");
 
         // Same scenario under DD-Throttle (16% DD -> eq=252, peak=300, WclCapMultiplier < 1.0)
-        var thr16 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(252m, 300m);
+        var thr16 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(252m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);
         var capThr16 = CausalUnitEconomicsGovernance.ComputeSinglePositionWclCapEur(252m, 300m, wclCapMultiplier: thr16.WclCapMultiplier);
         var capMaxThr16 = CausalUnitEconomicsGovernance.ComputeMaxVolumeForWclCap(capThr16, perUnitR1M1, 1m, 1m, 100m);
         var cappedDecThr = allocNormal.Evaluate(252m, 0m, Array.Empty<CleanSlateExposure>(), uncappedCand with { MaxVolumeUnits = capMaxThr16 }, null);
