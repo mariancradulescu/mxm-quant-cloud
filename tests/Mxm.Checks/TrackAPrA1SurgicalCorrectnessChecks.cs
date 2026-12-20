@@ -122,7 +122,7 @@ internal static class TrackAPrA1SurgicalCorrectnessChecks
             "TRACKA-A3-1: 4h/22:00 schedule priced on modulo-period phase (02,06,...,22 UTC), not refused");
         var clocks = NativeBrokerContractCosts.ObservedDailySwapChargeClocks(terms, thuNoon, thuNoon + 24L * HourMs, 1, 1m, false, thuNoon);
         check(clocks is { Length: 6 }, "TRACKA-A3-2: six 4h rollovers in 24h");
-        var rounded = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoon, thuNoon + 24L * HourMs, 1, 1m, false, 0, 2, 2, _ => quote, thuNoon);
+        var rounded = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoon, thuNoon + 24L * HourMs, 1, 1m, false, 0, 2, 2, _ => quote, thuNoon, SwapAccrualRounding.PerChargeMoneyDigits);
         var exact = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoon, thuNoon + 24L * HourMs, 1, 1m, false, 0, 2, 2, _ => quote, thuNoon,
             SwapAccrualRounding.ExactFractional);
         check(rounded == 0m && exact == -0.018m,

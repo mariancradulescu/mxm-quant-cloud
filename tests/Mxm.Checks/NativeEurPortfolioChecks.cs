@@ -678,7 +678,7 @@ internal static class NativeEurPortfolioChecks
         var eligible=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(daily,from,through,1,1m,false);
         var consulted=new List<long>();
         decimal? settled=NativeBrokerContractCosts.ObservedDailySwapEur(daily,from,through,1,1m,false,0,2,2,
-            at=>{consulted.Add(at);return new(null,new NativeOriginalFxRate(1m,1.25m,new[]{"FX"}));});
+            at=>{consulted.Add(at);return new(null,new NativeOriginalFxRate(1m,1.25m,new[]{"FX"}));},null,SwapAccrualRounding.PerChargeMoneyDigits);
         check(eligible is not null&&eligible.SequenceEqual(new[]{friday,through})&&consulted.SequenceEqual(eligible)&&settled==-10m,
             "Recovery and settlement use the same skipped Thursday, excluded weekend, Friday triple and debit FX");
         check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(daily,from,through,-1,1m,false) is {Length:0}&&

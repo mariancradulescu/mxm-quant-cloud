@@ -1111,6 +1111,52 @@ internal static class Program
                   CausalCompactAlphaSignalEngine.TimeframeForHorizon(12) == "H12",
                 "W12_OVERLAP_HORIZON_PROPAGATION_SELFTEST");
 
+            // Track A PR-A2 (A5) selftest witnesses: single native executive authority + universe partition + AUTO-01 restart
+            // (full Core == Replay == Cloud cross-surface suite in tests/Mxm.Checks/TrackAPrA2ExecutiveParityChecks.cs).
+            {
+                var paCfg = new UniversePartitionConfig();
+                var paEcon = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal)
+                {
+                    ["CHEAP"] = new("CHEAP", 10m, 1m),
+                    ["MID"] = new("MID", 50m, 10m),
+                    ["RICH"] = new("RICH", 500m, 100m),
+                };
+                string PaExec(decimal e) => string.Join(",", UniversePartition.Compute(e, paEcon.Keys, paEcon, paCfg).ExecutableUniverse);
+                Check(PaExec(150m) == "CHEAP" && PaExec(300m) == "CHEAP,MID" && PaExec(10000m) == "CHEAP,MID,RICH" &&
+                      PaExec(0m) == "" && UniversePartition.Compute(150m, paEcon.Keys, paEcon, paCfg).InformationalUniverse.Count == 3,
+                    "TRACKA_A5_UNIVERSE_PARTITION_DYNAMIC_EQUITY_FAIL_CLOSED");
+                var paSig = new CausalCompactAlphaConfig { MinAbsCompositeScore = 0.05d, LcbZ = 0d, MinEffectiveObsForLive = 5d };
+                var paHistory = new List<(long, IReadOnlyList<CausalRlsH1Bar>)>();
+                ulong paState = 0x2545F4914F6CDD1DUL;
+                decimal paPx = 1.1000m;
+                for (var s = 0; s < 480; s++)
+                {
+                    paState = paState * 6364136223846793005UL + 1442695040888963407UL;
+                    var noise = (decimal)(((paState >> 11) / (double)(1UL << 53)) - 0.5d) * 0.004m;
+                    var open = paPx;
+                    paPx = decimal.Round(open * (1m + ((s / 120) % 2 == 0 ? 0.00025m : -0.00025m) + noise), 6);
+                    var bar = ExecutiveBarAdapter.FromQuote("EURUSD", (s + 1) * Hour, paPx - 0.00005m, paPx + 0.00005m,
+                        Math.Max(open, paPx) * 1.0008m, Math.Min(open, paPx) * 0.9992m, open, 2.0d)!.Value;
+                    paHistory.Add(((s + 1) * Hour, new[] { bar }));
+                }
+                var paEq = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal) { ["EURUSD"] = new("EURUSD", 3m, 1m) };
+                List<ExecutiveDecisionSet> PaRun(IExecutiveAuthority a, int from)
+                {
+                    var o = new List<ExecutiveDecisionSet>();
+                    for (var s = from; s < paHistory.Count; s++)
+                        o.Add(a.Decide(new ExecutiveSnapshot(paHistory[s].Item1, paHistory[s].Item2, 300m, paEq)));
+                    return o;
+                }
+                var paFull = PaRun(new NativeExecutiveAuthority(paSig), 0);
+                var paRebuilt = NativeExecutiveAuthority.ReconstructFromHistory(paHistory.Take(300), paSig);
+                Check(paFull.Sum(x => x.Decisions.Count) > 0 &&
+                      NativeExecutiveAuthority.ComputeDecisionDigest(paFull.Skip(300)) == NativeExecutiveAuthority.ComputeDecisionDigest(PaRun(paRebuilt, 300)) &&
+                      NativeExecutiveAuthority.ComputeDecisionDigest(paFull) == NativeExecutiveAuthority.ComputeDecisionDigest(PaRun(new NativeExecutiveAuthority(paSig), 0)),
+                    "TRACKA_A5_EXECUTIVE_AUTHORITY_DIGEST_DETERMINISTIC_AND_AUTO01_RESTART_PARITY");
+                Check(typeof(NativeBrokerContractCosts).GetMethods().Count(m => m.Name == nameof(NativeBrokerContractCosts.ObservedDailySwapEur)) == 1,
+                    "TRACKA_R1M4_NO_IMPLICIT_PER_CHARGE_SWAP_ROUNDING_OVERLOAD");
+            }
+
             // Track A PR-A1 selftest witnesses (wave2eval wiring; full suite in tests/Mxm.Checks/TrackAPrA1SurgicalCorrectnessChecks.cs).
             Check(!Wave2ShadowCalibratorFeedPolicy.FeedMidToMidShadowIntoEdgeCalibrator &&
                   !Wave2ShadowCalibratorFeedPolicy.ShouldFeedEdgeCalibrator(isMidToMidShadowEpisode: true) &&
@@ -1667,7 +1713,11 @@ internal static class Program
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
         var compactAlphaConfig = new CausalCompactAlphaConfig();
-        var compactAlphaEngine = new CausalCompactAlphaSignalEngine(compactAlphaConfig);
+        // Track A PR-A2 (A5): Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
+        IExecutiveAuthority executiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig());
+        using var executiveDigest = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        long executiveDecisionSets = 0, executiveAdmits = 0, executiveNotExecutableRejects = 0;
+        int executiveLastInformational = 0, executiveLastExecutable = 0;
         var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
         var factorDiscovery = new CausalFactorDiscoveryEngine();
         int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
@@ -1953,9 +2003,35 @@ internal static class Program
                     OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime);
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
-            var compactAlphaSignals = signalEngineMode == SignalEngineMode.CompactAlpha
-                ? compactAlphaEngine.OnTimestampClosed(closeTime, rlsBatch)
-                : Array.Empty<CausalRlsSignalCandidate>();
+            IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
+            if (signalEngineMode == SignalEngineMode.CompactAlpha)
+            {
+                var execEquity = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
+                var execEconomics = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
+                foreach (var eb in rlsBatch)
+                {
+                    if (!lastH1.TryGetValue(eb.Symbol, out var ehb)) continue;
+                    var et = terms[eb.Symbol];
+                    var efx = Fx(et.Contract.QuoteAsset);
+                    if (efx is null) continue;
+                    var eMinU = et.Contract.MinimumUnits;
+                    var eCommPerUnit = eMinU > 0m ? Commission(et, eMinU, ehb.BidC, ehb.AskC, true, closeTime) / eMinU : 0m;
+                    execEconomics[eb.Symbol] = ExecutiveInstrumentEconomics.FromQuote(
+                        eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur,
+                        eCommPerUnit, eCommPerUnit, 0m, GapQ99(gaps[eb.Symbol], et.AssetClass), executiveAuthority.WorstStopFraction);
+                }
+                var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics));
+                executiveDigest.AppendData(System.Text.Encoding.UTF8.GetBytes(NativeExecutiveAuthority.CanonicalLine(executiveSet) + "\n"));
+                executiveDecisionSets++;
+                executiveLastInformational = executiveSet.Partition.InformationalUniverse.Count;
+                executiveLastExecutable = executiveSet.Partition.ExecutableUniverse.Count;
+                foreach (var ed in executiveSet.Decisions)
+                {
+                    if (ed.Action == NativeExecutiveAuthority.ActionAdmit) executiveAdmits++;
+                    else if (ed.Reason.StartsWith(NativeExecutiveAuthority.ReasonNotExecutable, StringComparison.Ordinal)) executiveNotExecutableRejects++;
+                }
+                compactAlphaSignals = executiveSet.ExecutableSignals;
+            }
             var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
                 : Array.Empty<CausalRlsSignalCandidate>();
@@ -1999,7 +2075,7 @@ internal static class Program
                 // Val 10B (default CompactAlpha) / Val 9 (A/B CausalOnlineRls): clean separation from legacy heuristics.
                 var activeCausalSignals = signalEngineMode == SignalEngineMode.CompactAlpha ? compactAlphaSignals : rlsSignals;
                 var activeHorizonCount = signalEngineMode == SignalEngineMode.CompactAlpha
-                    ? compactAlphaEngine.HorizonsHours.Count
+                    ? executiveAuthority.HorizonsHours.Count
                     : rlsEngine.HorizonsHours.Count;
                 signalsSeen += rlsBatch.Count * activeHorizonCount;
                 signalsPositive += activeCausalSignals.Count;
@@ -2706,7 +2782,19 @@ internal static class Program
             ["partialReductionsExcludedFromHard21"] = !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(CleanSlateActivePositionManager.ExitReasonPartialActiveReduce),
         };
 
-        var compactAlphaSnap = compactAlphaEngine.GetTelemetrySnapshot();
+        var compactAlphaSnap = executiveAuthority.GetTelemetrySnapshot();
+        var executiveAuthorityTelemetry = new Dictionary<string, object?>
+        {
+            ["authority"] = nameof(NativeExecutiveAuthority),
+            ["decisionSets"] = executiveDecisionSets,
+            ["admittedSignals"] = executiveAdmits,
+            ["notExecutableUniverseRejects"] = executiveNotExecutableRejects,
+            ["lastInformationalUniverseCount"] = executiveLastInformational,
+            ["lastExecutableUniverseCount"] = executiveLastExecutable,
+            ["maxMinLotMarginFractionOfEquity"] = executiveAuthority.PartitionConfig.MaxMinLotMarginFractionOfEquity,
+            ["maxMinLotWorstCaseLossFractionOfEquity"] = executiveAuthority.PartitionConfig.MaxMinLotWorstCaseLossFractionOfEquity,
+            ["decisionDigestSha256"] = Convert.ToHexString(executiveDigest.GetHashAndReset()).ToLowerInvariant(),
+        };
         var summary = new Dictionary<string, object?>
         {
             ["status"] = status,
@@ -2810,6 +2898,7 @@ internal static class Program
                 ["activeSymbols"] = cmLatest.ActiveSymbols,
             },
             // R1-M2: honest separation between active decision/execution/DD gates vs passive diagnostic telemetry observers.
+            ["trackAPrA2ExecutiveAuthority"] = executiveAuthorityTelemetry,
             ["val10bCompactAlphaGovernance"] = new Dictionary<string, object?>
             {
                 ["signalEngineMode"] = signalEngineMode.ToString(),

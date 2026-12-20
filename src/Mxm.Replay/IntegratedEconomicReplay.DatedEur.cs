@@ -129,7 +129,8 @@ internal static partial class IntegratedEconomicReplay
     static decimal? Financing(DatedEurTerms terms,long from,long through,int side,decimal units,
         Func<long,NativeObservedRolloverQuote> quoteAt,long? opened=null)
         =>NativeBrokerContractCosts.ObservedDailySwapEur(terms.Contract,from,through,side,units,
-            terms.AccountSwapFree,terms.AccountType,terms.MoneyDigits,terms.PriceDigits,quoteAt,opened);
+            terms.AccountSwapFree,terms.AccountType,terms.MoneyDigits,terms.PriceDigits,quoteAt,opened,
+            SwapAccrualRounding.ExactFractional); // Track A PR-A2 (R1-m4): economic replay accrual is exact fractional
 
     static NativeObservedRolloverQuote ChargeQuote(string asset,long charge,
         Dictionary<long,DatedRolloverQuote> market,Dictionary<long,DatedRolloverQuote> eurUsd)

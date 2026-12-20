@@ -370,8 +370,8 @@ internal static class W10bCompactCausalAlphaChecks
             ChargeSwapAtWeekends: true,
             SkipSwapPeriods: 0);
         var quote = new NativeObservedRolloverQuote(50m, new NativeOriginalFxRate(1m, 1m, Array.Empty<string>())); // 1 unit notional = 50 EUR -> true swap = -0.005 EUR -> rounds to -0.01 EUR at 1x!
-        var swap1x = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoonMs, thuNoonMs + 24 * HourMs, 1, 1m, false, 0, 2, 2, _ => quote, thuNoonMs);
-        var swap100x = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoonMs, thuNoonMs + 24 * HourMs, 1, 100m, false, 0, 2, 2, _ => quote, thuNoonMs);
+        var swap1x = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoonMs, thuNoonMs + 24 * HourMs, 1, 1m, false, 0, 2, 2, _ => quote, thuNoonMs, SwapAccrualRounding.PerChargeMoneyDigits);
+        var swap100x = NativeBrokerContractCosts.ObservedDailySwapEur(terms, thuNoonMs, thuNoonMs + 24 * HourMs, 1, 100m, false, 0, 2, 2, _ => quote, thuNoonMs, SwapAccrualRounding.PerChargeMoneyDigits);
 
         var bps1x = swap1x is decimal s1 ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(s1, 50m) : double.NaN;
         var bps100x = swap100x is decimal s100 ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(s100, 5000m) : double.NaN;

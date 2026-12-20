@@ -1,6 +1,7 @@
 // MXM Phase 1 Native Clean-Slate Core -> Replay Runner.
 //
-// Wires MhTsrEngine + NativeContinuousRiskAllocator + CashFlowAdjustedPeakEngine into
+// Wires MhTsrEngine (legacy candidate path) + DualModeContinuousRiskAllocator + CashFlowAdjustedPeakEngine and the
+// canonical NativeExecutiveAuthority (Track A PR-A2 / A5, shared with Wave2Eval and Mxm.Cloud) into
 // a single deterministic, zero-I/O, fail-closed replay & step-session engine supporting both:
 //   * OperationalCapitalMode.HistoricalQualification (canonical 300 EUR OWNER_SPEC baseline)
 //   * OperationalCapitalMode.LiveOperational (any positive balance, deposit/withdrawal neutral unitized NAV HWM)
@@ -93,7 +94,9 @@ public sealed record CleanSlateReplayConfig(
     bool UseCalendarRolloverSwap = true,
     Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null,
     DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
-    bool EnforceDynamicUniverseGate = true)
+    bool EnforceDynamicUniverseGate = true,
+    CausalCompactAlphaConfig? ExecutiveSignalConfig = null,
+    UniversePartitionConfig? UniversePartitionConfig = null)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -251,6 +254,9 @@ public sealed class CleanSlateCoreSession
 
     private readonly CleanSlateReplayConfig _config;
     private readonly MhTsrEngine _mhTsr;
+    // Track A PR-A2 (A5): single native executive authority shared with Wave2Eval and Mxm.Cloud.
+    private readonly NativeExecutiveAuthority _executive;
+    private readonly List<ExecutiveDecisionSet> _executiveDecisions = new();
     private readonly CrossMarketIntelligenceEngine _crossMarket;
     private readonly ShadowCounterfactualReplay _shadowReplay;
     private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
@@ -284,6 +290,7 @@ public sealed class CleanSlateCoreSession
         ArgumentNullException.ThrowIfNull(config);
         _config = config;
         _mhTsr = new MhTsrEngine(config.MhTsrConfig);
+        _executive = new NativeExecutiveAuthority(config.ExecutiveSignalConfig, config.UniversePartitionConfig);
         _crossMarket = new CrossMarketIntelligenceEngine(config.CrossMarketConfig ?? new CrossMarketConfig());
         _shadowReplay = new ShadowCounterfactualReplay(config.ShadowReplayConfig ?? new ShadowReplayConfig());
         _dynamicUniverseConfig = config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
@@ -326,6 +333,36 @@ public sealed class CleanSlateCoreSession
     public CashFlowAdjustedPeakEngine PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
+    /// <summary>Track A PR-A2 (A5): canonical native executive authority (same contract as Wave2Eval and Mxm.Cloud).</summary>
+    public IExecutiveAuthority ExecutiveAuthority => _executive;
+    public IReadOnlyList<ExecutiveDecisionSet> ExecutiveDecisions => _executiveDecisions;
+    public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
+
+    /// <summary>Canonical executive inputs (H1 bar + min-lot economics) from a Replay bar; shared formula with Mxm.Cloud.</summary>
+    public static (CausalRlsH1Bar? Bar, ExecutiveInstrumentEconomics Economics) BuildExecutiveInputs(
+        CleanSlateReplayBar b, decimal worstStopFraction)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps);
+        var econ = ExecutiveInstrumentEconomics.FromQuote(
+            b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
+            b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);
+        return (bar, econ);
+    }
+
+    private (List<CausalRlsH1Bar> Bars, Dictionary<string, ExecutiveInstrumentEconomics> Economics) BuildExecutiveSlice(
+        IReadOnlyList<CleanSlateReplayBar> bars)
+    {
+        var h1 = new List<CausalRlsH1Bar>(bars.Count);
+        var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(bars.Count, StringComparer.Ordinal);
+        for (var i = 0; i < bars.Count; i++)
+        {
+            var (bar, e) = BuildExecutiveInputs(bars[i], _executive.WorstStopFraction);
+            if (bar.HasValue) h1.Add(bar.Value);
+            econ[bars[i].Symbol] = e;
+        }
+        return (h1, econ);
+    }
     public CrossMarketIntelligenceEngine CrossMarket => _crossMarket;
     public ShadowCounterfactualReplay ShadowReplay => _shadowReplay;
     public DynamicUniverseEligibilityConfig DynamicUniverseConfig => _dynamicUniverseConfig;
@@ -368,6 +405,9 @@ public sealed class CleanSlateCoreSession
                 _observability.RecordCrossMarketClosedTimestamp();
             }
             _mhTsr.OnTimestampClosed(ts, slice);
+            var execBars = new List<CleanSlateReplayBar>();
+            for (var k = i - slice.Count; k < i; k++) execBars.Add(historicalBars[k]);
+            _executive.WarmupTimestamp(ts, BuildExecutiveSlice(execBars).Bars);
         }
     }
 
@@ -594,6 +634,8 @@ public sealed class CleanSlateCoreSession
         var maturedShadow = _shadowReplay.OnBarClosed(_stepBarIndex, shadowQuotes);
         _observability.RecordShadowMatured(maturedShadow);
         var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
+        var execSlice = BuildExecutiveSlice(barsAtTimestamp);
+        _executiveDecisions.Add(_executive.Decide(new ExecutiveSnapshot(timestampUtcMs, execSlice.Bars, currentEquity, execSlice.Economics)));
 
         // Select strongest signal per symbol (by ScoreLowerBound, deterministic tie-break on Horizon).
         var bestSignalBySymbol = new Dictionary<string, MhTsrSignal>(StringComparer.Ordinal);

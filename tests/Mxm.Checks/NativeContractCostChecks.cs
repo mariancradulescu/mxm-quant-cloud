@@ -108,7 +108,7 @@ static class NativeContractCostChecks
             1000m,.006m,.006m)==null,
             "unknown rollover skip cannot be assumed zero");
         var sharedQuote=new NativeObservedRolloverQuote(null,new NativeOriginalFxRate(.006m,.006m,Array.Empty<string>()));
-        var shared=NativeBrokerContractCosts.ObservedDailySwapEur(terms,wed,wed+20*60000L,1,1000m,false,0,18,2,_=>sharedQuote);
+        var shared=NativeBrokerContractCosts.ObservedDailySwapEur(terms,wed,wed+20*60000L,1,1000m,false,0,18,2,_=>sharedQuote,null,SwapAccrualRounding.PerChargeMoneyDigits);
         check(shared==swap,"legacy fixed FX and dated native settlement share identical unrounded PIPS arithmetic");
         check(NativeBrokerContractCosts.SignedFinancing(terms with {SkipSwapPeriods=1},wed,wed+20*60000L,1,1000m,.006m,.006m)==0m,
             "legacy projection shares the common skip clock");
@@ -118,7 +118,7 @@ static class NativeContractCostChecks
         var wedCharge=wed+10*60_000L;
         decimal? Dated(NativeObservedContractTerms c,int side,NativeObservedRolloverQuote q,int? digits=2)
             =>NativeBrokerContractCosts.ObservedDailySwapEur(c,wed,wedCharge,side,10m,false,0,digits,2,
-                at=>at==wedCharge?q:throw new InvalidOperationException("UNEXPECTED_CHARGE_CLOCK"));
+                at=>at==wedCharge?q:throw new InvalidOperationException("UNEXPECTED_CHARGE_CLOCK"),null,SwapAccrualRounding.PerChargeMoneyDigits);
         check(Dated(percentage,1,rolloverQuote)==-.30m&&Dated(percentage,-1,rolloverQuote)==.27m,
             "official annual percentage rollover uses charge bid and directional EUR conversion before daily rounding");
         check(Dated(percentage,1,rolloverQuote with {Bid=null}) is null&&
@@ -141,7 +141,7 @@ static class NativeContractCostChecks
             "initial exemption consumed once across consecutive accounting windows and excluded weekends");
         var oldSecond=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms,wedCharge,wedCharge+5*day,1,10m,false);
         check(oldSecond!.SequenceEqual(expectedClocks.Skip(1)),"literal regression detects prior repeated skip");
-        decimal? Window(long from,long through,int side,decimal units)=>NativeBrokerContractCosts.ObservedDailySwapEur(skipTerms,from,through,side,units,false,0,2,2,_=>rolloverQuote,wed);
+        decimal? Window(long from,long through,int side,decimal units)=>NativeBrokerContractCosts.ObservedDailySwapEur(skipTerms,from,through,side,units,false,0,2,2,_=>rolloverQuote,wed,SwapAccrualRounding.PerChargeMoneyDigits);
         check(Window(wed,wedCharge+day,1,10m)==-.1m&&Window(wedCharge+day,wedCharge+5*day,1,5m)==-.1m&&
             Window(wedCharge+day,wedCharge+5*day,-1,5m)==.10m,
             "original open binds reduced volume and signed debit/credit conversion on remaining eligible rollover days");
@@ -162,7 +162,7 @@ static class NativeContractCostChecks
         check(intradayAll!.SequenceEqual(expectedIntraday)&&
             intradayFirst!.Concat(intradaySecond!).SequenceEqual(expectedIntraday),"subdaily skip/weekend/partial-volume clock conservation");
         decimal? Intraday(NativeObservedContractTerms c,long a,long b,int side,decimal units)=>
-            NativeBrokerContractCosts.ObservedDailySwapEur(c,a,b,side,units,false,0,2,2,_=>rolloverQuote,friday);
+            NativeBrokerContractCosts.ObservedDailySwapEur(c,a,b,side,units,false,0,2,2,_=>rolloverQuote,friday,SwapAccrualRounding.PerChargeMoneyDigits);
         check(Intraday(intraday,friday,end,1,10m)==-.7m&&
             Intraday(intraday,friday,split,1,10m)==-.2m&&Intraday(intraday,split,end,1,5m)==-.25m&&
             Intraday(intraday,friday,end,-1,10m)==.63m,"per-charge half-up, direction and reduced units on supported intraday schedule");

@@ -27,7 +27,9 @@ public sealed record CleanSlateCloudConfig(
     DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
     CrossMarketConfig? CrossMarketConfig = null,
     ShadowReplayConfig? ShadowReplayConfig = null,
-    bool EnforceDynamicUniverseGate = true)
+    bool EnforceDynamicUniverseGate = true,
+    CausalCompactAlphaConfig? ExecutiveSignalConfig = null,
+    UniversePartitionConfig? UniversePartitionConfig = null)
 {
     public static CleanSlateCloudConfig CreateLiveOperational(
         string provenance = "CLOUD_STATELESS_LIVE_OPERATIONAL",
@@ -138,6 +140,9 @@ public sealed class CleanSlateCloudStatelessAdapter
 {
     private readonly CleanSlateCloudConfig _config;
     private MhTsrEngine _mhTsr;
+    // Track A PR-A2 (A5): the SAME native executive authority as Wave2Eval and Mxm.Replay (stateless, AUTO-01).
+    private NativeExecutiveAuthority _executive;
+    private readonly List<ExecutiveDecisionSet> _executiveDecisions = new();
     private CrossMarketIntelligenceEngine _crossMarket;
     private ShadowCounterfactualReplay _shadowReplay;
     private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
@@ -159,6 +164,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _config = config ?? CleanSlateCloudConfig.CreateLiveOperational();
         _config.RiskConfig.Validate();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig);
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
         _shadowReplay = new ShadowCounterfactualReplay(_config.ShadowReplayConfig ?? new ShadowReplayConfig());
         _dynamicUniverseConfig = _config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
@@ -173,6 +179,36 @@ public sealed class CleanSlateCloudStatelessAdapter
     public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator? Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
+    /// <summary>Track A PR-A2 (A5): canonical native executive authority (same contract as Wave2Eval and Mxm.Replay).</summary>
+    public IExecutiveAuthority ExecutiveAuthority => _executive;
+    public IReadOnlyList<ExecutiveDecisionSet> ExecutiveDecisions => _executiveDecisions;
+    public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
+
+    /// <summary>Canonical executive inputs from a Cloud closed bar (same Core formulas as Mxm.Replay).</summary>
+    public static (CausalRlsH1Bar? Bar, ExecutiveInstrumentEconomics Economics) BuildExecutiveInputs(
+        CloudBarQuote b, decimal worstStopFraction)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps);
+        var econ = ExecutiveInstrumentEconomics.FromQuote(
+            b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
+            b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);
+        return (bar, econ);
+    }
+
+    private (List<CausalRlsH1Bar> Bars, Dictionary<string, ExecutiveInstrumentEconomics> Economics) BuildExecutiveSlice(
+        IReadOnlyList<CloudBarQuote> bars)
+    {
+        var h1 = new List<CausalRlsH1Bar>(bars.Count);
+        var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(bars.Count, StringComparer.Ordinal);
+        for (var i = 0; i < bars.Count; i++)
+        {
+            var (bar, e) = BuildExecutiveInputs(bars[i], _executive.WorstStopFraction);
+            if (bar.HasValue) h1.Add(bar.Value);
+            econ[bars[i].Symbol] = e;
+        }
+        return (h1, econ);
+    }
     public CrossMarketIntelligenceEngine CrossMarket => _crossMarket;
     public ShadowCounterfactualReplay ShadowReplay => _shadowReplay;
     public DynamicUniverseEligibilityConfig DynamicUniverseConfig => _dynamicUniverseConfig;
@@ -230,6 +266,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         _observedBarCountBySymbol.Clear();
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig);
+        _executiveDecisions.Clear();
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
         _shadowReplay = new ShadowCounterfactualReplay(_config.ShadowReplayConfig ?? new ShadowReplayConfig());
         _lastBarTimestampUtcMs = long.MinValue;
@@ -360,10 +398,12 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             var slice = new List<MhTsrSymbolBar>();
             var cmSlice = new List<CrossMarketBar>();
+            var execQuotes = new List<CloudBarQuote>();
             while (i < historicalBars.Count && historicalBars[i].TimestampUtcMs == ts)
             {
                 var b = historicalBars[i++];
                 ValidateBarQuote(b);
+                execQuotes.Add(b);
                 _lastBarBySymbol[b.Symbol] = b;
                 _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
                 var mid = (b.Bid + b.Ask) / 2m;
@@ -376,6 +416,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _observability.RecordCrossMarketClosedTimestamp();
             }
             _mhTsr.OnTimestampClosed(ts, slice);
+            _executive.WarmupTimestamp(ts, BuildExecutiveSlice(execQuotes).Bars);
             _lastBarTimestampUtcMs = ts;
         }
     }
@@ -598,11 +639,13 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             var mhBars = new List<MhTsrSymbolBar>(bars.Count);
             var cmBars = new List<CrossMarketBar>(bars.Count);
+            var execQuotes = new List<CloudBarQuote>(bars.Count);
             for (var i = 0; i < bars.Count; i++)
             {
                 var b = bars[i];
                 if (b is null || b.Bid <= 0m || b.Ask < b.Bid)
                     continue;
+                execQuotes.Add(b);
                 var mid = (b.Bid + b.Ask) / 2m;
                 mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(ts, mid), b.CostBps));
                 cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, ts, mid));
@@ -615,6 +658,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _crossMarket.OnTimestampClosed(ts, cmBars);
                 _observability.RecordCrossMarketClosedTimestamp();
                 _mhTsr.OnTimestampClosed(ts, mhBars);
+                _executive.WarmupTimestamp(ts, BuildExecutiveSlice(execQuotes).Bars);
                 _lastBarTimestampUtcMs = ts;
                 fed++;
             }
@@ -776,6 +820,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         var maturedShadow = _shadowReplay.OnBarClosed(_stepBarIndex, shadowQuotes);
         _observability.RecordShadowMatured(maturedShadow);
         var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
+        var execSlice = BuildExecutiveSlice(barsAtTimestamp);
+        _executiveDecisions.Add(_executive.Decide(new ExecutiveSnapshot(timestampUtcMs, execSlice.Bars, currentLedger.EquityEur, execSlice.Economics)));
         _lastBarTimestampUtcMs = timestampUtcMs;
 
         // If FloorGuard requires immediate liquidation, block all new risk admissions until flat/settled.
