@@ -324,6 +324,8 @@ public static class ExecutiveBarAdapter
         double costBps, CausalFinancingProfile? financing = null)
     {
         if (string.IsNullOrWhiteSpace(symbol) || bid <= 0m || ask < bid) return null;
+        // Track A PR-A2 R1-m1: invalid round-trip cost is fail-closed (never coerced to 0).
+        if (!double.IsFinite(costBps) || costBps < 0d) return null;
         var mid = (bid + ask) / 2m;
         var o = open is > 0m ? open.Value : mid;
         var h = Math.Max(Math.Max(high, o), mid);
@@ -331,7 +333,26 @@ public static class ExecutiveBarAdapter
         var spreadBps = (double)((ask - bid) / mid * 10_000m);
         return new CausalRlsH1Bar(symbol, closeTimeUtcMs - H1Ms, closeTimeUtcMs, o, h, l, mid,
             Math.Max(0d, double.IsFinite(spreadBps) ? spreadBps : 0d),
-            Math.Max(0d, double.IsFinite(costBps) ? costBps : 0d), financing);
+            costBps, financing);
+    }
+
+    /// <summary>
+    /// Track A PR-A2 R1-M1: canonical causal financing profile for a closed bar, shared by Replay and Cloud
+    /// (same CausalFinancingCostEstimator.FromAdverseDailySwapPerUnitEur call as the legacy MhTsr/shadow paths).
+    /// Null when swap is disabled, non-positive, or the conversion inputs are not positive.
+    /// </summary>
+    public static CausalFinancingProfile? FinancingFromDailySwap(
+        bool includeCausalSwap, decimal adverseSwapPerDayPerUnitEur, decimal bid, decimal ask, decimal eurPerUnitPerPrice,
+        DayOfWeek tripleSwapWeekday, int rolloverUtcMinute, long decisionCloseTimeUtcMs, bool chargeWeekends)
+    {
+        if (!includeCausalSwap || adverseSwapPerDayPerUnitEur <= 0m || bid <= 0m || ask < bid || eurPerUnitPerPrice <= 0m)
+            return null;
+        return CausalFinancingCostEstimator.FromAdverseDailySwapPerUnitEur(
+            adverseSwapPerDayPerUnitEur, (bid + ask) / 2m, eurPerUnitPerPrice,
+            tripleSwapDayOfWeek: tripleSwapWeekday,
+            rolloverHourUtc: Math.Clamp(rolloverUtcMinute / 60, 0, 23),
+            decisionCloseTimeUtcMs: decisionCloseTimeUtcMs,
+            chargeWeekends: chargeWeekends);
     }
 }
 

@@ -194,10 +194,14 @@ public sealed class CleanSlateCloudStatelessAdapter
 
     /// <summary>Canonical executive inputs from a Cloud closed bar (same Core formulas as Mxm.Replay).</summary>
     public static (CausalRlsH1Bar? Bar, ExecutiveInstrumentEconomics Economics) BuildExecutiveInputs(
-        CloudBarQuote b, decimal worstStopFraction)
+        CloudBarQuote b, decimal worstStopFraction, bool includeCausalSwap)
     {
         ArgumentNullException.ThrowIfNull(b);
-        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps);
+        // R1-M1: the causal swap financing profile reaches the executive authority on every surface.
+        var financing = ExecutiveBarAdapter.FinancingFromDailySwap(
+            includeCausalSwap, b.SwapPerDayPerUnitEur, b.Bid, b.Ask, b.EurPerUnitPerPrice,
+            b.TripleSwapWeekday, b.RolloverUtcMinute, b.TimestampUtcMs, b.ChargeSwapAtWeekends);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing);
         var econ = ExecutiveInstrumentEconomics.FromQuote(
             b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
             b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);
@@ -211,7 +215,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(bars.Count, StringComparer.Ordinal);
         for (var i = 0; i < bars.Count; i++)
         {
-            var (bar, e) = BuildExecutiveInputs(bars[i], _executive.WorstStopFraction);
+            var (bar, e) = BuildExecutiveInputs(bars[i], _executive.WorstStopFraction, includeCausalSwap: true);
             if (bar.HasValue) h1.Add(bar.Value);
             econ[bars[i].Symbol] = e;
         }

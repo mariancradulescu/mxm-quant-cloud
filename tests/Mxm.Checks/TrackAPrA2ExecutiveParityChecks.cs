@@ -21,7 +21,12 @@ internal static class TrackAPrA2ExecutiveParityChecks
     {
         CheckUniversePartition(check);
         CheckCrossSurfaceAndRestartParity(check);
-        CheckEndToEndEmittedCandidateParity(check);
+        var noSwap = CheckEndToEndEmittedCandidateParity(check, 0m);
+        // R1-M1: swap > 0 reaches the executive authority identically on every surface and changes decisions.
+        var withSwap = CheckEndToEndEmittedCandidateParity(check, 0.003m);
+        check(withSwap.DecisionDigest != noSwap.DecisionDigest && withSwap.EmittedDigest != noSwap.EmittedDigest,
+            $"TRACKA-R1M1-2: swap>0 digests differ from swap==0 (dec {withSwap.DecisionDigest} vs {noSwap.DecisionDigest}; emitted {withSwap.EmittedDigest} vs {noSwap.EmittedDigest})");
+        CheckR1m1CostFailClosed(check);
         CheckR1m4ExplicitRounding(check);
     }
 
@@ -41,7 +46,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
     };
 
     /// <summary>Deterministic H1 stream (LCG noise + regime-switching drift). Returns bars grouped per timestamp.</summary>
-    internal static List<List<CleanSlateReplayBar>> BuildStream()
+    internal static List<List<CleanSlateReplayBar>> BuildStream(decimal swapPerDayPerMinLotEur = 0m)
     {
         ulong state = 0x9E3779B97F4A7C15UL;
         double Next() { state = state * 6364136223846793005UL + 1442695040888963407UL; return ((state >> 11) / (double)(1UL << 53)) - 0.5d; }
@@ -68,7 +73,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
                     EurPerUnitPerPrice: 1.0m, MinVolumeUnits: u.MinU, VolumeStepUnits: u.MinU, MaxVolumeUnits: u.MinU * 1000m,
                     MarginPerUnitEur: u.MarginPerUnit, EntryCostPerUnitEur: 0.0001m, CloseCostPerUnitEur: 0.0001m,
                     AdverseSlippagePrice: 0.0001m, GapFractionQ99: 0.002m, CanCrossClose: false, CostBps: 2.0,
-                    ObservedMarketPrice: close, Open: open));
+                    ObservedMarketPrice: close, Open: open, SwapPerDayPerUnitEur: swapPerDayPerMinLotEur / u.MinU));
             }
             steps.Add(row);
         }
@@ -94,7 +99,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
             var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
             foreach (var b in stream[s])
             {
-                var (bar, e) = CleanSlateCoreSession.BuildExecutiveInputs(b, a.WorstStopFraction);
+                var (bar, e) = CleanSlateCoreSession.BuildExecutiveInputs(b, a.WorstStopFraction, true);
                 if (bar.HasValue) bars.Add(bar.Value);
                 econ[b.Symbol] = e;
             }
@@ -149,7 +154,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
         var tailDigest = NativeExecutiveAuthority.ComputeDecisionDigest(core.Skip(RestartAt));
         var history = new List<(long, IReadOnlyList<CausalRlsH1Bar>)>();
         for (var s = 0; s < RestartAt; s++)
-            history.Add((stream[s][0].TimestampUtcMs, stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Bar!.Value).ToList()));
+            history.Add((stream[s][0].TimestampUtcMs, stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m, true).Bar!.Value).ToList()));
         var rebuilt = NativeExecutiveAuthority.ReconstructFromHistory(history, sigCfg);
         var coreRestart = NativeExecutiveAuthority.ComputeDecisionDigest(RunCore(rebuilt, stream, RestartAt, equity));
 
@@ -182,10 +187,10 @@ internal static class TrackAPrA2ExecutiveParityChecks
     /// (DEFAULT config, open positions carried statelessly by broker labels). Emitted executable candidates and both SHA-256
     /// digests must be bit-identical, including SKIP_ALREADY_OPEN_SYMBOL_HORIZON suppression and an AUTO-01 restart.
     /// </summary>
-    private static void CheckEndToEndEmittedCandidateParity(Action<bool, string> check)
+    private static (string DecisionDigest, string EmittedDigest) CheckEndToEndEmittedCandidateParity(Action<bool, string> check, decimal swapPerDayPerMinLotEur)
     {
         const decimal startBal = 300m;
-        var stream = BuildStream();
+        var stream = BuildStream(swapPerDayPerMinLotEur);
         var sigCfg = ParitySignalConfig();
 
         // 1) Replay, default config (NativeExecutiveAuthority is the actual candidate source).
@@ -216,7 +221,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
             var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
             foreach (var b in stream[s])
             {
-                var (bar, e) = CleanSlateCoreSession.BuildExecutiveInputs(b, core.WorstStopFraction);
+                var (bar, e) = CleanSlateCoreSession.BuildExecutiveInputs(b, core.WorstStopFraction, true);
                 if (bar.HasValue) bars.Add(bar.Value);
                 econ[b.Symbol] = e;
             }
@@ -303,15 +308,15 @@ internal static class TrackAPrA2ExecutiveParityChecks
         var cloudRestarted = RunCloud(RestartAt, out var restartHalts);
         var hist = new List<(long, IReadOnlyList<CausalRlsH1Bar>)>();
         for (var s = 0; s < RestartAt; s++)
-            hist.Add((stream[s][0].TimestampUtcMs, stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Bar!.Value).ToList()));
+            hist.Add((stream[s][0].TimestampUtcMs, stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m, true).Bar!.Value).ToList()));
         var coreRe = NativeExecutiveAuthority.ReconstructFromHistory(hist, sigCfg);
         var coreReSets = new List<ExecutiveDecisionSet>();
         var coreReEm = new List<ExecutiveEmittedCandidate>();
         for (var s = RestartAt; s < stream.Count; s++)
         {
             var rs = rSets[s];
-            var bars = stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Bar!.Value).ToList();
-            var econ = stream[s].ToDictionary(b => b.Symbol, b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Economics, StringComparer.Ordinal);
+            var bars = stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m, true).Bar!.Value).ToList();
+            var econ = stream[s].ToDictionary(b => b.Symbol, b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m, true).Economics, StringComparer.Ordinal);
             var set = coreRe.Decide(new ExecutiveSnapshot(rs.DecisionTimeUtcMs, bars, rs.Partition.EquityEur, econ, rs.OpenSymbolHorizons));
             coreReSets.Add(set);
             foreach (var sg in set.ExecutableSignals)
@@ -333,6 +338,23 @@ internal static class TrackAPrA2ExecutiveParityChecks
               ExecutiveOpenBook.FromLabels(new[] { ("EURUSD", (string?)CleanSlateOrderLabel.Format(24, "EURUSD", 1, HourMs)) }, new[] { 12, 24, 48 })
                   .SequenceEqual(new[] { ("EURUSD", 24) }),
             "TRACKA-A5-E9: stateless open book from broker labels; unparseable label blocks every horizon (fail-closed)");
+        if (swapPerDayPerMinLotEur > 0m)
+            check(rSets.SelectMany(x => x.ExecutableSignals).Any() &&
+                  CleanSlateCoreSession.BuildExecutiveInputs(stream[0][0], 0.025m, true).Bar!.Value.Financing.HasValue &&
+                  !CleanSlateCoreSession.BuildExecutiveInputs(stream[0][0], 0.025m, false).Bar!.Value.Financing.HasValue &&
+                  CleanSlateCloudStatelessAdapter.BuildExecutiveInputs(ToCloud(stream[0][0]), 0.025m, true).Bar!.Value.Financing ==
+                      CleanSlateCoreSession.BuildExecutiveInputs(stream[0][0], 0.025m, true).Bar!.Value.Financing,
+                $"TRACKA-R1M1-1: swap>0 financing profile populated identically on Replay and Cloud (respects IncludeCausalSwapInSignalCostBps); dec={replay.ExecutiveDecisionDigest} emitted={replay.ExecutiveEmittedCandidateDigest} n={rEmitted.Count}");
+        return (replay.ExecutiveDecisionDigest, replay.ExecutiveEmittedCandidateDigest);
+    }
+
+    private static void CheckR1m1CostFailClosed(Action<bool, string> check)
+    {
+        CausalRlsH1Bar? Q(double cost) => ExecutiveBarAdapter.FromQuote("EURUSD", 2 * HourMs, 1.1000m, 1.1002m, 1.1010m, 1.0990m, 1.1001m, cost);
+        check(Q(double.NaN) is null && Q(double.PositiveInfinity) is null && Q(double.NegativeInfinity) is null && Q(-5.0d) is null,
+            "TRACKA-R1m1-1: ExecutiveBarAdapter.FromQuote fail-closed (null) for NaN, +Inf, -Inf, negative costBps");
+        check(Q(0d) is { RoundTripCostBps: 0d } && Q(2.5d) is { RoundTripCostBps: 2.5d },
+            "TRACKA-R1m1-2: ExecutiveBarAdapter.FromQuote accepts 0 and positive finite costBps unchanged");
     }
 
     private static void CheckUniversePartition(Action<bool, string> check)
