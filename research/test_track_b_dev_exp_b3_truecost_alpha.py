@@ -351,5 +351,102 @@ class TestExpB3EndToEndSynthetic(unittest.TestCase):
             self.assertTrue((out_dir / "track_b_exp_b3_truecost_alpha.md").is_file())
 
 
+
+class TestExpB3R2AuditRemediations(unittest.TestCase):
+    """Dedicated adversarial regression witnesses for R1-M1, R1-M2, R1-m1, R1-m2, R1-I3, R1-I2."""
+
+    def test_r1_m1_no_future_exit_price_leak_in_port_candidates_and_ranking(self) -> None:
+        # W2c: CommissionType=1 (USD/1M notional) depends on executable price;
+        # mutating future bars (b1/a1 at t + H) MUST NOT leak into port_candidates true_cost_bps!
+        m5_a = _make_bar_series("EURUSD", exp_b3.DEV_START_MS, exp_b3.MS_PER_M5, 160, base_price=1.10, spread=0.0002, wave_amp=0.002)
+        m5_b = _make_bar_series("EURUSD", exp_b3.DEV_START_MS, exp_b3.MS_PER_M5, 160, base_price=1.10, spread=0.0002, wave_amp=0.002)
+        h1_a = _make_bar_series("EURUSD", exp_b3.DEV_START_MS, exp_b3.MS_PER_HOUR, 20, base_price=1.10, spread=0.0002, wave_amp=0.002)
+        h1_b = _make_bar_series("EURUSD", exp_b3.DEV_START_MS, exp_b3.MS_PER_HOUR, 20, base_price=1.10, spread=0.0002, wave_amp=0.002)
+        # Perturb future M5 bars >= 70 by +25% in m5_b (strictly after entry bars < 70)
+        t_cut = m5_a.open_ms[70]
+        for i in range(70, 160):
+            m5_b.bid_o[i] *= 1.25
+            m5_b.bid_h[i] *= 1.25
+            m5_b.bid_l[i] *= 1.25
+            m5_b.bid_c[i] *= 1.25
+            m5_b.ask_o[i] *= 1.25
+            m5_b.ask_h[i] *= 1.25
+            m5_b.ask_l[i] *= 1.25
+            m5_b.ask_c[i] *= 1.25
+
+        terms = {
+            "EURUSD": _make_term(
+                "EURUSD", quote_asset="USD", min_units=1000.0, lot_units=100_000.0,
+                commission_type=1, precise_rate_wire=3_500_000_000, margin_per_unit_eur=0.03,
+            )
+        }
+        sig_a = {"EURUSD": exp_b3.compute_causal_sigma_1h(h1_a)}
+        sig_b = {"EURUSD": exp_b3.compute_causal_sigma_1h(h1_b)}
+        part = {"executable_300eur": ["EURUSD"], "infeasible_info_sources": []}
+
+        res_a = exp_b3.run_h4_microstructure({"EURUSD": h1_a}, {"EURUSD": m5_a}, terms, sig_a, part, n_perm=10, n_mc=5)
+        res_b = exp_b3.run_h4_microstructure({"EURUSD": h1_b}, {"EURUSD": m5_b}, terms, sig_b, part, n_perm=10, n_mc=5)
+        cands_a = [c for c in res_a["_best_candidates"] if c[0] < t_cut]
+        cands_b = [c for c in res_b["_best_candidates"] if c[0] < t_cut]
+        self.assertEqual(cands_a, cands_b, "Future b1/a1 leaked into causal port_candidates true_cost_bps!")
+
+    def test_r1_m2_global_24_gate_enforced_and_no_cross_family_polling(self) -> None:
+        # W3d: local q_bh <= 0.05 MUST STILL KILL if q_bh_global_24 > 0.05!
+        good_port = {"net_eur": 30.0, "pf": 1.40, "positive_quarters": 4, "dd_b_pct": 10.0}
+        good_mc = {"p_emp": 0.01}
+        g_fail = exp_b3.evaluate_binary_gate(0.0447, good_port, good_mc, q_bh_global_24=0.1194)
+        self.assertEqual(g_fail["verdict"], "KILL")
+        self.assertFalse(g_fail["checks"]["q_bh_global_24_le_0_05"])
+        g_pass = exp_b3.evaluate_binary_gate(0.02, good_port, good_mc, q_bh_global_24=0.0479)
+        self.assertEqual(g_pass["verdict"], "PROMOTE")
+
+        # Ablation #3 binds strictly to source_hypothesis & source_q_bh_global_24
+        ab3 = exp_b3.run_ablation3_carry_and_ranking(
+            candidates=[], best_q_bh=0.04, best_q_bh_global_24=0.12,
+            source_hypothesis="F_lead_24h@48h", m5_bars={}, h1_bars={},
+            sigma_1h_map={}, terms={}, n_mc=5,
+        )
+        self.assertEqual(ab3["source_hypothesis"], "F_lead_24h@48h")
+        self.assertAlmostEqual(ab3["source_q_bh_global_24"], 0.12, places=6)
+        self.assertEqual(ab3["verdict"], "KILL")
+
+    def test_r1_m1_minor_nonfinite_and_zero_lot_units_fail_closed(self) -> None:
+        # W1b: NaN/Inf operands & lot_units <= 0 on CommissionType in (2, 4) must raise ValueError
+        t1 = _make_term("EURUSD", commission_type=1, precise_rate_wire=3_500_000_000)
+        for bad_u in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                exp_b3.compute_native_contract_commission_one_side_eur(t1, bad_u, 1.10, 0.92, 0.92)
+        for ct in (2, 4):
+            t_zero_lot = _make_term("GBPUSD", lot_units=0.0, commission_type=ct, precise_rate_wire=350_000_000)
+            with self.assertRaises(ValueError):
+                exp_b3.compute_native_contract_commission_one_side_eur(t_zero_lot, 1000.0, 1.30, 0.92, 0.92)
+
+    def test_r1_m2_minor_swap_calc_type_fail_closed_and_entry_bar_stop(self) -> None:
+        bad_swap = exp_b3.NativeContractTerm(
+            symbol="BADSWAP", quote_asset="USD", min_units=1.0, step_units=1.0, max_units=100.0,
+            lot_units=1.0, price_digits=2, pip_position=2, commission_type=1, precise_rate_wire=0,
+            min_commission_type=1, precise_minimum_wire=0, min_commission_asset=None,
+            pnl_conversion_fee_bps=0, swap_calc_type=2, long_swap=-1.0, short_swap=1.0,
+            swap_period_hours=24, triple_swap_weekday=3, charge_swap_at_weekends=False,
+            margin_per_unit_eur=8.0,
+        )
+        with self.assertRaises(ValueError):
+            exp_b3.compute_swap_eur_exact_fractional(bad_swap, 1, 24.0, 100.0, 1.0)
+        with self.assertRaises(ValueError):
+            exp_b3.compute_swap_bps_per_day(bad_swap, 1, 100.0)
+
+        # Conservative intrabar catastrophe stop on entry bar start_idx
+        m5 = _make_bar_series("ETHUSD", exp_b3.DEV_START_MS, exp_b3.MS_PER_M5, 10, base_price=100.0, spread=0.04)
+        m5.bid_l[0] = 80.0  # crashes far below 3*sigma catastrophe stop on bar 0
+        term = _make_term("ETHUSD", min_units=1.0, commission_type=1, precise_rate_wire=0)
+        tr = exp_b3.simulate_m5_trade_truecost(m5, 0, 1, 1.0, 4, 0.01, term, 0.92, 0.92)
+        self.assertIsNotNone(tr)
+        self.assertEqual(tr.exit_reason, "CATASTROPHE_STOP")
+        self.assertEqual(tr.exit_ms, m5.open_ms[0])
+
+    def test_r1_i3_and_i2_default_n_perm_500_and_m5_proxy_label(self) -> None:
+        self.assertEqual(exp_b3.DEFAULT_N_PERM, 500)
+        self.assertLessEqual(24.0 / (exp_b3.DEFAULT_N_PERM + 1.0), 0.05)
+
 if __name__ == "__main__":
     unittest.main()

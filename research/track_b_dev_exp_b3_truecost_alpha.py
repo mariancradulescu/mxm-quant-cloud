@@ -65,6 +65,8 @@ MILLION_SCALE = 1_000_000.0       # NativeBrokerContractCosts.cs:122 (1e6)
 
 INITIAL_EQUITY_EUR = 300.0
 DEFAULT_SLIPPAGE_BPS_PER_SIDE = 1.0
+DEFAULT_N_PERM = 500              # R1-I3: 24 / (500 + 1) = 0.0479 <= 0.05
+DEFAULT_N_MC = 200
 MAX_MARGIN_EQUITY_RATIO = 0.35    # 105.0 EUR at 300 EUR
 MAX_WCL_EQUITY_RATIO = 0.045      # 13.50 EUR at 300 EUR
 MAX_PORTFOLIO_MARGIN_RATIO = 0.70 # 210.0 EUR concurrent margin cap at 300 EUR
@@ -339,6 +341,10 @@ def compute_native_contract_commission_one_side_eur(
     - CommissionType 4: (rate / LotUnits) * quote_debit_to_eur * units
     - Minimum floor: (PreciseMinimumWire / 1e8) * fee_asset_to_eur (0.0 when PreciseMinimumWire == 0).
     """
+    if not all(math.isfinite(x) for x in (units, executable_price, quote_debit_to_eur, usd_to_eur)):
+        raise ValueError("NATIVE_COST_NONFINITE_OPERAND")
+    if min_fee_asset_to_eur is not None and not math.isfinite(min_fee_asset_to_eur):
+        raise ValueError("NATIVE_COST_NONFINITE_MIN_FEE_FX")
     if units <= 0.0 or executable_price <= 0.0 or quote_debit_to_eur <= 0.0:
         raise ValueError("NATIVE_COST_INVALID_OPERANDS")
     if term.commission_type not in (1, 2, 3, 4):
@@ -355,13 +361,17 @@ def compute_native_contract_commission_one_side_eur(
         if term.commission_type == 1:
             per_unit = (rate / MILLION_SCALE) * executable_price * quote_debit_to_eur
         elif term.commission_type == 2:
+            if not math.isfinite(term.lot_units) or term.lot_units <= 0.0:
+                raise ValueError("NATIVE_COST_LOT_UNITS_INVALID")
             if usd_to_eur <= 0.0:
                 raise ValueError("NATIVE_COST_USD_COMMISSION_ROUTE_UNKNOWN")
-            per_unit = (rate / max(term.lot_units, 1e-12)) * usd_to_eur
+            per_unit = (rate / term.lot_units) * usd_to_eur
         elif term.commission_type == 3:
             per_unit = (term.precise_rate_wire / 100_000.0 / 100.0) * executable_price * quote_debit_to_eur
         else:  # CommissionType == 4
-            per_unit = (rate / max(term.lot_units, 1e-12)) * quote_debit_to_eur
+            if not math.isfinite(term.lot_units) or term.lot_units <= 0.0:
+                raise ValueError("NATIVE_COST_LOT_UNITS_INVALID")
+            per_unit = (rate / term.lot_units) * quote_debit_to_eur
 
     if term.precise_minimum_wire == 0:
         floor = 0.0
@@ -499,12 +509,13 @@ def lookup_causal_sigma_h(
 def compute_swap_eur_exact_fractional(
     term: NativeContractTerm,
     direction: int,
-    units: float,
     holding_hours: float,
     entry_mid: float,
     eur_per_price_unit: float,
 ) -> float:
-    """Signed swap credit/debit in EUR using ExactFractional scaling."""
+    """Signed swap credit/debit in EUR using ExactFractional scaling (units embedded in eur_per_price_unit)."""
+    if term.swap_calc_type not in (0, 1):
+        raise ValueError(f"NATIVE_SWAP_UNKNOWN_CALC_TYPE:{term.swap_calc_type}")
     if holding_hours <= 0.0:
         return 0.0
     raw_swap = term.long_swap if direction > 0 else term.short_swap
@@ -524,6 +535,8 @@ def compute_swap_bps_per_day(
     entry_mid: float,
 ) -> float:
     """Signed swap rate in bps per 24h for causal carry alignment."""
+    if term.swap_calc_type not in (0, 1):
+        raise ValueError(f"NATIVE_SWAP_UNKNOWN_CALC_TYPE:{term.swap_calc_type}")
     if entry_mid <= 0.0:
         return 0.0
     raw_swap = term.long_swap if direction > 0 else term.short_swap
@@ -661,7 +674,7 @@ def benjamini_hochberg(p_values: Sequence[float]) -> List[float]:
 
 def run_calendar_block_placebo(
     block_obs: Dict[int, List[Tuple[int, float, float, float, float]]],
-    n_perm: int = 200,
+    n_perm: int = DEFAULT_N_PERM,
     seed: int = 20261221,
 ) -> Dict[str, Any]:
     """Calendar-48h block placebo permutation (R1-m2):
@@ -795,17 +808,17 @@ def simulate_m5_trade_truecost(
         mtm_unreal = direction * (worst_exec - entry_exec) * eur_per_px
         mtm_points.append((ts, mtm_unreal))
 
-        if i > start_idx:
-            if direction > 0 and m5.bid_l[i] <= stop_price:
-                exit_idx = i
-                exit_exec = min(m5.bid_o[i], stop_price) if m5.bid_o[i] <= stop_price else stop_price
-                exit_reason = "CATASTROPHE_STOP"
-                break
-            if direction < 0 and m5.ask_h[i] >= stop_price:
-                exit_idx = i
-                exit_exec = max(m5.ask_o[i], stop_price) if m5.ask_o[i] >= stop_price else stop_price
-                exit_reason = "CATASTROPHE_STOP"
-                break
+        # R1-m2: check catastrophe stop from i == start_idx onward (conservative intrabar stop on entry bar)
+        if direction > 0 and m5.bid_l[i] <= stop_price:
+            exit_idx = i
+            exit_exec = min(m5.bid_o[i], stop_price) if m5.bid_o[i] <= stop_price else stop_price
+            exit_reason = "CATASTROPHE_STOP"
+            break
+        if direction < 0 and m5.ask_h[i] >= stop_price:
+            exit_idx = i
+            exit_exec = max(m5.ask_o[i], stop_price) if m5.ask_o[i] >= stop_price else stop_price
+            exit_reason = "CATASTROPHE_STOP"
+            break
 
         if ts >= target_exit_ms or i == n - 1:
             exit_idx = i
@@ -837,7 +850,6 @@ def simulate_m5_trade_truecost(
     swap_eur = compute_swap_eur_exact_fractional(
         term=term,
         direction=direction,
-        units=units,
         holding_hours=holding_hours,
         entry_mid=entry_mid,
         eur_per_price_unit=eur_per_px,
@@ -1062,10 +1074,13 @@ def evaluate_binary_gate(
     q_bh: float,
     portfolio: Dict[str, Any],
     mc_bench: Dict[str, Any],
+    q_bh_global_24: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Strict 6-criteria binary gate PROMOTE / KILL (EXP-B3)."""
+    """Strict binary gate PROMOTE / KILL (EXP-B3, enforcing global m=24 BH-FDR per R1-M2)."""
+    eff_q_global = q_bh_global_24 if q_bh_global_24 is not None else q_bh
     checks = {
         "q_bh_le_0_05": q_bh <= GATE_Q_BH_MAX,
+        "q_bh_global_24_le_0_05": eff_q_global <= GATE_Q_BH_MAX,
         "net_gt_15_eur": portfolio["net_eur"] > GATE_NET_EUR_MIN,
         "pf_ge_1_15": portfolio["pf"] >= GATE_PF_MIN,
         "positive_quarters_ge_3": portfolio["positive_quarters"] >= GATE_POSITIVE_QUARTERS_MIN,
@@ -1076,6 +1091,8 @@ def evaluate_binary_gate(
     return {
         "verdict": "PROMOTE" if passed else "KILL",
         "all_passed": passed,
+        "q_bh_used": round(q_bh, 6),
+        "q_bh_global_24_used": round(eff_q_global, 6),
         "checks": checks,
     }
 
@@ -1099,8 +1116,8 @@ def run_h2_corrected(
     terms: Dict[str, NativeContractTerm],
     sigma_1h_map: Dict[str, List[float]],
     partition: Dict[str, Any],
-    n_perm: int = 200,
-    n_mc: int = 200,
+    n_perm: int = DEFAULT_N_PERM,
+    n_mc: int = DEFAULT_N_MC,
     seed: int = 20261221,
     slippage_bps_per_side: float = DEFAULT_SLIPPAGE_BPS_PER_SIDE,
 ) -> Dict[str, Any]:
@@ -1219,19 +1236,28 @@ def run_h2_corrected(
                     raw_ret_bps = ((m1 - m0) / m0) * 1e4
                     gross_bps = d * raw_ret_bps
                     spread_bps = ((a0 - b0) / m0) * 1e4
+                    # Ex-post realized RT commission (uses exit b1/a1 strictly for ex-post PnL)
                     comm_eur = compute_native_round_trip_commission_eur(
                         term=term, units=units, direction=d,
                         entry_bid=b0, entry_ask=a0, exit_bid=b1, exit_ask=a1,
                         quote_debit_to_eur=q2eur, usd_to_eur=usd2eur,
                     )
+                    # R1-M1: strictly causal RT commission estimate at entry (uses ONLY b0/a0, ZERO b1/a1)
+                    causal_comm_eur = compute_native_round_trip_commission_eur(
+                        term=term, units=units, direction=d,
+                        entry_bid=b0, entry_ask=a0, exit_bid=b0, exit_ask=a0,
+                        quote_debit_to_eur=q2eur, usd_to_eur=usd2eur,
+                    )
                     comm_bps = (comm_eur / notional_eur) * 1e4
+                    causal_comm_bps = (causal_comm_eur / notional_eur) * 1e4
                     slip_bps = 2.0 * slippage_bps_per_side
-                    sw_l_eur = compute_swap_eur_exact_fractional(term, 1, units, float(h_hours), m0, eur_per_px)
-                    sw_s_eur = compute_swap_eur_exact_fractional(term, -1, units, float(h_hours), m0, eur_per_px)
+                    sw_l_eur = compute_swap_eur_exact_fractional(term, 1, float(h_hours), m0, eur_per_px)
+                    sw_s_eur = compute_swap_eur_exact_fractional(term, -1, float(h_hours), m0, eur_per_px)
                     sw_l_bps = (sw_l_eur / notional_eur) * 1e4
                     sw_s_bps = (sw_s_eur / notional_eur) * 1e4
                     sw_bps = sw_l_bps if d > 0 else sw_s_bps
                     base_cost_bps = spread_bps + comm_bps + slip_bps
+                    causal_base_cost_bps = spread_bps + causal_comm_bps + slip_bps
                     total_cost_bps = base_cost_bps - sw_bps
                     net_bps = gross_bps - total_cost_bps
 
@@ -1258,7 +1284,7 @@ def run_h2_corrected(
                     acc["net"] += net_bps
 
                     sig_h = lookup_causal_sigma_h(s, sigma_1h_map.get(sym), as_of_ms, h_hours)
-                    port_candidates.append((as_of_ms, sym, d, h_hours, sig_h * 1e4, max(base_cost_bps, 1.0)))
+                    port_candidates.append((as_of_ms, sym, d, h_hours, sig_h * 1e4, max(causal_base_cost_bps, 1.0)))
 
             n_obs = len(net_bps_list)
             mean_net, t_nw, p_nw = newey_west_t_stat(net_bps_list, max_lag=min(h_hours, 24))
@@ -1357,7 +1383,7 @@ def compute_causal_m5_features(
     sigma_1h: Optional[List[float]],
 ) -> Dict[str, List[float]]:
     """O(N) strictly causal M5 microstructure features at each bar i (uses only <= i):
-    - tick_imbalance_M5: 12-bar (1h) directional range-weighted sign imbalance in [-1, 1]
+    - tick_imbalance_M5: m5_ohlc_causal_proxy — 12-bar (1h) range-weighted M5 OHLC bar-sign imbalance in [-1, 1] (NOT raw tick-by-tick order-flow)
     - spread_compression_session: current M5 rel-spread / rolling 288-bar (24h) mean rel-spread
     - rv_M5_H1_ratio: 12-bar (1h) realized M5 vol / causal closed-H1 rolling sigma_1h
     - ret_1h_sign: sign of causal 12-bar (1h) M5 return
@@ -1423,8 +1449,8 @@ def run_h4_microstructure(
     terms: Dict[str, NativeContractTerm],
     sigma_1h_map: Dict[str, List[float]],
     partition: Dict[str, Any],
-    n_perm: int = 200,
-    n_mc: int = 200,
+    n_perm: int = DEFAULT_N_PERM,
+    n_mc: int = DEFAULT_N_MC,
     seed: int = 20261221,
     slippage_bps_per_side: float = DEFAULT_SLIPPAGE_BPS_PER_SIDE,
 ) -> Dict[str, Any]:
@@ -1500,19 +1526,28 @@ def run_h4_microstructure(
                     raw_ret_bps = ((m1 - m0) / m0) * 1e4
                     gross_bps = d * raw_ret_bps
                     spread_bps = ((a0 - b0) / m0) * 1e4
+                    # Ex-post realized RT commission (uses exit b1/a1 strictly for ex-post PnL)
                     comm_eur = compute_native_round_trip_commission_eur(
                         term=term, units=units, direction=d,
                         entry_bid=b0, entry_ask=a0, exit_bid=b1, exit_ask=a1,
                         quote_debit_to_eur=q2eur, usd_to_eur=usd2eur,
                     )
+                    # R1-M1: strictly causal RT commission estimate at entry (uses ONLY b0/a0, ZERO b1/a1)
+                    causal_comm_eur = compute_native_round_trip_commission_eur(
+                        term=term, units=units, direction=d,
+                        entry_bid=b0, entry_ask=a0, exit_bid=b0, exit_ask=a0,
+                        quote_debit_to_eur=q2eur, usd_to_eur=usd2eur,
+                    )
                     comm_bps = (comm_eur / notional_eur) * 1e4
+                    causal_comm_bps = (causal_comm_eur / notional_eur) * 1e4
                     slip_bps = 2.0 * slippage_bps_per_side
-                    sw_l_eur = compute_swap_eur_exact_fractional(term, 1, units, float(h_hours), m0, eur_per_px)
-                    sw_s_eur = compute_swap_eur_exact_fractional(term, -1, units, float(h_hours), m0, eur_per_px)
+                    sw_l_eur = compute_swap_eur_exact_fractional(term, 1, float(h_hours), m0, eur_per_px)
+                    sw_s_eur = compute_swap_eur_exact_fractional(term, -1, float(h_hours), m0, eur_per_px)
                     sw_l_bps = (sw_l_eur / notional_eur) * 1e4
                     sw_s_bps = (sw_s_eur / notional_eur) * 1e4
                     sw_bps = sw_l_bps if d > 0 else sw_s_bps
                     base_cost_bps = spread_bps + comm_bps + slip_bps
+                    causal_base_cost_bps = spread_bps + causal_comm_bps + slip_bps
                     total_cost_bps = base_cost_bps - sw_bps
                     net_bps = gross_bps - total_cost_bps
 
@@ -1529,7 +1564,7 @@ def run_h4_microstructure(
                             break
 
                     sig_h = lookup_causal_sigma_h(h1_bars.get(sym), sigma_1h_map.get(sym), entry_ms, h_hours)
-                    port_candidates.append((entry_ms, sym, d, h_hours, sig_h * 1e4, max(base_cost_bps, 1.0)))
+                    port_candidates.append((entry_ms, sym, d, h_hours, sig_h * 1e4, max(causal_base_cost_bps, 1.0)))
 
             n_obs = len(net_bps_list)
             mean_net, t_nw, p_nw = newey_west_t_stat(net_bps_list, max_lag=min(h_hours, 24))
@@ -1706,11 +1741,13 @@ def simulate_portfolio_from_candidates(
 def run_ablation3_carry_and_ranking(
     candidates: Sequence[Tuple[int, str, int, int, float, float]],
     best_q_bh: float,
+    best_q_bh_global_24: float,
+    source_hypothesis: str,
     m5_bars: Dict[str, BarSeries],
     h1_bars: Dict[str, BarSeries],
     sigma_1h_map: Dict[str, List[float]],
     terms: Dict[str, NativeContractTerm],
-    n_mc: int = 200,
+    n_mc: int = DEFAULT_N_MC,
     seed: int = 20261221,
     slippage_bps_per_side: float = DEFAULT_SLIPPAGE_BPS_PER_SIDE,
 ) -> Dict[str, Any]:
@@ -1738,7 +1775,7 @@ def run_ablation3_carry_and_ranking(
             trs, m5_bars, h1_bars, sigma_1h_map, terms,
             n_mc=n_mc, seed=seed + 900 + idx, slippage_bps_per_side=slippage_bps_per_side,
         )
-        gate = evaluate_binary_gate(best_q_bh, port, mc)
+        gate = evaluate_binary_gate(best_q_bh, port, mc, q_bh_global_24=best_q_bh_global_24)
         variants[v_name] = {
             "swap_carry_filter": sw_f,
             "rank_by_efficiency": rk_e,
@@ -1748,6 +1785,9 @@ def run_ablation3_carry_and_ranking(
         }
     any_promote = any(v["binary_gate"]["all_passed"] for v in variants.values())
     return {
+        "source_hypothesis": source_hypothesis,
+        "source_q_bh": round(best_q_bh, 6),
+        "source_q_bh_global_24": round(best_q_bh_global_24, 6),
         "variants": variants,
         "verdict": "PROMOTE" if any_promote else "KILL",
     }
@@ -1763,8 +1803,8 @@ def run_exp_b3(
     m5_path: Path,
     terms_path: Path,
     output_dir: Path,
-    n_perm: int = 200,
-    n_mc: int = 200,
+    n_perm: int = DEFAULT_N_PERM,
+    n_mc: int = DEFAULT_N_MC,
     seed: int = 20261221,
     slippage_bps_per_side: float = DEFAULT_SLIPPAGE_BPS_PER_SIDE,
 ) -> Dict[str, Any]:
@@ -1795,14 +1835,56 @@ def run_exp_b3(
         for h in all_hyps
     ]
     global_q = benjamini_hochberg(global_p)
+    hyp_by_key: Dict[str, Dict[str, Any]] = {}
     for h, gq in zip(all_hyps, global_q):
         h["q_bh_global_24"] = round(gq, 6)
+        hyp_by_key[h["hypothesis"]] = h
 
-    best_pool_cands = h2_cands if len(h2_cands) >= len(h4_cands) else h4_cands
-    best_pool_q = min([h["q_bh"] for h in all_hyps] or [1.0])
+    # R1-M2: re-evaluate H2 and H4 binary gates with their OWN q_bh_global_24 (m=24)
+    if h2_res.get("best_hypothesis") in hyp_by_key:
+        h2_best = hyp_by_key[h2_res["best_hypothesis"]]
+        h2_gate = evaluate_binary_gate(
+            h2_best["q_bh"], h2_res["best_portfolio_300eur"], h2_res["best_mc_random_entry"],
+            q_bh_global_24=h2_best["q_bh_global_24"],
+        )
+        h2_res["binary_gate"] = h2_gate
+        h2_res["verdict"] = h2_gate["verdict"]
+
+    if h4_res.get("best_hypothesis") in hyp_by_key:
+        h4_best = hyp_by_key[h4_res["best_hypothesis"]]
+        h4_gate = evaluate_binary_gate(
+            h4_best["q_bh"], h4_res["best_portfolio_300eur"], h4_res["best_mc_random_entry"],
+            q_bh_global_24=h4_best["q_bh_global_24"],
+        )
+        h4_res["binary_gate"] = h4_gate
+        h4_res["verdict"] = h4_gate["verdict"]
+
+    # R1-M2: bind Ablation #3 strictly to ONE selected hypothesis and its OWN (q_bh, q_bh_global_24)
+    # ZERO cross-family min(q_bh) polling!
+    h2_key = h2_res.get("best_hypothesis")
+    h4_key = h4_res.get("best_hypothesis")
+    h2_meta = hyp_by_key.get(h2_key) if h2_key else None
+    h4_meta = hyp_by_key.get(h4_key) if h4_key else None
+    if h2_meta is not None and (
+        h4_meta is None or (h2_meta["mean_net_bps"], -h2_meta["q_bh_global_24"]) >= (h4_meta["mean_net_bps"], -h4_meta["q_bh_global_24"])
+    ):
+        sel_key = h2_key or "NONE"
+        sel_cands = h2_cands
+        sel_q = h2_meta["q_bh"]
+        sel_q_global = h2_meta["q_bh_global_24"]
+    elif h4_meta is not None:
+        sel_key = h4_key or "NONE"
+        sel_cands = h4_cands
+        sel_q = h4_meta["q_bh"]
+        sel_q_global = h4_meta["q_bh_global_24"]
+    else:
+        sel_key, sel_cands, sel_q, sel_q_global = "NONE", [], 1.0, 1.0
+
     ablation3_res = run_ablation3_carry_and_ranking(
-        candidates=best_pool_cands,
-        best_q_bh=best_pool_q,
+        candidates=sel_cands,
+        best_q_bh=sel_q,
+        best_q_bh_global_24=sel_q_global,
+        source_hypothesis=sel_key,
         m5_bars=m5_bars,
         h1_bars=h1_bars,
         sigma_1h_map=sigma_1h_map,
@@ -1828,6 +1910,17 @@ def run_exp_b3(
         "verdict_epistemic": "UNDEMONSTRATED",
         "overall_verdict": "PROMOTE" if overall_promote else "KILL",
         "cost_model": "Exact 1-to-1 NativeBrokerContractCosts.cs (zero artificial floor)",
+        "statistical_config": {
+            "n_perm": n_perm,
+            "n_mc": n_mc,
+            "min_possible_p_emp": round(1.0 / (n_perm + 1.0), 6),
+            "min_possible_q_bh_global_24": round(24.0 / (n_perm + 1.0), 6),
+        },
+        "h4_feature_definitions": {
+            "tick_imbalance_M5": "m5_ohlc_causal_proxy (12-bar range-weighted M5 OHLC bar-sign imbalance; not raw tick-by-tick order-flow)",
+            "spread_compression_session": "causal M5 relative spread / rolling 288-bar (24h) mean relative spread",
+            "rv_M5_H1_ratio": "causal 12-bar (1h) realized M5 vol / causal closed-H1 sigma_1h",
+        },
         "binary_gate_thresholds": {
             "q_bh_max": GATE_Q_BH_MAX,
             "net_eur_min": GATE_NET_EUR_MIN,
@@ -1895,7 +1988,7 @@ def render_markdown_summary(report: Dict[str, Any]) -> str:
 
     lines += [
         "",
-        "## 2. H4-Microstructure (9 M5 Hypotheses, Zero Look-Ahead)",
+        "## 2. H4-Microstructure (9 M5 Hypotheses, Zero Look-Ahead; tick_imbalance_M5 = m5_ohlc_causal_proxy)",
         "",
         "| Hypothesis | N | Gross (bps) | Cost (bps) | Net (bps) | p_gross | p_net | q_BH | Q+ |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -1945,8 +2038,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument("--m5", required=True, type=Path, help="Path to m5_bid_ask.csv")
     p.add_argument("--terms", required=True, type=Path, help="Path to terms.normalized.json")
     p.add_argument("--output-dir", required=True, type=Path, help="Directory for aggregated JSON/MD outputs")
-    p.add_argument("--n-perm", type=int, default=200, help="Number of 48h calendar block placebo permutations")
-    p.add_argument("--n-mc", type=int, default=200, help="Number of MC Random-Entry benchmarks")
+    p.add_argument("--n-perm", type=int, default=DEFAULT_N_PERM, help="Number of 48h calendar block placebo permutations (default 500)")
+    p.add_argument("--n-mc", type=int, default=DEFAULT_N_MC, help="Number of MC Random-Entry benchmarks (default 200)")
     p.add_argument("--seed", type=int, default=20261221, help="Deterministic RNG seed")
     p.add_argument("--slippage-bps", type=float, default=DEFAULT_SLIPPAGE_BPS_PER_SIDE, help="Slippage bps/side")
     args = p.parse_args(argv)
