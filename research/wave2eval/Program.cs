@@ -1174,6 +1174,23 @@ internal static class Program
             RescalePositionAfterPartialReduction(prSelf, 0.25m);
             Check(prSelf.SigmaEurAtEntry == 2.5m && prSelf.InitialExpectedEdgeEur == 0.5m && prSelf.BestUnrealizedNetEur == 0.25m,
                 "TRACKA_R2_R1M2_SIGMA_EUR_SCALES_ON_PARTIAL_REDUCTION");
+
+            // Track C EXP-C1 selftest witnesses (Arm 0 bit-exact parity + O(1) rv_M5_H1_ratio fail-closed).
+            {
+                var m5Self = new List<CausalOhlcvBar>();
+                decimal pxM5 = 100m;
+                for (var k = 0; k < 15; k++)
+                {
+                    var nxt = pxM5 * (k % 2 == 0 ? 1.001m : 0.9992m);
+                    m5Self.Add(new CausalOhlcvBar(k * M5, (k + 1) * M5, pxM5, Math.Max(pxM5, nxt), Math.Min(pxM5, nxt), nxt, 1m));
+                    pxM5 = nxt;
+                }
+                var rvOk = CausalMacroMicroSignalEngine.ComputeCausalM5ToH1RealizedVolRatio(m5Self, 15 * M5, 0.003d);
+                var rvNan = CausalMacroMicroSignalEngine.ComputeCausalM5ToH1RealizedVolRatio(m5Self, 15 * M5, double.NaN);
+                var rvShort = CausalMacroMicroSignalEngine.ComputeCausalM5ToH1RealizedVolRatio(m5Self.Take(10).ToList(), 15 * M5, 0.003d);
+                Check(double.IsFinite(rvOk) && rvOk > 0d && double.IsNaN(rvNan) && double.IsNaN(rvShort),
+                    "TRACKC_EXPC1_RV_M5_H1_RATIO_CAUSAL_O1_AND_FAIL_CLOSED");
+            }
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1257,9 +1274,27 @@ internal static class Program
                 signalEngineMode = SignalEngineMode.LegacyMultiFamily;
             else if (string.Equals(modeStr, "CausalOnlineRls", StringComparison.OrdinalIgnoreCase))
                 signalEngineMode = SignalEngineMode.CausalOnlineRls;
-            else if (string.Equals(modeStr, "CompactAlpha", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(modeStr, "CompactAlpha", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm0", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm0ControlCompactAlpha", StringComparison.OrdinalIgnoreCase))
                 signalEngineMode = SignalEngineMode.CompactAlpha;
+            else if (string.Equals(modeStr, "MacroMicroArm1MacroDir", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm1", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm1MacroDir", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.MacroMicroArm1MacroDir;
+            else if (string.Equals(modeStr, "MacroMicroArm2RvRatio", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm2", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm2RvM5H1Ratio", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.MacroMicroArm2RvRatio;
+            else if (string.Equals(modeStr, "MacroMicroArm3Combined", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm3", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(modeStr, "Arm3Combined", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.MacroMicroArm3Combined;
         }
+        bool isExecutiveSignalMode = signalEngineMode is SignalEngineMode.CompactAlpha
+            or SignalEngineMode.MacroMicroArm1MacroDir
+            or SignalEngineMode.MacroMicroArm2RvRatio
+            or SignalEngineMode.MacroMicroArm3Combined;
         if (initialCapital != NativeContinuousRiskAllocator.InitialCapitalEur && !nonCanonical)
             throw new Wave2Failure("NON_CANONICAL_INITIAL_CAPITAL_REFUSED");
         if (slippageBps < 0m) throw new Wave2Failure("NON_CANONICAL_NEGATIVE_SLIPPAGE_REFUSED");
@@ -1713,8 +1748,12 @@ internal static class Program
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
         var compactAlphaConfig = new CausalCompactAlphaConfig();
-        // Track A PR-A2 (A5): Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
-        IExecutiveAuthority executiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig());
+        CausalMacroMicroConfig? macroMicroConfig = isExecutiveSignalMode && signalEngineMode != SignalEngineMode.CompactAlpha
+            ? CausalMacroMicroConfig.ForSignalEngineMode(signalEngineMode, compactAlphaConfig)
+            : null;
+        // Track A PR-A2 (A5) + Track C EXP-C1: Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
+        var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig);
+        IExecutiveAuthority executiveAuthority = nativeExecutiveAuthority;
         using var executiveDigest = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
         long executiveDecisionSets = 0, executiveAdmits = 0, executiveNotExecutableRejects = 0;
         int executiveLastInformational = 0, executiveLastExecutable = 0;
@@ -1738,6 +1777,9 @@ internal static class Program
         const int MfMaxWindowM5Bars = 1440; // ~5 days of M5 bars -> full causal coverage for M15/M30/H1/H4
         var m5CausalIdxBySymbol = symbols.ToDictionary(s => s, _ => 0, StringComparer.Ordinal);
         var m5CausalBufBySymbol = symbols.ToDictionary(s => s, _ => new List<CausalOhlcvBar>(MfMaxWindowM5Bars + 32), StringComparer.Ordinal);
+        const int H1VolWindowBars = 24;
+        var h1PrevMidBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
+        var h1RetBufBySymbol = symbols.ToDictionary(s => s, _ => new Queue<double>(H1VolWindowBars + 2), StringComparer.Ordinal);
         int mfStepsEvaluated = 0, mfTotalRawSignals = 0, mfAdmittedSignals = 0, mfRejectedCostSignals = 0;
         var mfCountsByFamily = new Dictionary<string, int>(StringComparer.Ordinal);
         var mfCountsByTimeframe = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -1962,9 +2004,47 @@ internal static class Program
                     var lowMid = (b.BidL + b.AskL) / 2m;
                     if (t.Exclusion is null && openMid > 0m && highMid >= lowMid && lowMid > 0m)
                     {
+                        var midD = (double)mid;
+                        var h1Q = h1RetBufBySymbol[b.Symbol];
+                        if (h1PrevMidBySymbol.TryGetValue(b.Symbol, out var prevMidD) && prevMidD > 0d && midD > 0d)
+                        {
+                            var rH1 = Math.Log(midD / prevMidD);
+                            if (double.IsFinite(rH1))
+                            {
+                                h1Q.Enqueue(rH1);
+                                while (h1Q.Count > H1VolWindowBars) h1Q.Dequeue();
+                            }
+                        }
+                        if (midD > 0d) h1PrevMidBySymbol[b.Symbol] = midD;
+                        var causalH1Sigma1h = double.NaN;
+                        if (h1Q.Count >= H1VolWindowBars)
+                        {
+                            double s1 = 0d, s2 = 0d;
+                            foreach (var r in h1Q) { s1 += r; s2 += r * r; }
+                            var m1 = s1 / h1Q.Count;
+                            var v1 = Math.Max(0d, (s2 / h1Q.Count) - m1 * m1);
+                            var std1 = Math.Sqrt(v1);
+                            if (double.IsFinite(std1) && std1 > 1e-8d) causalH1Sigma1h = std1;
+                        }
+                        var m5ToH1RvRatio = double.NaN;
+                        if (m5.TryGetValue(b.Symbol, out var rawM5Sym))
+                        {
+                            var m5Buf = m5CausalBufBySymbol[b.Symbol];
+                            var m5Idx = m5CausalIdxBySymbol[b.Symbol];
+                            while (m5Idx < rawM5Sym.Count && rawM5Sym[m5Idx].OpenMs + M5 <= closeTime)
+                            {
+                                var conv = TryConvertM5Bar(rawM5Sym[m5Idx]);
+                                if (conv.HasValue) m5Buf.Add(conv.Value);
+                                m5Idx++;
+                            }
+                            m5CausalIdxBySymbol[b.Symbol] = m5Idx;
+                            if (m5Buf.Count > MfMaxWindowM5Bars)
+                                m5Buf.RemoveRange(0, m5Buf.Count - MfMaxWindowM5Bars);
+                            m5ToH1RvRatio = CausalMacroMicroSignalEngine.ComputeCausalM5ToH1RealizedVolRatio(m5Buf, closeTime, causalH1Sigma1h);
+                        }
                         rlsBatch.Add(new CausalRlsH1Bar(
                             b.Symbol, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
-                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing));
+                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing, m5ToH1RvRatio));
                         var taxClass = PepperstoneSymbolTaxonomy.Classify(b.Symbol, t.Contract.QuoteAsset).AssetClassName;
                         discoveryBatch.Add(new CausalFactorDiscoveryBar(
                             b.Symbol, taxClass, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
@@ -2004,7 +2084,7 @@ internal static class Program
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
-            if (signalEngineMode == SignalEngineMode.CompactAlpha)
+            if (isExecutiveSignalMode)
             {
                 var execEquity = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
                 var execEconomics = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
@@ -2037,7 +2117,7 @@ internal static class Program
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
                 : Array.Empty<CausalRlsSignalCandidate>();
             factorDiscovery.OnTimestampClosed(closeTime, discoveryBatch, isEvaluationWindow: closeTime >= tradeFromMs);
-            if (signalEngineMode == SignalEngineMode.CompactAlpha)
+            if (isExecutiveSignalMode)
             {
                 foreach (var caVol in compactAlphaSignals)
                     if (caVol.StopDistanceFraction > 0d && double.IsFinite(caVol.StopDistanceFraction))
@@ -2071,11 +2151,11 @@ internal static class Program
             }
             var unifiedByKey = new Dictionary<(string Symbol, int Horizon, int Direction), UnifiedEvalCandidate>();
             MultiFamilyUniverseEvaluationResult? mfRes = null;
-            if (signalEngineMode == SignalEngineMode.CompactAlpha || signalEngineMode == SignalEngineMode.CausalOnlineRls)
+            if (isExecutiveSignalMode || signalEngineMode == SignalEngineMode.CausalOnlineRls)
             {
-                // Val 10B (default CompactAlpha) / Val 9 (A/B CausalOnlineRls): clean separation from legacy heuristics.
-                var activeCausalSignals = signalEngineMode == SignalEngineMode.CompactAlpha ? compactAlphaSignals : rlsSignals;
-                var activeHorizonCount = signalEngineMode == SignalEngineMode.CompactAlpha
+                // Val 10B (default CompactAlpha) / Track C EXP-C1 (Arms 1-3) / Val 9 (A/B CausalOnlineRls): clean separation from legacy heuristics.
+                var activeCausalSignals = isExecutiveSignalMode ? compactAlphaSignals : rlsSignals;
+                var activeHorizonCount = isExecutiveSignalMode
                     ? executiveAuthority.HorizonsHours.Count
                     : rlsEngine.HorizonsHours.Count;
                 signalsSeen += rlsBatch.Count * activeHorizonCount;
@@ -2295,9 +2375,9 @@ internal static class Program
                 var residualEdgeEur = p.InitialExpectedEdgeEur * remFrac;
                 var residualEdgeBps = notionalEur > 0m ? (double)(residualEdgeEur / notionalEur * 10_000m) : 0d;
 
-                if (signalEngineMode == SignalEngineMode.CompactAlpha || signalEngineMode == SignalEngineMode.CausalOnlineRls)
+                if (isExecutiveSignalMode || signalEngineMode == SignalEngineMode.CausalOnlineRls)
                 {
-                    var activeApmSignals = signalEngineMode == SignalEngineMode.CompactAlpha ? compactAlphaSignals : rlsSignals;
+                    var activeApmSignals = isExecutiveSignalMode ? compactAlphaSignals : rlsSignals;
                     var bestRlsSig = activeApmSignals
                         .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && s.EdgeLcbBps > 0d)
                         .OrderByDescending(s => s.ScoreLowerBound)
@@ -2787,6 +2867,8 @@ internal static class Program
         var executiveAuthorityTelemetry = new Dictionary<string, object?>
         {
             ["authority"] = nameof(NativeExecutiveAuthority),
+            ["signalEngineMode"] = signalEngineMode.ToString(),
+            ["macroMicroArm"] = nativeExecutiveAuthority.ActiveArm.ToString(),
             ["decisionSets"] = executiveDecisionSets,
             ["admittedSignals"] = executiveAdmits,
             ["notExecutableUniverseRejects"] = executiveNotExecutableRejects,
@@ -3034,6 +3116,7 @@ internal static class Program
                 ["crossMarketCorrelationInRanking"] = true,
                 ["cleanSlateActivePositionManager"] = true,
                 ["causalCompactAlphaSignalEngine"] = signalEngineMode == SignalEngineMode.CompactAlpha,
+                ["causalMacroMicroSignalEngine"] = isExecutiveSignalMode && signalEngineMode != SignalEngineMode.CompactAlpha,
                 ["causalOnlineRlsSignalEngine"] = signalEngineMode == SignalEngineMode.CausalOnlineRls,
                 ["twoTierPreAllocatorRiskCap"] = true,
                 ["multiFamilyCausalSignalEngine"] = signalEngineMode == SignalEngineMode.LegacyMultiFamily,

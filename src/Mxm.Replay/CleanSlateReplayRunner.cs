@@ -57,7 +57,8 @@ public sealed record CleanSlateReplayBar(
     decimal PnlConversionFeeRate = 0m,
     string? QuoteAsset = null,
     bool MarketIsOpened = true,
-    int? ValidHistoryBars = null);
+    int? ValidHistoryBars = null,
+    double M5ToH1RealizedVolRatio = double.NaN);
 
 public sealed record CleanSlateReplayPendingOrder(
     string OrderId,
@@ -97,7 +98,8 @@ public sealed record CleanSlateReplayConfig(
     bool EnforceDynamicUniverseGate = true,
     CausalCompactAlphaConfig? ExecutiveSignalConfig = null,
     UniversePartitionConfig? UniversePartitionConfig = null,
-    ExecutiveSignalMode SignalMode = ExecutiveSignalMode.NativeExecutiveAuthority)
+    ExecutiveSignalMode SignalMode = ExecutiveSignalMode.NativeExecutiveAuthority,
+    CausalMacroMicroConfig? MacroMicroConfig = null)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -292,7 +294,7 @@ public sealed class CleanSlateCoreSession
         ArgumentNullException.ThrowIfNull(config);
         _config = config;
         _mhTsr = new MhTsrEngine(config.MhTsrConfig);
-        _executive = new NativeExecutiveAuthority(config.ExecutiveSignalConfig, config.UniversePartitionConfig);
+        _executive = new NativeExecutiveAuthority(config.ExecutiveSignalConfig, config.UniversePartitionConfig, config.MacroMicroConfig);
         if (!Enum.IsDefined(config.SignalMode))
             throw new ArgumentException("Invalid ExecutiveSignalMode.", nameof(config));
         if (config.UsePortfolioCandidateRanking && config.SignalMode != ExecutiveSignalMode.LegacyMhTsr)
@@ -366,7 +368,7 @@ public sealed class CleanSlateCoreSession
         var financing = ExecutiveBarAdapter.FinancingFromDailySwap(
             includeCausalSwap, b.SwapPerDayPerUnitEur, b.Bid, b.Ask, b.EurPerUnitPerPrice,
             b.TripleSwapWeekday, b.RolloverUtcMinute, b.TimestampUtcMs, b.ChargeSwapAtWeekends);
-        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing, b.M5ToH1RealizedVolRatio);
         var econ = ExecutiveInstrumentEconomics.FromQuote(
             b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
             b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);

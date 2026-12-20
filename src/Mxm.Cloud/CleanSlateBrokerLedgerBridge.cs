@@ -123,7 +123,8 @@ public sealed record CloudBarQuote(
     bool MarketIsOpened = true,
     IReadOnlyList<DynamicLeverageTierSpec>? DynamicLeverageTiers = null,
     decimal? AccountPreciseLeverage = null,
-    int? ValidHistoryBars = null);
+    int? ValidHistoryBars = null,
+    double M5ToH1RealizedVolRatio = double.NaN);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,
