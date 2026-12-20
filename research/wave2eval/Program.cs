@@ -508,6 +508,7 @@ internal static class Program
         var clamped = keepRatio < 0m ? 0m : (keepRatio > 1m ? 1m : keepRatio);
         p.InitialExpectedEdgeEur *= clamped;
         p.BestUnrealizedNetEur *= clamped;
+        p.SigmaEurAtEntry *= clamped; // Track A PR-A1 R2 (R1-m2): sigma risk scales with the remaining units
     }
 
     /// <summary>R2-m1: Fail-closed abort of Phase B2 pending fills if any Phase A planned active close failed to execute in Phase B1.</summary>
@@ -1123,6 +1124,10 @@ internal static class Program
             ddSelf.Observe(100m, 90m); ddSelf.Observe(95m, 80m);
             Check(ddSelf.Peak == 100m && ddSelf.MaxDdExact == 0.05m && ddSelf.MaxDdEnvelope == 0.20m && ddSelf.InvariantViolations == 0,
                 "TRACKA_A4_DUAL_DD_PEAK_ON_EXACT_PATH");
+            var prSelf = new Position { Units = 4m, SigmaEurAtEntry = 10m, InitialExpectedEdgeEur = 2m, BestUnrealizedNetEur = 1m };
+            RescalePositionAfterPartialReduction(prSelf, 0.25m);
+            Check(prSelf.SigmaEurAtEntry == 2.5m && prSelf.InitialExpectedEdgeEur == 0.5m && prSelf.BestUnrealizedNetEur == 0.25m,
+                "TRACKA_R2_R1M2_SIGMA_EUR_SCALES_ON_PARTIAL_REDUCTION");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -2173,7 +2178,6 @@ internal static class Program
 
             // R1-M4 (SEM-M1 active in-loop): evaluate every open position with CleanSlateActivePositionManager.
             var pendingActiveActions = new List<(Position Pos, ActivePositionDecision Decision)>();
-            var activeClosedPositionIds = new HashSet<string>(StringComparer.Ordinal);
             var usedRiskAtClose = positions.Sum(p =>
             {
                 var pfx = Fx(terms[p.Symbol].Contract.QuoteAsset);
@@ -2299,9 +2303,8 @@ internal static class Program
                     if (apmDec.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation)
                         apmRotationDecisions++;
                     pendingActiveActions.Add((p, apmDec));
-                    activeClosedPositionIds.Add(p.Id);
-                    freeMarginForApm = Math.Max(0m, freeMarginForApm + p.MarginEur - closeCostEur);
-                    freeRiskForApm = Math.Max(0m, freeRiskForApm + riskUsedEur - closeCostEur);
+                    // Track A PR-A1 R2 (R1-m3): no premature release of margin/risk before the PendingClose fill, so a
+                    // second APM rotation on the same H1 tick cannot consume unreleased capital.
                 }
                 else if (apmDec.Action == ActivePositionAction.Reduce)
                 {

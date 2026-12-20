@@ -79,13 +79,24 @@ public sealed class PendingCloseBook
     public int Registered { get; private set; }
     public int Executed { get; private set; }
     public int Cancelled { get; private set; }
+    public int Upgraded { get; private set; }
 
     public bool Register(PendingCloseOrder order)
     {
         if (order is null || string.IsNullOrWhiteSpace(order.PositionId) || string.IsNullOrWhiteSpace(order.Symbol) ||
             order.DueOpenMs <= 0L || order.CloseUnits <= 0m || string.IsNullOrWhiteSpace(order.Reason))
             throw new ArgumentException("TRACKA_PENDING_CLOSE_INVALID");
-        if (_pending.ContainsKey(order.PositionId)) return false; // one pending close per position, never stacked
+        if (_pending.TryGetValue(order.PositionId, out var existing))
+        {
+            // R2 (R1-m3): full close takes precedence: explicit upgrade partial -> full allowed, never downgrade/stack.
+            if (existing.IsPartial && !order.IsPartial)
+            {
+                _pending[order.PositionId] = order;
+                Upgraded++;
+                return true;
+            }
+            return false;
+        }
         _pending[order.PositionId] = order;
         Registered++;
         return true;

@@ -534,7 +534,8 @@ public static class DynamicUniverseEligibilityEngine
             maxSpreadBps = classCap;
         }
 
-        if (!double.IsFinite(spreadBps) || spreadBps <= 0d || spreadBps > maxSpreadBps)
+        // Track A PR-A1 R2 (R1-B1): zero spread (Ask == Bid > 0, Razor) is liquid; only non-finite, negative or too-wide fails closed.
+        if (!double.IsFinite(spreadBps) || spreadBps < 0d || spreadBps > maxSpreadBps)
         {
             return Reject(sym, spec.AssetClass, factor, "REJECT_ILLIQUID_SPREAD", spreadBps: spreadBps);
         }

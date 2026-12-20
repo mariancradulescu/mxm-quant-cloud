@@ -94,6 +94,13 @@ internal static class TrackAPrA1SurgicalCorrectnessChecks
         // Swap accrued before fill: a rollover in (decision, due) is charged while the position is still held (pending).
         check(PendingCloseBook.IsFillDue(due, due) && !PendingCloseBook.IsFillDue(due, due - 1L),
             "TRACKA-A2-9: rollover clocks inside (decision, fill) fall while the position is still held");
+        var up = new PendingCloseBook();
+        up.Register(new PendingCloseOrder("U1", "US500", due, 0.5m, true, "REDUCE"));
+        var upgraded = up.Register(new PendingCloseOrder("U1", "US500", due, 2m, false, "CLOSE"));
+        var downgraded = up.Register(new PendingCloseOrder("U1", "US500", due, 0.5m, true, "REDUCE"));
+        var uo = up.TakeIfDue("U1", due);
+        check(upgraded && !downgraded && up.Upgraded == 1 && uo is not null && !uo.IsPartial && uo.CloseUnits == 2m && uo.Reason == "CLOSE",
+            "TRACKA-A2-10 (R2 R1-m3): partial -> full upgrade allowed, full close precedence preserved, never downgraded");
     }
 
     private static NativeObservedContractTerms EthLike(long observedAt) => new NativeObservedContractTerms(
