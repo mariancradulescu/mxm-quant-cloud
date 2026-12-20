@@ -224,13 +224,12 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
     /// <summary>Causal warmup of one historical timestamp (no decisions emitted).</summary>
     public void WarmupTimestamp(
         long decisionTimeUtcMs,
-        IReadOnlyList<CausalRlsH1Bar> closedBars,
-        IReadOnlyCollection<string>? executableSymbols = null)
+        IReadOnlyList<CausalRlsH1Bar> closedBars)
     {
         ArgumentNullException.ThrowIfNull(closedBars);
         AdvanceClock(decisionTimeUtcMs);
         _ = _macroMicroEngine is not null
-            ? _macroMicroEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars, executableSymbols)
+            ? _macroMicroEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars)
             : _engine!.OnTimestampClosed(decisionTimeUtcMs, closedBars);
     }
 
@@ -246,7 +245,7 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
 
         // Informational universe always feeds the causal state (class pooling/telemetry), regardless of capital.
         var signals = _macroMicroEngine is not null
-            ? _macroMicroEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars, partition.ExecutableUniverse)
+            ? _macroMicroEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars)
             : _engine!.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars);
 
         var open = new SortedSet<(string, int)>();

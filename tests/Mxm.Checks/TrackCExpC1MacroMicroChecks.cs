@@ -32,6 +32,7 @@ public static class TrackCExpC1MacroMicroChecks
         CheckStrictCausalityAntiLookahead(check);
         CheckAutoSilencingOnPureRandomWalk(check);
         CheckAuto01StatelessRestartAndCoreReplayCloudParity(check);
+        CheckAuto01MixedUniverseVMacroParityR1M1(check);
     }
 
     private static List<(long Time, IReadOnlyList<CausalRlsH1Bar> Bars)> BuildSyntheticMacroMicroHistory(
@@ -70,8 +71,11 @@ public static class TrackCExpC1MacroMicroChecks
             // Energy follows macroDir strongly; Forex moves opposite to macroDir (negative beta -> auto-silenced).
             var energyDrift = macroDir * 0.0022d;
             var fxDrift = -macroDir * 0.0018d;
-            var noiseE = NextUnit() * 0.0020d;
-            var noiseF = NextUnit() * 0.0012d;
+            // R1-M1: V_macro(t) now averages the full InformationalUniverse, so every symbol shares the macro
+            // volatility regime (sigma_24h / sigma_240h co-moves across the universe as in a real risk-off shock).
+            var regimeVolScale = highVolRegime ? 5.0d : 1.0d;
+            var noiseE = NextUnit() * 0.0020d * regimeVolScale;
+            var noiseF = NextUnit() * 0.0012d * regimeVolScale;
             if (mutateFutureAfter && i > mutateAfterBar)
             {
                 energyDrift = -energyDrift * 3.0d;
@@ -314,7 +318,7 @@ public static class TrackCExpC1MacroMicroChecks
         for (var i = 0; i < history.Count; i++)
         {
             var (t, bars) = history[i];
-            var cands = engine.OnTimestampClosed(t, bars, new[] { "SpotCrude", "SpotBrent", "EURUSD" });
+            var cands = engine.OnTimestampClosed(t, bars);
             // Quiet bars (i % 5 == 2 -> rvRatio = 0.65 < 0.90 * ~1.0) must be gated out by Arm 3!
             if (i >= 300 && (i % 5 == 2) && cands.Count > 0)
                 gatedOutQuietBars = false;
@@ -337,7 +341,7 @@ public static class TrackCExpC1MacroMicroChecks
         // Also check NaN M5ToH1RealizedVolRatio is fail-closed in Arm 3.
         var lastT = (history.Count + 1) * HourMs;
         var nanBars = new[] { MakeBar("SpotCrude", lastT, 80d, 80.2d, 2.0d, double.NaN) };
-        var nanCands = engine.OnTimestampClosed(lastT, nanBars, new[] { "SpotCrude" });
+        var nanCands = engine.OnTimestampClosed(lastT, nanBars);
 
         check(rankingVerified && gatedOutQuietBars && formulaOk && nanCands.Count == 0,
             "EXPC1_ARM3_COMBINED_BIAS_RV_GATING_AND_NET_TO_COST_RANKING");
@@ -415,7 +419,7 @@ public static class TrackCExpC1MacroMicroChecks
                 MakeBar("SpotCrude", t, o2, p2, 3.0d, 1.0d),
                 MakeBar("EURUSD", t, o3, p3, 2.0d, 1.0d),
             };
-            totalEmitted += engine.OnTimestampClosed(t, bars, new[] { "SpotCrude", "EURUSD" }).Count;
+            totalEmitted += engine.OnTimestampClosed(t, bars).Count;
         }
         check(totalEmitted == 0, "EXPC1_AUTO_SILENCING_ON_PURE_RANDOM_WALK");
     }
@@ -435,16 +439,10 @@ public static class TrackCExpC1MacroMicroChecks
                 fullSets.Add(fullAuth.Decide(new ExecutiveSnapshot(t, bars, 300m, econ)));
 
             var rebuiltAuth = NativeExecutiveAuthority.ReconstructFromHistory(history.Take(360), null, null, cfg);
-            // Note: for Arm 1 & Arm 3, V_macro uses non-executable symbols when executableSymbols are passed during Decide;
-            // verify exact parity when WarmupTimestamp receives the same executableSymbols or via direct replay.
-            var rebuiltWithExec = new NativeExecutiveAuthority(null, null, cfg);
-            var execSyms = new[] { "SpotCrude", "SpotBrent", "EURUSD" };
-            for (var i = 0; i < 360; i++)
-                rebuiltWithExec.WarmupTimestamp(history[i].Time, history[i].Bars, execSyms);
-
+            // R1-M1: V_macro(t) is partition-independent, so the pure AUTO-01 reconstruction continues bit-exact.
             var tailSets = new List<ExecutiveDecisionSet>();
             for (var i = 360; i < history.Count; i++)
-                tailSets.Add(rebuiltWithExec.Decide(new ExecutiveSnapshot(history[i].Time, history[i].Bars, 300m, econ)));
+                tailSets.Add(rebuiltAuth.Decide(new ExecutiveSnapshot(history[i].Time, history[i].Bars, 300m, econ)));
 
             check(rebuiltAuth.ActiveArm == arm &&
                   NativeExecutiveAuthority.ComputeDecisionDigest(fullSets.Skip(360)) == NativeExecutiveAuthority.ComputeDecisionDigest(tailSets),
@@ -488,5 +486,86 @@ public static class TrackCExpC1MacroMicroChecks
               barNegRv.HasValue && double.IsNaN(barNegRv.Value.M5ToH1RealizedVolRatio) &&
               !barBadCost.HasValue,
             "EXPC1_EXECUTIVE_BAR_ADAPTER_FAIL_CLOSED_SANITIZATION");
+    }
+
+    /// <summary>
+    /// R1-M1 regression: mixed universe Executable subset of Informational (Informational=[EURUSD, XAUUSD],
+    /// Executable=[EURUSD] at 300 EUR). After an AUTO-01 ReconstructFromHistory restart, V_macro, d_macro,
+    /// per-class EWLS slopes and decisions on Arm 1 and Arm 3 must be bit-for-bit identical to continuous Decide.
+    /// </summary>
+    private static void CheckAuto01MixedUniverseVMacroParityR1M1(Action<bool, string> check)
+    {
+        const int total = 420;
+        const int restartAt = 290;
+        var history = new List<(long Time, IReadOnlyList<CausalRlsH1Bar> Bars)>(total);
+        double pxEur = 1.10d, pxXau = 2000d;
+        ulong rng = 0xD1B54A32D192ED03UL;
+        double NextUnit()
+        {
+            rng = rng * 6364136223846793005UL + 1442695040888963407UL;
+            return ((rng >> 11) / (double)(1UL << 53)) - 0.5d;
+        }
+        for (var i = 0; i < total; i++)
+        {
+            var t = (i + 1) * HourMs;
+            var hi = ((i / 72) % 2) == 1;
+            var prevEur = pxEur; var prevXau = pxXau;
+            pxEur *= Math.Exp((hi ? -0.0012d : 0.0010d) + NextUnit() * (hi ? 0.0030d : 0.0008d));
+            pxXau *= Math.Exp((hi ? 0.0025d : -0.0008d) + NextUnit() * (hi ? 0.0120d : 0.0020d));
+            history.Add((t, new CausalRlsH1Bar[]
+            {
+                MakeBar("EURUSD", t, prevEur, pxEur, 1.0d, double.NaN),
+                MakeBar("XAUUSD", t, prevXau, pxXau, 3.0d, double.NaN),
+            }));
+        }
+        var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal)
+        {
+            ["EURUSD"] = new ExecutiveInstrumentEconomics("EURUSD", 33m, 5m),
+            // XAUUSD min-lot margin exceeds the 300 EUR executable budget -> informational-only.
+            ["XAUUSD"] = new ExecutiveInstrumentEconomics("XAUUSD", 250m, 40m),
+        };
+
+        static bool SameBits(double a, double b) => BitConverter.DoubleToInt64Bits(a) == BitConverter.DoubleToInt64Bits(b);
+        static bool SameTelemetry(CausalMacroMicroTelemetrySnapshot? x, CausalMacroMicroTelemetrySnapshot? y)
+        {
+            if (x is null || y is null) return false;
+            if (!SameBits(x.LastVMacroRatio, y.LastVMacroRatio) || x.LastMacroDirection != y.LastMacroDirection) return false;
+            if (x.ClassBetaByClass.Count != y.ClassBetaByClass.Count) return false;
+            foreach (var kv in x.ClassBetaByClass)
+                if (!y.ClassBetaByClass.TryGetValue(kv.Key, out var v) || !SameBits(kv.Value, v)) return false;
+            foreach (var kv in x.ClassEffectiveObsByClass)
+                if (!y.ClassEffectiveObsByClass.TryGetValue(kv.Key, out var v) || !SameBits(kv.Value, v)) return false;
+            return true;
+        }
+
+        foreach (var arm in new[] { MacroMicroArm.Arm1MacroDir, MacroMicroArm.Arm3Combined })
+        {
+            var cfg = new CausalMacroMicroConfig { Arm = arm, MinEffectiveObsForLive = 5d, PriorLambda0 = 10d, MinRvHistoryBars = 12 };
+            var live = new NativeExecutiveAuthority(null, null, cfg);
+            var liveSets = new List<ExecutiveDecisionSet>(total);
+            CausalMacroMicroTelemetrySnapshot? liveAtRestart = null;
+            var partitionMixed = true;
+            for (var i = 0; i < total; i++)
+            {
+                var set = live.Decide(new ExecutiveSnapshot(history[i].Time, history[i].Bars, 300m, econ));
+                partitionMixed &= set.Partition.ExecutableUniverse.Count == 1 &&
+                                  set.Partition.ExecutableUniverse[0] == "EURUSD";
+                liveSets.Add(set);
+                if (i == restartAt - 1) liveAtRestart = live.GetMacroMicroTelemetrySnapshot();
+            }
+
+            var rebuilt = NativeExecutiveAuthority.ReconstructFromHistory(history.Take(restartAt), null, null, cfg);
+            var rebuiltAtRestart = rebuilt.GetMacroMicroTelemetrySnapshot();
+            var tail = new List<ExecutiveDecisionSet>(total - restartAt);
+            for (var i = restartAt; i < total; i++)
+                tail.Add(rebuilt.Decide(new ExecutiveSnapshot(history[i].Time, history[i].Bars, 300m, econ)));
+
+            var vMacroFinite = liveAtRestart is not null && double.IsFinite(liveAtRestart.LastVMacroRatio);
+            check(partitionMixed && vMacroFinite &&
+                  SameTelemetry(liveAtRestart, rebuiltAtRestart) &&
+                  SameTelemetry(live.GetMacroMicroTelemetrySnapshot(), rebuilt.GetMacroMicroTelemetrySnapshot()) &&
+                  NativeExecutiveAuthority.ComputeDecisionDigest(liveSets.Skip(restartAt)) == NativeExecutiveAuthority.ComputeDecisionDigest(tail),
+                $"EXPC1_R1M1_AUTO01_MIXED_UNIVERSE_VMACRO_EWLS_DECISION_BIT_PARITY_{arm}");
+        }
     }
 }

@@ -515,6 +515,42 @@ internal static class Program
     private static bool ShouldAbortPendingFillsOnUnexecutedCloses(int unexecutedActiveCloses, int pendingFillCount) =>
         unexecutedActiveCloses > 0 && pendingFillCount > 0;
 
+    /// <summary>
+    /// R1-M2 (fail-closed): CompactAlpha is the default ONLY when the "signalEngineMode" key is absent.
+    /// A present key with a non-string, null, empty/whitespace or unrecognized value throws INVALID_SIGNAL_ENGINE_MODE.
+    /// </summary>
+    internal static SignalEngineMode ParseSignalEngineMode(JsonElement cfg)
+    {
+        if (cfg.ValueKind != JsonValueKind.Object || !cfg.TryGetProperty("signalEngineMode", out var semProp))
+            return SignalEngineMode.CompactAlpha;
+        if (semProp.ValueKind != JsonValueKind.String)
+            throw new Wave2Failure("INVALID_SIGNAL_ENGINE_MODE");
+        var modeStr = semProp.GetString();
+        if (string.IsNullOrWhiteSpace(modeStr))
+            throw new Wave2Failure("INVALID_SIGNAL_ENGINE_MODE");
+        if (string.Equals(modeStr, "LegacyMultiFamily", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.LegacyMultiFamily;
+        if (string.Equals(modeStr, "CausalOnlineRls", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.CausalOnlineRls;
+        if (string.Equals(modeStr, "CompactAlpha", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm0", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm0ControlCompactAlpha", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.CompactAlpha;
+        if (string.Equals(modeStr, "MacroMicroArm1MacroDir", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm1MacroDir", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.MacroMicroArm1MacroDir;
+        if (string.Equals(modeStr, "MacroMicroArm2RvRatio", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm2", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm2RvM5H1Ratio", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.MacroMicroArm2RvRatio;
+        if (string.Equals(modeStr, "MacroMicroArm3Combined", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "Arm3Combined", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.MacroMicroArm3Combined;
+        throw new Wave2Failure("INVALID_SIGNAL_ENGINE_MODE");
+    }
+
     private static int SelfTest()
     {
         var fails = new List<string>();
@@ -1192,6 +1228,32 @@ internal static class Program
                     "TRACKC_EXPC1_RV_M5_H1_RATIO_CAUSAL_O1_AND_FAIL_CLOSED");
             }
         }
+        {
+            // R1-M2 witness: unknown / empty / whitespace / non-string / null signalEngineMode is rejected fail-closed;
+            // only a completely absent key defaults to CompactAlpha.
+            static string ModeOutcome(string json)
+            {
+                using var d = JsonDocument.Parse(json);
+                try { return ParseSignalEngineMode(d.RootElement).ToString(); }
+                catch (Wave2Failure f) { return f.Message; }
+            }
+            var badCases = new[]
+            {
+                "{\"signalEngineMode\":\"BOGUS_UNKNOWN_MODE_999\"}",
+                "{\"signalEngineMode\":\"\"}",
+                "{\"signalEngineMode\":\"   \"}",
+                "{\"signalEngineMode\":123}",
+                "{\"signalEngineMode\":null}",
+                "{\"signalEngineMode\":true}",
+                "{\"signalEngineMode\":[\"Arm1\"]}",
+            };
+            Check(badCases.All(c => ModeOutcome(c) == "INVALID_SIGNAL_ENGINE_MODE"),
+                "TRACKC_EXPC1_R1M2_INVALID_SIGNAL_ENGINE_MODE_FAIL_CLOSED");
+            Check(ModeOutcome("{\"initialCapitalEur\":300}") == nameof(SignalEngineMode.CompactAlpha) &&
+                  ModeOutcome("{\"signalEngineMode\":\"Arm3\"}") == nameof(SignalEngineMode.MacroMicroArm3Combined) &&
+                  ModeOutcome("{\"signalEngineMode\":\"CompactAlpha\"}") == nameof(SignalEngineMode.CompactAlpha),
+                "TRACKC_EXPC1_R1M2_ABSENT_KEY_DEFAULTS_COMPACT_ALPHA_VALID_MODES_PARSE");
+        }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -1265,32 +1327,7 @@ internal static class Program
         long endMs = cfg.GetProperty("endMs").GetInt64();
         string dataLabel = cfg.GetProperty("dataLabel").GetString() ?? "";
         bool projectTariff = cfg.TryGetProperty("projectCurrentTariffBackward", out var pt) && pt.GetBoolean();
-        var signalEngineMode = SignalEngineMode.CompactAlpha;
-        if (cfg.TryGetProperty("signalEngineMode", out var semProp) &&
-            semProp.ValueKind == JsonValueKind.String)
-        {
-            var modeStr = semProp.GetString();
-            if (string.Equals(modeStr, "LegacyMultiFamily", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.LegacyMultiFamily;
-            else if (string.Equals(modeStr, "CausalOnlineRls", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.CausalOnlineRls;
-            else if (string.Equals(modeStr, "CompactAlpha", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm0", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm0ControlCompactAlpha", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.CompactAlpha;
-            else if (string.Equals(modeStr, "MacroMicroArm1MacroDir", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm1", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm1MacroDir", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.MacroMicroArm1MacroDir;
-            else if (string.Equals(modeStr, "MacroMicroArm2RvRatio", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm2", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm2RvM5H1Ratio", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.MacroMicroArm2RvRatio;
-            else if (string.Equals(modeStr, "MacroMicroArm3Combined", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm3", StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(modeStr, "Arm3Combined", StringComparison.OrdinalIgnoreCase))
-                signalEngineMode = SignalEngineMode.MacroMicroArm3Combined;
-        }
+        var signalEngineMode = ParseSignalEngineMode(cfg);
         bool isExecutiveSignalMode = signalEngineMode is SignalEngineMode.CompactAlpha
             or SignalEngineMode.MacroMicroArm1MacroDir
             or SignalEngineMode.MacroMicroArm2RvRatio

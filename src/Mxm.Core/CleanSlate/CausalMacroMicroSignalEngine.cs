@@ -239,8 +239,7 @@ public sealed class CausalMacroMicroSignalEngine
 
     public IReadOnlyList<CausalRlsSignalCandidate> OnTimestampClosed(
         long decisionTimeUtcMs,
-        IReadOnlyList<CausalRlsH1Bar> closedBars,
-        IReadOnlyCollection<string>? executableSymbols = null)
+        IReadOnlyList<CausalRlsH1Bar> closedBars)
     {
         if (_controlEngine is not null)
             return _controlEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars);
@@ -389,12 +388,9 @@ public sealed class CausalMacroMicroSignalEngine
         int dMacro = 0;
         if (_config.Arm == MacroMicroArm.Arm1MacroDir || _config.Arm == MacroMicroArm.Arm3Combined)
         {
-            HashSet<string>? execSet = null;
-            if (executableSymbols is not null && executableSymbols.Count > 0)
-                execSet = new HashSet<string>(executableSymbols, StringComparer.Ordinal);
-
-            var nonExecSum = 0.0d;
-            var nonExecCnt = 0;
+            // R1-M1: V_macro(t) is defined purely on the full InformationalUniverse (every accepted closed bar),
+            // capital-invariant and independent of the ExecutableUniverse partition, so live Decide and AUTO-01
+            // ReconstructFromHistory are bit-exact.
             var allSum = 0.0d;
             var allCnt = 0;
 
@@ -410,16 +406,9 @@ public sealed class CausalMacroMicroSignalEngine
 
                 allSum += vr;
                 allCnt++;
-                if (execSet is not null && !execSet.Contains(sym))
-                {
-                    nonExecSum += vr;
-                    nonExecCnt++;
-                }
             }
 
-            if (nonExecCnt > 0)
-                vMacro = nonExecSum / nonExecCnt;
-            else if (allCnt > 0)
+            if (allCnt > 0)
                 vMacro = allSum / allCnt;
 
             if (double.IsFinite(vMacro))
