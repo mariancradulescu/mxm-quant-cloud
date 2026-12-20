@@ -2020,7 +2020,8 @@ internal static class Program
                         eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur,
                         eCommPerUnit, eCommPerUnit, 0m, GapQ99(gaps[eb.Symbol], et.AssetClass), executiveAuthority.WorstStopFraction);
                 }
-                var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics));
+                var executiveOpen = positions.Select(p => (p.Symbol, p.Horizon)).Distinct().OrderBy(x => x.Symbol, StringComparer.Ordinal).ThenBy(x => x.Horizon).ToList();
+                var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen));
                 executiveDigest.AppendData(System.Text.Encoding.UTF8.GetBytes(NativeExecutiveAuthority.CanonicalLine(executiveSet) + "\n"));
                 executiveDecisionSets++;
                 executiveLastInformational = executiveSet.Partition.InformationalUniverse.Count;

@@ -15,11 +15,13 @@ internal static class TrackAPrA2ExecutiveParityChecks
     private const string Binding = "track-a-pr-a2-parity-account";
     private const int Steps = 720;
     private const int RestartAt = 420;
+    private static string? FirstHalt;
 
     internal static void Run(Action<bool, string> check)
     {
         CheckUniversePartition(check);
         CheckCrossSurfaceAndRestartParity(check);
+        CheckEndToEndEmittedCandidateParity(check);
         CheckR1m4ExplicitRounding(check);
     }
 
@@ -34,7 +36,7 @@ internal static class TrackAPrA2ExecutiveParityChecks
     private static readonly (string Symbol, decimal P0, decimal MinU, decimal MarginPerUnit, decimal Drift)[] Universe =
     {
         ("EURUSD", 1.1000m, 100m, 0.0367m, 0.00025m),
-        ("US500", 5000m, 0.1m, 25m, -0.00020m),
+        ("US500", 5000m, 0.2m, 25m, -0.00020m),
         ("XAUUSD", 2000m, 1m, 100m, 0.00030m),
     };
 
@@ -172,6 +174,165 @@ internal static class TrackAPrA2ExecutiveParityChecks
         var dup = new NativeExecutiveAuthority(sigCfg);
         dup.WarmupTimestamp(HourMs, Array.Empty<CausalRlsH1Bar>());
         check(Throws(() => dup.WarmupTimestamp(HourMs, Array.Empty<CausalRlsH1Bar>())), "TRACKA-A5-8: non-increasing timestamps rejected");
+    }
+
+    /// <summary>
+    /// A5 full cutover: Replay (DEFAULT config, real allocator, real position book) is the leader. For every timestamp, the exact
+    /// same H1 bars + equity + open (symbol, horizon) book are fed to the Core/Wave2Eval authority and to the Cloud adapter
+    /// (DEFAULT config, open positions carried statelessly by broker labels). Emitted executable candidates and both SHA-256
+    /// digests must be bit-identical, including SKIP_ALREADY_OPEN_SYMBOL_HORIZON suppression and an AUTO-01 restart.
+    /// </summary>
+    private static void CheckEndToEndEmittedCandidateParity(Action<bool, string> check)
+    {
+        const decimal startBal = 300m;
+        var stream = BuildStream();
+        var sigCfg = ParitySignalConfig();
+
+        // 1) Replay, default config (NativeExecutiveAuthority is the actual candidate source).
+        var replayCfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, startBal, "TRACKA_PR_A2_E2E",
+            RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg);
+        var replay = new CleanSlateCoreSession(replayCfg);
+        check(replay.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority, "TRACKA-A5-E0: Replay default candidate source is NativeExecutiveAuthority");
+        foreach (var row in stream) replay.StepTimestamp(row[0].TimestampUtcMs, row);
+        var rSets = replay.ExecutiveDecisions;
+        var rDeals = replay.BuildResult().BrokerRealizedDeals;
+        var rEmitted = replay.ExecutiveEmittedCandidates;
+        var opened = replay.BuildResult().Decisions.Count(d => d.Admitted);
+        var skips = rSets.Sum(x => x.Decisions.Count(d => d.Reason == NativeExecutiveAuthority.ReasonAlreadyOpen));
+        check(rEmitted.Count > 0 && opened > 0 && skips > 0,
+            $"TRACKA-A5-E1: Replay default path emits executive candidates into the allocator (emitted={rEmitted.Count}, admitted={opened}, skipOpen={skips})");
+        check(rEmitted.All(e => rSets.Single(x => x.DecisionTimeUtcMs == e.DecisionTimeUtcMs).ExecutableSignals
+                .Any(sg => sg.Symbol == e.Candidate.Symbol && sg.HorizonHours == e.HorizonHours && sg.Direction == e.Candidate.Direction)),
+            "TRACKA-A5-E2: every emitted Replay candidate is an ADMIT of the executive authority (no MhTsr source)");
+
+        // 2) Core / Wave2Eval authority on identical inputs (equity + open book recorded by Replay).
+        var core = new NativeExecutiveAuthority(sigCfg);
+        var cSets = new List<ExecutiveDecisionSet>();
+        var cEmitted = new List<ExecutiveEmittedCandidate>();
+        for (var s = 0; s < stream.Count; s++)
+        {
+            var rs = rSets[s];
+            var bars = new List<CausalRlsH1Bar>();
+            var econ = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
+            foreach (var b in stream[s])
+            {
+                var (bar, e) = CleanSlateCoreSession.BuildExecutiveInputs(b, core.WorstStopFraction);
+                if (bar.HasValue) bars.Add(bar.Value);
+                econ[b.Symbol] = e;
+            }
+            var set = core.Decide(new ExecutiveSnapshot(rs.DecisionTimeUtcMs, bars, rs.Partition.EquityEur, econ, rs.OpenSymbolHorizons));
+            cSets.Add(set);
+            foreach (var sg in set.ExecutableSignals)
+            {
+                var cand = CleanSlateCoreSession.BuildCandidateFromExecutive(stream[s].Single(b => b.Symbol == sg.Symbol), sg);
+                if (cand is not null) cEmitted.Add(new ExecutiveEmittedCandidate(set.DecisionTimeUtcMs, sg.HorizonHours, cand));
+            }
+        }
+
+        // 3) Cloud adapter, default config; ledger mirrors Replay equity and open (symbol, horizon) book via broker labels.
+        var cloudCfg = CleanSlateCloudConfig.CreateLiveOperational("TRACKA_PR_A2_E2E", requireMatureSignal: false) with { ExecutiveSignalConfig = sigCfg };
+        CloudBrokerLedgerSnapshot Ledger(int s, long at)
+        {
+            var rs = rSets[s];
+            var eq = rs.Partition.EquityEur;
+            var row = stream[s];
+            var pos = new List<CloudBrokerOpenPositionRaw>();
+            var k = 0;
+            foreach (var (sym, h) in rs.OpenSymbolHorizons)
+            {
+                var b = row.Single(x => x.Symbol == sym);
+                var mid = (b.Bid + b.Ask) / 2m;
+                pos.Add(new CloudBrokerOpenPositionRaw(
+                    PositionId: "P" + (k++).ToString(System.Globalization.CultureInfo.InvariantCulture) + "_" + sym + "_" + h.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Symbol: sym, Factor: b.Factor, Family: b.Family, Direction: 1, VolumeUnits: b.MinVolumeUnits,
+                    EntryTimeUtcMs: at - HourMs, EntryPrice: mid, StopPrice: mid * 0.98m, AdverseSlippagePrice: b.AdverseSlippagePrice,
+                    EurPerUnitPerPrice: b.EurPerUnitPerPrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
+                    EntryCostEur: 0m, CloseCostEur: 0m, MinimumCommissionEur: 0m, SwapPerDayPerUnitEur: 0m,
+                    MarginEur: b.MarginPerUnitEur * b.MinVolumeUnits, FloatingNetProfitEur: 0m,
+                    Label: CleanSlateOrderLabel.Format(h, sym, 1, at - HourMs)));
+            }
+            // Mirror the Replay broker ledger exactly: realized deals settle balance, the open book carries the floating PnL.
+            var deals = rDeals.Where(d => d.TimestampUtcMs <= at)
+                .Select(d => new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows))
+                .ToList();
+            var balance = startBal + deals.Sum(d => d.NetProfitEur);
+            if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - balance };
+            var margin = pos.Sum(p => p.MarginEur);
+            return new CloudBrokerLedgerSnapshot(Binding, "EUR", at, balance, eq, margin, eq - margin,
+                Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
+        }
+        CleanSlateCloudStatelessAdapter RunCloud(int from, out int halted)
+        {
+            var a = new CleanSlateCloudStatelessAdapter(cloudCfg);
+            var startLedger = Ledger(from, from == 0 ? 0L : stream[from - 1][0].TimestampUtcMs);
+            a.ReconstructFromBrokerLedger(startLedger, initialBalanceOverrideEur: startBal);
+            if (from > 0) a.WarmupMhTsrFromBars(stream.Take(from).SelectMany(r => r).Select(ToCloud).ToList());
+            halted = 0;
+            for (var s = from; s < stream.Count; s++)
+            {
+                var ts = stream[s][0].TimestampUtcMs;
+                var res = a.EvaluateClosedBarTimestamp(ts, stream[s].Select(ToCloud).ToList(), Ledger(s, ts));
+                if (res.State != CloudStatelessOperationalState.Operational || res.HaltReason is not null) { halted++; FirstHalt ??= $"s={s} {res.State} {res.HaltReason}"; }
+            }
+            return a;
+        }
+        var cloud = RunCloud(0, out var cloudHalts);
+        check(cloud.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority && cloudHalts == 0,
+            $"TRACKA-A5-E3: Cloud default candidate source is NativeExecutiveAuthority and stays operational (halts={cloudHalts}) {FirstHalt}");
+
+        var rDec = replay.ExecutiveDecisionDigest;
+        var rEm = replay.ExecutiveEmittedCandidateDigest;
+        check(NativeExecutiveAuthority.ComputeDecisionDigest(cSets) == rDec && cloud.ExecutiveDecisionDigest == rDec,
+            $"TRACKA-A5-E4: decision SHA-256 identical Core/Wave2Eval == Replay == Cloud incl. open book ({rDec})");
+        check(ExecutiveOpenBook.ComputeEmittedCandidateDigest(cEmitted) == rEm && cloud.ExecutiveEmittedCandidateDigest == rEm &&
+              cEmitted.Count == rEmitted.Count && cloud.ExecutiveEmittedCandidates.Count == rEmitted.Count,
+            $"TRACKA-A5-E5: emitted executable candidates SHA-256 identical Core/Wave2Eval == Replay == Cloud (n={rEmitted.Count}, {rEm})");
+
+        // SKIP_ALREADY_OPEN_SYMBOL_HORIZON: identical suppressed (t, symbol, horizon) triples on all three surfaces.
+        static List<string> Skips(IEnumerable<ExecutiveDecisionSet> sets) => sets.SelectMany(x => x.Decisions)
+            .Where(d => d.Reason == NativeExecutiveAuthority.ReasonAlreadyOpen)
+            .Select(d => $"{d.DecisionTimeUtcMs}:{d.Symbol}:{d.HorizonHours}").ToList();
+        var rSk = Skips(rSets);
+        check(rSk.Count > 0 && rSk.SequenceEqual(Skips(cSets)) && rSk.SequenceEqual(Skips(cloud.ExecutiveDecisions)) &&
+              !rEmitted.Any(e => rSets.Single(x => x.DecisionTimeUtcMs == e.DecisionTimeUtcMs).OpenSymbolHorizons.Contains((e.Candidate.Symbol, e.HorizonHours))),
+            $"TRACKA-A5-E6: SKIP_ALREADY_OPEN_SYMBOL_HORIZON suppresses identical (t,symbol,horizon) on all 3 surfaces (n={rSk.Count}); no open pair re-emitted");
+
+        // AUTO-01: Cloud restart (labels + closed-bar history only) and Core ReconstructFromHistory at mid-stream.
+        var tailEm = ExecutiveOpenBook.ComputeEmittedCandidateDigest(rEmitted.Where(e => e.DecisionTimeUtcMs > stream[RestartAt - 1][0].TimestampUtcMs));
+        var tailDec = NativeExecutiveAuthority.ComputeDecisionDigest(rSets.Skip(RestartAt));
+        var cloudRestarted = RunCloud(RestartAt, out var restartHalts);
+        var hist = new List<(long, IReadOnlyList<CausalRlsH1Bar>)>();
+        for (var s = 0; s < RestartAt; s++)
+            hist.Add((stream[s][0].TimestampUtcMs, stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Bar!.Value).ToList()));
+        var coreRe = NativeExecutiveAuthority.ReconstructFromHistory(hist, sigCfg);
+        var coreReSets = new List<ExecutiveDecisionSet>();
+        var coreReEm = new List<ExecutiveEmittedCandidate>();
+        for (var s = RestartAt; s < stream.Count; s++)
+        {
+            var rs = rSets[s];
+            var bars = stream[s].Select(b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Bar!.Value).ToList();
+            var econ = stream[s].ToDictionary(b => b.Symbol, b => CleanSlateCoreSession.BuildExecutiveInputs(b, 0.025m).Economics, StringComparer.Ordinal);
+            var set = coreRe.Decide(new ExecutiveSnapshot(rs.DecisionTimeUtcMs, bars, rs.Partition.EquityEur, econ, rs.OpenSymbolHorizons));
+            coreReSets.Add(set);
+            foreach (var sg in set.ExecutableSignals)
+            {
+                var cand = CleanSlateCoreSession.BuildCandidateFromExecutive(stream[s].Single(b => b.Symbol == sg.Symbol), sg);
+                if (cand is not null) coreReEm.Add(new ExecutiveEmittedCandidate(set.DecisionTimeUtcMs, sg.HorizonHours, cand));
+            }
+        }
+        check(restartHalts == 0 && cloudRestarted.ExecutiveEmittedCandidateDigest == tailEm && cloudRestarted.ExecutiveDecisionDigest == tailDec &&
+              ExecutiveOpenBook.ComputeEmittedCandidateDigest(coreReEm) == tailEm && NativeExecutiveAuthority.ComputeDecisionDigest(coreReSets) == tailDec,
+            $"TRACKA-A5-E7: AUTO-01 mid-stream restart (Cloud labels+bars, Core history) -> bit-identical emitted candidates ({tailEm}) and decisions ({tailDec})");
+
+        // Explicit legacy opt-in still available and isolated.
+        var legacy = new CleanSlateCoreSession(replayCfg with { SignalMode = ExecutiveSignalMode.LegacyMhTsr });
+        foreach (var row in stream.Take(50)) legacy.StepTimestamp(row[0].TimestampUtcMs, row);
+        check(legacy.SignalMode == ExecutiveSignalMode.LegacyMhTsr && legacy.ExecutiveEmittedCandidates.Count == 0,
+            "TRACKA-A5-E8: LegacyMhTsr only by explicit opt-in; native emission path inactive in legacy mode");
+        check(ExecutiveOpenBook.FromLabels(new[] { ("EURUSD", (string?)"garbage") }, new[] { 12, 24, 48 }).Count == 3 &&
+              ExecutiveOpenBook.FromLabels(new[] { ("EURUSD", (string?)CleanSlateOrderLabel.Format(24, "EURUSD", 1, HourMs)) }, new[] { 12, 24, 48 })
+                  .SequenceEqual(new[] { ("EURUSD", 24) }),
+            "TRACKA-A5-E9: stateless open book from broker labels; unparseable label blocks every horizon (fail-closed)");
     }
 
     private static void CheckUniversePartition(Action<bool, string> check)

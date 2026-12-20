@@ -144,7 +144,8 @@ public sealed record ExecutiveDecisionSet(
     long DecisionTimeUtcMs,
     UniversePartition Partition,
     IReadOnlyList<CausalRlsSignalCandidate> ExecutableSignals,
-    IReadOnlyList<ExecutiveDecision> Decisions);
+    IReadOnlyList<ExecutiveDecision> Decisions,
+    IReadOnlyList<(string Symbol, int HorizonHours)> OpenSymbolHorizons);
 
 /// <summary>Single native executive decision contract shared by Wave2Eval, Mxm.Replay and Mxm.Cloud.</summary>
 public interface IExecutiveAuthority
@@ -221,9 +222,16 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         // Informational universe always feeds the causal state (class pooling/telemetry), regardless of capital.
         var signals = _engine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars);
 
-        var open = new HashSet<(string, int)>();
+        var open = new SortedSet<(string, int)>();
         if (snapshot.OpenSymbolHorizons is not null)
-            foreach (var oh in snapshot.OpenSymbolHorizons) open.Add((oh.Symbol, oh.HorizonHours));
+            foreach (var oh in snapshot.OpenSymbolHorizons)
+            {
+                if (string.IsNullOrWhiteSpace(oh.Symbol) || oh.HorizonHours <= 0)
+                    throw new ArgumentException("Invalid open (symbol, horizon) pair.", nameof(snapshot));
+                open.Add((oh.Symbol, oh.HorizonHours));
+            }
+        var openList = new List<(string Symbol, int HorizonHours)>(open.Count);
+        foreach (var oh in open) openList.Add(oh);
 
         var ordered = new List<CausalRlsSignalCandidate>(signals);
         ordered.Sort(static (x, y) =>
@@ -262,7 +270,7 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
                 snapshot.DecisionTimeUtcMs, s.Symbol, s.HorizonHours, s.Direction, action, reason,
                 s.PredictedGrossEdgeBps, s.EdgeLcbBps, s.StopDistanceFraction, econ.MinLotMarginEur, econ.MinLotWorstCaseLossEur));
         }
-        return new ExecutiveDecisionSet(snapshot.DecisionTimeUtcMs, partition, executable, decisions);
+        return new ExecutiveDecisionSet(snapshot.DecisionTimeUtcMs, partition, executable, decisions, openList);
     }
 
     private void AdvanceClock(long t)
@@ -282,7 +290,9 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
           .Append("|E=").Append(set.Partition.EquityEur.ToString(ic))
           .Append("|INFO=").Append(string.Join(",", set.Partition.InformationalUniverse))
           .Append("|EXEC=").Append(string.Join(",", set.Partition.ExecutableUniverse))
-          .Append("|EXCL=");
+          .Append("|OPEN=");
+        foreach (var o in set.OpenSymbolHorizons) sb.Append(o.Symbol).Append(':').Append(o.HorizonHours.ToString(ic)).Append(';');
+        sb.Append("|EXCL=");
         foreach (var x in set.Partition.Exclusions) sb.Append(x.Symbol).Append(':').Append(x.Reason).Append(';');
         foreach (var d in set.Decisions)
             sb.Append("|D=").Append(d.Symbol).Append(',').Append(d.HorizonHours.ToString(ic)).Append(',')
@@ -322,5 +332,65 @@ public static class ExecutiveBarAdapter
         return new CausalRlsH1Bar(symbol, closeTimeUtcMs - H1Ms, closeTimeUtcMs, o, h, l, mid,
             Math.Max(0d, double.IsFinite(spreadBps) ? spreadBps : 0d),
             Math.Max(0d, double.IsFinite(costBps) ? costBps : 0d), financing);
+    }
+}
+
+/// <summary>
+/// Track A PR-A2 (A5 cutover): candidate source for Replay and Cloud. NativeExecutiveAuthority is the DEFAULT;
+/// LegacyMhTsr exists only as an explicit opt-in for legacy MhTsrEngine-specific tests.
+/// </summary>
+public enum ExecutiveSignalMode
+{
+    NativeExecutiveAuthority = 0,
+    LegacyMhTsr = 1,
+}
+
+/// <summary>One executable candidate actually emitted by a surface into the allocator / order-intent pipeline.</summary>
+public sealed record ExecutiveEmittedCandidate(long DecisionTimeUtcMs, int HorizonHours, CleanSlateCandidate Candidate);
+
+/// <summary>Stateless open (symbol, horizon) book shared by every surface.</summary>
+public static class ExecutiveOpenBook
+{
+    /// <summary>
+    /// Open pairs from broker position labels (AUTO-01: the label carries the horizon, zero LocalStorage).
+    /// A position whose label cannot be parsed blocks EVERY horizon of its symbol (fail-closed).
+    /// </summary>
+    public static IReadOnlyCollection<(string Symbol, int HorizonHours)> FromLabels(
+        IEnumerable<(string Symbol, string? Label)> positions, IReadOnlyList<int> horizons)
+    {
+        ArgumentNullException.ThrowIfNull(positions);
+        ArgumentNullException.ThrowIfNull(horizons);
+        var set = new SortedSet<(string, int)>();
+        foreach (var (sym, label) in positions)
+        {
+            if (string.IsNullOrWhiteSpace(sym)) continue;
+            if (CleanSlateOrderLabel.TryParse(label, out var parsed) && parsed is not null &&
+                string.Equals(parsed.Symbol, sym, StringComparison.Ordinal))
+                set.Add((sym, parsed.HorizonBars));
+            else
+                foreach (var h in horizons) set.Add((sym, h));
+        }
+        var list = new List<(string Symbol, int HorizonHours)>(set.Count);
+        foreach (var x in set) list.Add(x);
+        return list;
+    }
+
+    /// <summary>Canonical SHA-256 over the emitted executable candidates (exact decimal/double fields).</summary>
+    public static string ComputeEmittedCandidateDigest(IEnumerable<ExecutiveEmittedCandidate> emitted)
+    {
+        ArgumentNullException.ThrowIfNull(emitted);
+        var ic = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+        foreach (var e in emitted)
+        {
+            var c = e.Candidate;
+            sb.Append(e.DecisionTimeUtcMs.ToString(ic)).Append('|').Append(c.Symbol).Append('|').Append(e.HorizonHours.ToString(ic))
+              .Append('|').Append(c.Direction.ToString(ic)).Append('|').Append(c.ReferencePrice.ToString(ic))
+              .Append('|').Append(c.StopDistancePrice.ToString(ic)).Append('|').Append(c.ExpectedGrossPerUnitEur.ToString(ic))
+              .Append('|').Append(c.ExpectedCostPerUnitEur.ToString(ic)).Append('|').Append(c.SigmaCyclePerUnitEur.ToString(ic))
+              .Append('|').Append(c.MarginPerUnitEur.ToString(ic)).Append('|').Append(c.ScoreLowerBound.ToString("R", ic))
+              .Append('\n');
+        }
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant();
     }
 }

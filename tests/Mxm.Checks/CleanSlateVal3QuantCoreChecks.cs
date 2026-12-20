@@ -348,6 +348,7 @@ public static class CleanSlateVal3QuantCoreChecks
             RequireMatureSignal: false,
             IncludeCausalSwapInSignalCostBps: true,
             UsePortfolioCandidateRanking: true,
+            SignalMode: ExecutiveSignalMode.LegacyMhTsr, // explicit legacy MhTsrEngine opt-in (Track A PR-A2)
             CrossMarketConfig: new CrossMarketConfig { VolatilityEwmaBars = 10, CorrelationEwmaBars = 15, MinCorrelationObservations = 8 },
             ShadowReplayConfig: new ShadowReplayConfig { MaxPendingEpisodes = 64, MinMaturedEpisodes = 5 });
 
@@ -389,7 +390,8 @@ public static class CleanSlateVal3QuantCoreChecks
                 InitialBalanceEur: 300m,
                 Provenance: "M31_M1_W5A",
                 RequireMatureSignal: false,
-                UsePortfolioCandidateRanking: true);
+                UsePortfolioCandidateRanking: true,
+                SignalMode: ExecutiveSignalMode.LegacyMhTsr); // explicit legacy MhTsrEngine opt-in (Track A PR-A2)
             var startMs = new DateTimeOffset(2025, 4, 7, 10, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
             var session = new CleanSlateCoreSession(cfgRanked, candidateOverride: (bar, _) =>
                 new CleanSlateCandidate(

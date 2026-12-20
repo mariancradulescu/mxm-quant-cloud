@@ -224,7 +224,8 @@ public static class CleanSlateDualModeReplayChecks
             new BrokerCashFlowTransaction(501, bars[30].TimestampUtcMs, BrokerCashFlowKind.Deposit, 100m),
             new BrokerCashFlowTransaction(502, bars[75].TimestampUtcMs, BrokerCashFlowKind.Withdrawal, 60m),
         };
-        var cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 250m, "CORE_REPLAY_PARITY");
+        var cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 250m, "CORE_REPLAY_PARITY",
+            SignalMode: ExecutiveSignalMode.LegacyMhTsr); // explicit legacy MhTsrEngine opt-in (Track A PR-A2): this check targets real MhTsrEngine signals
 
         // Run via CleanSlateReplayRunner
         var replayRes = CleanSlateReplayRunner.Run(cfg, bars, scheduledCashFlows: cashFlows);
