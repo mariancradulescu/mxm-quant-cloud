@@ -77,6 +77,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOUR = 3_600_000
+ALLOWED_SIGNAL_ENGINE_MODES = (
+    "CompactAlpha",
+    "MacroMicroArm1MacroDir",
+    "MacroMicroArm2RvRatio",
+    "MacroMicroArm3Combined",
+    "CausalOnlineRls",
+    "LegacyMultiFamily",
+)
 M5 = 300_000
 DAY = 86_400_000
 PRICE_SCALE = Decimal(100_000)
@@ -2446,9 +2454,34 @@ def evaluate(args) -> int:
             inputs = {tick_files[0].name: sha256_file(tick_files[0])}
             from_ms, end_ms = ANNUAL_FROM, ANNUAL_UNTIL
             if needs_bar_aggregation:
-                log("aggregating " + tick_files[0].name + " ...")
-                agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
-                agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+                bars_cache = scratch / "bars_agg_cache.json"
+                reused = False
+                if getattr(args, "reuse_bars", False) and h1_csv.is_file() and m5_csv.is_file() and bars_cache.is_file():
+                    try:
+                        cached = json.loads(bars_cache.read_text(encoding="utf-8"))
+                        if (
+                            cached.get("inputs") == inputs
+                            and cached.get("max_records") == args.max_records
+                            and cached.get("h1_sha256") == sha256_file(h1_csv)
+                            and cached.get("m5_sha256") == sha256_file(m5_csv)
+                            and isinstance(cached.get("agg"), dict)
+                        ):
+                            log("reusing verified cached H1/M5 bars from scratch ...")
+                            agg = cached["agg"]
+                            reused = True
+                    except Exception:
+                        reused = False
+                if not reused:
+                    log("aggregating " + tick_files[0].name + " ...")
+                    agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
+                    agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+                    write_json(bars_cache, {
+                        "inputs": inputs,
+                        "max_records": args.max_records,
+                        "h1_sha256": sha256_file(h1_csv),
+                        "m5_sha256": sha256_file(m5_csv),
+                        "agg": agg,
+                    })
             else:
                 agg = {"source": "CUSTODY_TICKS_DIRECT_" + tick_files[0].name}
             gaps_arg = None
@@ -2564,10 +2597,16 @@ def evaluate(args) -> int:
 
     trade_from = from_ms + args.warmup_days * DAY
     cfg = scratch / "config.json"
-    write_json(cfg, {"initialCapitalEur": float(Decimal(str(args.initial_capital))), "nonCanonical": bool(args.non_canonical),
-                     "slippageBpsPerSide": float(Decimal(str(args.slippage_bps))), "requireMature": bool(args.require_mature),
-                     "tradeFromMs": trade_from, "endMs": end_ms, "dataLabel": data_label,
-                     "projectCurrentTariffBackward": True})
+    cfg_payload = {"initialCapitalEur": float(Decimal(str(args.initial_capital))), "nonCanonical": bool(args.non_canonical),
+                   "slippageBpsPerSide": float(Decimal(str(args.slippage_bps))), "requireMature": bool(args.require_mature),
+                   "tradeFromMs": trade_from, "endMs": end_ms, "dataLabel": data_label,
+                   "projectCurrentTariffBackward": True}
+    signal_engine_mode = getattr(args, "signal_engine_mode", None)
+    if signal_engine_mode is not None:
+        if signal_engine_mode not in ALLOWED_SIGNAL_ENGINE_MODES:
+            fail("INVALID_SIGNAL_ENGINE_MODE", out, {"signalEngineMode": signal_engine_mode})
+        cfg_payload["signalEngineMode"] = signal_engine_mode
+    write_json(cfg, cfg_payload)
     dotnet, dll, env = build_native(scratch / "native-build")
     if (scratch / "native-out").exists():
         shutil.rmtree(scratch / "native-out")  # N6: never read a stale native_summary.json
@@ -2694,6 +2733,10 @@ def main(argv=None) -> int:
     e.add_argument("--until-utc")
     e.add_argument("--non-canonical", action="store_true",
                    help="explicitly accept non-canonical overrides (reported as NON-CANONICAL)")
+    e.add_argument("--signal-engine-mode", default=None, choices=ALLOWED_SIGNAL_ENGINE_MODES,
+                   help="optional native Wave2Eval signalEngineMode (default: omit -> CompactAlpha)")
+    e.add_argument("--reuse-bars", action="store_true", default=False,
+                   help="reuse verified scratch H1/M5 bars when tick inputs SHA-256 match")
     s = sub.add_parser("seal")
     s.add_argument("--work", required=True)
     i = sub.add_parser("inspect")
