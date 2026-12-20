@@ -917,6 +917,32 @@ internal static class Program
             var w9Tele = w9Rls.GetTelemetrySnapshot();
             Check(w9Rls.IsConfigValid && futureOut.Count == 0 && w9Tele.IgnoredFutureUpdates == 1,
                 "W9_RLS_IGNORES_FUTURE_BAR_FAIL_CLOSED");
+
+            // 7. Val 10A: CausalFactorDiscoveryEngine read-only observer + B5 privacy + compact JSON (<250 KB) + R1-m1/m2/m3 witnesses.
+            var w10Cfd = new CausalFactorDiscoveryEngine();
+            w10Cfd.OnTimestampClosed(1L * Hour, new[]
+            {
+                new CausalFactorDiscoveryBar("SYNTH_FX", PepperstoneSymbolTaxonomy.Classify("EURUSD").AssetClassName, 0L, 2L * Hour, 1.10m, 1.11m, 1.09m, 1.105m, 0.8d, 0.6d, 0.5d)
+            }, isEvaluationWindow: true);
+            for (var step = 0; step < 300; step++)
+            {
+                var closeT = (step + 2L) * Hour;
+                var pxA = 100m + 0.08m * step + (step % 3 == 0 ? 0.05m : -0.02m);
+                var pxB = 50m + 0.02m * step + (step % 2 == 0 ? 0.03m : -0.03m);
+                w10Cfd.OnTimestampClosed(closeT, new[]
+                {
+                    new CausalFactorDiscoveryBar("SYNTH_A", PepperstoneSymbolTaxonomy.Classify("EURUSD").AssetClassName, closeT - Hour, closeT, pxA - 0.02m, pxA + 0.08m, pxA - 0.06m, pxA, 0.8d, 0.5d, 0.5d, new CausalFinancingProfile(0.5d, -1.2d)),
+                    new CausalFactorDiscoveryBar("SYNTH_B", PepperstoneSymbolTaxonomy.Classify("XAUUSD").AssetClassName, closeT - Hour, closeT, pxB - 0.01m, pxB + 0.05m, pxB - 0.05m, pxB, 1.5d, 0.5d, 0.5d, new CausalFinancingProfile(-1.0d, 0.4d)),
+                }, isEvaluationWindow: step >= 60);
+            }
+            var w10Rpt = w10Cfd.BuildReport();
+            var w10Json = JsonSerializer.Serialize(w10Rpt);
+            Check(w10Rpt.ReadOnlyObserver && w10Rpt.B5AggregateOnly && w10Rpt.PairCount == 120 &&
+                  w10Rpt.IgnoredFutureBars == 1 && w10Rpt.AssetClassesObserved >= 2 &&
+                  w10Rpt.PerAssetClassTopPairs.Count > 0 && w10Json.Length < 250_000 &&
+                  !w10Json.Contains("SYNTH_A", StringComparison.Ordinal) &&
+                  !w10Json.Contains("SYNTH_B", StringComparison.Ordinal),
+                "W10A_CAUSAL_FACTOR_DISCOVERY_B5_COMPACT_OBSERVER");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1454,6 +1480,7 @@ internal static class Program
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
         var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
+        var factorDiscovery = new CausalFactorDiscoveryEngine();
         int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
         int val9TwoTierStopCapRejects = 0, val9TwoTierStressCapRejects = 0;
         int val8DdThrottleSteps = 0, val8DdRecoverySteps = 0;
@@ -1582,6 +1609,7 @@ internal static class Program
             var batch = new List<MhTsrSymbolBar>();
             var cmBatch = new List<CrossMarketBar>();
             var rlsBatch = new List<CausalRlsH1Bar>();
+            var discoveryBatch = new List<CausalFactorDiscoveryBar>();
             var shadowQuotes = new Dictionary<string, ShadowClosedQuote>(StringComparer.Ordinal);
             var barCostBpsBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
@@ -1678,6 +1706,11 @@ internal static class Program
                         rlsBatch.Add(new CausalRlsH1Bar(
                             b.Symbol, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
                             Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing));
+                        var taxClass = PepperstoneSymbolTaxonomy.Classify(b.Symbol, t.Contract.QuoteAsset).AssetClassName;
+                        discoveryBatch.Add(new CausalFactorDiscoveryBar(
+                            b.Symbol, taxClass, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
+                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(commBps)),
+                            Math.Max(0d, (double)slippageBps), financing));
                     }
                     shadowQuotes[b.Symbol] = new ShadowClosedQuote(
                         b.Symbol, mid, Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(commBps)),
@@ -1702,6 +1735,7 @@ internal static class Program
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             var rlsSignals = rlsEngine.OnTimestampClosed(closeTime, rlsBatch);
+            factorDiscovery.OnTimestampClosed(closeTime, discoveryBatch, isEvaluationWindow: closeTime >= tradeFromMs);
             if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
             {
                 foreach (var rsVol in rlsSignals)
@@ -2572,7 +2606,9 @@ internal static class Program
                 ["shadowCounterfactualReplay"] = "PASSIVE_COUNTERFACTUAL_TELEMETRY",
                 ["cleanSlateFitnessEvaluator"] = "POST_RUN_FITNESS_DIAGNOSTIC",
                 ["crossMarketGlobalFactorTelemetry"] = "PASSIVE_STATE_REPORTING",
+                ["causalFactorDiscoveryEngine"] = "READ_ONLY_B5_AGGREGATE_OBSERVER",
             },
+            ["causalFactorDiscovery"] = factorDiscovery.BuildReport(),
             ["execution"] = "ENTRY_AND_HORIZON_EXIT_AT_NEXT_M5_OPEN; STOP_FILL=min(stop-reserve, adverse extreme); FLOOR_GUARD_FILL=adverse extreme; MFE_INTRABAR_PEAK=true",
             ["costModel"] = "Mxm.Core.NativeBrokerContractCosts.Quote/QuoteCurrentAlgo + ObservedDailySwapEur",
             ["tariffProjection"] = projectTariff ? "CURRENT_CAPTURE_PROJECTED_BACKWARD_CONDITIONAL_NOT_HISTORICAL" : "NONE",

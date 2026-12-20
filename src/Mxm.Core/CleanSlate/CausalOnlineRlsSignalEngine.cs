@@ -349,7 +349,11 @@ public sealed class CausalOnlineRlsSignalEngine
         if (validBars.Count == 0)
             return Array.Empty<CausalRlsSignalCandidate>();
 
-        validBars.Sort(static (a, b) => string.Compare(a.Symbol, b.Symbol, StringComparison.Ordinal));
+        validBars.Sort(static (a, b) =>
+        {
+            var cmp = string.Compare(a.Symbol, b.Symbol, StringComparison.Ordinal);
+            return cmp != 0 ? cmp : a.CloseTimeUtcMs.CompareTo(b.CloseTimeUtcMs);
+        });
 
         // Step 1: Mature pending labels strictly at/before decisionTimeUtcMs and append closed bars.
         var freshBars = new List<(CausalRlsH1Bar Bar, SymbolState State)>(validBars.Count);
@@ -375,7 +379,7 @@ public sealed class CausalOnlineRlsSignalEngine
                 {
                     if (p.EntryMid > 0m)
                     {
-                        var retBps = (double)((bar.CloseMid - p.EntryMid) / p.EntryMid * 10_000m);
+                        var retBps = SafeRelativeReturn(bar.CloseMid, p.EntryMid) * 10_000d;
                         ObserveMaturedLabel(bar.Symbol, p.HorizonHours, p.Features, retBps, bar.CloseTimeUtcMs, decisionTimeUtcMs);
                     }
                     state.Pending.Remove(node);
@@ -544,8 +548,13 @@ public sealed class CausalOnlineRlsSignalEngine
         var varRatio4h = ComputeVarianceRatio4h(bars);
         var autocorr1 = ComputeLag1Autocorr(bars, 24);
         var volRegime = s6 / s72 - 1.0d;
-        var range = (double)(bar.HighMid - bar.LowMid);
-        var clv = range > 1e-8d ? (double)(2m * bar.CloseMid - bar.HighMid - bar.LowMid) / range : 0d;
+        var highD = (double)bar.HighMid;
+        var lowD = (double)bar.LowMid;
+        var closeD = (double)bar.CloseMid;
+        var range = highD - lowD;
+        var clv = double.IsFinite(range) && range > 1e-8d
+            ? Math.Clamp((2.0d * closeD - highD - lowD) / range, -1.0d, 1.0d)
+            : 0d;
         var csRelStr = r4 - csMedian;
         var costToVol = bar.SpreadBps / Math.Max(s24 * 10_000d, 1.0d);
 
@@ -655,7 +664,7 @@ public sealed class CausalOnlineRlsSignalEngine
             }
         }
 
-        // Exact symmetrization + diagonal bounds + Cauchy-Schwarz off-diagonal projection for PSD stability.
+        // Exact symmetrization + diagonal bounds + Cauchy-Schwarz off-diagonal projection + global Cholesky PSD enforcement (W10A R1-m1).
         for (var i = 0; i < FeatureDimension; i++)
             newP[i, i] = Math.Clamp(newP[i, i], _config.DiagonalFloor, _config.DiagonalCap);
 
@@ -670,6 +679,8 @@ public sealed class CausalOnlineRlsSignalEngine
                 newP[j, i] = clamped;
             }
         }
+
+        EnforceStrictPsd(newP, _config.DiagonalFloor);
 
         // Commit atomically.
         Array.Copy(newW, head.W, FeatureDimension);
@@ -687,7 +698,7 @@ public sealed class CausalOnlineRlsSignalEngine
         if (n <= lag) return 0d;
         var prev = bars[n - 1 - lag].CloseMid;
         var cur = bars[n - 1].CloseMid;
-        return prev > 0m ? (double)((cur - prev) / prev) : 0d;
+        return SafeRelativeReturn(cur, prev);
     }
 
     private static double ComputeReturnStd(List<CausalRlsH1Bar> bars, int window)
@@ -702,7 +713,7 @@ public sealed class CausalOnlineRlsSignalEngine
         {
             var p0 = bars[start + i - 1].CloseMid;
             var p1 = bars[start + i].CloseMid;
-            var r = p0 > 0m ? (double)((p1 - p0) / p0) : 0d;
+            var r = SafeRelativeReturn(p1, p0);
             rets[i] = r;
             sum += r;
         }
@@ -741,7 +752,7 @@ public sealed class CausalOnlineRlsSignalEngine
         {
             var p0 = bars[start + i - lag].CloseMid;
             var p1 = bars[start + i].CloseMid;
-            var r = p0 > 0m ? (double)((p1 - p0) / p0) : 0d;
+            var r = SafeRelativeReturn(p1, p0);
             rets[i] = r;
             sum += r;
         }
@@ -770,8 +781,8 @@ public sealed class CausalOnlineRlsSignalEngine
             var p0 = bars[idx - 2].CloseMid;
             var p1 = bars[idx - 1].CloseMid;
             var p2 = bars[idx].CloseMid;
-            x[i] = p0 > 0m ? (double)((p1 - p0) / p0) : 0d;
-            y[i] = p1 > 0m ? (double)((p2 - p1) / p1) : 0d;
+            x[i] = SafeRelativeReturn(p1, p0);
+            y[i] = SafeRelativeReturn(p2, p1);
             mx += x[i];
             my += y[i];
         }
@@ -806,6 +817,85 @@ public sealed class CausalOnlineRlsSignalEngine
         for (var i = 0; i < FeatureDimension; i++)
             s += a[i] * b[i];
         return s;
+    }
+
+    private static double SafeRelativeReturn(decimal cur, decimal prev)
+    {
+        var p0 = (double)prev;
+        var p1 = (double)cur;
+        if (!double.IsFinite(p0) || !double.IsFinite(p1) || p0 <= 0d)
+            return 0d;
+        var r = (p1 - p0) / p0;
+        return double.IsFinite(r) ? r : 0d;
+    }
+
+    public static bool IsStrictPsd(double[,] matrix, double minPivot = 1e-12d)
+    {
+        var n = matrix.GetLength(0);
+        if (n != matrix.GetLength(1) || n == 0)
+            return false;
+        var l = new double[n, n];
+        for (var i = 0; i < n; i++)
+        {
+            for (var j = 0; j <= i; j++)
+            {
+                var sum = matrix[i, j];
+                if (!double.IsFinite(sum))
+                    return false;
+                for (var k = 0; k < j; k++)
+                    sum -= l[i, k] * l[j, k];
+                if (i == j)
+                {
+                    if (!double.IsFinite(sum) || sum <= minPivot)
+                        return false;
+                    l[i, j] = Math.Sqrt(sum);
+                }
+                else
+                {
+                    l[i, j] = sum / l[j, j];
+                    if (!double.IsFinite(l[i, j]))
+                        return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void EnforceStrictPsd(double[,] matrix, double diagonalFloor)
+    {
+        var minPivot = Math.Max(1e-12d, diagonalFloor * 1e-4d);
+        if (IsStrictPsd(matrix, minPivot))
+            return;
+
+        // Shrink off-diagonals geometrically toward diagonal matrix (guaranteed strict PSD since diag >= diagonalFloor > 0).
+        const int maxShrinkSteps = 24;
+        const double shrinkFactor = 0.85d;
+        var n = matrix.GetLength(0);
+        for (var step = 0; step < maxShrinkSteps; step++)
+        {
+            for (var i = 0; i < n; i++)
+            {
+                for (var j = i + 1; j < n; j++)
+                {
+                    var scaled = matrix[i, j] * shrinkFactor;
+                    matrix[i, j] = scaled;
+                    matrix[j, i] = scaled;
+                }
+            }
+            if (IsStrictPsd(matrix, minPivot))
+                return;
+        }
+
+        // Deterministic fail-closed fallback: pure diagonal matrix with guaranteed strictly positive diagonal.
+        for (var i = 0; i < n; i++)
+        {
+            matrix[i, i] = Math.Max(matrix[i, i], diagonalFloor);
+            for (var j = i + 1; j < n; j++)
+            {
+                matrix[i, j] = 0d;
+                matrix[j, i] = 0d;
+            }
+        }
     }
 
     private static double QuadForm(double[,] p, double[] x)
