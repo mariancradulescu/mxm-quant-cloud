@@ -167,9 +167,9 @@ static class NativeContractCostChecks
             Intraday(intraday,friday,split,1,10m)==-.2m&&Intraday(intraday,split,end,1,5m)==-.25m&&
             Intraday(intraday,friday,end,-1,10m)==.63m,"per-charge half-up, direction and reduced units on supported intraday schedule");
         var ambiguous=intraday with {SwapTimeUtcMinute=1320};
-        check(NativeBrokerContractCosts.NextScheduledSwapCharge(ambiguous,friday) is null&&
-            NativeBrokerContractCosts.ObservedDailySwapChargeClocks(ambiguous,friday,friday+3*hour,1,10m,false,friday) is null,
-            "ambiguous 4h/22UTC cannot certify a fictitious no-charge interval");
+        check(NativeBrokerContractCosts.NextScheduledSwapCharge(ambiguous,friday)==friday+2*hour&&
+            NativeBrokerContractCosts.ObservedDailySwapChargeClocks(ambiguous,friday,end,1,10m,false,friday)!.SequenceEqual(expectedIntraday),
+            "Track A PR-A1: 4h/22UTC resolves to modulo-period phase 02:00 (same grid as 4h/02UTC), never a fictitious no-charge window");
         check(Intraday(intraday with {SwapCalculationType=1},friday,end,1,10m) is null&&
             Intraday(intraday with {TripleSwapWeekday=5},friday,end,1,10m) is null,
             "intraday percentage and triple-slot distribution not invented");

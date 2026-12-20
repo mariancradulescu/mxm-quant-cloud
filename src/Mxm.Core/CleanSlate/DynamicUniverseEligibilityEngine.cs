@@ -495,7 +495,9 @@ public static class DynamicUniverseEligibilityEngine
             return Reject(sym, spec.AssetClass, factor, "REJECT_MARKET_CLOSED");
 
         // Gate 1: Liquidity, quote causality, spread & causal bar history.
-        if (spec.Bid <= 0m || spec.Ask <= 0m || spec.Ask <= spec.Bid)
+        // Track A PR-A1 (A3/IV.9): bid == ask is a valid zero-spread Razor quote (e.g. EURUSD); only a crossed
+        // (ask < bid) or non-positive quote is rejected fail-closed. Reason code kept for telemetry continuity.
+        if (spec.Bid <= 0m || spec.Ask <= 0m || spec.Ask < spec.Bid)
             return Reject(sym, spec.AssetClass, factor, "REJECT_ZERO_OR_CROSSED_SPREAD");
 
         if (spec.LastQuoteTimestampUtcMs <= 0L)

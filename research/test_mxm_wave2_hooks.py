@@ -198,9 +198,10 @@ class Wave2HookWitnesses(unittest.TestCase):
             self.assertGreaterEqual(Decimal(str(g["q99"])), Decimal("0.001"), s)
         self.assertTrue(self.base_sum["gapReserveFinal"]["EURUSD"]["canCrossCloseAtEnd"])
         self.assertTrue(self.base_sum["gapReserveFinal"]["BTCUSD"]["canCrossCloseAtEnd"])  # MAI-19 RISK-2: crypto always flash-gap protected
-        # crypto 4h/22:00 swap schedule is outside the Core model -> declared exclusion, never silent
-        self.assertEqual(self.base_sum["excludedSymbols"].get("BTCUSD"), "SWAP_MODEL_UNSUPPORTED_BY_CORE")
-        self.assertFalse(any(c["symbol"] in ("BTCUSD", "ETHUSD") for c in self.base_cyc))
+        # Track A PR-A1 (A3/IV.4): the crypto 4h/22:00 swap schedule is priced by the canonical Core model
+        # (modulo-period phase, exact fractional accrual) -> no swap-model exclusion; excludedSymbols lists only real exclusions.
+        for sym in ("BTCUSD", "ETHUSD"):
+            self.assertNotEqual(self.base_sum["excludedSymbols"].get(sym), "SWAP_MODEL_UNSUPPORTED_BY_CORE")
 
     def test_b3_zero_admission_fails_closed(self):
         raw = custody_terms()
@@ -704,9 +705,21 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertNotIn("DEMONSTRATED_ON_THIS_WINDOW", (out / "wave2_custody_evaluation.json").read_text())
         self.assertNotIn("DEMONSTRATED_ON_THIS_WINDOW", (out / "wave2_custody_evaluation.md").read_text())
         self.assertTrue(rep["knownLimits"])
+        # Track A PR-A1 (A3/IV.4): no known limit may claim a BTC/ETH exclusion that excludedSymbols does not carry.
+        for lim in rep["knownLimits"]:
+            self.assertNotIn("are excluded", lim)
         self.assertEqual(rep["disclosuresDocument"], "research/WAVE2_HOOKS_DISCLOSURES.md")
         src = (ROOT / "research" / "mxm_wave2_custody_eval.py").read_text()
         self.assertNotIn('"DEMONSTRATED_ON_THIS_WINDOW"', src)
+
+    def test_track_a_pr_a1_known_limits_do_not_claim_false_crypto_exclusion(self):
+        src = (ROOT / "research" / "mxm_wave2_custody_eval.py").read_text()
+        self.assertNotIn("outside the canonical Core swap model and are excluded", src)
+        self.assertNotIn("declared exclusion, always in excludedSymbols", src)
+        import importlib
+        mod = importlib.import_module("research.mxm_wave2_custody_eval")
+        self.assertFalse(any("are excluded" in lim for lim in mod.KNOWN_LIMITS))
+        self.assertTrue(any("excludedSymbols reports only" in lim for lim in mod.KNOWN_LIMITS))
 
     def test_n1_forced_pass_of_window_checks_still_undemonstrated(self):
         # force every window-level condition true: status must still be UNDEMONSTRATED
@@ -1803,13 +1816,18 @@ class Wave2HookWitnesses(unittest.TestCase):
         md = (out / "wave2_custody_evaluation.md").read_text()
         self.assertEqual(rep["status"], "EVALUATED")
         self.assertEqual(rep["economicStatus"], "UNDEMONSTRATED")
-        # MC-30 ObserveIntrabarFloatingPeak + R1-m2 MD label & effective horizon
-        self.assertTrue(rep["drawdown"]["intrabarMfePeakObserved"])
+        # Track A PR-A1 (A4): peak exclusively on the exact simultaneous path; non-simultaneous MFE no longer inflates it.
+        self.assertFalse(rep["drawdown"]["intrabarMfePeakObserved"])
         self.assertIsNotNone(rep["drawdown"]["maxFavorableEquityEur"])
         self.assertGreaterEqual(Decimal(str(rep["drawdown"]["maxFavorableEquityEur"])),
                                 Decimal(str(rep["capital"]["maxCloseEquityEur"])))
-        self.assertIn("ObserveIntrabarFloatingPeak=true", rep["drawdown"]["basis"])
-        self.assertIn("Max continuous DD (M5 intrabar MFE+MAE)", md)
+        self.assertIn("DD_A exact simultaneous", rep["drawdown"]["basis"])
+        dual = rep["drawdown"]["dualCertification"]
+        self.assertEqual(dual["ddInvariantViolations"], 0)
+        self.assertLessEqual(Decimal(str(dual["ddExactSimultaneousMax"])), Decimal(str(dual["ddConservativeEnvelopeMax"])))
+        self.assertFalse(dual["shadowCalibratorFeedEnabled"])
+        self.assertEqual(dual["shadowRlsRejectedUpdates"], 0)
+        self.assertIn("Max continuous DD (M5 dual: DD_B envelope, peak on DD_A exact path)", md)
         self.assertIn("Effective horizon (trading days / meets >=12m OWNER)", md)
         self.assertIn("effectiveTradingDays", rep["window"])
         self.assertIn("meets12MonthEffectiveHorizon", rep["window"])
