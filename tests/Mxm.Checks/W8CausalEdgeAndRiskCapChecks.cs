@@ -73,10 +73,10 @@ internal static class W8CausalEdgeAndRiskCapChecks
               wclRej == CausalUnitEconomicsGovernance.RejectNetToWclRatio,
             "W8_EXEC_GATE_REJECTS_LOW_NET_TO_WCL_RATIO");
 
-        // Breaker requires stricter K (2.25) and MinNetBps (5.0)
+        // Breaker requires stricter K (2.00) and MinNetBps (3.5)
         var marginalForBreaker = new ExecutionUnitEconomicsInput(
-            ExpectedGrossEdgeBps: 10.0d, TrueRoundTripCostBps: 5.0d,
-            GrossTotalEur: 0.10m, TrueFrictionTotalEur: 0.05m, MinLotWclEur: 2.0m,
+            ExpectedGrossEdgeBps: 9.0d, TrueRoundTripCostBps: 5.0d,
+            GrossTotalEur: 0.09m, TrueFrictionTotalEur: 0.05m, MinLotWclEur: 2.0m,
             ExecutionVolumeUnits: 1m, MinVolumeUnits: 1m, IsBreakerMinVolume: true);
         check(!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(marginalForBreaker, cfg, out var brkRej) &&
               brkRej == CausalUnitEconomicsGovernance.RejectBreakerHurdle,
@@ -185,14 +185,14 @@ internal static class W8CausalEdgeAndRiskCapChecks
         var t10 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(270m, 300m);   // 10% DD
         var t14 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m);   // 14% DD
         var t14Big = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(2580m, 3000m); // 14% DD at 10x capital
-        var t18 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(246m, 300m);   // 18% DD
+        var t20 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);   // 20% DD
         var t22 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(234m, 300m);   // 22% DD
         check(t0.InputValid && !t0.IsThrottled && t0.WclCapMultiplier == 1.0m &&
               !t10.IsThrottled && t10.WclCapMultiplier == 1.0m &&
-              t14.IsThrottled && !t14.IsRecoveryMode && t14.WclCapMultiplier < 1.0m && t14.WclCapMultiplier > 0.35m &&
+              t14.IsThrottled && !t14.IsRecoveryMode && t14.WclCapMultiplier < 1.0m && t14.WclCapMultiplier > 0.50m &&
               t14.WclCapMultiplier == t14Big.WclCapMultiplier && Math.Abs(t14.MinNetBpsAdditive - t14Big.MinNetBpsAdditive) < 1e-12d &&
-              t18.IsRecoveryMode && t18.WclCapMultiplier == 0.35m && t18.MinAdapterTrustMultiplier == 0.70d &&
-              t22.IsRecoveryMode && t22.WclCapMultiplier == 0.35m,
+              t20.IsRecoveryMode && t20.WclCapMultiplier == 0.50m && t20.MinAdapterTrustMultiplier == 0.0d &&
+              t22.IsRecoveryMode && t22.WclCapMultiplier == 0.50m,
             "W8_DD_THROTTLE_MONOTONE_AND_CAPITAL_SCALE_INVARIANT");
         check(!CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(-10m, 300m).InputValid,
             "W8_DD_THROTTLE_INVALID_INPUT_FAIL_CLOSED");

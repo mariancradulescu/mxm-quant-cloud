@@ -809,8 +809,8 @@ internal static class Program
             var thrMid = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m); // 14% DD
             var thrHi = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);  // 20% DD
             Check(thrLow.InputValid && !thrLow.IsThrottled && thrLow.WclCapMultiplier == 1.0m &&
-                  thrMid.IsThrottled && thrMid.WclCapMultiplier < 1.0m && thrMid.WclCapMultiplier > 0.35m &&
-                  thrHi.IsRecoveryMode && thrHi.WclCapMultiplier == 0.35m,
+                  thrMid.IsThrottled && thrMid.WclCapMultiplier < 1.0m && thrMid.WclCapMultiplier > 0.50m &&
+                  thrHi.IsRecoveryMode && thrHi.WclCapMultiplier == 0.50m && thrHi.MinAdapterTrustMultiplier == 0.0d,
                 "W8_PROGRESSIVE_DD_THROTTLE_MONOTONE");
 
             var (resBpsWeak, resEurWeak) = ComputeCausalResidualEdge(1, -1, 0.30d, 20d, 10d, 0.50m, 500m, 0.55d);
@@ -944,6 +944,24 @@ internal static class Program
                   !w10Json.Contains("SYNTH_B", StringComparison.Ordinal),
                 "W10A_CAUSAL_FACTOR_DISCOVERY_B5_COMPACT_OBSERVER");
         }
+        // 8. Val 10 Phase B: CausalCompactAlphaSignalEngine (horizons {16,24,48}, fail-closed config, anti-lookahead, weekend swap propagation).
+        {
+            var w10b = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+            var badCfgThrew = false;
+            try { _ = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig { LcbZ = -1d }); }
+            catch (ArgumentOutOfRangeException) { badCfgThrew = true; }
+            var futOut = w10b.OnTimestampClosed(1_736_121_600_000L, new[]
+            {
+                new CausalRlsH1Bar("SYNTH_X", 1_736_121_600_000L, 1_736_125_200_000L, 100m, 101m, 99m, 100.5m, 1.5d, 2.5d)
+            });
+            var wkndDays = CausalFinancingCostEstimator.CountEffectiveSwapDays(
+                1_736_550_000_000L, 24, DayOfWeek.Wednesday, 21, chargeWeekends: true);
+            Check(badCfgThrew &&
+                  w10b.HorizonsHours.SequenceEqual(new[] { 16, 24, 48 }) &&
+                  futOut.Count == 0 && w10b.GetTelemetrySnapshot().IgnoredFutureUpdates == 1 &&
+                  wkndDays == 1,
+                "W10B_COMPACT_CAUSAL_ALPHA_SELFTEST");
+        }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -1017,12 +1035,17 @@ internal static class Program
         long endMs = cfg.GetProperty("endMs").GetInt64();
         string dataLabel = cfg.GetProperty("dataLabel").GetString() ?? "";
         bool projectTariff = cfg.TryGetProperty("projectCurrentTariffBackward", out var pt) && pt.GetBoolean();
-        var signalEngineMode = SignalEngineMode.CausalOnlineRls;
+        var signalEngineMode = SignalEngineMode.CompactAlpha;
         if (cfg.TryGetProperty("signalEngineMode", out var semProp) &&
-            semProp.ValueKind == JsonValueKind.String &&
-            string.Equals(semProp.GetString(), "LegacyMultiFamily", StringComparison.OrdinalIgnoreCase))
+            semProp.ValueKind == JsonValueKind.String)
         {
-            signalEngineMode = SignalEngineMode.LegacyMultiFamily;
+            var modeStr = semProp.GetString();
+            if (string.Equals(modeStr, "LegacyMultiFamily", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.LegacyMultiFamily;
+            else if (string.Equals(modeStr, "CausalOnlineRls", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.CausalOnlineRls;
+            else if (string.Equals(modeStr, "CompactAlpha", StringComparison.OrdinalIgnoreCase))
+                signalEngineMode = SignalEngineMode.CompactAlpha;
         }
         if (initialCapital != NativeContinuousRiskAllocator.InitialCapitalEur && !nonCanonical)
             throw new Wave2Failure("NON_CANONICAL_INITIAL_CAPITAL_REFUSED");
@@ -1479,6 +1502,7 @@ internal static class Program
 
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
+        var compactAlphaEngine = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
         var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
         var factorDiscovery = new CausalFactorDiscoveryEngine();
         int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
@@ -1650,31 +1674,51 @@ internal static class Program
                 CausalFinancingProfile? financing = null;
                 if (t.Exclusion is null && mid > 0m && Fx(t.Contract.QuoteAsset) is { } fxSwap && b.AskC >= b.BidC && b.BidC > 0m)
                 {
-                    var notionalSwapEur = t.Contract.MinimumUnits * mid * fxSwap.DebitToEur;
-                    if (notionalSwapEur > 0m)
+                    // Val 10B fix: propagate ChargeSwapAtWeekends + probe at 100x MinimumUnits (overflow-guarded)
+                    // to eliminate 0.01 EUR money-digit quantization bias (+/-1.5..4.1 bps/day).
+                    var probeUnits = t.Contract.MinimumUnits > 0m && t.Contract.MinimumUnits <= decimal.MaxValue / 100m
+                        ? 100m * t.Contract.MinimumUnits
+                        : t.Contract.MinimumUnits;
+                    decimal probeNotionalSwapEur = 0m;
+                    try
                     {
+                        probeNotionalSwapEur = probeUnits * mid * fxSwap.DebitToEur;
+                    }
+                    catch (OverflowException)
+                    {
+                        probeUnits = t.Contract.MinimumUnits;
+                        try { probeNotionalSwapEur = probeUnits * mid * fxSwap.DebitToEur; }
+                        catch (OverflowException) { probeNotionalSwapEur = 0m; }
+                    }
+                    if (probeNotionalSwapEur > 0m)
+                    {
+                        var chargeWeekends = t.Contract.ChargeSwapAtWeekends ?? false;
                         var tripleDow = t.Contract.TripleSwapWeekday is >= 1 and <= 7
                             ? (t.Contract.TripleSwapWeekday.Value == 7 ? DayOfWeek.Sunday : (DayOfWeek)t.Contract.TripleSwapWeekday.Value)
                             : DayOfWeek.Wednesday;
                         var rolloverHour = t.Contract.SwapTimeUtcMinute is >= 0 and < 1440
                             ? t.Contract.SwapTimeUtcMinute.Value / 60
                             : 21;
-                        var effDays1d = CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 24, tripleDow, rolloverHour);
+                        var effDays1d = CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 24, tripleDow, rolloverHour, chargeWeekends);
                         var probeSpan = effDays1d > 0 ? Day : 3 * Day;
-                        var probeDays = effDays1d > 0 ? effDays1d : CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 72, tripleDow, rolloverHour);
+                        var probeDays = effDays1d > 0 ? effDays1d : CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 72, tripleDow, rolloverHour, chargeWeekends);
                         if (probeDays > 0)
                         {
                             var longSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
-                                t.Contract, closeTime, closeTime + probeSpan, 1, t.Contract.MinimumUnits,
+                                t.Contract, closeTime, closeTime + probeSpan, 1, probeUnits,
                                 t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
                                 _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
                             var shortSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
-                                t.Contract, closeTime, closeTime + probeSpan, -1, t.Contract.MinimumUnits,
+                                t.Contract, closeTime, closeTime + probeSpan, -1, probeUnits,
                                 t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
                                 _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
-                            var longDailyBps = longSwap is decimal ls ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ls, notionalSwapEur) / probeDays : 0d;
-                            var shortDailyBps = shortSwap is decimal ss ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ss, notionalSwapEur) / probeDays : 0d;
-                            financing = new CausalFinancingProfile(longDailyBps, shortDailyBps, tripleDow, rolloverHour, UseProrataFloorWhenNoRollover: false, DecisionCloseTimeUtcMs: closeTime);
+                            var longDailyBps = longSwap is decimal ls ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ls, probeNotionalSwapEur) / probeDays : 0d;
+                            var shortDailyBps = shortSwap is decimal ss ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ss, probeNotionalSwapEur) / probeDays : 0d;
+                            financing = new CausalFinancingProfile(
+                                longDailyBps, shortDailyBps, tripleDow, rolloverHour,
+                                UseProrataFloorWhenNoRollover: false,
+                                DecisionCloseTimeUtcMs: closeTime,
+                                ChargeSwapAtWeekends: chargeWeekends);
                         }
                     }
                 }
@@ -1734,9 +1778,20 @@ internal static class Program
                     mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true), closeTime);
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
-            var rlsSignals = rlsEngine.OnTimestampClosed(closeTime, rlsBatch);
+            var compactAlphaSignals = signalEngineMode == SignalEngineMode.CompactAlpha
+                ? compactAlphaEngine.OnTimestampClosed(closeTime, rlsBatch)
+                : Array.Empty<CausalRlsSignalCandidate>();
+            var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
+                ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
+                : Array.Empty<CausalRlsSignalCandidate>();
             factorDiscovery.OnTimestampClosed(closeTime, discoveryBatch, isEvaluationWindow: closeTime >= tradeFromMs);
-            if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
+            if (signalEngineMode == SignalEngineMode.CompactAlpha)
+            {
+                foreach (var caVol in compactAlphaSignals)
+                    if (caVol.StopDistanceFraction > 0d && double.IsFinite(caVol.StopDistanceFraction))
+                        lastStopDistBySymbol[caVol.Symbol] = caVol.StopDistanceFraction;
+            }
+            else if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
             {
                 foreach (var rsVol in rlsSignals)
                     if (rsVol.StopDistanceFraction > 0d && double.IsFinite(rsVol.StopDistanceFraction))
@@ -1764,13 +1819,17 @@ internal static class Program
             }
             var unifiedByKey = new Dictionary<(string Symbol, int Horizon, int Direction), UnifiedEvalCandidate>();
             MultiFamilyUniverseEvaluationResult? mfRes = null;
-            if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
+            if (signalEngineMode == SignalEngineMode.CompactAlpha || signalEngineMode == SignalEngineMode.CausalOnlineRls)
             {
-                // Val 9: Active CausalOnlineRlsSignalEngine (clean A/B separation from legacy heuristics).
-                signalsSeen += rlsBatch.Count * rlsEngine.HorizonsHours.Count;
-                signalsPositive += rlsSignals.Count;
-                signalsMature += rlsSignals.Count;
-                foreach (var rs in rlsSignals)
+                // Val 10B (default CompactAlpha) / Val 9 (A/B CausalOnlineRls): clean separation from legacy heuristics.
+                var activeCausalSignals = signalEngineMode == SignalEngineMode.CompactAlpha ? compactAlphaSignals : rlsSignals;
+                var activeHorizonCount = signalEngineMode == SignalEngineMode.CompactAlpha
+                    ? compactAlphaEngine.HorizonsHours.Count
+                    : rlsEngine.HorizonsHours.Count;
+                signalsSeen += rlsBatch.Count * activeHorizonCount;
+                signalsPositive += activeCausalSignals.Count;
+                signalsMature += activeCausalSignals.Count;
+                foreach (var rs in activeCausalSignals)
                 {
                     if (rs.Direction == 0 || rs.EdgeLcbBps <= 0d || rs.StopDistanceFraction <= 0d) continue;
                     var u = new UnifiedEvalCandidate(
@@ -1783,7 +1842,7 @@ internal static class Program
                     mfCountsByTimeframe[rs.Timeframe] = mfCountsByTimeframe.GetValueOrDefault(rs.Timeframe) + 1;
                 }
                 mfStepsEvaluated++;
-                mfTotalRawSignals += rlsSignals.Count;
+                mfTotalRawSignals += activeCausalSignals.Count;
                 mfAdmittedSignals += unifiedByKey.Count;
             }
             else
@@ -1978,9 +2037,10 @@ internal static class Program
                 var residualEdgeEur = p.InitialExpectedEdgeEur * remFrac;
                 var residualEdgeBps = notionalEur > 0m ? (double)(residualEdgeEur / notionalEur * 10_000m) : 0d;
 
-                if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
+                if (signalEngineMode == SignalEngineMode.CompactAlpha || signalEngineMode == SignalEngineMode.CausalOnlineRls)
                 {
-                    var bestRlsSig = rlsSignals
+                    var activeApmSignals = signalEngineMode == SignalEngineMode.CompactAlpha ? compactAlphaSignals : rlsSignals;
+                    var bestRlsSig = activeApmSignals
                         .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && s.EdgeLcbBps > 0d)
                         .OrderByDescending(s => s.ScoreLowerBound)
                         .FirstOrDefault();
@@ -2191,7 +2251,7 @@ internal static class Program
                 var swapBpsMinU = minNotionalEur > 0m ? (double)(expectedSwapCostPerUnit * minU / minNotionalEur * 10_000m) : 0d;
                 var trueCostBps = edgeCalibrator.ComputeTrueRoundTripCostBps(curSpreadBps, commBpsMinU, swapBpsMinU, (double)slippageBps, s.Symbol);
 
-                var adapterEval = unitEconAdapter.EvaluateTuple(s.Symbol, s.FamilyId, s.Timeframe, ddThrottle.MinAdapterTrustMultiplier);
+                var adapterEval = unitEconAdapter.EvaluateTuple(s.Symbol, s.FamilyId, s.Timeframe, ddThrottle.MinAdapterTrustMultiplier, closeTime);
                 if (!adapterEval.Admitted)
                 { val8AdapterSoftDemoteRejects++; Count(adapterEval.ReasonCode); continue; }
 
@@ -2551,6 +2611,23 @@ internal static class Program
                 ["activeSymbols"] = cmLatest.ActiveSymbols,
             },
             // R1-M2: honest separation between active decision/execution/DD gates vs passive diagnostic telemetry observers.
+            ["val10bCompactAlphaGovernance"] = new Dictionary<string, object?>
+            {
+                ["signalEngineMode"] = signalEngineMode.ToString(),
+                ["horizonsTracked"] = compactAlphaEngine.GetTelemetrySnapshot().HorizonsTracked,
+                ["symbolsTracked"] = compactAlphaEngine.GetTelemetrySnapshot().SymbolsTracked,
+                ["totalMaturedUpdates"] = compactAlphaEngine.GetTelemetrySnapshot().TotalMaturedUpdates,
+                ["ignoredFutureUpdates"] = compactAlphaEngine.GetTelemetrySnapshot().IgnoredFutureUpdates,
+                ["totalEvaluations"] = compactAlphaEngine.GetTelemetrySnapshot().TotalEvaluations,
+                ["warmupRejects"] = compactAlphaEngine.GetTelemetrySnapshot().WarmupRejects,
+                ["frictionToVolRejects"] = compactAlphaEngine.GetTelemetrySnapshot().FrictionToVolRejects,
+                ["lcbRejects"] = compactAlphaEngine.GetTelemetrySnapshot().LcbRejects,
+                ["emittedCandidates"] = compactAlphaEngine.GetTelemetrySnapshot().EmittedCandidates,
+                ["invalidInputRejects"] = compactAlphaEngine.GetTelemetrySnapshot().InvalidInputRejects,
+                ["slopeBetaByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().SlopeBetaByHorizon,
+                ["standardErrorByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().StandardErrorByHorizon,
+                ["effectiveObsByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().EffectiveObsByHorizon,
+            },
             ["val9RlsGovernance"] = new Dictionary<string, object?>
             {
                 ["signalEngineMode"] = signalEngineMode.ToString(),
@@ -2591,6 +2668,7 @@ internal static class Program
                 ["usePortfolioCandidateRanking"] = true,
                 ["crossMarketCorrelationInRanking"] = true,
                 ["cleanSlateActivePositionManager"] = true,
+                ["causalCompactAlphaSignalEngine"] = signalEngineMode == SignalEngineMode.CompactAlpha,
                 ["causalOnlineRlsSignalEngine"] = signalEngineMode == SignalEngineMode.CausalOnlineRls,
                 ["twoTierPreAllocatorRiskCap"] = true,
                 ["multiFamilyCausalSignalEngine"] = signalEngineMode == SignalEngineMode.LegacyMultiFamily,

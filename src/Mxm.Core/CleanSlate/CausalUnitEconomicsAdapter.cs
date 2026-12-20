@@ -27,15 +27,17 @@ public sealed record CausalUnitEconomicsAdapterConfig
     /// <summary>Z-score for demote test: demote when meanNetBps + DemoteZ * stderr &lt; 0.</summary>
     public double DemoteZ { get; init; } = 1.0d;
     /// <summary>Hysteresis mean net bps required to automatically re-admit a demoted tuple.</summary>
-    public double ReadmitMinMeanNetBps { get; init; } = 1.5d;
+    public double ReadmitMinMeanNetBps { get; init; } = 0.0d;
     /// <summary>EWMA decay for causal spread baseline.</summary>
     public double SpreadEwmaLambda { get; init; } = 47.0d / 48.0d;
     /// <summary>Maximum allowed ratio of current spread to causal EWMA spread.</summary>
     public double MaxSpreadToEwmaMultiple { get; init; } = 2.0d;
     /// <summary>Maximum allowed TrueCostBps / (sigmaHorizon * 10_000).</summary>
-    public double MaxFrictionToVolatilityRatio { get; init; } = 0.25d;
+    public double MaxFrictionToVolatilityRatio { get; init; } = 0.20d;
     /// <summary>Symmetric clip for observed net bps.</summary>
     public double ObservationClipBps { get; init; } = 500.0d;
+    /// <summary>Causal cooldown in H1 bars before re-probing a soft-demoted tuple (0 disables cooldown).</summary>
+    public int DemotedCooldownBarsH1 { get; init; } = 168;
 }
 
 public readonly record struct UnitEconomicsObservation(
@@ -67,6 +69,8 @@ public sealed class CausalUnitEconomicsAdapter
         public double SumGross;
         public double SumCost;
         public bool IsDemoted;
+        public long DemotedAtUtcMs;
+        public long LastNegativeObsUtcMs;
     }
 
     private sealed class SpreadState
@@ -101,6 +105,7 @@ public sealed class CausalUnitEconomicsAdapter
         if (!double.IsFinite(cfg.MaxSpreadToEwmaMultiple) || cfg.MaxSpreadToEwmaMultiple < 1.0d) return false;
         if (!double.IsFinite(cfg.MaxFrictionToVolatilityRatio) || cfg.MaxFrictionToVolatilityRatio <= 0d) return false;
         if (!double.IsFinite(cfg.ObservationClipBps) || cfg.ObservationClipBps <= 0d) return false;
+        if (cfg.DemotedCooldownBarsH1 < 0) return false;
         return true;
     }
 
@@ -152,9 +157,17 @@ public sealed class CausalUnitEconomicsAdapter
             var stderr = Math.Sqrt(variance / st.Weight);
             var upperNet = meanNet + _cfg.DemoteZ * stderr;
 
+            if (net < 0d && obs.CloseTimeUtcMs > st.LastNegativeObsUtcMs)
+            {
+                st.LastNegativeObsUtcMs = obs.CloseTimeUtcMs;
+            }
+
             if (!st.IsDemoted && upperNet < 0d)
             {
                 st.IsDemoted = true;
+                st.DemotedAtUtcMs = obs.CloseTimeUtcMs;
+                if (obs.CloseTimeUtcMs > st.LastNegativeObsUtcMs)
+                    st.LastNegativeObsUtcMs = obs.CloseTimeUtcMs;
             }
             else if (st.IsDemoted && meanNet >= _cfg.ReadmitMinMeanNetBps)
             {
@@ -169,7 +182,8 @@ public sealed class CausalUnitEconomicsAdapter
         string symbol,
         string familyId,
         string timeframe,
-        double minRequiredTrust = 0d)
+        double minRequiredTrust = 0d,
+        long? decisionTimeUtcMs = null)
     {
         if (string.IsNullOrWhiteSpace(symbol) ||
             string.IsNullOrWhiteSpace(familyId) ||
@@ -192,6 +206,31 @@ public sealed class CausalUnitEconomicsAdapter
 
         if (st.IsDemoted)
         {
+            if (decisionTimeUtcMs.HasValue && _cfg.DemotedCooldownBarsH1 > 0)
+            {
+                var cooldownMs = (long)_cfg.DemotedCooldownBarsH1 * 3_600_000L;
+                var refMs = Math.Max(st.DemotedAtUtcMs, st.LastNegativeObsUtcMs);
+                if (decisionTimeUtcMs.Value >= refMs + cooldownMs)
+                {
+                    // Causal cooldown expired -> re-admit for controlled probe and decay stale negative memory.
+                    st.IsDemoted = false;
+                    var targetWeight = Math.Min(st.Weight, _cfg.MinObservationsForDemote * 0.5d);
+                    if (st.Weight > targetWeight && st.Weight > 1e-12d)
+                    {
+                        var scale = targetWeight / st.Weight;
+                        st.Weight = targetWeight;
+                        st.SumNet *= scale;
+                        st.SumNetSq *= scale;
+                        st.SumGross *= scale;
+                        st.SumCost *= scale;
+                    }
+                    var probeTrust = 1.0d;
+                    var okProbe = probeTrust >= minRequiredTrust;
+                    return new TupleEconomicsAssessment(
+                        okProbe, false, probeTrust, meanNet, stderr, st.Weight,
+                        okProbe ? "ADMIT_ADAPTER_COOLDOWN_PROBE" : "REJECT_RECOVERY_MIN_TRUST");
+                }
+            }
             return new TupleEconomicsAssessment(false, true, 0d, meanNet, stderr, st.Weight, "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED");
         }
 
@@ -278,7 +317,7 @@ public sealed class CausalUnitEconomicsAdapter
     public static bool PassesFrictionToVolatilityFilter(
         double trueRoundTripCostBps,
         double sigmaHorizonFraction,
-        double maxRatio = 0.25d)
+        double maxRatio = 0.20d)
     {
         if (!double.IsFinite(trueRoundTripCostBps) || trueRoundTripCostBps < 0d ||
             !double.IsFinite(sigmaHorizonFraction) || sigmaHorizonFraction <= 0d ||
