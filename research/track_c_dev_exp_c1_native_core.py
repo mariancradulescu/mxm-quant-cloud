@@ -220,7 +220,8 @@ def _quarter_for_ms(ts_ms: int) -> str:
 
 
 def _check_json_oos_bounds(arm_id: str, w2: dict[str, Any], ns: dict[str, Any]) -> None:
-    for key in ("lastBarUtc", "firstBarUtc", "tradeFromUtc"):
+    # Open/start timestamps: strictly < boundary.
+    for key in ("firstBarUtc", "tradeFromUtc"):
         v = ns.get(key)
         if v is not None:
             ms = parse_utc_timestamp_ms(v, f"{arm_id}.native_summary.{key}")
@@ -228,6 +229,15 @@ def _check_json_oos_bounds(arm_id: str, w2: dict[str, Any], ns: dict[str, Any]) 
                 raise OosBoundaryViolationError(
                     f"MXM_EXP_C1_OOS_BOUNDARY_VIOLATION: {arm_id}.native_summary.{key}={v!r} >= {OOS_BOUNDARY_UTC}"
                 )
+    # lastBarUtc is a CLOSE timestamp in Wave2Eval (Program.cs: Iso(h1.Max(b => b.OpenMs) + Hour)):
+    # the last Dev H1 bar [2025-09-30T23:00Z, 2025-10-01T00:00Z) closes exactly at the boundary -> accept <=, reject >.
+    v = ns.get("lastBarUtc")
+    if v is not None:
+        ms = parse_utc_timestamp_ms(v, f"{arm_id}.native_summary.lastBarUtc")
+        if ms > OOS_BOUNDARY_MS:
+            raise OosBoundaryViolationError(
+                f"MXM_EXP_C1_OOS_BOUNDARY_VIOLATION: {arm_id}.native_summary.lastBarUtc={v!r} > {OOS_BOUNDARY_UTC}"
+            )
     end_v = ns.get("endUtc")
     if end_v is not None:
         ms = parse_utc_timestamp_ms(end_v, f"{arm_id}.native_summary.endUtc")
@@ -258,16 +268,20 @@ def load_and_validate_cycles_csv(cycles_path: Path, arm_id: str) -> tuple[list[d
             entry_ms = _parse_strict_int_ms(raw.get("entry_ms"), f"{arm_id}.cycles[{idx}].entry_ms")
             exit_ms = _parse_strict_int_ms(raw.get("exit_ms"), f"{arm_id}.cycles[{idx}].exit_ms")
             if (
+                # Entries strictly < boundary; exits are bar-CLOSE times (Close(..., c / OpenMs+M5 / OpenMs+Hour))
+                # and END_OF_WINDOW may legitimately exit exactly at endUtc == boundary -> accept <=, reject >.
                 entry_utc_ms >= OOS_BOUNDARY_MS
-                or exit_utc_ms >= OOS_BOUNDARY_MS
                 or entry_ms >= OOS_BOUNDARY_MS
-                or exit_ms >= OOS_BOUNDARY_MS
+                or exit_utc_ms > OOS_BOUNDARY_MS
+                or exit_ms > OOS_BOUNDARY_MS
+                or entry_utc_ms != entry_ms
+                or exit_utc_ms != exit_ms
             ):
                 oos_rows += 1
                 raise OosBoundaryViolationError(
                     f"MXM_EXP_C1_OOS_ROW_IN_CYCLES: {arm_id} row {idx} "
                     f"(entry_utc={raw.get('entry_utc')!r}, exit_utc={raw.get('exit_utc')!r}, "
-                    f"entry_ms={entry_ms}, exit_ms={exit_ms}) >= {OOS_BOUNDARY_UTC}"
+                    f"entry_ms={entry_ms}, exit_ms={exit_ms}) outside Dev [entry < , exit <=] {OOS_BOUNDARY_UTC} or utc/ms mismatch"
                 )
             net_eur = _finite_float(raw.get("net_eur"), f"{arm_id}.cycles[{idx}].net_eur")
             gross_mid_eur = _finite_float(raw.get("gross_mid_eur"), f"{arm_id}.cycles[{idx}].gross_mid_eur")
@@ -293,7 +307,7 @@ def load_and_validate_cycles_csv(cycles_path: Path, arm_id: str) -> tuple[list[d
                     "slippage_eur": slippage_eur,
                     "net_eur": net_eur,
                     "hard21_eligible": h21_flag == "1",
-                    "quarter": _quarter_for_ms(exit_ms),
+                    "quarter": _quarter_for_ms(exit_ms - 1 if exit_ms == OOS_BOUNDARY_MS else exit_ms),
                 }
             )
     return rows, oos_rows
@@ -304,13 +318,19 @@ def load_and_validate_equity_csv(equity_path: Path, arm_id: str) -> tuple[int, i
         raise FileNotFoundError(f"Missing native equity_daily.csv for {arm_id}: {equity_path}")
     count = 0
     oos_rows = 0
+    pending_boundary_row: int | None = None
     with equity_path.open("r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for idx, raw in enumerate(reader, start=1):
             day_ms = parse_utc_timestamp_ms(
                 raw.get("day_utc"), f"{arm_id}.equity_daily[{idx}].day_utc", allow_date_only=True
             )
-            if day_ms >= OOS_BOUNDARY_MS:
+            # Wave2Eval MarkEquity(c) runs for M5 closes c <= endMs (ProcessM5Window toInclusive=min(endMs, ...)),
+            # so the final close mark at exactly 2025-10-01T00:00Z can create a terminal day_utc=2025-10-01 row.
+            # Fail-closed: any day > 2025-10-01, or a 2025-10-01 row that is not the single terminal row, is OOS.
+            if day_ms == OOS_BOUNDARY_MS and pending_boundary_row is None:
+                pending_boundary_row = idx
+            elif day_ms >= OOS_BOUNDARY_MS or pending_boundary_row is not None:
                 oos_rows += 1
                 raise OosBoundaryViolationError(
                     f"MXM_EXP_C1_OOS_ROW_IN_EQUITY: {arm_id} row {idx} day_utc={raw.get('day_utc')!r} >= 2025-10-01"

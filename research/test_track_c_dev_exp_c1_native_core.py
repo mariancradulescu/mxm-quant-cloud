@@ -301,8 +301,8 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             bad_cycles = _make_synthetic_cycles(n_per_quarter=1, net_per_cycle=0.5)
-            bad_cycles[0]["exit_utc"] = "2025-10-01T00:00:00Z"
-            bad_cycles[0]["exit_ms"] = str(exp_c1.OOS_BOUNDARY_MS)
+            bad_cycles[0]["exit_utc"] = "2025-10-01T00:05:00Z"
+            bad_cycles[0]["exit_ms"] = str(exp_c1.OOS_BOUNDARY_MS + 300_000)
             arm_inputs = _build_four_arms(root, {"arm1_macro_dir": {"cycles": bad_cycles}})
             with self.assertRaises(exp_c1.OosBoundaryViolationError):
                 exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
@@ -312,7 +312,7 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
             root = Path(td)
             arm_inputs = _build_four_arms(
                 root,
-                {"arm2_rv_ratio": {"equity_days": [("2025-09-30", 300.0, 299.0), ("2025-10-01", 301.0, 300.0)]}},
+                {"arm2_rv_ratio": {"equity_days": [("2025-09-30", 300.0, 299.0), ("2025-10-02", 301.0, 300.0)]}},
             )
             with self.assertRaises(exp_c1.OosBoundaryViolationError):
                 exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
@@ -326,12 +326,50 @@ class TestExpC1NativeCoreAggregator(unittest.TestCase):
             with self.assertRaises(exp_c1.OosBoundaryViolationError):
                 exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
 
-        # lastBarUtc >= 2025-10-01T00:00:00Z in native_summary.json
+        # lastBarUtc > 2025-10-01T00:00:00Z in native_summary.json
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            arm_inputs = _build_four_arms(root, {"arm0_control": {"last_bar_utc": "2025-10-01T00:00:00Z"}})
+            arm_inputs = _build_four_arms(root, {"arm0_control": {"last_bar_utc": "2025-10-01T01:00:00Z"}})
             with self.assertRaises(exp_c1.OosBoundaryViolationError):
                 exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+
+    def test_01b_close_boundary_semantics_match_wave2eval(self):
+        B = exp_c1.OOS_BOUNDARY_MS
+        def run(overrides):
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                arm_inputs = _build_four_arms(root, overrides)
+                return exp_c1.aggregate_exp_c1(window="annual_2024_2025", arm_inputs=arm_inputs, output_dir=root / "rep", n_perm=200)
+        # lastBarUtc == boundary (close of last Dev H1 bar, Program.cs OpenMs + Hour) -> PASS
+        run({"arm0_control": {"last_bar_utc": "2025-10-01T00:00:00Z"}})
+        # exit at exactly the boundary (END_OF_WINDOW close) with entry < boundary -> PASS
+        c = _make_synthetic_cycles(n_per_quarter=1, net_per_cycle=0.5)
+        c[-1]["exit_utc"] = "2025-10-01T00:00:00Z"; c[-1]["exit_ms"] = str(B)
+        run({"arm1_macro_dir": {"cycles": c}})
+        # exit 5 minutes past the boundary -> FAIL
+        c = _make_synthetic_cycles(n_per_quarter=1, net_per_cycle=0.5)
+        c[-1]["exit_utc"] = "2025-10-01T00:05:00Z"; c[-1]["exit_ms"] = str(B + 300_000)
+        with self.assertRaises(exp_c1.OosBoundaryViolationError):
+            run({"arm1_macro_dir": {"cycles": c}})
+        # entry at exactly the boundary -> FAIL
+        c = _make_synthetic_cycles(n_per_quarter=1, net_per_cycle=0.5)
+        c[-1]["entry_utc"] = "2025-10-01T00:00:00Z"; c[-1]["entry_ms"] = str(B)
+        c[-1]["exit_utc"] = "2025-10-01T00:00:00Z"; c[-1]["exit_ms"] = str(B)
+        with self.assertRaises(exp_c1.OosBoundaryViolationError):
+            run({"arm1_macro_dir": {"cycles": c}})
+        # day_utc == 2025-10-01 followed by another row (not terminal close mark) -> FAIL
+        with self.assertRaises(exp_c1.OosBoundaryViolationError):
+            run({"arm2_rv_ratio": {"equity_days": [("2025-09-30", 300.0, 299.0), ("2025-10-01", 301.0, 300.0), ("2025-10-01", 301.0, 300.0)]}})
+        # terminal day_utc == 2025-10-01 (MarkEquity at final M5 close == endMs) -> PASS
+        run({"arm2_rv_ratio": {"equity_days": [("2025-09-30", 300.0, 299.0), ("2025-10-01", 301.0, 300.0)]}})
+        # day_utc > 2025-10-01 -> FAIL
+        with self.assertRaises(exp_c1.OosBoundaryViolationError):
+            run({"arm2_rv_ratio": {"equity_days": [("2025-09-30", 300.0, 299.0), ("2025-10-02", 301.0, 300.0)]}})
+        # lastBarUtc / firstBarUtc / tradeFromUtc semantics directly
+        exp_c1._check_json_oos_bounds("a", {}, {"lastBarUtc": "2025-10-01T00:00:00Z", "endUtc": "2025-10-01T00:00:00Z"})
+        for k in ("firstBarUtc", "tradeFromUtc"):
+            with self.assertRaises(exp_c1.OosBoundaryViolationError):
+                exp_c1._check_json_oos_bounds("a", {}, {k: "2025-10-01T00:00:00Z"})
 
     def test_02_native_parity_invariants_fail_closed(self):
         # DD_A > DD_B must fail closed
