@@ -476,5 +476,251 @@ class TestTrackBDevAblationH2H3(unittest.TestCase):
                 self.assertNotEqual(p_bad.returncode, 0)
 
 
+    def test_06_r1_m1_partition_causality_and_fail_closed_w2a(self) -> None:
+        # W2a witness: future shock at i >= 100 MUST NOT flip partition for i < 100
+        t0 = mod.MIN_ALLOWED_UTC_MS
+        n_bars = 140
+        open_ms = [t0 + i * mod.MS_PER_HOUR for i in range(n_bars)]
+
+        def make_series(shock: bool) -> dict[str, mod.BarSeries]:
+            mids = [100.0 + 0.05 * math.sin(i / 5.0) for i in range(n_bars)]
+            if shock:
+                for i in range(100, n_bars):
+                    mids[i] = 100.0 + (250.0 if i % 2 == 0 else -50.0)
+            s = mod.BarSeries(
+                symbol="TESTSYM",
+                open_ms=open_ms,
+                bid_o=[m - 0.01 for m in mids], bid_h=[m + 0.05 for m in mids],
+                bid_l=[m - 0.05 for m in mids], bid_c=[m - 0.01 for m in mids],
+                ask_o=[m + 0.01 for m in mids], ask_h=[m + 0.07 for m in mids],
+                ask_l=[m - 0.03 for m in mids], ask_c=[m + 0.01 for m in mids],
+            )
+            zero_s = mod.BarSeries(
+                symbol="ZERO_MARGIN_SYM",
+                open_ms=open_ms,
+                bid_o=[1.1] * n_bars, bid_h=[1.11] * n_bars, bid_l=[1.09] * n_bars, bid_c=[1.1] * n_bars,
+                ask_o=[1.1002] * n_bars, ask_h=[1.1102] * n_bars, ask_l=[1.0902] * n_bars, ask_c=[1.1002] * n_bars,
+            )
+            return {"TESTSYM": s, "ZERO_MARGIN_SYM": zero_s}
+
+        terms = {
+            "TESTSYM": mod.ContractTerm(
+                symbol="TESTSYM", quote_asset="EUR", margin_per_unit_eur=10.0,
+                min_units=1.0, step_units=1.0, lot_units=1.0, price_digits=2, pip_position=2,
+                commission_type=0, precise_rate_wire=0, min_commission_eur_per_side=0.10,
+                pnl_conversion_fee_bps=0.0, swap_calc_type=0, long_swap=0.0, short_swap=0.0,
+                swap_period_hours=24.0, triple_swap_weekday=0,
+            ),
+            "ZERO_MARGIN_SYM": mod.ContractTerm(
+                symbol="ZERO_MARGIN_SYM", quote_asset="USD", margin_per_unit_eur=0.0,
+                min_units=1000.0, step_units=1000.0, lot_units=100000.0, price_digits=5, pip_position=4,
+                commission_type=0, precise_rate_wire=0, min_commission_eur_per_side=0.10,
+                pnl_conversion_fee_bps=0.0, swap_calc_type=0, long_swap=0.0, short_swap=0.0,
+                swap_period_hours=24.0, triple_swap_weekday=0,
+            ),
+        }
+
+        h1_clean = make_series(shock=False)
+        h1_shock = make_series(shock=True)
+        sig_clean = mod.build_causal_h1_sigma_map(h1_clean)
+        sig_shock = mod.build_causal_h1_sigma_map(h1_shock)
+
+        # Default warmup prefix AND explicit as_of_ms before shock (i=80) must be bit-identical
+        p_clean_def = mod.partition_universe_generic(h1_clean, terms, sig_clean, equity_eur=300.0)
+        p_shock_def = mod.partition_universe_generic(h1_shock, terms, sig_shock, equity_eur=300.0)
+        self.assertEqual(p_clean_def, p_shock_def)
+        self.assertIn("TESTSYM", p_clean_def["executable_300eur"])
+
+        as_of_80 = open_ms[80] + mod.MS_PER_HOUR
+        p_clean_80 = mod.partition_universe_generic(h1_clean, terms, sig_clean, equity_eur=300.0, as_of_ms=as_of_80)
+        p_shock_80 = mod.partition_universe_generic(h1_shock, terms, sig_shock, equity_eur=300.0, as_of_ms=as_of_80)
+        self.assertEqual(p_clean_80, p_shock_80)
+
+        # Fail-closed on margin_min_lot == 0.0
+        self.assertFalse(p_clean_def["per_symbol"]["ZERO_MARGIN_SYM"]["feasible_300eur"])
+        self.assertIn("ZERO_MARGIN_SYM", p_clean_def["rejected_fail_closed"])
+        self.assertNotIn("ZERO_MARGIN_SYM", p_clean_def["executable_300eur"])
+
+        # Fail-closed on equity_eur <= 0
+        with self.assertRaises(ValueError):
+            mod.partition_universe_generic(h1_clean, terms, sig_clean, equity_eur=0.0)
+        with self.assertRaises(ValueError):
+            mod.partition_universe_generic(h1_clean, terms, sig_clean, equity_eur=-100.0)
+
+    def test_07_r1_m2_no_1h_close_lookahead_w2b(self) -> None:
+        # W2b witness: perturbing the unclosed H1 bar at entry_ms MUST NOT affect sigma_h or quote_to_eur
+        t0 = mod.MIN_ALLOWED_UTC_MS
+        n = 60
+        open_ms = [t0 + i * mod.MS_PER_HOUR for i in range(n)]
+        query_idx = 50
+        entry_ms = open_ms[query_idx]  # Bar 50 is OPEN (closes at open_ms[50] + 1h)
+
+        def build_fx(perturb_unclosed: bool) -> dict[str, mod.BarSeries]:
+            mids = [1.1000 + 0.001 * math.sin(i / 3.0) for i in range(n)]
+            if perturb_unclosed:
+                mids[query_idx] = 1.8500  # Massive perturbation inside unclosed bar 50
+            s = mod.BarSeries(
+                symbol="EURUSD", open_ms=open_ms,
+                bid_o=[m - 0.0001 for m in mids], bid_h=[m + 0.001 for m in mids],
+                bid_l=[m - 0.001 for m in mids], bid_c=[m - 0.0001 for m in mids],
+                ask_o=[m + 0.0001 for m in mids], ask_h=[m + 0.0012 for m in mids],
+                ask_l=[m - 0.0008 for m in mids], ask_c=[m + 0.0001 for m in mids],
+            )
+            return {"EURUSD": s}
+
+        h1_a = build_fx(False)
+        h1_b = build_fx(True)
+        sig_a = mod.build_causal_h1_sigma_map(h1_a)
+        sig_b = mod.build_causal_h1_sigma_map(h1_b)
+
+        s_a = mod.lookup_causal_sigma_h(h1_a["EURUSD"], sig_a["EURUSD"], entry_ms, 24)
+        s_b = mod.lookup_causal_sigma_h(h1_b["EURUSD"], sig_b["EURUSD"], entry_ms, 24)
+        self.assertEqual(s_a, s_b)
+
+        fx_a = mod.estimate_quote_to_eur("USD", h1_a, entry_ms)
+        fx_b = mod.estimate_quote_to_eur("USD", h1_b, entry_ms)
+        self.assertEqual(fx_a, fx_b)
+
+        # Querying before bar 0 has closed returns causal prior (never peeks at bar 0)
+        prior_sig = mod.lookup_causal_sigma_h(h1_a["EURUSD"], sig_a["EURUSD"], open_ms[0], 24)
+        self.assertAlmostEqual(prior_sig, mod.DEFAULT_PRIOR_SIGMA_1H * math.sqrt(24), places=12)
+
+    def test_08_r1_m3_mc_direction_swap_and_zero_posthoc_conditioning_w2c(self) -> None:
+        # W2c witness: SHORT trade must receive ContractTerm short_swap (+1.0 EUR), NEVER baseline LONG swap (-10.0 EUR)
+        t0 = mod.MIN_ALLOWED_UTC_MS + 48 * mod.MS_PER_HOUR
+        n_m5 = 400
+        m5 = mod.BarSeries(
+            symbol="SWAPSYM",
+            open_ms=[t0 + i * 5 * mod.MS_PER_MINUTE for i in range(n_m5)],
+            bid_o=[100.0] * n_m5, bid_h=[100.1] * n_m5, bid_l=[99.9] * n_m5, bid_c=[100.0] * n_m5,
+            ask_o=[100.02] * n_m5, ask_h=[100.12] * n_m5, ask_l=[99.92] * n_m5, ask_c=[100.02] * n_m5,
+        )
+        term = mod.ContractTerm(
+            symbol="SWAPSYM", quote_asset="EUR", margin_per_unit_eur=10.0,
+            min_units=1.0, step_units=1.0, lot_units=1.0, price_digits=2, pip_position=0,
+            commission_type=0, precise_rate_wire=0, min_commission_eur_per_side=0.10,
+            pnl_conversion_fee_bps=0.0, swap_calc_type=0,
+            long_swap=-10.0, short_swap=1.0, swap_period_hours=24.0, triple_swap_weekday=0,
+        )
+        # Direct simulation: LONG gets -10 EUR over 24h, SHORT gets +1 EUR over 24h
+        tr_long = mod.simulate_m5_trade(
+            m5=m5, start_idx=0, direction=1, units=1.0, horizon_hours=24,
+            sigma_h=0.02, variant="Baseline_Stop", eur_per_price_unit=1.0,
+            commission_eur=0.20, slippage_bps_per_side=0.0, term=term,
+        )
+        tr_short = mod.simulate_m5_trade(
+            m5=m5, start_idx=0, direction=-1, units=1.0, horizon_hours=24,
+            sigma_h=0.02, variant="Baseline_Stop", eur_per_price_unit=1.0,
+            commission_eur=0.20, slippage_bps_per_side=0.0, term=term,
+        )
+        self.assertAlmostEqual(tr_long.swap_eur, -10.0, places=6)
+        self.assertAlmostEqual(tr_short.swap_eur, 1.0, places=6)
+
+        # Invariance to baseline exit_reason="STOP_LOSS" & exit_mid mutation (zero post-hoc conditioning)
+        h1_bars = {"SWAPSYM": mod.BarSeries(
+            symbol="SWAPSYM",
+            open_ms=[mod.MIN_ALLOWED_UTC_MS + i * mod.MS_PER_HOUR for i in range(100)],
+            bid_o=[100.0] * 100, bid_h=[100.2] * 100, bid_l=[99.8] * 100, bid_c=[100.0] * 100,
+            ask_o=[100.02] * 100, ask_h=[100.22] * 100, ask_l=[99.82] * 100, ask_c=[100.02] * 100,
+        )}
+        sig_map = mod.build_causal_h1_sigma_map(h1_bars)
+        cyc_time = mod.BaselineCycle(
+            cycle_id="1", symbol="SWAPSYM", horizon_hours=24, direction=1, units=1.0,
+            entry_ms=t0, exit_ms=t0 + 24 * mod.MS_PER_HOUR,
+            entry_exec=100.02, exit_exec=100.0, entry_mid=100.01, exit_mid=100.01,
+            exit_reason="TIME_EXIT", gross_mid_eur=0.0, spread_cost_eur=0.02,
+            commission_eur=0.20, swap_eur=-10.0, slippage_eur=0.0, net_eur=-10.22, hard21_eligible=True,
+        )
+        cyc_stop = mod.BaselineCycle(
+            cycle_id="1", symbol="SWAPSYM", horizon_hours=24, direction=1, units=1.0,
+            entry_ms=t0, exit_ms=t0 + 24 * mod.MS_PER_HOUR,
+            entry_exec=100.02, exit_exec=99.50, entry_mid=100.01, exit_mid=99.51,
+            exit_reason="STOP_LOSS", gross_mid_eur=-0.50, spread_cost_eur=0.02,
+            commission_eur=0.20, swap_eur=-10.0, slippage_eur=0.0, net_eur=-10.72, hard21_eligible=True,
+        )
+        res_a = mod.run_h3_ablation(h1_bars, {"SWAPSYM": m5}, [cyc_time], {"SWAPSYM": term}, sig_map, n_mc=40)
+        res_b = mod.run_h3_ablation(h1_bars, {"SWAPSYM": m5}, [cyc_stop], {"SWAPSYM": term}, sig_map, n_mc=40)
+        self.assertEqual(res_a["variants"]["Baseline_Stop"]["metrics"]["net_eur"],
+                         res_b["variants"]["Baseline_Stop"]["metrics"]["net_eur"])
+        # MC mean net must reflect ~50/50 mix of LONG (-10 swap) and SHORT (+1 swap), NOT all -10 swap
+        mc_mean = res_a["variants"]["Baseline_Stop"]["mc_random_entry"]["net_eur_mean"]
+        self.assertGreater(mc_mean, -8.0)
+
+    def test_09_r1_m4_concurrent_multi_symbol_mtm_dd_b_w3c(self) -> None:
+        # W3c witness: 2 concurrent open positions each with -40 EUR MTM on 300 EUR equity -> DD_B = 26.67% (> 25%)
+        t0 = mod.MIN_ALLOWED_UTC_MS + 10 * mod.MS_PER_HOUR
+        t1 = t0 + 4 * mod.MS_PER_HOUR
+        tr1 = mod.SimulatedTrade(
+            symbol="EURUSD", horizon_hours=4, direction=1, units=1000.0,
+            entry_ms=t0, exit_ms=t1, entry_mid=1.10, exit_mid=1.103,
+            entry_exec=1.1001, exit_exec=1.1029, exit_reason="TIME_EXIT",
+            gross_eur=2.5, spread_cost_eur=0.2, commission_eur=0.2, slippage_eur=0.1,
+            swap_eur=0.0, net_eur=2.0, worst_mtm_pnl_eur=-40.0, hard21_eligible=True,
+        )
+        tr2 = mod.SimulatedTrade(
+            symbol="GBPUSD", horizon_hours=4, direction=1, units=1000.0,
+            entry_ms=t0, exit_ms=t1, entry_mid=1.30, exit_mid=1.303,
+            entry_exec=1.3001, exit_exec=1.3029, exit_reason="TIME_EXIT",
+            gross_eur=2.5, spread_cost_eur=0.2, commission_eur=0.2, slippage_eur=0.1,
+            swap_eur=0.0, net_eur=2.0, worst_mtm_pnl_eur=-40.0, hard21_eligible=True,
+        )
+        m = mod.compute_portfolio_metrics([tr1, tr2], initial_equity_eur=300.0)
+        self.assertEqual(m["dd_a_pct"], 0.0)
+        self.assertAlmostEqual(m["dd_b_pct"], 80.0 / 300.0 * 100.0, places=3)
+        self.assertGreater(m["dd_b_pct"], 25.0)
+        self.assertTrue(m["dd_invariant_ok"])
+
+    def test_10_r1_minor_fixes_nw_constant_calendar_blocks_and_dynamic_equity_w4a(self) -> None:
+        # W4a / R1-m1: constant degenerate series returns fail-closed (mean, 0.0, 1.0)
+        mean_c, t_c, p_c = mod.newey_west_t_stat([0.01, 0.01, 0.01, 0.01], max_lag=1)
+        self.assertAlmostEqual(mean_c, 0.01, places=12)
+        self.assertEqual(t_c, 0.0)
+        self.assertEqual(p_c, 1.0)
+
+        # R1-m2: sign-dependent swap in block_permutation_placebo with sparse sig==0 calendar grid
+        n = 96
+        sigs = [1.0 if i < 24 else (0.0 if i < 48 else -1.0) for i in range(n)]
+        rets = [0.0] * n
+        base_c = [1.0] * n
+        l_sw = [-5.0] * n
+        s_sw = [3.0] * n
+        pl = mod.block_permutation_placebo(
+            sigs, rets, base_c, block_size=48, n_perm=50, seed=123,
+            long_swap_bps=l_sw, short_swap_bps=s_sw,
+        )
+        # Active count = 24 LONG (-6 bps each) + 48 SHORT (+2 bps each) => mean = (-144 + 96) / 72 = -0.666667
+        self.assertAlmostEqual(pl["observed_mean_net_bps"], (-144.0 + 96.0) / 72.0, places=5)
+
+        # R1-m3: dynamic quarterly equity carry-forward & workflow evaluate defense-in-depth
+        q1_ms = mod.DEV_QUARTERS[0][1] + 5 * mod.MS_PER_HOUR
+        q2_ms = mod.DEV_QUARTERS[1][1] + 5 * mod.MS_PER_HOUR
+        t_q1 = mod.SimulatedTrade(
+            symbol="A", horizon_hours=1, direction=1, units=1.0,
+            entry_ms=q1_ms, exit_ms=q1_ms + mod.MS_PER_HOUR,
+            entry_mid=10.0, exit_mid=20.0, entry_exec=10.0, exit_exec=20.0,
+            exit_reason="TIME_EXIT", gross_eur=10.0, spread_cost_eur=0.0,
+            commission_eur=0.0, slippage_eur=0.0, swap_eur=0.0, net_eur=10.0,
+            worst_mtm_pnl_eur=0.0, hard21_eligible=True,
+        )
+        t_q2 = mod.SimulatedTrade(
+            symbol="A", horizon_hours=1, direction=1, units=1.0,
+            entry_ms=q2_ms, exit_ms=q2_ms + mod.MS_PER_HOUR,
+            entry_mid=10.0, exit_mid=15.0, entry_exec=10.0, exit_exec=15.0,
+            exit_reason="TIME_EXIT", gross_eur=5.0, spread_cost_eur=0.0,
+            commission_eur=0.0, slippage_eur=0.0, swap_eur=0.0, net_eur=5.0,
+            worst_mtm_pnl_eur=0.0, hard21_eligible=True,
+        )
+        pm = mod.compute_portfolio_metrics([t_q1, t_q2], initial_equity_eur=300.0)
+        self.assertAlmostEqual(pm["quarters"]["Q1"]["start_equity_eur"], 300.0, places=6)
+        self.assertAlmostEqual(pm["quarters"]["Q1"]["end_equity_eur"], 310.0, places=6)
+        self.assertAlmostEqual(pm["quarters"]["Q2"]["start_equity_eur"], 310.0, places=6)
+        self.assertAlmostEqual(pm["quarters"]["Q2"]["end_equity_eur"], 315.0, places=6)
+
+        wf_src = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml").read_text(encoding="utf-8")
+        self.assertIn('plan.get("engine") != "clean_slate_mhtsr"', wf_src)
+        self.assertIn('plan.get("studyScript", "") != ""', wf_src)
+        self.assertIn('plan.get("economicQualification") is not False', wf_src)
+
+
 if __name__ == "__main__":
     unittest.main()

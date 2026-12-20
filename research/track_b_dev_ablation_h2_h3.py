@@ -8,11 +8,14 @@ Fail-closed invariants:
 - Rejects any window != "annual_2024_2025" with OosBoundaryViolationError.
 - Rejects any bar or cycle timestamp < 2024-10-01T00:00:00Z or >= 2025-10-01T00:00:00Z
   with OosBoundaryViolationError (never truncates silently).
+- Strict causality: all H1 volatility, FX conversion, and universe-partition queries
+  use EXCLUSIVELY closed H1 bars (open_ms + 1h <= query_ts_ms).
 - Never logs or exports raw market bars, ticks, raw cycles.csv rows, or secrets/env.
 - Never reintroduces killed proxies (xs_rel_strength_24h, xs_rel_strength_120h).
 - Strictly separates GROSS, COSTS (spread + commission + slippage - signed_swap),
-  NET, equity (300 EUR), PF, dual DD (DD_A <= DD_B), HARD21 (all calendar weeks,
-  including inactive weeks), and all 4 Dev quarters (Q1..Q4).
+  NET, dynamic equity (300 EUR initial), PF, concurrent portfolio dual DD
+  (DD_A <= DD_B), HARD21 (all calendar weeks, including inactive weeks), and all
+  4 Dev quarters (Q1..Q4).
 """
 
 from __future__ import annotations
@@ -48,6 +51,7 @@ MIN_COMMISSION_EUR_PER_SIDE = 0.10
 DEFAULT_SLIPPAGE_BPS_PER_SIDE = 1.0
 MAX_MARGIN_EQUITY_RATIO = 0.35   # 105.0 EUR at 300 EUR
 MAX_WCL_EQUITY_RATIO = 0.045     # 13.50 EUR at 300 EUR
+DEFAULT_PRIOR_SIGMA_1H = 0.002
 
 MC_RANDOM_ENTRY_ITERATIONS = 200
 MC_RANDOM_ENTRY_SEED = 20261220
@@ -240,6 +244,8 @@ class SimulatedTrade:
     net_eur: float
     worst_mtm_pnl_eur: float  # <= net_eur (worst intrabar M5 adverse excursion net of costs)
     hard21_eligible: bool
+    eur_per_price_unit: float = 0.0
+    mtm_curve: Optional[List[Tuple[int, float]]] = None  # (m5_open_ms, worst_intrabar_mtm_pnl_eur)
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +472,10 @@ def normal_one_sided_pvalue(z: float) -> float:
 
 
 def newey_west_t_stat(series: Sequence[float], max_lag: int) -> Tuple[float, float, float]:
-    """Return (mean, t_NW, one_sided_p_NW) using Bartlett kernel up to max_lag."""
+    """Return (mean, t_NW, one_sided_p_NW) using Bartlett kernel up to max_lag.
+
+    Fail-closed (R1-m1): returns (mean, 0.0, 1.0) on degenerate/constant series (lrv <= 1e-18).
+    """
     n = len(series)
     if n < 3:
         m = (sum(series) / n) if n else 0.0
@@ -481,10 +490,7 @@ def newey_west_t_stat(series: Sequence[float], max_lag: int) -> Tuple[float, flo
         cov = sum(centered[t] * centered[t - l] for t in range(l, n)) / n
         lrv += 2.0 * w * cov
     if lrv <= 1e-18:
-        if abs(mean) <= 1e-15:
-            return mean, 0.0, 1.0
-        t_val = 1e6 if mean > 0 else -1e6
-        return mean, t_val, normal_one_sided_pvalue(t_val)
+        return mean, 0.0, 1.0
     se = math.sqrt(lrv / n)
     t_nw = mean / se
     return mean, t_nw, normal_one_sided_pvalue(t_nw)
@@ -516,8 +522,16 @@ def block_permutation_placebo(
     block_size: int = PLACEBO_BLOCK_HOURS,
     n_perm: int = PLACEBO_PERMUTATIONS,
     seed: int = PLACEBO_SEED,
+    long_swap_bps: Optional[Sequence[float]] = None,
+    short_swap_bps: Optional[Sequence[float]] = None,
+    valid_mask: Optional[Sequence[bool]] = None,
 ) -> Dict[str, Any]:
-    """Run deterministic block-permutation placebo preserving autocorrelation within blocks."""
+    """Run deterministic calendar-block permutation placebo (R1-m2).
+
+    Preserves the full hourly calendar grid (including sig == 0 slots) so block_size=48
+    represents 48 calendar hours, and applies sign-dependent swap_bps according to the
+    permuted signal direction when long_swap_bps/short_swap_bps are provided.
+    """
     n = len(signals)
     if n == 0 or n != len(target_returns_bps) or n != len(cost_bps):
         return {
@@ -528,17 +542,40 @@ def block_permutation_placebo(
             "placebo_p95_bps": 0.0,
             "p_placebo": 1.0,
         }
+    has_signed_swap = (
+        long_swap_bps is not None
+        and short_swap_bps is not None
+        and len(long_swap_bps) == n
+        and len(short_swap_bps) == n
+    )
+    mask = valid_mask if (valid_mask is not None and len(valid_mask) == n) else [True] * n
 
     def eval_mean(sig_seq: Sequence[float]) -> float:
         total = 0.0
         active = 0
-        for s, r, c in zip(sig_seq, target_returns_bps, cost_bps):
-            if s > 0.0:
-                total += r - c
-                active += 1
-            elif s < 0.0:
-                total += -r - c
-                active += 1
+        if has_signed_swap:
+            assert long_swap_bps is not None and short_swap_bps is not None
+            for idx in range(n):
+                if not mask[idx]:
+                    continue
+                s = sig_seq[idx]
+                if s > 0.0:
+                    total += target_returns_bps[idx] - cost_bps[idx] + long_swap_bps[idx]
+                    active += 1
+                elif s < 0.0:
+                    total += -target_returns_bps[idx] - cost_bps[idx] + short_swap_bps[idx]
+                    active += 1
+        else:
+            for idx in range(n):
+                if not mask[idx]:
+                    continue
+                s = sig_seq[idx]
+                if s > 0.0:
+                    total += target_returns_bps[idx] - cost_bps[idx]
+                    active += 1
+                elif s < 0.0:
+                    total += -target_returns_bps[idx] - cost_bps[idx]
+                    active += 1
         return (total / active) if active > 0 else 0.0
 
     obs = eval_mean(signals)
@@ -583,7 +620,7 @@ def quantile_sorted(sorted_vals: Sequence[float], q: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Causal Volatility, FX Conversion & Cost Estimation Helpers
+# Strictly Causal Volatility, FX Conversion & Cost Estimation Helpers (R1-M2)
 # ---------------------------------------------------------------------------
 
 def build_causal_h1_sigma_map(h1_bars: Dict[str, BarSeries], lookback_bars: int = 240) -> Dict[str, List[float]]:
@@ -591,7 +628,7 @@ def build_causal_h1_sigma_map(h1_bars: Dict[str, BarSeries], lookback_bars: int 
     sigma_map: Dict[str, List[float]] = {}
     for sym, series in h1_bars.items():
         n = len(series)
-        sigmas = [0.002] * n
+        sigmas = [DEFAULT_PRIOR_SIGMA_1H] * n
         rets: List[float] = []
         for i in range(n):
             if i > 0:
@@ -618,12 +655,18 @@ def lookup_causal_sigma_h(
     ts_ms: int,
     horizon_hours: int,
 ) -> float:
-    """Strictly causal horizon volatility sigma_H = sigma_1h(<= ts_ms) * sqrt(H)."""
+    """Strictly causal horizon volatility using ONLY closed H1 bars (open_ms + 1h <= ts_ms).
+
+    R1-M2 fix: uses bisect_right(open_ms, ts_ms - MS_PER_HOUR) - 1 and falls back to
+    causal prior when no H1 bar has closed at or before ts_ms (never peeks at bar 0
+    or an unclosed H1 bar).
+    """
+    prior = DEFAULT_PRIOR_SIGMA_1H * math.sqrt(max(1, horizon_hours))
     if h1_series is None or sigma_1h is None or len(h1_series) == 0:
-        return 0.002 * math.sqrt(max(1, horizon_hours))
-    idx = bisect.bisect_right(h1_series.open_ms, ts_ms) - 1
+        return prior
+    idx = bisect.bisect_right(h1_series.open_ms, ts_ms - MS_PER_HOUR) - 1
     if idx < 0:
-        idx = 0
+        return prior
     return max(1e-5, sigma_1h[idx] * math.sqrt(max(1, horizon_hours)))
 
 
@@ -633,24 +676,31 @@ def estimate_quote_to_eur(
     ts_ms: int,
     fallback_eur_per_unit: Optional[float] = None,
 ) -> float:
-    """Causal quote-currency to EUR conversion factor using H1 bars <= ts_ms."""
+    """Strictly causal quote-currency to EUR conversion using ONLY closed H1 bars (open_ms + 1h <= ts_ms).
+
+    R1-M2 fix: uses bisect_right(open_ms, ts_ms - MS_PER_HOUR) - 1 and falls back to
+    static/caller prior if no FX bar has closed at or before ts_ms.
+    """
     qa = quote_asset.upper()
     if qa == "EUR":
         return 1.0
+    closed_cutoff = ts_ms - MS_PER_HOUR
     direct = f"EUR{qa}"
     if direct in h1_bars and len(h1_bars[direct]) > 0:
         s = h1_bars[direct]
-        idx = max(0, bisect.bisect_right(s.open_ms, ts_ms) - 1)
-        px = s.mid_c(idx)
-        if px > 0:
-            return 1.0 / px
+        idx = bisect.bisect_right(s.open_ms, closed_cutoff) - 1
+        if idx >= 0:
+            px = s.mid_c(idx)
+            if px > 0:
+                return 1.0 / px
     inverse = f"{qa}EUR"
     if inverse in h1_bars and len(h1_bars[inverse]) > 0:
         s = h1_bars[inverse]
-        idx = max(0, bisect.bisect_right(s.open_ms, ts_ms) - 1)
-        px = s.mid_c(idx)
-        if px > 0:
-            return px
+        idx = bisect.bisect_right(s.open_ms, closed_cutoff) - 1
+        if idx >= 0:
+            px = s.mid_c(idx)
+            if px > 0:
+                return px
     if fallback_eur_per_unit is not None and fallback_eur_per_unit > 0:
         return fallback_eur_per_unit
     static_fx = {
@@ -666,19 +716,12 @@ def estimate_quote_to_eur(
 
 
 def infer_eur_per_price_unit(
-    cycle: Optional[BaselineCycle],
     term: Optional[ContractTerm],
     units: float,
     h1_bars: Dict[str, BarSeries],
     ts_ms: int,
 ) -> float:
-    """Infer EUR value per 1.0 price move for units, calibrated to baseline cycles when possible."""
-    if cycle is not None:
-        dp = cycle.direction * (cycle.exit_mid - cycle.entry_mid)
-        if abs(dp) > 1e-12 and abs(cycle.gross_mid_eur) > 1e-12:
-            inferred = abs(cycle.gross_mid_eur / dp)
-            if math.isfinite(inferred) and inferred > 0:
-                return inferred
+    """Strictly causal EUR value per 1.0 price move for units at ts_ms (R1-M3: zero exit_mid dependency)."""
     qa = term.quote_asset if term is not None else "USD"
     return units * estimate_quote_to_eur(qa, h1_bars, ts_ms)
 
@@ -736,7 +779,7 @@ def compute_commission_eur(
 
 
 # ---------------------------------------------------------------------------
-# M5 Bar Execution Simulator (Bid/Ask + Real Gap-Through + Dual DD)
+# M5 Bar Execution Simulator (Bid/Ask + Real Gap-Through + Per-Bar MTM Curve)
 # ---------------------------------------------------------------------------
 
 def simulate_m5_trade(
@@ -752,27 +795,28 @@ def simulate_m5_trade(
     slippage_bps_per_side: float,
     term: Optional[ContractTerm],
     calibrated_swap_per_hour: Optional[float] = None,
-    baseline_stop_dist_price: Optional[float] = None,
     equity_ref_eur: float = INITIAL_EQUITY_EUR,
+    record_mtm_curve: bool = False,
 ) -> SimulatedTrade:
-    """Simulate a single trade on real M5 BID/ASK bars with gap-through stops."""
+    """Simulate a single trade on real M5 BID/ASK bars with gap-through stops.
+
+    R1-M3: Zero post-hoc baseline_stop_dist conditioning on exit_reason == 'STOP'.
+    R1-M4: Optionally records per-bar M5 worst-case intrabar MTM curve for concurrent portfolio DD_B.
+    """
     entry_ms = m5.open_ms[start_idx]
     entry_bid = m5.bid_o[start_idx]
     entry_ask = m5.ask_o[start_idx]
     entry_mid = 0.5 * (entry_bid + entry_ask)
     entry_exec = entry_ask if direction > 0 else entry_bid
 
-    risk_budget_eur = MAX_WCL_EQUITY_RATIO * equity_ref_eur
+    risk_budget_eur = MAX_WCL_EQUITY_RATIO * max(1.0, equity_ref_eur)
     risk_budget_price = risk_budget_eur / max(eur_per_price_unit, 1e-12)
     sigma_price = max(1e-12, sigma_h * entry_mid)
 
     sl_dist: Optional[float] = None
     tp_dist: Optional[float] = None
     if variant == "Baseline_Stop":
-        if baseline_stop_dist_price is not None and baseline_stop_dist_price > 0:
-            sl_dist = min(baseline_stop_dist_price, risk_budget_price)
-        else:
-            sl_dist = min(1.5 * sigma_price, risk_budget_price)
+        sl_dist = min(1.5 * sigma_price, risk_budget_price)
     elif variant == "E1":
         sl_dist = min(3.0 * sigma_price, risk_budget_price)
     elif variant == "E2":
@@ -791,17 +835,30 @@ def simulate_m5_trade(
     if end_idx < start_idx:
         end_idx = start_idx
 
+    notional_eur = entry_mid * eur_per_price_unit
+    slippage_eur = 2.0 * (slippage_bps_per_side / 1e4) * notional_eur
+
     exit_idx = end_idx
     exit_reason = "TIME_EXIT"
     exit_exec = m5.bid_c[end_idx] if direction > 0 else m5.ask_c[end_idx]
     exit_mid = m5.mid_c(end_idx)
     worst_exec_pnl_eur = 0.0
+    mtm_curve: Optional[List[Tuple[int, float]]] = [] if record_mtm_curve else None
 
     for i in range(start_idx, end_idx + 1):
+        bar_ms = m5.open_ms[i]
+        elapsed_h = max(0.0, (bar_ms - entry_ms) / float(MS_PER_HOUR))
+        bar_swap = compute_signed_swap_eur(
+            term=term, direction=direction, units=units, entry_mid=entry_mid,
+            eur_per_price_unit=eur_per_price_unit, holding_hours=elapsed_h,
+            calibrated_swap_per_hour=calibrated_swap_per_hour,
+        )
         if direction > 0:
             adv_pnl = (m5.bid_l[i] - entry_exec) * eur_per_price_unit
             if adv_pnl < worst_exec_pnl_eur:
                 worst_exec_pnl_eur = adv_pnl
+            if mtm_curve is not None:
+                mtm_curve.append((bar_ms, adv_pnl - commission_eur - slippage_eur + min(0.0, bar_swap)))
             if m5.bid_l[i] <= stop_price:
                 exit_idx = i
                 if m5.bid_o[i] <= stop_price:
@@ -830,6 +887,8 @@ def simulate_m5_trade(
             adv_pnl = (entry_exec - m5.ask_h[i]) * eur_per_price_unit
             if adv_pnl < worst_exec_pnl_eur:
                 worst_exec_pnl_eur = adv_pnl
+            if mtm_curve is not None:
+                mtm_curve.append((bar_ms, adv_pnl - commission_eur - slippage_eur + min(0.0, bar_swap)))
             if m5.ask_h[i] >= stop_price:
                 exit_idx = i
                 if m5.ask_o[i] >= stop_price:
@@ -864,8 +923,6 @@ def simulate_m5_trade(
     if spread_cost_eur < 0.0 and abs(spread_cost_eur) < 1e-12:
         spread_cost_eur = 0.0
 
-    notional_eur = entry_mid * eur_per_price_unit
-    slippage_eur = 2.0 * (slippage_bps_per_side / 1e4) * notional_eur
     swap_eur = compute_signed_swap_eur(
         term=term,
         direction=direction,
@@ -899,18 +956,121 @@ def simulate_m5_trade(
         net_eur=net_eur,
         worst_mtm_pnl_eur=worst_mtm_pnl_eur,
         hard21_eligible=(exit_reason != "TERMINAL_RECONCILED"),
+        eur_per_price_unit=eur_per_price_unit,
+        mtm_curve=mtm_curve,
     )
 
 
 # ---------------------------------------------------------------------------
-# Portfolio Metrics (BRUT / Costs / NET / DD_A <= DD_B / HARD21 / Q1..Q4)
+# Concurrent Portfolio Dual DD (DD_A <= DD_B) & Metrics (R1-M4, R1-m3)
 # ---------------------------------------------------------------------------
+
+def _compute_dual_dd(
+    trades: Sequence[SimulatedTrade],
+    start_equity_eur: float,
+) -> Tuple[float, float, float]:
+    """Compute (final_equity_eur, dd_a, dd_b) with concurrent multi-symbol MTM aggregation.
+
+    R1-M4 fix: aggregates unrealized worst-case MTM across ALL simultaneously open
+    positions on the M5 timestamp grid (using per-bar mtm_curve when recorded, and
+    concurrent interval aggregation when trades are passed without mtm_curve).
+    Guarantees DD_A <= DD_B.
+    """
+    ordered = sorted(trades, key=lambda t: (t.exit_ms, t.entry_ms, t.symbol))
+    eq = start_equity_eur
+    peak_a = start_equity_eur
+    dd_a = 0.0
+    for t in ordered:
+        eq += t.net_eur
+        if eq > peak_a:
+            peak_a = eq
+        if peak_a > 1e-12:
+            dd_a = max(dd_a, max(0.0, (peak_a - eq) / peak_a))
+    final_eq = eq
+
+    if not ordered:
+        return final_eq, 0.0, 0.0
+
+    # Build event timestamps: all M5 curve points (if present) + all entry_ms and exit_ms
+    ts_set = set()
+    has_any_curve = False
+    for t in ordered:
+        ts_set.add(t.entry_ms)
+        ts_set.add(t.exit_ms)
+        if t.mtm_curve:
+            has_any_curve = True
+            for bar_ms, _ in t.mtm_curve:
+                ts_set.add(bar_ms)
+    grid_ts = sorted(ts_set)
+
+    # Pre-index per-trade MTM lookup if mtm_curve is present
+    curve_maps: List[Optional[Dict[int, float]]] = []
+    for t in ordered:
+        if t.mtm_curve:
+            curve_maps.append({bm: val for bm, val in t.mtm_curve})
+        else:
+            curve_maps.append(None)
+
+    # Sweep-line: track realized equity and all concurrently open trades at each timestamp
+    exits_by_ts: Dict[int, List[int]] = defaultdict(list)
+    entries_by_ts: Dict[int, List[int]] = defaultdict(list)
+    for idx, t in enumerate(ordered):
+        entries_by_ts[t.entry_ms].append(idx)
+        exits_by_ts[t.exit_ms].append(idx)
+
+    realized_eq = start_equity_eur
+    peak_b = start_equity_eur
+    dd_b = dd_a
+    open_indices: set[int] = set()
+    last_known_mtm: Dict[int, float] = {}
+
+    for ts in grid_ts:
+        for idx in entries_by_ts.get(ts, ()):
+            open_indices.add(idx)
+            cm = curve_maps[idx]
+            if cm is not None and ts in cm:
+                last_known_mtm[idx] = cm[ts]
+            else:
+                last_known_mtm[idx] = ordered[idx].worst_mtm_pnl_eur
+
+        # Update intrabar MTM for open trades at ts (BEFORE closing trades at ts)
+        if open_indices:
+            unrealized_sum = 0.0
+            for idx in open_indices:
+                cm = curve_maps[idx]
+                if cm is not None and ts in cm:
+                    val = cm[ts]
+                    last_known_mtm[idx] = val
+                elif cm is not None:
+                    val = last_known_mtm.get(idx, 0.0)
+                else:
+                    val = ordered[idx].worst_mtm_pnl_eur
+                unrealized_sum += val
+            mtm_eq = realized_eq + unrealized_sum
+            if peak_b > 1e-12:
+                dd_b = max(dd_b, max(0.0, (peak_b - mtm_eq) / peak_b))
+
+        # Now realize trades exiting at ts
+        for idx in exits_by_ts.get(ts, ()):
+            if idx in open_indices:
+                open_indices.remove(idx)
+            last_known_mtm.pop(idx, None)
+            realized_eq += ordered[idx].net_eur
+            if realized_eq > peak_b:
+                peak_b = realized_eq
+            if peak_b > 1e-12:
+                dd_b = max(dd_b, max(0.0, (peak_b - realized_eq) / peak_b))
+
+    if dd_b < dd_a:
+        dd_b = dd_a
+    return final_eq, dd_a, dd_b
+
 
 def compute_portfolio_metrics(
     trades: Sequence[SimulatedTrade],
     initial_equity_eur: float = INITIAL_EQUITY_EUR,
 ) -> Dict[str, Any]:
-    """Compute exact accounting metrics, dual DD (DD_A <= DD_B), HARD21, and Q1..Q4 breakdown."""
+    """Compute exact accounting metrics, concurrent dual DD (DD_A <= DD_B), HARD21, and dynamic Q1..Q4."""
     ordered = sorted(trades, key=lambda t: (t.exit_ms, t.entry_ms, t.symbol))
     gross = sum(t.gross_eur for t in ordered)
     spread = sum(t.spread_cost_eur for t in ordered)
@@ -929,25 +1089,7 @@ def compute_portfolio_metrics(
     else:
         pf = 0.0
 
-    eq = initial_equity_eur
-    peak = initial_equity_eur
-    dd_a = 0.0
-    dd_b = 0.0
-    for t in ordered:
-        mtm_trough = eq + t.worst_mtm_pnl_eur
-        if peak > 1e-12:
-            cur_dd_b = max(0.0, (peak - mtm_trough) / peak)
-            if cur_dd_b > dd_b:
-                dd_b = cur_dd_b
-        eq += t.net_eur
-        if eq > peak:
-            peak = eq
-        if peak > 1e-12:
-            cur_dd_a = max(0.0, (peak - eq) / peak)
-            if cur_dd_a > dd_a:
-                dd_a = cur_dd_a
-    if dd_b < dd_a:
-        dd_b = dd_a
+    final_eq, dd_a, dd_b = _compute_dual_dd(ordered, initial_equity_eur)
 
     all_weeks = all_dev_iso_weeks()
     weekly_counts: Dict[Tuple[int, int], int] = {wk: 0 for wk in all_weeks}
@@ -966,8 +1108,10 @@ def compute_portfolio_metrics(
     weeks_zero = sum(1 for c in counts_list if c == 0)
     total_weeks = len(counts_list)
 
+    # Quarter breakdown with dynamic carry-forward equity (R1-m3) and concurrent dual DD (R1-M4)
     quarters_out: Dict[str, Any] = {}
     pos_quarters = 0
+    running_q_eq = initial_equity_eur
     for q_name, q_start, q_end in DEV_QUARTERS:
         q_trades = [t for t in ordered if q_start <= t.exit_ms < q_end]
         q_gross = sum(t.gross_eur for t in q_trades)
@@ -983,22 +1127,19 @@ def compute_portfolio_metrics(
         q_losses = sum(-t.net_eur for t in q_trades if t.net_eur < 0.0)
         q_pf = (q_wins / q_losses) if q_losses > 1e-12 else (999.0 if q_wins > 1e-12 else 0.0)
 
-        q_eq = initial_equity_eur
-        q_peak = initial_equity_eur
-        q_dd_a = 0.0
-        q_dd_b = 0.0
-        q_active_days = set()
-        for t in q_trades:
-            q_active_days.add(dt.datetime.fromtimestamp(t.exit_ms / 1000.0, tz=dt.timezone.utc).date())
-            q_dd_b = max(q_dd_b, max(0.0, (q_peak - (q_eq + t.worst_mtm_pnl_eur)) / q_peak))
-            q_eq += t.net_eur
-            if q_eq > q_peak:
-                q_peak = q_eq
-            q_dd_a = max(q_dd_a, max(0.0, (q_peak - q_eq) / q_peak))
-        q_dd_b = max(q_dd_b, q_dd_a)
+        q_start_eq = running_q_eq
+        q_end_eq, q_dd_a, q_dd_b = _compute_dual_dd(q_trades, q_start_eq)
+        running_q_eq = q_end_eq
+
+        q_active_days = {
+            dt.datetime.fromtimestamp(t.exit_ms / 1000.0, tz=dt.timezone.utc).date()
+            for t in q_trades
+        }
         total_q_days = (q_end - q_start) // MS_PER_DAY
         quarters_out[q_name] = {
             "cycles": len(q_trades),
+            "start_equity_eur": round(q_start_eq, 6),
+            "end_equity_eur": round(q_end_eq, 6),
             "gross_eur": round(q_gross, 6),
             "costs_eur": round(q_costs, 6),
             "net_eur": round(q_net, 6),
@@ -1013,7 +1154,7 @@ def compute_portfolio_metrics(
     return {
         "cycles": len(ordered),
         "initial_equity_eur": round(initial_equity_eur, 2),
-        "final_equity_eur": round(eq, 6),
+        "final_equity_eur": round(final_eq, 6),
         "gross_eur": round(gross, 6),
         "costs_breakdown_eur": {
             "spread_eur": round(spread, 6),
@@ -1059,7 +1200,14 @@ def run_h3_ablation(
     mc_seed: int = MC_RANDOM_ENTRY_SEED,
     slippage_bps_per_side: float = DEFAULT_SLIPPAGE_BPS_PER_SIDE,
 ) -> Dict[str, Any]:
-    """Run H3 exit ablation, 200 MC Random-Entry benchmark, and Shadow_M5 alignment."""
+    """Run H3 exit ablation, 200 MC Random-Entry benchmark, and Shadow_M5 alignment.
+
+    R1-M2/R1-M3/R1-M4/R1-m3 compliant:
+    - Causal closed-bar H1 sigma and FX conversion at entry_ms.
+    - Zero post-hoc baseline_stop_dist or exit_mid conditioning.
+    - MC Random-Entry uses ContractTerm swap for r_dir and causal FX at r_entry_ms.
+    - Dynamic equity carry-forward across trades and concurrent M5 MTM DD_B.
+    """
     prepared_entries: List[Dict[str, Any]] = []
     for c in cycles:
         if c.symbol not in m5_bars or len(m5_bars[c.symbol]) == 0:
@@ -1068,27 +1216,19 @@ def run_h3_ablation(
         start_idx = bisect.bisect_left(m5.open_ms, c.entry_ms)
         if start_idx >= len(m5):
             start_idx = len(m5) - 1
+        entry_ms = m5.open_ms[start_idx]
         term = terms.get(c.symbol)
-        eur_per_px = infer_eur_per_price_unit(c, term, c.units, h1_bars, c.entry_ms)
-        hold_h = max(1e-6, (c.exit_ms - c.entry_ms) / float(MS_PER_HOUR))
-        swap_per_h = c.swap_eur / hold_h if abs(c.swap_eur) > 1e-12 else None
-        comm = compute_commission_eur(term, c.units, c.entry_mid, eur_per_px, calibrated_commission=c.commission_eur)
-        sigma_h = lookup_causal_sigma_h(h1_bars.get(c.symbol), sigma_1h_map.get(c.symbol), c.entry_ms, c.horizon_hours)
-        stop_dist = None
-        if "STOP" in c.exit_reason.upper():
-            dist = abs(c.entry_exec - c.exit_exec)
-            if dist > 0:
-                stop_dist = dist
+        eur_per_px = infer_eur_per_price_unit(term, c.units, h1_bars, entry_ms)
+        comm = compute_commission_eur(term, c.units, m5.mid_o(start_idx), eur_per_px)
+        sigma_h = lookup_causal_sigma_h(h1_bars.get(c.symbol), sigma_1h_map.get(c.symbol), entry_ms, c.horizon_hours)
         prepared_entries.append({
             "cycle": c,
             "m5": m5,
             "start_idx": start_idx,
             "term": term,
             "eur_per_px": eur_per_px,
-            "swap_per_h": swap_per_h,
             "commission_eur": comm,
             "sigma_h": sigma_h,
-            "baseline_stop_dist": stop_dist,
         })
 
     valid_indices_cache: Dict[Tuple[str, int], List[int]] = {}
@@ -1110,9 +1250,22 @@ def run_h3_ablation(
     sim_by_variant: Dict[str, List[SimulatedTrade]] = {}
 
     for v_idx, variant in enumerate(("Baseline_Stop", "E1", "E2")):
+        # Propagate dynamic realized equity across entries as prior simulated trades close (R1-m3)
         trades: List[SimulatedTrade] = []
+        pending_closes: List[Tuple[int, float]] = []
+        running_eq = INITIAL_EQUITY_EUR
+
         for e in prepared_entries:
             c: BaselineCycle = e["cycle"]
+            entry_ms = e["m5"].open_ms[e["start_idx"]]
+            still_open: List[Tuple[int, float]] = []
+            for x_ms, x_net in pending_closes:
+                if x_ms <= entry_ms:
+                    running_eq += x_net
+                else:
+                    still_open.append((x_ms, x_net))
+            pending_closes = still_open
+
             tr = simulate_m5_trade(
                 m5=e["m5"],
                 start_idx=e["start_idx"],
@@ -1125,14 +1278,17 @@ def run_h3_ablation(
                 commission_eur=e["commission_eur"],
                 slippage_bps_per_side=slippage_bps_per_side,
                 term=e["term"],
-                calibrated_swap_per_hour=e["swap_per_h"],
-                baseline_stop_dist_price=e["baseline_stop_dist"],
+                calibrated_swap_per_hour=None,
+                equity_ref_eur=max(1.0, running_eq),
+                record_mtm_curve=True,
             )
             trades.append(tr)
+            pending_closes.append((tr.exit_ms, tr.net_eur))
 
         sim_by_variant[variant] = trades
         metrics = compute_portfolio_metrics(trades, INITIAL_EQUITY_EUR)
 
+        # 200 MC Random-Entry: direction-aware ContractTerm swap & causal FX at r_entry_ms (R1-M3)
         rng = random.Random(mc_seed + v_idx * 1009)
         mc_nets: List[float] = []
         mc_pfs: List[float] = []
@@ -1143,6 +1299,7 @@ def run_h3_ablation(
             mc_net_sum = 0.0
             mc_wins = 0.0
             mc_losses = 0.0
+            mc_eq = INITIAL_EQUITY_EUR
             for e in prepared_entries:
                 c = e["cycle"]
                 m5 = e["m5"]
@@ -1150,9 +1307,12 @@ def run_h3_ablation(
                 pool = valid_indices_cache[key]
                 r_idx = pool[rng.randrange(len(pool))]
                 r_dir = 1 if rng.random() < 0.5 else -1
+                r_entry_ms = m5.open_ms[r_idx]
                 r_sigma = lookup_causal_sigma_h(
-                    h1_bars.get(c.symbol), sigma_1h_map.get(c.symbol), m5.open_ms[r_idx], c.horizon_hours
+                    h1_bars.get(c.symbol), sigma_1h_map.get(c.symbol), r_entry_ms, c.horizon_hours
                 )
+                r_eur_per_px = infer_eur_per_price_unit(e["term"], c.units, h1_bars, r_entry_ms)
+                r_comm = compute_commission_eur(e["term"], c.units, m5.mid_o(r_idx), r_eur_per_px)
                 mc_tr = simulate_m5_trade(
                     m5=m5,
                     start_idx=r_idx,
@@ -1161,14 +1321,16 @@ def run_h3_ablation(
                     horizon_hours=c.horizon_hours,
                     sigma_h=r_sigma,
                     variant=variant,
-                    eur_per_price_unit=e["eur_per_px"],
-                    commission_eur=e["commission_eur"],
+                    eur_per_price_unit=r_eur_per_px,
+                    commission_eur=r_comm,
                     slippage_bps_per_side=slippage_bps_per_side,
                     term=e["term"],
-                    calibrated_swap_per_hour=e["swap_per_h"],
-                    baseline_stop_dist_price=e["baseline_stop_dist"],
+                    calibrated_swap_per_hour=None,
+                    equity_ref_eur=max(1.0, mc_eq),
+                    record_mtm_curve=False,
                 )
                 mc_net_sum += mc_tr.net_eur
+                mc_eq += mc_tr.net_eur
                 if mc_tr.net_eur > 0.0:
                     mc_wins += mc_tr.net_eur
                 elif mc_tr.net_eur < 0.0:
@@ -1258,7 +1420,7 @@ def run_h3_ablation(
 
 
 # ---------------------------------------------------------------------------
-# H2 Ablation: Causal Cross-Asset F_lead & V_macro (ZERO Killed Proxies)
+# H2 Ablation: Strictly Causal Universe Partition + F_lead & V_macro (R1-M1, R1-m2)
 # ---------------------------------------------------------------------------
 
 def partition_universe_generic(
@@ -1266,10 +1428,24 @@ def partition_universe_generic(
     terms: Dict[str, ContractTerm],
     sigma_1h_map: Dict[str, List[float]],
     equity_eur: float = INITIAL_EQUITY_EUR,
+    as_of_ms: Optional[int] = None,
+    warmup_bars: int = 48,
 ) -> Dict[str, Any]:
-    """Generic monetary feasibility filter (NO hardcoded symbol names)."""
+    """Strictly causal generic monetary feasibility filter (R1-M1, ZERO hardcoded names).
+
+    - Fail-closed if equity_eur <= 0 or non-finite.
+    - Uses ONLY closed H1 bars (open_ms + 1h <= effective_as_of_ms). When as_of_ms is
+      None, uses the initial causal warmup prefix (first warmup_bars closed bars),
+      NEVER the full year or the last bar of the year.
+    - Fail-closed: any symbol with margin_min_lot <= 0 or wcl_min_lot <= 0 (or non-finite)
+      is marked feasible_300eur=False and excluded from executable_300eur.
+    """
+    if not math.isfinite(equity_eur) or equity_eur <= 0.0:
+        raise ValueError(f"Fail-closed: equity_eur must be > 0, got {equity_eur}")
+
     executable: List[str] = []
     infeasible_info: List[str] = []
+    rejected_invalid: List[str] = []
     details: Dict[str, Any] = {}
 
     max_margin = MAX_MARGIN_EQUITY_RATIO * equity_eur
@@ -1282,13 +1458,54 @@ def partition_universe_generic(
         term = terms.get(sym)
         if term is None:
             continue
-        mids = [series.mid_c(i) for i in range(len(series))]
+
+        if as_of_ms is not None:
+            # Closed H1 bars satisfy open_ms + MS_PER_HOUR <= as_of_ms
+            end_count = bisect.bisect_right(series.open_ms, as_of_ms - MS_PER_HOUR)
+            eff_as_of_ms = as_of_ms
+        else:
+            # Causal initial warmup prefix (never full-year look-ahead)
+            end_count = min(len(series), max(1, int(warmup_bars)))
+            eff_as_of_ms = series.open_ms[end_count - 1] + MS_PER_HOUR
+
+        if end_count <= 0:
+            rejected_invalid.append(sym)
+            details[sym] = {
+                "margin_min_lot_eur": 0.0,
+                "wcl_min_lot_eur": 0.0,
+                "feasible_300eur": False,
+                "fail_closed_reason": "NO_CLOSED_BARS_AT_AS_OF",
+            }
+            continue
+
+        mids = [series.mid_c(i) for i in range(end_count)]
         med_px = statistics.median(mids)
-        med_sig_1h = statistics.median(sigma_1h_map.get(sym, [0.002]))
+        sig_list = sigma_1h_map.get(sym)
+        if sig_list and len(sig_list) >= end_count:
+            med_sig_1h = statistics.median(sig_list[:end_count])
+        else:
+            med_sig_1h = DEFAULT_PRIOR_SIGMA_1H
         sigma_24h = med_sig_1h * math.sqrt(24.0)
-        q2eur = estimate_quote_to_eur(term.quote_asset, h1_bars, series.open_ms[-1])
+        q2eur = estimate_quote_to_eur(term.quote_asset, h1_bars, eff_as_of_ms)
         margin_min_lot = term.margin_per_unit_eur * term.min_units
         wcl_min_lot = 2.0 * sigma_24h * med_px * term.min_units * q2eur
+
+        # Fail-closed on non-positive or non-finite margin / WCL
+        if (
+            not math.isfinite(margin_min_lot)
+            or margin_min_lot <= 0.0
+            or not math.isfinite(wcl_min_lot)
+            or wcl_min_lot <= 0.0
+        ):
+            rejected_invalid.append(sym)
+            details[sym] = {
+                "margin_min_lot_eur": round(margin_min_lot, 4) if math.isfinite(margin_min_lot) else 0.0,
+                "wcl_min_lot_eur": round(wcl_min_lot, 4) if math.isfinite(wcl_min_lot) else 0.0,
+                "feasible_300eur": False,
+                "fail_closed_reason": "NON_POSITIVE_MARGIN_OR_WCL",
+            }
+            continue
+
         is_feasible = (margin_min_lot <= max_margin) and (wcl_min_lot <= max_wcl)
         if is_feasible:
             executable.append(sym)
@@ -1298,6 +1515,7 @@ def partition_universe_generic(
             "margin_min_lot_eur": round(margin_min_lot, 4),
             "wcl_min_lot_eur": round(wcl_min_lot, 4),
             "feasible_300eur": is_feasible,
+            "causal_bars_used": end_count,
         }
 
     return {
@@ -1306,8 +1524,10 @@ def partition_universe_generic(
             "max_margin_eur": round(max_margin, 2),
             "max_wcl_eur": round(max_wcl, 2),
         },
+        "causality_mode": "CLOSED_BARS_LE_AS_OF" if as_of_ms is not None else f"INITIAL_WARMUP_PREFIX_{warmup_bars}H",
         "executable_300eur": executable,
         "infeasible_info_sources": infeasible_info,
+        "rejected_fail_closed": rejected_invalid,
         "per_symbol": details,
     }
 
@@ -1328,7 +1548,8 @@ def run_h2_ablation(
     n_placebo: int = PLACEBO_PERMUTATIONS,
     placebo_seed: int = PLACEBO_SEED,
 ) -> Dict[str, Any]:
-    """Evaluate causal cross-asset F_lead and V_macro with 4-fold WF, 200 placebo, BH-FDR."""
+    """Evaluate causal cross-asset F_lead and V_macro with 4-fold WF, 200 calendar-block placebo, BH-FDR."""
+    # Causal warmup-prefix partition (ZERO full-year look-ahead, R1-M1)
     partition = partition_universe_generic(h1_bars, terms, sigma_1h_map, INITIAL_EQUITY_EUR)
     exec_syms: List[str] = partition["executable_300eur"]
     info_syms: List[str] = partition["infeasible_info_sources"]
@@ -1426,21 +1647,29 @@ def run_h2_ablation(
         assert_not_banned_proxy(fname)
         for horizon in H2_EVAL_HORIZONS_HOURS:
             h_idx_counter += 1
-            sig_list: List[float] = []
-            gross_ret_list: List[float] = []
-            cost_bps_list: List[float] = []
-            net_bps_list: List[float] = []
+            # Preserve FULL hourly calendar grid for 48h calendar blocks & sign-aware swap (R1-m2)
+            full_sig_list: List[float] = []
+            full_gross_ret_list: List[float] = []
+            full_base_cost_list: List[float] = []
+            full_long_swap_list: List[float] = []
+            full_short_swap_list: List[float] = []
+            full_valid_mask: List[bool] = []
+
+            active_net_bps_list: List[float] = []
+            active_gross_bps_list: List[float] = []
+            active_cost_bps_list: List[float] = []
             quarter_net_map: Dict[str, List[float]] = {q[0]: [] for q in DEV_QUARTERS}
 
             for ts in grid:
-                if ts not in fmap:
-                    continue
-                fval = fmap[ts]
+                close_ms = ts + MS_PER_HOUR  # H2 evaluates at bar-close of bar ts (R1-M2)
+                fval = fmap.get(ts, 0.0)
                 sig = 1.0 if fval > 0.0 else (-1.0 if fval < 0.0 else 0.0)
-                if sig == 0.0:
-                    continue
+
                 step_gross: List[float] = []
-                step_cost: List[float] = []
+                step_base_cost: List[float] = []
+                step_long_swap: List[float] = []
+                step_short_swap: List[float] = []
+
                 for sym in exec_syms:
                     s = h1_bars[sym]
                     pos_map = idx_by_sym[sym]
@@ -1463,38 +1692,57 @@ def run_h2_ablation(
                     spread_bps = 0.5 * (sp0 + sp1)
 
                     term = terms.get(sym)
-                    q2eur = estimate_quote_to_eur(term.quote_asset if term else "USD", h1_bars, ts)
+                    q2eur = estimate_quote_to_eur(term.quote_asset if term else "USD", h1_bars, close_ms)
                     units = term.min_units if term else 1.0
                     eur_per_px = units * q2eur
                     notional_eur = max(1e-6, m0 * eur_per_px)
                     comm_eur = compute_commission_eur(term, units, m0, eur_per_px)
                     comm_bps = (comm_eur / notional_eur) * 1e4
                     slip_bps = 2.0 * slippage_bps_per_side
-                    swap_eur = compute_signed_swap_eur(term, int(sig), units, m0, eur_per_px, float(horizon))
-                    swap_bps = (swap_eur / notional_eur) * 1e4
 
-                    total_cost_bps = spread_bps + comm_bps + slip_bps - swap_bps
+                    l_swap_eur = compute_signed_swap_eur(term, 1, units, m0, eur_per_px, float(horizon))
+                    s_swap_eur = compute_signed_swap_eur(term, -1, units, m0, eur_per_px, float(horizon))
+                    l_swap_bps = (l_swap_eur / notional_eur) * 1e4
+                    s_swap_bps = (s_swap_eur / notional_eur) * 1e4
+
                     step_gross.append(gross_bps)
-                    step_cost.append(total_cost_bps)
+                    step_base_cost.append(spread_bps + comm_bps + slip_bps)
+                    step_long_swap.append(l_swap_bps)
+                    step_short_swap.append(s_swap_bps)
 
                 if not step_gross:
+                    full_sig_list.append(0.0)
+                    full_gross_ret_list.append(0.0)
+                    full_base_cost_list.append(0.0)
+                    full_long_swap_list.append(0.0)
+                    full_short_swap_list.append(0.0)
+                    full_valid_mask.append(False)
                     continue
-                avg_gross = sum(step_gross) / len(step_gross)
-                avg_cost = sum(step_cost) / len(step_cost)
-                net_bps = sig * avg_gross - avg_cost
-                sig_list.append(sig)
-                gross_ret_list.append(avg_gross)
-                cost_bps_list.append(avg_cost)
-                net_bps_list.append(net_bps)
-                quarter_net_map[quarter_for_ms(ts)].append(net_bps)
 
-            mean_net, t_nw, p_nw = newey_west_t_stat(net_bps_list, max_lag=horizon)
-            mean_gross = (
-                sum(s * g for s, g in zip(sig_list, gross_ret_list)) / len(sig_list)
-                if sig_list
-                else 0.0
-            )
-            mean_cost = (sum(cost_bps_list) / len(cost_bps_list)) if cost_bps_list else 0.0
+                avg_gross = sum(step_gross) / len(step_gross)
+                avg_base_cost = sum(step_base_cost) / len(step_base_cost)
+                avg_l_swap = sum(step_long_swap) / len(step_long_swap)
+                avg_s_swap = sum(step_short_swap) / len(step_short_swap)
+
+                full_sig_list.append(sig)
+                full_gross_ret_list.append(avg_gross)
+                full_base_cost_list.append(avg_base_cost)
+                full_long_swap_list.append(avg_l_swap)
+                full_short_swap_list.append(avg_s_swap)
+                full_valid_mask.append(True)
+
+                if sig != 0.0:
+                    chosen_swap = avg_l_swap if sig > 0.0 else avg_s_swap
+                    eff_cost = avg_base_cost - chosen_swap
+                    net_bps = sig * avg_gross - eff_cost
+                    active_gross_bps_list.append(sig * avg_gross)
+                    active_cost_bps_list.append(eff_cost)
+                    active_net_bps_list.append(net_bps)
+                    quarter_net_map[quarter_for_ms(ts)].append(net_bps)
+
+            mean_net, t_nw, p_nw = newey_west_t_stat(active_net_bps_list, max_lag=horizon)
+            mean_gross = (sum(active_gross_bps_list) / len(active_gross_bps_list)) if active_gross_bps_list else 0.0
+            mean_cost = (sum(active_cost_bps_list) / len(active_cost_bps_list)) if active_cost_bps_list else 0.0
 
             q_summary: Dict[str, Any] = {}
             pos_q = 0
@@ -1509,18 +1757,21 @@ def run_h2_ablation(
                 }
 
             placebo = block_permutation_placebo(
-                signals=sig_list,
-                target_returns_bps=gross_ret_list,
-                cost_bps=cost_bps_list,
+                signals=full_sig_list,
+                target_returns_bps=full_gross_ret_list,
+                cost_bps=full_base_cost_list,
                 block_size=PLACEBO_BLOCK_HOURS,
                 n_perm=n_placebo,
                 seed=placebo_seed + h_idx_counter * 97,
+                long_swap_bps=full_long_swap_list,
+                short_swap_bps=full_short_swap_list,
+                valid_mask=full_valid_mask,
             )
 
             hypotheses_raw.append({
                 "feature": fname,
                 "horizon_hours": horizon,
-                "n_obs": len(net_bps_list),
+                "n_obs": len(active_net_bps_list),
                 "mean_gross_bps": round(mean_gross, 6),
                 "mean_cost_bps": round(mean_cost, 6),
                 "mean_net_bps": round(mean_net, 6),
@@ -1595,16 +1846,17 @@ def render_markdown_report(report: Dict[str, Any]) -> str:
         f"r(Shadow_M5, Realized)={cf['shadow_m5_pearson_r']:.4f} (Spearman {cf['shadow_m5_spearman_rho']:.4f}, MAE {cf['shadow_m5_mae_eur']:.4f} EUR) vs. "
         f"r(Shadow_MidToMid, Realized)={cf['shadow_mid_to_mid_pearson_r']:.4f} (MAE {cf['shadow_mid_to_mid_mae_eur']:.4f} EUR) -> **{cf['verdict']}**",
         "",
-        "### H3 Quarterly Breakdown (All 4 Dev Quarters — Zero Hiding)",
+        "### H3 Quarterly Breakdown (All 4 Dev Quarters — Dynamic Equity Carry-Forward)",
         "",
-        "| Variant | Quarter | Cycles | Gross (EUR) | Costs (EUR) | Net (EUR) | PF | DD_A (%) | DD_B (%) | Inactive Days |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Variant | Quarter | Cycles | Start Eq | End Eq | Gross (EUR) | Costs (EUR) | Net (EUR) | PF | DD_A (%) | DD_B (%) | Inactive Days |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ])
     for vname, vdata in h3["variants"].items():
         for q_name in ("Q1", "Q2", "Q3", "Q4"):
             qd = vdata["metrics"]["quarters"][q_name]
             lines.append(
-                f"| {vname} | {q_name} | {qd['cycles']} | {qd['gross_eur']:.2f} | {qd['costs_eur']:.2f} | "
+                f"| {vname} | {q_name} | {qd['cycles']} | {qd['start_equity_eur']:.2f} | {qd['end_equity_eur']:.2f} | "
+                f"{qd['gross_eur']:.2f} | {qd['costs_eur']:.2f} | "
                 f"{qd['net_eur']:.2f} | {qd['pf']:.3f} | {qd['dd_a_pct']:.2f}% | {qd['dd_b_pct']:.2f}% | {qd['inactive_days']} |"
             )
 
@@ -1613,7 +1865,7 @@ def render_markdown_report(report: Dict[str, Any]) -> str:
         "",
         "## H2 Ablation — Causal Cross-Asset Features (F_lead, V_macro) + 200 Placebo + BH-FDR",
         "",
-        f"- **Generic Partition (300 EUR):** executable_300eur={len(h2['partition']['executable_300eur'])}, infeasible_info_sources={len(h2['partition']['infeasible_info_sources'])}",
+        f"- **Generic Partition (300 EUR, {h2['partition']['causality_mode']}):** executable_300eur={len(h2['partition']['executable_300eur'])}, infeasible_info_sources={len(h2['partition']['infeasible_info_sources'])}, rejected_fail_closed={len(h2['partition']['rejected_fail_closed'])}",
         f"- **Family Size:** m={h2.get('family_size_m', 0)}, **Promoted:** {h2['promoted_count']}, **Overall H2 Verdict:** **{h2['verdict']}**",
         "",
         "| Feature | H | N | Gross (bps) | Cost (bps) | Net (bps) | t_NW | p_NW | q_BH | p_placebo | Q+ | Verdict |",
@@ -1698,7 +1950,7 @@ def run_ablation_pipeline(
             "min_commission_eur_per_side": MIN_COMMISSION_EUR_PER_SIDE,
             "slippage_bps_per_side": slippage_bps_per_side,
             "net_identity": "net_eur == gross_eur - (spread_eur + commission_eur + slippage_eur - swap_signed_eur)",
-            "dd_invariant": "DD_A (realized) <= DD_B (intrabar M5 MTM)",
+            "dd_invariant": "DD_A (realized) <= DD_B (concurrent portfolio intrabar M5 MTM)",
         },
         "h3_ablation": h3_res,
         "h2_ablation": h2_res,

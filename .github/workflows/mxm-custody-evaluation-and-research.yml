@@ -279,7 +279,12 @@ jobs:
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate",
                               "--work", work, "--out", str(out_dir)], check=True)
           elif profile == "track_b_dev_ablation_h2_h3":
-              if plan.get("window") != "annual_2024_2025":
+              if (
+                  plan.get("window") != "annual_2024_2025"
+                  or plan.get("engine") != "clean_slate_mhtsr"
+                  or plan.get("studyScript", "") != ""
+                  or plan.get("economicQualification") is not False
+              ):
                   raise SystemExit("MXM_RESEARCH_TRACK_B_DEV_ONLY_VIOLATION")
               baseline_out = out_dir / "baseline"
               baseline_out.mkdir(parents=True, exist_ok=True)
