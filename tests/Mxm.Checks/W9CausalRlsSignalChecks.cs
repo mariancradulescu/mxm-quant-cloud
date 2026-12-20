@@ -297,8 +297,8 @@ internal static class W9CausalRlsSignalChecks
         }
 
         // Dynamic capital invariance: 300 EUR vs 3,000 EUR -> exact 10x caps and exact same % of equity.
-        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m);
-        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(3000m, 3000m);
+        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
+        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(3000m, 3000m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
         var capitalInvariant = cap300.Valid && cap3000.Valid &&
             cap300.StopRiskCapEur == 10.50m && cap3000.StopRiskCapEur == 105.00m &&
             cap300.StressWclCapEur == 37.50m && cap3000.StressWclCapEur == 375.00m &&
@@ -369,7 +369,7 @@ internal static class W9CausalRlsSignalChecks
     private static void TestTwoTierWclCapNormalThrottleMultilotAndFailClosed(Action<bool, string> check)
     {
         // 1. FX min-lot (EURUSD-like: 1,000 notional EUR, 2% flash-gap, 0.6% stop -> StopRisk ~6.36 <= 10.50, StressWCL ~26.26 <= 37.50)
-        var capsNormal = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m, 1.0m);
+        var capsNormal = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
         var stopPerUnit = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
             stopDistancePrice: 0.006m, adverseSlippagePrice: 0.0002m, eurPerUnitPerPrice: 1.0m,
             entryCostPerUnitEur: 0.00003m, closeCostPerUnitEur: 0.00003m, spreadPrice: 0.0001m);
@@ -390,10 +390,10 @@ internal static class W9CausalRlsSignalChecks
             "W9_TWO_TIER_FX_MINLOT_UNLOCKED_AND_MULTILOT_CAPPED");
 
         // 2. DD-Throttle tightening (14% DD -> m_DD = 0.675; 18% DD -> m_DD = 0.35)
-        var dd14 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m);
-        var dd18 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(246m, 300m);
-        var capsDd14 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(258m, 300m, dd14.WclCapMultiplier);
-        var capsDd18 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(246m, 300m, dd18.WclCapMultiplier);
+        var dd14 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);
+        var dd18 = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(246m, 300m, LegacyGovernanceConfigs.Val8DdThrottle);
+        var capsDd14 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(258m, 300m, dd14.WclCapMultiplier, LegacyGovernanceConfigs.Val9TwoTier);
+        var capsDd18 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(246m, 300m, dd18.WclCapMultiplier, LegacyGovernanceConfigs.Val9TwoTier);
 
         var (_, rejDd18) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
             capsDd18, stopPerUnit, stressPerUnit, 1000m, 1000m, 100_000m);
@@ -414,7 +414,7 @@ internal static class W9CausalRlsSignalChecks
         // 4. Fail-closed on invalid config, negative equity, and decimal overflow
         var badCfg = new TwoTierRiskCapConfig { StopRiskEquityCapFraction = 0.20m, StressWclEquityCapFraction = 0.10m };
         var capsBadCfg = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m, 1.0m, badCfg);
-        var capsNegEq = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(-10m, 300m);
+        var capsNegEq = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(-10m, 300m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
         var ovfStop = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(decimal.MaxValue, 1m, 2m, 0m, 0m);
         var postOvf = CausalUnitEconomicsGovernance.PassesPostAllocatorTwoTierGuard(
             capsNormal, decimal.MaxValue, 2m, 10m, out var ovfRej);

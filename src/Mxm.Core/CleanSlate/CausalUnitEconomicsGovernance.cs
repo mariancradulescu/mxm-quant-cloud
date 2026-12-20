@@ -7,7 +7,7 @@
 //  * Components covered:
 //      - Component A (Core parity): Scale-invariant PassesExecutionUnitEconomicsGate (bps + NetEur/MinLotWclEur).
 //      - Component C: Universal pre-allocator SinglePositionWclCap = min(0.20 * (E_t - F_t), 0.04 * E_t).
-//      - Component D: Progressive DD-Throttle pre-allocator (10% -> 18% DD) preventing absorbing DD dead-zone.
+//      - Component D: Progressive DD-Throttle pre-allocator (Val 13: 14% -> 24% DD, MinWcl 0.70) preventing absorbing DD dead-zone.
 // Synthetic checks only; nothing here is an economic qualification.
 #nullable enable
 using System;
@@ -16,9 +16,9 @@ namespace Mxm.Core.CleanSlate;
 
 public sealed record ProgressiveDdThrottleConfig
 {
-    public double ThrottleStartDdFraction { get; init; } = 0.10d;
-    public double ThrottleFullDdFraction { get; init; } = 0.20d;
-    public decimal MinWclCapMultiplier { get; init; } = 0.50m;
+    public double ThrottleStartDdFraction { get; init; } = 0.14d;
+    public double ThrottleFullDdFraction { get; init; } = 0.24d;
+    public decimal MinWclCapMultiplier { get; init; } = 0.70m;
     public double MaxMinNetBpsAdditive { get; init; } = 1.5d;
     public double MaxGrossToFrictionAdditive { get; init; } = 0.25d;
     public double RecoveryMinAdapterTrust { get; init; } = 0.0d;
@@ -82,10 +82,10 @@ public static class CausalUnitEconomicsGovernance
     public const decimal DefaultFloorFraction = 0.72m;
     public const decimal DefaultRoomCapFraction = 0.20m;
     public const decimal DefaultEquityCapFraction = 0.04m;
-    public const decimal DefaultStopRiskRoomCapFraction = 0.15m;
-    public const decimal DefaultStopRiskEquityCapFraction = 0.035m;
-    public const decimal DefaultStressWclRoomCapFraction = 0.45m;
-    public const decimal DefaultStressWclEquityCapFraction = 0.125m;
+    public const decimal DefaultStopRiskRoomCapFraction = 0.22m;
+    public const decimal DefaultStopRiskEquityCapFraction = 0.045m;
+    public const decimal DefaultStressWclRoomCapFraction = 0.55m;
+    public const decimal DefaultStressWclEquityCapFraction = 0.150m;
     /// <summary>Upper bound for double values converted to decimal (well below decimal.MaxValue ~7.9e28).</summary>
     public const double MaxSafeDecimalDouble = 1e24d;
 

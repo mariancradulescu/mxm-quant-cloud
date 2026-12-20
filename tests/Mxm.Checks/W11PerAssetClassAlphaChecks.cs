@@ -49,11 +49,13 @@ internal static class W11PerAssetClassAlphaChecks
         var shortSwapVerified = false;
         var longSwapVerified = false;
 
-        for (var step = 1; step <= 480; step++)
+        // Val 13: +240 steps so the scenario still covers MinHistoryBarsForFeatures = 241 (tsmom_10d warmup).
+        for (var step = 1; step <= 720; step++)
         {
             var tClose = BaseMs + step * HourMs;
             var rEnergy = 0.0038d * Math.Sin(step * 2.0d * Math.PI / 220.0d) + 0.0004d * Math.Cos(step * 0.7d);
-            var rCross = 0.0042d * Math.Sin(step * 2.0d * Math.PI / 48.0d) + 0.0003d * Math.Cos(step * 1.1d);
+            // Val 13: 72h contrarian wave (a 48h sine is invisible to the pure tsmom_2d 48h lookback, |S| < 0.45).
+            var rCross = 0.0042d * Math.Sin(step * 2.0d * Math.PI / 72.0d) + 0.0003d * Math.Cos(step * 1.1d);
             pEnergy *= (1.0d + rEnergy);
             pCross *= (1.0d + rCross);
 
@@ -152,7 +154,8 @@ internal static class W11PerAssetClassAlphaChecks
         double pFx = 100d, pCrypto = 100d;
         long lastT = BaseMs;
 
-        for (var step = 1; step <= 260; step++)
+        // Val 13: +300 steps so labels mature after the 241-bar tsmom_10d + 72-bar standardization warmup.
+        for (var step = 1; step <= 560; step++)
         {
             lastT = BaseMs + step * HourMs;
             pFx *= 1.0d + 0.002d * Math.Sin(step * 0.06d);
@@ -405,8 +408,8 @@ internal static class W11PerAssetClassAlphaChecks
     private static void CheckCapitalPermutationOverflowAndConfigFailClosed(Action<bool, string> check)
     {
         // 1) Capital invariance (300 vs 3,000 EUR)
-        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m);
-        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(2400m, 3000m);
+        var cap300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(240m, 300m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
+        var cap3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(2400m, 3000m, 1.0m, LegacyGovernanceConfigs.Val9TwoTier);
         var capitalOk = cap300.Valid && cap3000.Valid &&
                         cap3000.StopRiskCapEur == 10m * cap300.StopRiskCapEur &&
                         cap3000.StressWclCapEur == 10m * cap300.StressWclCapEur;

@@ -230,7 +230,7 @@ public sealed class CausalUnitEconomicsAdapter
                     var probeTrust = 1.0d;
                     var okProbe = probeTrust >= minRequiredTrust;
                     return new TupleEconomicsAssessment(
-                        okProbe, false, probeTrust, meanNet, stderr, st.Weight,
+                        okProbe, false, probeTrust, 0d, 0d, 0d,
                         okProbe ? "ADMIT_ADAPTER_COOLDOWN_PROBE" : "REJECT_RECOVERY_MIN_TRUST");
                 }
             }
