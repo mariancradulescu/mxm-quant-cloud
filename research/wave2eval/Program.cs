@@ -962,6 +962,71 @@ internal static class Program
                   wkndDays == 1,
                 "W10B_COMPACT_CAUSAL_ALPHA_SELFTEST");
         }
+        // 9. Val 11: Per-AssetClass bidirectional causal alpha, R1-m1 zero-decay on empty/invalid calls,
+        //    24h stop anchor, 168h cooldown under negative noise, and adverse-only swap in CausalFactorDiscoveryEngine.
+        {
+            var w11 = new CausalCompactAlphaSignalEngine(new CausalCompactAlphaConfig());
+            double pTrend = 100d, pContr = 100d;
+            long trendEmit = 0, contrEmit = 0;
+            double stop24 = 0d, stop48 = 0d;
+            for (var step = 1; step <= 420; step++)
+            {
+                var tClose = 1_735_689_600_000L + step * Hour;
+                // Persistent wave for EnergyCfd (+beta) vs fast oscillating wave for FxMinorOrCross (-beta)
+                var rTrend = 0.0035d * Math.Sin(step * 2.0d * Math.PI / 220.0d) + 0.0004d * Math.Cos(step * 0.7d);
+                var rContr = 0.0040d * Math.Sin(step * 2.0d * Math.PI / 48.0d) + 0.0003d * Math.Cos(step * 1.1d);
+                pTrend *= (1.0d + rTrend);
+                pContr *= (1.0d + rContr);
+                var cands = w11.OnTimestampClosed(tClose, new[]
+                {
+                    new CausalRlsH1Bar("SpotCrude", tClose - Hour, tClose, (decimal)pTrend, (decimal)(pTrend * 1.001d), (decimal)(pTrend * 0.999d), (decimal)pTrend, 1.0d, 2.0d),
+                    new CausalRlsH1Bar("EURJPY", tClose - Hour, tClose, (decimal)pContr, (decimal)(pContr * 1.001d), (decimal)(pContr * 0.999d), (decimal)pContr, 0.8d, 1.5d),
+                });
+                foreach (var c in cands)
+                {
+                    if (c.Symbol == "SpotCrude") trendEmit++;
+                    if (c.Symbol == "EURJPY") contrEmit++;
+                    if (c.Symbol == "SpotCrude" && c.HorizonHours == 24) stop24 = c.StopDistanceFraction;
+                    if (c.Symbol == "SpotCrude" && c.HorizonHours == 48) stop48 = c.StopDistanceFraction;
+                }
+            }
+            w11.TryGetClassHorizonSlope(PepperstoneAssetClass.EnergyCfd, 24, out var betaEnergy, out _, out var nEnergyBefore);
+            w11.TryGetClassHorizonSlope(PepperstoneAssetClass.FxMinorOrCross, 24, out var betaCross, out _, out _);
+            // R1-m1: calling with only invalid/future bar must cause ZERO decay on nEnergyBefore.
+            w11.OnTimestampClosed(1_735_689_600_000L + 500 * Hour, new[]
+            {
+                new CausalRlsH1Bar("SpotCrude", 1_735_689_600_000L + 500 * Hour, 1_735_689_600_000L + 501 * Hour, 100m, 101m, 99m, 100m, 1.0d, 2.0d)
+            });
+            w11.TryGetClassHorizonSlope(PepperstoneAssetClass.EnergyCfd, 24, out _, out _, out var nEnergyAfter);
+
+            // Cooldown 168h fix: continuous negative shadow noise must NOT reset DemotedAtUtcMs.
+            var cdAdapter = new CausalUnitEconomicsAdapter(new CausalUnitEconomicsAdapterConfig
+            {
+                MinObservationsForDemote = 5d,
+                DemoteZ = 0.5d,
+                DemotedCooldownBarsH1 = 168,
+            });
+            long demotedAt = 0L;
+            for (var i = 1; i <= 10; i++)
+            {
+                cdAdapter.ObserveEpisode(new UnitEconomicsObservation("SYM", "FAM", "H1", -10d, -8d, 2d, i * Hour, true), i * Hour);
+                if (demotedAt == 0L && !cdAdapter.EvaluateTuple("SYM", "FAM", "H1", 0d, i * Hour).Admitted)
+                    demotedAt = i * Hour;
+            }
+            var assessBefore = cdAdapter.EvaluateTuple("SYM", "FAM", "H1", 0d, demotedAt + 100L * Hour);
+            // Inject more negative shadow episodes during cooldown
+            cdAdapter.ObserveEpisode(new UnitEconomicsObservation("SYM", "FAM", "H1", -10d, -8d, 2d, demotedAt + 150L * Hour, true), demotedAt + 150L * Hour);
+            var assessAfter = cdAdapter.EvaluateTuple("SYM", "FAM", "H1", 0d, demotedAt + 168L * Hour);
+
+            var w11Snap = w11.GetTelemetrySnapshot();
+            Check(betaEnergy > 0.02d && betaCross < -0.02d &&
+                  w11Snap.EmittedTrendCandidates > 0 && w11Snap.EmittedContrarianCandidates > 0 &&
+                  trendEmit > 0 && contrEmit > 0 &&
+                  Math.Abs(nEnergyAfter - nEnergyBefore) <= 1e-12d &&
+                  stop24 > 0d && Math.Abs(stop48 - stop24) <= 1e-12d && stop48 <= 0.0250d + 1e-12d &&
+                  !assessBefore.Admitted && assessAfter.Admitted && assessAfter.ReasonCode == "ADMIT_ADAPTER_COOLDOWN_PROBE",
+                "W11_PER_ASSET_CLASS_BIDIRECTIONAL_SELFTEST");
+        }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -2526,6 +2591,7 @@ internal static class Program
             ["partialReductionsExcludedFromHard21"] = !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(CleanSlateActivePositionManager.ExitReasonPartialActiveReduce),
         };
 
+        var compactAlphaSnap = compactAlphaEngine.GetTelemetrySnapshot();
         var summary = new Dictionary<string, object?>
         {
             ["status"] = status,
@@ -2614,19 +2680,52 @@ internal static class Program
             ["val10bCompactAlphaGovernance"] = new Dictionary<string, object?>
             {
                 ["signalEngineMode"] = signalEngineMode.ToString(),
-                ["horizonsTracked"] = compactAlphaEngine.GetTelemetrySnapshot().HorizonsTracked,
-                ["symbolsTracked"] = compactAlphaEngine.GetTelemetrySnapshot().SymbolsTracked,
-                ["totalMaturedUpdates"] = compactAlphaEngine.GetTelemetrySnapshot().TotalMaturedUpdates,
-                ["ignoredFutureUpdates"] = compactAlphaEngine.GetTelemetrySnapshot().IgnoredFutureUpdates,
-                ["totalEvaluations"] = compactAlphaEngine.GetTelemetrySnapshot().TotalEvaluations,
-                ["warmupRejects"] = compactAlphaEngine.GetTelemetrySnapshot().WarmupRejects,
-                ["frictionToVolRejects"] = compactAlphaEngine.GetTelemetrySnapshot().FrictionToVolRejects,
-                ["lcbRejects"] = compactAlphaEngine.GetTelemetrySnapshot().LcbRejects,
-                ["emittedCandidates"] = compactAlphaEngine.GetTelemetrySnapshot().EmittedCandidates,
-                ["invalidInputRejects"] = compactAlphaEngine.GetTelemetrySnapshot().InvalidInputRejects,
-                ["slopeBetaByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().SlopeBetaByHorizon,
-                ["standardErrorByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().StandardErrorByHorizon,
-                ["effectiveObsByHorizon"] = compactAlphaEngine.GetTelemetrySnapshot().EffectiveObsByHorizon,
+                ["horizonsTracked"] = compactAlphaSnap.HorizonsTracked,
+                ["symbolsTracked"] = compactAlphaSnap.SymbolsTracked,
+                ["totalMaturedUpdates"] = compactAlphaSnap.TotalMaturedUpdates,
+                ["ignoredFutureUpdates"] = compactAlphaSnap.IgnoredFutureUpdates,
+                ["totalEvaluations"] = compactAlphaSnap.TotalEvaluations,
+                ["warmupRejects"] = compactAlphaSnap.WarmupRejects,
+                ["frictionToVolRejects"] = compactAlphaSnap.FrictionToVolRejects,
+                ["lcbRejects"] = compactAlphaSnap.LcbRejects,
+                ["emittedCandidates"] = compactAlphaSnap.EmittedCandidates,
+                ["invalidInputRejects"] = compactAlphaSnap.InvalidInputRejects,
+                ["slopeBetaByHorizon"] = compactAlphaSnap.SlopeBetaByHorizon,
+                ["standardErrorByHorizon"] = compactAlphaSnap.StandardErrorByHorizon,
+                ["effectiveObsByHorizon"] = compactAlphaSnap.EffectiveObsByHorizon,
+                ["slopeBetaByClassHorizon"] = compactAlphaSnap.SlopeBetaByClassHorizon,
+                ["standardErrorByClassHorizon"] = compactAlphaSnap.StandardErrorByClassHorizon,
+                ["effectiveObsByClassHorizon"] = compactAlphaSnap.EffectiveObsByClassHorizon,
+                ["emittedTrendVsContrarian"] = new Dictionary<string, long>
+                {
+                    ["trend"] = compactAlphaSnap.EmittedTrendCandidates,
+                    ["contrarian"] = compactAlphaSnap.EmittedContrarianCandidates,
+                },
+                ["emittedByClass"] = compactAlphaSnap.EmittedByClass,
+            },
+            ["val11PerAssetClassGovernance"] = new Dictionary<string, object?>
+            {
+                ["signalEngineMode"] = signalEngineMode.ToString(),
+                ["usePerAssetClassHeads"] = true,
+                ["allowBidirectionalSign"] = true,
+                ["priorBeta0"] = 0.0d,
+                ["priorLambda0"] = 20.0d,
+                ["effectiveTauCycles"] = 180.0d,
+                ["minAbsCompositeScore"] = 0.50d,
+                ["lcbZ"] = 0.35d,
+                ["stopVolatilityMultiple"] = 1.25d,
+                ["maxStopHorizonRefHours"] = 24,
+                ["maxStopFraction"] = 0.0250d,
+                ["emittedCandidates"] = compactAlphaSnap.EmittedCandidates,
+                ["emittedTrendVsContrarian"] = new Dictionary<string, long>
+                {
+                    ["trend"] = compactAlphaSnap.EmittedTrendCandidates,
+                    ["contrarian"] = compactAlphaSnap.EmittedContrarianCandidates,
+                },
+                ["emittedByClass"] = compactAlphaSnap.EmittedByClass,
+                ["slopeBetaByClassHorizon"] = compactAlphaSnap.SlopeBetaByClassHorizon,
+                ["standardErrorByClassHorizon"] = compactAlphaSnap.StandardErrorByClassHorizon,
+                ["effectiveObsByClassHorizon"] = compactAlphaSnap.EffectiveObsByClassHorizon,
             },
             ["val9RlsGovernance"] = new Dictionary<string, object?>
             {
