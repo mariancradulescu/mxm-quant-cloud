@@ -33,7 +33,7 @@ decimal? amount=NativeBrokerContractCosts.ObservedDailySwapEur(c,from,through,si
         used.Add(new {At=at,Bid=bid,BidAt=row.GetProperty("Bid").GetProperty("At").GetInt64(),
             CreditToEur=1m/fxAsk,DebitToEur=1m/fxBid});
         return new NativeObservedRolloverQuote(bid,new NativeOriginalFxRate(1m/fxAsk,1m/fxBid,new[]{"EURUSD"}));
-    });
+    },null,SwapAccrualRounding.PerChargeMoneyDigits);
 if(amount is not decimal funding)throw new InvalidDataException("FUNDING_SETTLEMENT_UNKNOWN_NOT_ZERO");
 decimal closed=episode.GetProperty("GrossEur").GetDecimal()-episode.GetProperty("ExplicitExecutionCostsEur").GetDecimal()+funding;
 decimal net=input.GetProperty("KnownOtherNetEur").GetDecimal()+closed;
