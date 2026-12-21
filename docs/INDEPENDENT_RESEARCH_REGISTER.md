@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 15 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 16 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -355,6 +355,40 @@ Valorile sunt bps medii pe propunere, fără portofoliu, volum sau marjă. Schim
 
 **E75 · P0 · Proba economică decisivă.** În evaluare observator se fixează prospectiv grupuri de amplitudine cu limite stabilite pe trecut. Pentru fiecare simbol, sens, orizont, sesiune și traseu se compară BRUT prezis cu cel realizat la termen, apoi cu rezultatul executabil și cu cel al politicii de ieșire. Se verifică dacă grupele superioare depășesc grupele mici în NET după costuri pe aceleași ferestre și după controlul volatilității. Se păstrează propunerile refuzate separat, se folosesc blocuri temporale care țin cont de suprapunere și se raportează și volumul de oportunități acoperit. Se verifică inclusiv costul refuzurilor și reacția la schimbarea regimului. Dacă ordinea valorică dispare în perioade independente, predicția nu justifică majorarea volumului. Orice politică rămasă se compară pe capital comun cu restricțiile integrale. Nu există încă dovada istorică a monetizării alternativei B sau C.
 
+## Ediția 16 · Probabilitatea primei atingeri și valoarea continuării
+
+**E76 · P0 · Limite istorice din numărătorile agregate.** Am reconciliat rezultatele [C3 cu 17 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [C3 cu 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), brațele 1–3. În fiecare braț N = admittedEntries = winningTrades + losingTrades = hard21EligibleClosedCycles = suma exitReasons fără PARTIAL_ACTIVE_REDUCE. Zero poziții END_OF_WINDOW. După consolidarea economică pe poziție, L reprezintă numărul pierzătorilor, H numărul ieșirilor finale HORIZON. Fără a asocia arbitrar evenimentele, numărul pozițiilor pierzătoare terminate prin HORIZON este între max(0,H+L−N) și min(H,L).
+
+| Braț | N | H | L | Pierzătoare cu ieșire HORIZON |
+|---|---:|---:|---:|---:|
+| 17 M30 | 160 | 145 | 83 | 68–83 |
+| 17 M15 | 142 | 132 | 90 | 80–90 |
+| 17 M15 cu pauză | 122 | 114 | 77 | 69–77 |
+| 25 M30 | 188 | 162 | 108 | 82–108 |
+| 25 M15 | 186 | 165 | 121 | 100–121 |
+| 25 M15 cu pauză | 154 | 140 | 99 | 85–99 |
+| Total descriptiv | 952 | 858 | 578 | 484–578 |
+
+Cel puțin 83,74% dintre pierzători au ieșit la orizont. Dintre cele 858 ieșiri HORIZON, între 56,41% și 67,37% sunt pierzătoare. În cinci brațe limita inferioară depășește jumătate. La 17 M30 limita inferioară este 68/145. Există și minimum 280 de câștigători la orizont. Rulările se suprapun. Nici pierderea în EUR a acestei subpopulații, nici câștigul din ieșire anticipată nu sunt identificate. Motivul este cel atribuit de evaluator, în care [ieșirea la termen precedă verificarea stopului pe prima bară eligibilă](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1881).
+
+**E77 · P0 · Semnificația încrederii.** [Program.cs 2864–2881](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2864) folosește implicit avantajul inițial rămas după redimensionare înmulțit cu fracția de bare rămase. Dacă există semnal eligibil, îl alege după simbol și scor, fără egalarea duratei rămase. Pentru un semnal intraday cu s = EdgeLcbBps / max(TrueCostBps,1), [formula motorului](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L653), încrederea s/(1+s) ajunge la 0,55 când s = 11/9, respectiv la 0,80 când s = 4. La cost 4 bps, acestea cer EdgeLcbBps de circa 4,89 și 16 bps. [Managerul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L142) folosește pragurile pentru inversare după minimum două bare sau derogare puternică. Nu există aici o estimare empirică a probabilității de inversare. Se păstrează pragurile de control până la validare separată.
+
+**E78 · P1 · Experiment exact de continuare.** Starea curentă permite lichidare la +0,5R, unde R este distanța inițială până la stop în unități de preț. Pentru HOLD folosim 16 pași de câte ±0,125R cu probabilitate constantă p de urcare și pași independenți. Prima atingere a +1R sau −1R închide poziția. Traseele fără atingere sunt evaluate la pasul 16. Cost incremental unic de 0,02R pentru HOLD față de CLOSE, fără dublarea costurilor deja suportate. Propagare exactă cu fracții raționale, fără eșantionare. Coloana condiționată exclude traseele fără atingere.
+
+| p pe pas | Țintă prima | Stop primul | Niciuna | Țintă condiționată de atingere | HOLD minus CLOSE |
+|---|---:|---:|---:|---:|---:|
+| 45% | 21,27% | 0,73% | 78,01% | 96,70% | −0,2011R |
+| 50% | 33,23% | 0,24% | 66,53% | 99,30% | −0,0200R |
+| 55% | 47,45% | 0,07% | 52,48% | 99,86% | +0,1381R |
+
+Verificare independentă a mediei înainte de cost prin (2p−1) × durata medie / 8. La 45%, valoarea medie finală înainte de cost este încă pozitivă, +0,3189R, dar inferioară celor +0,5R disponibili acum. La 55%, pentru 1, 4, 8 și 16 pași rămași, diferența după cost este −0,0075R, +0,0300R, +0,0732R și +0,1381R. Nici probabilitățile, nici costul sau barierele nu provin din piață. Nu sunt praguri recomandate. Testul infirmă suficiența ratei de câștig condiționate de atingere.
+
+**E79 · P0 · Protocol probabilistic propus.** La fiecare moment valid se salvează în replay numai informația disponibilă atunci. Se compară lichidarea imediată executabilă cu valoarea viitoare a fiecărei politici, la volum legal și pe aceeași bază de capital. Pentru cazul simplu se estimează trei probabilități care însumează 1, asociate primei ținte, primului stop și lipsei atingerii până la termen. Valoarea estimată este suma probabilităților înmulțite cu rezultatul monetar condiționat al fiecărei ramuri, minus valoarea lichidării imediate. Se includ gap, finanțare, costuri o singură dată și valoarea capitalului eliberat la compararea portofoliilor. Reducerile legale modifică starea. O ieșire obligatorie este tratată separat. Traseele incomplete și barele în care ordinea este necunoscută se raportează distinct, cu intervale pesimiste și optimiste. Nu se etichetează automat drept lipsă de atingere.
+
+Înainte de modele complexe se compară frecvențele istorice disponibile prospectiv cu o estimare condiționată de timpul rămas, distanțe, volatilitate și cost. Se evaluează separat pe ferestre ulterioare scorul Brier multiclasă, suma pătratelor diferențelor între probabilități și indicatorii evenimentelor, plus calibrarea pe grupe. Comparație pereche pe aceleași poziții, apoi portofoliu integral cu restricții. Un scor mai bun fără beneficiu NET nu justifică promovarea. În cBot s-ar testa contoare agregate limitate în memorie și reconstrucție deterministă din istoric, cu test separat de paritate. Nu există încă dovada că se pot recupera toate stările din Cloud.
+
+Repere metodologice pentru evenimente concurente și evaluarea probabilităților, [Austin, Lee și Fine](https://pubmed.ncbi.nlm.nih.gov/26858290/) și [Gneiting și Raftery](https://www.eecs.harvard.edu/cs286r/courses/fall10/papers/Gneiting07.pdf). Aplicarea la MXM este o ipoteză proprie de cercetare.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -370,5 +404,6 @@ Valorile sunt bps medii pe propunere, fără portofoliu, volum sau marjă. Schim
 | 13 | E60–E63 | Costuri, rezultat BRUT și direcție | Identificare pe intrări și rute FX |
 | 14 | E64–E69 | Amplitudine, ceas, spread, limitare | Predicții înghețate și execuții pe ID |
 | 15 | E70–E75 | Calibrare și amplitudine | Valoare marginală pe grupe prospective |
+| 16 | E76–E79 | Probabilități și decizia de continuare | Calibrare și valoare monetară pe poziție |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
