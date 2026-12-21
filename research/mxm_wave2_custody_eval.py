@@ -82,6 +82,9 @@ ALLOWED_SIGNAL_ENGINE_MODES = (
     "MacroMicroArm1MacroDir",
     "MacroMicroArm2RvRatio",
     "MacroMicroArm3Combined",
+    "IntradayArm1Breakout",
+    "IntradayArm2RegimeSwitch",
+    "IntradayArm3FullM5Cadence",
     "CausalOnlineRls",
     "LegacyMultiFamily",
 )
@@ -127,20 +130,21 @@ COVERAGE_MAX_SILENCE_MS = 5 * DAY
 ASSET_CLASS = {
     "AAPL.US": "equity", "BTCUSD": "crypto", "ETHUSD": "crypto", "EURJPY": "fx", "EURUSD": "fx",
     "GBPUSD": "fx", "USDJPY": "fx", "GER40-F": "index_eu_us", "US500": "index_eu_us",
-    "HK50": "index_asia", "JPN225-F": "index_asia", "SpotBrent": "energy", "SpotCrude": "energy",
-    "XAGUSD": "metal", "XAUUSD": "metal",
+    "AMD.US": "equity", "HK50": "index_asia", "JPN225-F": "index_asia", "NatGas": "energy",
+    "SpotBrent": "energy", "SpotCrude": "energy", "XAGUSD": "metal", "XAUUSD": "metal",
 }
 FACTOR = {
     "AAPL.US": "EQUITY", "BTCUSD": "CRYPTO", "ETHUSD": "CRYPTO", "EURJPY": "JPY", "EURUSD": "USD",
     "GBPUSD": "USD", "USDJPY": "JPY", "GER40-F": "INDEX_EU_US", "US500": "INDEX_EU_US",
-    "HK50": "INDEX_ASIA", "JPN225-F": "INDEX_ASIA", "SpotBrent": "ENERGY", "SpotCrude": "ENERGY",
-    "XAGUSD": "METAL", "XAUUSD": "METAL",
+    "AMD.US": "EQUITY", "HK50": "INDEX_ASIA", "JPN225-F": "INDEX_ASIA", "NatGas": "ENERGY",
+    "SpotBrent": "ENERGY", "SpotCrude": "ENERGY", "XAGUSD": "METAL", "XAUUSD": "METAL",
 }
 # Cross-check only (the quote asset itself always comes from the broker terms).
 QUOTE_ASSET = {
     "AAPL.US": "USD", "BTCUSD": "USD", "ETHUSD": "USD", "EURJPY": "JPY", "EURUSD": "USD",
     "GBPUSD": "USD", "USDJPY": "JPY", "GER40-F": "EUR", "US500": "USD", "HK50": "HKD",
-    "JPN225-F": "JPY", "SpotBrent": "USD", "SpotCrude": "USD", "XAGUSD": "USD", "XAUUSD": "USD",
+    "AMD.US": "USD", "JPN225-F": "JPY", "NatGas": "USD", "SpotBrent": "USD", "SpotCrude": "USD",
+    "XAGUSD": "USD", "XAUUSD": "USD",
 }
 CONTRACT_REQUIRED = ("Symbol", "QuoteAsset", "ObservedAtUtcMs", "MinimumUnits", "VolumeStepUnits", "MaximumUnits",
                      "LotUnits", "CommissionType", "PreciseRateWire", "MinimumCommissionType",
@@ -1002,6 +1006,342 @@ def stage_collection(art: Path, work: Path, rid: str, unseal_new, key: bytes, he
     return stage_collections([(art, rid, head_sha)], work, unseal_new, key, plan)
 
 
+
+# --------------------------------------------------------------------------- supplemental Dev collection (13 -> 17+)
+def _verify_supplemental_root_completeness(art: Path) -> None:
+    """Fail-closed completeness verification for unified multi-chunk supplemental Dev artifacts."""
+    cm_path = art / "chunk-manifest.json"
+    if not cm_path.is_file():
+        return
+    cm = json.loads(cm_path.read_text(encoding="utf-8"))
+    if not isinstance(cm, dict):
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_MANIFEST_INVALID")
+    if cm.get("complete") is not True:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_INCOMPLETE")
+    inc = cm.get("incompleteChunks")
+    if not isinstance(inc, list) or len(inc) != 0:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_INCOMPLETE_CHUNKS")
+    chunks = cm.get("chunks")
+    if not isinstance(chunks, list) or not chunks:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNKS_EMPTY")
+    for ch in chunks:
+        if not isinstance(ch, dict) or ch.get("complete", True) is not True:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_INCOMPLETE")
+    if cm.get("startUtc"):
+        s_ms = parse_utc(str(cm["startUtc"]))
+        if s_ms < ANNUAL_FROM or s_ms >= ANNUAL_UNTIL:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+    if cm.get("endUtc"):
+        e_ms = parse_utc(str(cm["endUtc"]))
+        if e_ms <= ANNUAL_FROM or e_ms > ANNUAL_UNTIL:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+
+
+def _validate_dev_bar_csv_strict(csv_path: Path, period_ms: int) -> int:
+    """Assert every bar in a supplemental Dev CSV lies strictly inside [ANNUAL_FROM, ANNUAL_UNTIL] (oos_rows_seen == 0)."""
+    count = 0
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        r = csv.reader(f)
+        header = next(r, None)
+        if header is None:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CSV_EMPTY:" + csv_path.name)
+        for row in r:
+            if len(row) < 9:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_ROW_MALFORMED:" + csv_path.name)
+            try:
+                open_ms = int(row[0])
+            except (TypeError, ValueError):
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OPEN_MS_INVALID:" + csv_path.name)
+            if open_ms < ANNUAL_FROM or open_ms >= ANNUAL_UNTIL or (open_ms + period_ms) > ANNUAL_UNTIL:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+            count += 1
+    if count == 0:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CSV_NO_ROWS:" + csv_path.name)
+    return count
+
+
+def stage_supplemental_dev_collections(
+    supp_entries: list[tuple[Path, str, str | None]],
+    work: Path,
+    unseal_new,
+    key: bytes,
+    base_roster: list[str] | None = None,
+) -> dict:
+    """Verify, unseal, and stage supplemental Dev h1_m5_bid_ask collections into work/plain/supplemental/ (fail-closed)."""
+    if not supp_entries:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_EMPTY")
+    base_syms = list(base_roster) if base_roster is not None else list(ANNUAL_SYMBOLS)
+    seen_symbols = set(base_syms)
+    plain = private_dir(work / "plain")
+    supp_root = private_dir(plain / "supplemental")
+
+    supp_runs = []
+    supp_files_prov = {}
+    all_supp_symbols = []
+    seen_rids = set()
+
+    for art, rid, head_sha in supp_entries:
+        rid_str = str(rid).strip()
+        if not rid_str or rid_str in seen_rids:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_RUN_ID_DUPLICATE")
+        seen_rids.add(rid_str)
+        _verify_supplemental_root_completeness(art)
+        expanded = _expand_collection_chunks(art, rid_str, head_sha)
+        verified = []
+        for cdir, c_rid, c_head, meta_expect in expanded:
+            sums, manifest, st = _verify_chunk_manifest(cdir, c_rid)
+            cp = st.get("plan") or {}
+            try:
+                c_start, c_end = int(cp.get("startMs")), int(cp.get("endMs"))
+            except (TypeError, ValueError):
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_WINDOW_MISSING")
+            if c_start >= c_end or c_start < ANNUAL_FROM or c_end > ANNUAL_UNTIL:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+            c_syms = sorted(set(cp.get("symbols") or []))
+            if meta_expect is not None:
+                if cp.get("mode") != meta_expect["mode"]:
+                    raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_MODE_MISMATCH")
+                if c_syms != meta_expect["symbols"]:
+                    raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_MISMATCH")
+                if c_start != meta_expect["startMs"] or c_end != meta_expect["endMs"]:
+                    raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_WINDOW_MISMATCH")
+            verified.append({
+                "art": cdir, "rid": c_rid, "headSha": c_head, "sums": sums, "manifest": manifest,
+                "status": st, "plan": cp, "mode": cp.get("mode"),
+                "symbols": c_syms, "startMs": c_start, "endMs": c_end,
+            })
+
+        modes = {c["mode"] for c in verified}
+        if modes != {"h1_m5_bid_ask"}:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_UNSUPPORTED_MODE")
+        sym_sets = {tuple(c["symbols"]) for c in verified}
+        if len(sym_sets) != 1 or not verified[0]["symbols"]:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_MISMATCH")
+        verified.sort(key=lambda c: (c["startMs"], c["endMs"]))
+        for prev, curr in zip(verified, verified[1:]):
+            if prev["endMs"] < curr["startMs"]:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_GAP")
+            if prev["endMs"] > curr["startMs"]:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_OVERLAP")
+        merged_start = verified[0]["startMs"]
+        merged_end = verified[-1]["endMs"]
+        if merged_start < ANNUAL_FROM or merged_end > ANNUAL_UNTIL:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+
+        run_syms = list(verified[0]["symbols"])
+        overlap = sorted(set(run_syms) & seen_symbols)
+        if overlap:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_OVERLAP:" + ",".join(overlap))
+
+        run_plain = supp_root / ("run-" + rid_str)
+        if run_plain.exists():
+            shutil.rmtree(run_plain)
+        private_dir(run_plain)
+
+        planned_set = set(run_syms)
+        chunk_dirs = []
+        for idx, ch in enumerate(verified):
+            c_out = run_plain if len(verified) == 1 else private_dir(work / ("supp-chunk-" + rid_str + "-" + str(idx)))
+            for rel, meta in sorted(ch["manifest"]["files"].items()):
+                rel = safe_rel(rel)
+                sealed = ch["art"] / safe_rel(meta["sealed"])
+                if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
+                    raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
+                data = unseal_new(sealed.read_bytes(), key, ch["rid"])
+                if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
+                    raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
+                dst = c_out / rel
+                dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                dst.write_bytes(data)
+            ch_h1 = {q.name[: -len("-H1.csv")] for q in (c_out / "bars").glob("*-H1.csv")} if (c_out / "bars").is_dir() else set()
+            ch_m5 = {q.name[: -len("-M5.csv")] for q in (c_out / "bars").glob("*-M5.csv")} if (c_out / "bars").is_dir() else set()
+            ch_cov = {q.name[: -len("-coverage.json")] for q in (c_out / "bars").glob("*-coverage.json")} if (c_out / "bars").is_dir() else set()
+            if ch_h1 != planned_set or ch_m5 != planned_set or ch_cov != planned_set:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_FILES_MISSING")
+            for bp in sorted((c_out / "bars").glob("*-H1.csv")) + sorted((c_out / "bars").glob("*-M5.csv")):
+                _validate_csv_bar_bounds(bp, ch["startMs"], ch["endMs"])
+            chunk_dirs.append(c_out)
+
+        if len(verified) > 1:
+            all_rels = sorted({p.relative_to(cd).as_posix() for cd in chunk_dirs for p in cd.rglob("*") if p.is_file()})
+            for rel in all_rels:
+                if rel in ("collection-status.json", "status.json"):
+                    continue
+                srcs_with_ch = [(cd / rel, ch["startMs"], ch["endMs"]) for cd, ch in zip(chunk_dirs, verified) if (cd / rel).is_file()]
+                srcs = [x[0] for x in srcs_with_ch]
+                dst = run_plain / rel
+                dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                if rel.startswith("bars/") and (rel.endswith("-H1.csv") or rel.endswith("-M5.csv")):
+                    if len(srcs_with_ch) != len(chunk_dirs):
+                        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_FILES_MISSING")
+                    _merge_csv_bar_files(srcs_with_ch, dst)
+                elif rel.startswith("bars/") and rel.endswith("-coverage.json"):
+                    if len(srcs) != len(chunk_dirs):
+                        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_CHUNK_FILES_MISSING")
+                    _merge_coverage_json_files(srcs, dst)
+                elif rel.startswith("gaps/") and (rel.endswith("-gaps.json") or rel.endswith("-D4.json")):
+                    _merge_gap_json_files(srcs, dst)
+                else:
+                    shutil.copyfile(srcs[0], dst)
+            merged_plan = dict(verified[0]["plan"])
+            merged_plan["startMs"] = merged_start
+            merged_plan["endMs"] = merged_end
+            write_json(run_plain / "collection-status.json", {
+                "complete": True,
+                "plan": merged_plan,
+                "windowUtc": [iso(merged_start), iso(merged_end)],
+                "chunkRunIds": [c["rid"] for c in verified],
+                "chunkCount": len(verified),
+                "symbolsNotInBrokerRoster": verified[0]["status"].get("symbolsNotInBrokerRoster"),
+            })
+            for cd in chunk_dirs:
+                if cd != run_plain and cd.exists():
+                    shutil.rmtree(cd)
+
+        # Strict per-bar Dev boundary check (oos_rows_seen == 0) + completeness + terms validation
+        for sym in run_syms:
+            _validate_dev_bar_csv_strict(run_plain / "bars" / (sym + "-H1.csv"), HOUR)
+            _validate_dev_bar_csv_strict(run_plain / "bars" / (sym + "-M5.csv"), M5)
+        d1_completeness(run_plain, run_syms)
+        specs_path = run_plain / "contract_specs.json"
+        if not specs_path.is_file():
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_TERMS_MISSING")
+        normalize_terms(json.loads(specs_path.read_text(encoding="utf-8")), run_syms)
+
+        for p in sorted(run_plain.rglob("*")):
+            if p.is_file():
+                supp_files_prov[p.relative_to(plain).as_posix()] = sha256_file(p)
+        seen_symbols.update(run_syms)
+        all_supp_symbols.extend(run_syms)
+        supp_runs.append({
+            "runId": rid_str,
+            "headSha": head_sha,
+            "relDir": run_plain.relative_to(plain).as_posix(),
+            "symbols": run_syms,
+            "chunkCount": len(verified),
+            "windowUtc": [iso(merged_start), iso(merged_end)],
+        })
+
+    assembled_roster = sorted(base_syms + all_supp_symbols)
+    supp_manifest = {
+        "schema": "mxm.wave2.supplemental-dev-manifest.v1",
+        "window": [iso(ANNUAL_FROM), iso(ANNUAL_UNTIL)],
+        "baseSymbols": list(base_syms),
+        "supplementalSymbols": sorted(all_supp_symbols),
+        "assembledRoster": assembled_roster,
+        "oosRowsSeen": 0,
+        "runs": supp_runs,
+    }
+    manifest_path = plain / "supplemental-manifest.json"
+    write_json(manifest_path, supp_manifest)
+    supp_files_prov["supplemental-manifest.json"] = sha256_file(manifest_path)
+
+    prov_path = work / "prepare-provenance.json"
+    if prov_path.is_file():
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        files = prov.get("files") or {}
+        files.update(supp_files_prov)
+        prov["files"] = files
+        prov["roster"] = assembled_roster
+        prov["supplemental"] = supp_manifest
+        write_json(prov_path, prov)
+    return supp_manifest
+
+
+def prepare_supplemental_dev(work: Path, run_ids: list[str], local_dirs: list[Path] | None = None) -> dict:
+    """Download (if needed), verify, and stage supplemental Dev collection artifacts into work/plain/supplemental."""
+    from research.custody_new import unseal_new
+    key = custody_key()
+    entries: list[tuple[Path, str, str | None]] = []
+    if local_dirs:
+        for d in local_dirs:
+            art = Path(d).resolve()
+            if not art.is_dir():
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_DIR_MISSING:" + str(art))
+            rid = None
+            if (art / "chunk-manifest.json").is_file():
+                cm = json.loads((art / "chunk-manifest.json").read_text(encoding="utf-8"))
+                rid = str(cm.get("runId") or "")
+            elif (art / "manifest.json").is_file():
+                m = json.loads((art / "manifest.json").read_text(encoding="utf-8"))
+                rid = str(m.get("runId") or "")
+            if not rid:
+                rid = art.name
+            entries.append((art, rid, None))
+    else:
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+        if not token:
+            raise SystemExit("MXM_WAVE2_GH_TOKEN_MISSING")
+        repo_name = os.environ.get("GITHUB_REPOSITORY", "mariancradulescu/mxm-quant-cloud")
+        for rid in run_ids:
+            art, head_sha = _download_collection_run(repo_name, token, rid, work / "supplemental" / rid)
+            entries.append((art, rid, head_sha))
+    return stage_supplemental_dev_collections(entries, work, unseal_new, key)
+
+
+def _load_and_verify_supplemental_manifest(plain: Path) -> dict | None:
+    """Load and defense-in-depth verify work/plain/supplemental-manifest.json during evaluate()."""
+    mp = plain / "supplemental-manifest.json"
+    if not mp.is_file():
+        return None
+    sm = json.loads(mp.read_text(encoding="utf-8"))
+    if not isinstance(sm, dict) or sm.get("schema") != "mxm.wave2.supplemental-dev-manifest.v1":
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_MANIFEST_INVALID")
+    if sm.get("oosRowsSeen") != 0:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+    seen = set(ANNUAL_SYMBOLS)
+    supp_syms: list[str] = []
+    runs = sm.get("runs")
+    if not isinstance(runs, list) or not runs:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_MANIFEST_INVALID")
+    for run in runs:
+        rel_dir = safe_rel(str(run.get("relDir") or ""))
+        rdir = plain / rel_dir
+        if not rdir.is_dir():
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_DIR_MISSING")
+        rsyms = list(run.get("symbols") or [])
+        if not rsyms:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_MISMATCH")
+        overlap = sorted(set(rsyms) & seen)
+        if overlap:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_OVERLAP:" + ",".join(overlap))
+        seen.update(rsyms)
+        supp_syms.extend(rsyms)
+    expected_roster = sorted(list(ANNUAL_SYMBOLS) + supp_syms)
+    if sorted(sm.get("assembledRoster") or []) != expected_roster:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_ROSTER_MISMATCH")
+    return sm
+
+
+def _merge_base_and_supplemental_bars(base_csv: Path, supp_rows: list[list], period_ms: int, out_csv: Path) -> int:
+    """Merge base 12-col bar CSV with supplemental 10-col D1 bar rows, sorted deterministically by (open_ms, symbol)."""
+    combined: list[list] = []
+    with open(base_csv, newline="", encoding="utf-8") as f:
+        r = csv.reader(f)
+        header = next(r, None)
+        if header is None:
+            raise SystemExit("MXM_WAVE2_BASE_BARS_CSV_EMPTY")
+        for row in r:
+            open_ms = int(row[1])
+            if open_ms < ANNUAL_FROM or open_ms >= ANNUAL_UNTIL or (open_ms + period_ms) > ANNUAL_UNTIL:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+            combined.append(row)
+    for row in supp_rows:
+        open_ms = int(row[1])
+        if open_ms < ANNUAL_FROM or open_ms >= ANNUAL_UNTIL or (open_ms + period_ms) > ANNUAL_UNTIL:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+        padded = list(row[:10]) + ["0", "0"]
+        combined.append(padded)
+    combined.sort(key=lambda r: (int(r[1]), r[0]))
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["symbol", "open_ms", "bid_o", "bid_h", "bid_l", "bid_c",
+                    "ask_o", "ask_h", "ask_l", "ask_c", "bid_ticks", "ask_ticks"])
+        for row in combined:
+            w.writerow(row)
+    return len(combined)
+
+
 def prepare(args) -> int:
     plan = load_plan()
     work = private_dir(Path(args.work))
@@ -1018,7 +1358,16 @@ def prepare(args) -> int:
     if repo is None:
         raise SystemExit("MXM_WAVE2_REPO_NOT_FOUND")
     prov = prepare_annual(work, repo)
-    write_json(work / "prepare-status.json", {"status": "ANNUAL_CUSTODY_DECRYPTED", "branches": prov["branches"]})
+    supp_dirs = [Path(d) for d in (getattr(args, "supplemental_collection_dirs", None) or [])]
+    supp_ids = list(plan.get("supplementalDevCollectionRunIds") or (plan.get("source") or {}).get("supplementalDevCollectionRunIds") or [])
+    status_payload = {"status": "ANNUAL_CUSTODY_DECRYPTED", "branches": prov["branches"]}
+    if supp_dirs or supp_ids:
+        if plan.get("window") != "annual_2024_2025" or plan.get("economicQualification") is not False:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_ONLY_VIOLATION")
+        supp = prepare_supplemental_dev(work, supp_ids, supp_dirs if supp_dirs else None)
+        status_payload["supplementalSymbols"] = supp["supplementalSymbols"]
+        status_payload["assembledRosterCount"] = len(supp["assembledRoster"])
+    write_json(work / "prepare-status.json", status_payload)
     return 0
 
 
@@ -2448,10 +2797,19 @@ def evaluate(args) -> int:
     tick_files = [plain / n for n in ("annual-ticks.bin.gz", "ticks.bin.gz") if (plain / n).exists()]
     needs_bar_aggregation = (engine_name == "clean_slate_mhtsr")
     try:
+        supp_manifest = None
         if tick_files:
             kind = "ticks"
-            roster = ANNUAL_SYMBOLS
+            supp_manifest = _load_and_verify_supplemental_manifest(plain)
+            roster = list(supp_manifest["assembledRoster"]) if supp_manifest is not None else ANNUAL_SYMBOLS
             inputs = {tick_files[0].name: sha256_file(tick_files[0])}
+            if supp_manifest is not None:
+                inputs["supplemental-manifest.json"] = sha256_file(plain / "supplemental-manifest.json")
+                for srun in supp_manifest["runs"]:
+                    rdir = plain / safe_rel(srun["relDir"])
+                    for sp in sorted(rdir.rglob("*")):
+                        if sp.is_file() and (sp.parent.name == "bars" or sp.name == "contract_specs.json"):
+                            inputs[sp.relative_to(plain).as_posix()] = sha256_file(sp)
             from_ms, end_ms = ANNUAL_FROM, ANNUAL_UNTIL
             if needs_bar_aggregation:
                 bars_cache = scratch / "bars_agg_cache.json"
@@ -2473,8 +2831,31 @@ def evaluate(args) -> int:
                         reused = False
                 if not reused:
                     log("aggregating " + tick_files[0].name + " ...")
-                    agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
-                    agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+                    if supp_manifest is None:
+                        agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
+                        agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+                    else:
+                        base_h1, base_m5 = scratch / "_base_h1_bid_ask.csv", scratch / "_base_m5_bid_ask.csv"
+                        agg = aggregate_ticks(tick_files[:1], ANNUAL_SYMBOLS, base_h1, base_m5, args.max_records)
+                        supp_h1_rows, supp_m5_rows = [], []
+                        for srun in supp_manifest["runs"]:
+                            rdir = plain / safe_rel(srun["relDir"])
+                            rsyms = sorted(srun["symbols"])
+                            h1_s, h1_r = load_d1_bars(rdir, "H1")
+                            m5_s, m5_r = load_d1_bars(rdir, "M5")
+                            if h1_s != rsyms or m5_s != rsyms:
+                                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_MISMATCH")
+                            supp_h1_rows.extend(h1_r)
+                            supp_m5_rows.extend(m5_r)
+                        total_h1 = _merge_base_and_supplemental_bars(base_h1, supp_h1_rows, HOUR, h1_csv)
+                        total_m5 = _merge_base_and_supplemental_bars(base_m5, supp_m5_rows, M5, m5_csv)
+                        base_h1.unlink(missing_ok=True)
+                        base_m5.unlink(missing_ok=True)
+                        agg["source"] = "CUSTODY_TICKS_PLUS_SUPPLEMENTAL_DEV_BARS"
+                        agg["symbols"] = list(roster)
+                        agg["supplementalSymbols"] = list(supp_manifest["supplementalSymbols"])
+                        agg["h1BarsBothSides"] = total_h1
+                        agg["m5BarsBothSides"] = total_m5
                     write_json(bars_cache, {
                         "inputs": inputs,
                         "max_records": args.max_records,
@@ -2580,7 +2961,20 @@ def evaluate(args) -> int:
     if terms_path is None:
         fail("TERMS_MISSING", out)
     try:
-        rows, tnote = normalize_terms(json.loads(terms_path.read_text()), roster)
+        if supp_manifest is None or args.terms:
+            rows, tnote = normalize_terms(json.loads(terms_path.read_text()), roster)
+        else:
+            base_rows, base_note = normalize_terms(json.loads(terms_path.read_text()), ANNUAL_SYMBOLS)
+            by_sym = {r["symbol"]: r for r in base_rows}
+            for srun in supp_manifest["runs"]:
+                rdir = plain / safe_rel(srun["relDir"])
+                s_rows, _ = normalize_terms(json.loads((rdir / "contract_specs.json").read_text()), list(srun["symbols"]))
+                for r in s_rows:
+                    if r["symbol"] in by_sym:
+                        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_SYMBOL_OVERLAP:" + r["symbol"])
+                    by_sym[r["symbol"]] = r
+            rows = [by_sym[s] for s in roster]
+            tnote = {"schema": base_note["schema"] + "+COLLECTOR_CONTRACT_SPECS_V2", "symbols": len(rows)}
     except SystemExit as e:
         fail(str(e.code).replace("MXM_WAVE2_", ""), out)
     if args.terms_override:
@@ -2715,6 +3109,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("prepare")
     p.add_argument("--work", required=True)
     p.add_argument("--repo")
+    p.add_argument("--supplemental-collection-dirs", nargs="*", default=None,
+                   help="Optional local supplemental Dev collection artifact directories (Dev-only, fail-closed)")
     e = sub.add_parser("evaluate")
     e.add_argument("--work")
     e.add_argument("--out", required=True)
