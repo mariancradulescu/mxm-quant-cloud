@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 21 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 22 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -540,6 +540,37 @@ La +0,020R, marcajul următor ar sacrifica 0,904 EUR față de final pe P3433. R
 **E106 · P0 · Decizia de cercetare.** Se separă trei estimări pe cotații executabile. La intrare se estimează avantajul BRUT față de cost și riscul rezervat. În timpul poziției se estimează valoarea incrementală NET a continuării față de lichidarea actuală, separat pentru poziții care au avut profit și pentru cele care nu au avut. La nivel de portofoliu se măsoară valoarea realocării după eliberarea marjei. Control cu aceeași intrare și volum, aceleași costuri deja plătite, costuri viitoare specifice, apoi replay comun. Reducere numai unde ambele volume sunt legale. Se resping pragurile care schimbă semnul la întârziere, la omiterea unei poziții dominante sau în perioade ulterioare. Rămân deschise traiectoriile complete E97, țintele până la 2R și C1–C3.
 
 
+## Ediția 22 · Riscul inițial, prognoza la intrare și ieșirea efectivă
+
+**E107 · P0 · Reconciliere de poziții.** [Aceeași rulare anuală ca E97](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49748176630), directorul evidence/annual-donor-consolidation la 030ae7d002fbcce72d7acf1923bf9ec065624903. Din cele trei fișiere cu sufixul -closed.json (bloburi 82615127cca931a05c1a03b4ce96602d617c864d, e949633f16a17a9fe19aebacc10918888c444b12, ac4479dc20cbe76891afcdf9b7863d3f9555863a) am legat 1.013 fragmente de 978 de cicluri prin identificator, volum, NET și ora închiderii terminale. Fiecare poziție are exact un fragment terminal. Sumele includ toate reducerile poziției, grupate după motivul terminal.
+
+| Motiv final | Donor n / NET EUR | Search n / NET EUR | Calibrated n / NET EUR |
+|---|---:|---:|---:|
+| Ținta monetară atinsă | 130 / +98,19 | 113 / +171,12 | 124 / +138,29 |
+| Sursă monetară curentă necunoscută | 49 / −38,75 | 129 / −82,71 | 105 / −34,46 |
+| Reevaluarea economică a continuării | 29 / −78,01 | 94 / −85,90 | 92 / −58,67 |
+| Protecție globală proiectată | 4 / −2,62 | 38 / −66,91 | 71 / −110,06 |
+
+Stopul nu apare ca motiv terminal. Aceasta nu demonstrează că nu a fost atins sau că protecțiile au provocat pierderile. Șase dintre cele 130 de cicluri Donor închise la țintă au NET nepozitiv. Cele 35 de reduceri aparțin la 34 de poziții. La opt poziții semnul ultimului fragment diferă de semnul întregului ciclu. NET al reducerilor singure este −4,56 / −4,89 / −1,87 EUR. Efectul incremental al reducerilor cere replay fără reducere, cu aceeași stare inițială.
+
+**E108 · P0 · Ce măsoară R.** În [RobustDistribution.cs 136–151](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/RobustDistribution.cs#L136), ținta pornește din media ponderată a prețurilor BID proiectate, ajustată pentru SHORT. Componenta structurală a stopului este scala înmulțită cu suma a două medii zilnice de cuantile empirice de ordin 90%, pentru mișcare adversă și eroare absolută. [Program.cs 109–143](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L109) adaugă la distanța de rezervă de două ori maximul istoric al salturilor absolute observate între valori succesive valide pe aceeași parte a cotației, acumulat pe simbol. Nicio expirare în această actualizare. În ramura implicită stopul inițial și prețul de rezervă coincid. Ramura SeparateQuoteGapGeometry permite diferențiere. La execuție se păstrează riscul mai mare dintre rezervarea anterioară și reevaluare. Un salt vechi poate mări numitorul R și reduce volumul finanțabil. Nu am izolat contribuția sa în EUR pentru fiecare poziție. Acesta este un mecanism anual istoric, distinct de C3.
+
+**E109 · P0 · Legătura dintre estimare și rezultat.** Index Donor e63861870ca4154be287a4f0c4e1bd433bfffdc7. Am citit și verificat cardinalitatea a 194 din 202 fragmente de admitere. Lipsesc 191, 193–196 și 199–201 din cauza erorilor de transfer. Nu am recalculat toate digesturile. Din 190 cereri cu revalidare și verificarea limitelor, 182 se leagă de cicluri complete. Am verificat ID, simbol, direcție, orizont, volum, timpii de cerere și execuție, maturitatea anterioară, media ponderată din scenarii și NewRiskEur față de InitialRiskEur. Lipsesc estimările pentru 16 USDJPY, 13 ETHUSD și 1 SpotBrent. Nu extrapolăm asupra celor 212 sau asupra C1–C3.
+
+Pe cele 182, riscul a crescut la revalidare în 86 de cazuri cu 3,10 EUR însumat, fără a reprezenta risc simultan. Mediana raportului MeanEur/R este 0,04987. La 160 din 182, LowerMeanEur este sub 0,10R. Numele LowerMean nu certifică o limită statistică garantată.
+
+| Estimare NET ponderată la execuție | n | Sumă estimată EUR | Sumă LowerMean EUR | BRUT realizat EUR | NET realizat EUR | Câștiguri |
+|---|---:|---:|---:|---:|---:|---:|
+| Sub 0,10R | 145 | +116,07 | +80,56 | +24,72 | −5,50 | 93 |
+| Cel puțin 0,10R | 37 | +133,10 | +117,74 | −4,07 | −17,63 | 21 |
+
+**E110 · P0 · De ce nu este o eroare simplă de prognoză.** [RobustDistribution.cs 163–182](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/RobustDistribution.cs#L163) distinge distribuția la termen și experiența ciclurilor complete. Cele 37 sunt integral din prima categorie. 14 s-au închis înainte de AuthorityEnd și 23 după. Proporția medie ponderată în interiorul scenariilor cu NET pozitiv este 86,18%, față de 21/37 cicluri pozitive, rezultate cu reguli de ieșire diferite. Suma previziunilor nu este profit promis sau simulare de portofoliu. La celelalte 145 există 121 estimări la termen (NET final +5,46 EUR) și 24 din cicluri maturizate (−10,96 EUR). Nu reprezintă comparație randomizată.
+
+În grupul de 37, 18 cicluri la țintă aduc +29,96 EUR, 12 cu sursa monetară necunoscută −15,29 EUR și 7 prin reevaluare −32,30 EUR. GBPUSD contribuie −19,73 EUR în 12 cicluri. Fără acestea, suma descriptivă este +2,10 EUR. Nicio excludere retrospectivă recomandată. Concluzia stabilă este că pragul singur nu a asigurat randamentul în eșantionul disponibil. Nu se poate atribui deficitul doar costurilor, stopului sau predicției.
+
+**E111 · P0 · Proba de separare.** În observator se fixează la execuție prețul țintă, stopul declanșator, prețul de rezervă, vârsta și originea saltului maxim, volumul minim și ales, riscul și marja, distribuția NET și termenul inițial. Se păstrează separat rezultatul ipotetic la termen la prima cotație executabilă validă, rezultatul la prima barieră și ciclul gestionat complet. Se raportează absența cotației sau conversiei și durata până la disponibilitate. Diferența între estimare și prima măsură verifică prognoza, iar celelalte diferențe localizează efectul barierei și managementului. Impactul asupra portofoliului cere apoi trasee distincte cu fonduri și protecții comune. Separat se compară stopul inițial și rezerva în aceleași unități fără relaxarea protecției. Se respinge orice aparent câștig produs doar prin micșorarea numitorului R, excluderea cazurilor cu date lipsă sau selecția unui singur simbol. Prioritate pentru sursele monetare necunoscute și cele șapte reevaluări.
+
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -561,5 +592,6 @@ La +0,020R, marcajul următor ar sacrifica 0,904 EUR față de final pe P3433. R
 | 19 | E92–E96 | Informație între piețe și sesiuni | Valoare incrementală executabilă |
 | 20 | E97–E101 | 978 de cicluri, rezultat în R și durată | Valoarea continuării după intrare |
 | 21 | E102–E106 | Costuri sub 0,10R și marcaje pe 13 poziții | Verificare pe trasee executabile |
+| 22 | E107–E111 | Riscul rezervat și estimarea la execuție | Prognoză la termen versus ciclu gestionat |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
