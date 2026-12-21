@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 9 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 10 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -151,6 +151,50 @@ Separat, cu E și fără eroare sistematică, repetarea fiecărui șoc de patru 
 
 **E45 · P0 · Experiment următor.** Primul control este telemetrie suborară în mod observator, fără a alimenta statisticile existente. Înregistrarea ocaziei înainte de filtre, a deciziei, cotației următoare, expirării și a rezultatului pe aceeași politică de ieșire. Un ID leagă estimarea MID, estimarea executabilă și execuția observată când există. Reconciliere pe intervale, familie și simbol. Refuzurile imposibil de finanțat se raportează separat de cele monetizabile. Controlul trebuie să rămână identic după instrumentare. Separat se compară A–E pe etichete maturizate, inclusiv întârziere, eroare de execuție și suprapuneri. Se respinge intervenția dacă produce recuperare numai cu etichete idealizate, degradare NET în perioade neutre sau încălcarea protecțiilor. Se cere test ulterior pe capital comun, HARD21, DD sub 30%, interval independent și minimum 12 luni efective.
 
+## Ediția 10 · Descoperirea factorilor și limitele dovezii
+
+**E46 · P0 · Ce se testează și ce ajunge în decizie.** Am comparat secțiunea causalFactorDiscovery din 28 de rapoarte native. 23 conțin perechi, cu șase conținuturi JSON distincte după ordonarea cheilor. Cele 16 brațe C1, C2 și C3 au trei rapoarte distincte. Toate brațele aceluiași univers reproduc același raport, inclusiv C2 și C3 la 17 instrumente. [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2609) actualizează observatorul și exportă raportul la final. Nu am identificat consum direct al acestui clasament în selecție, dimensionare sau ieșire. Alte motoare pot utiliza caracteristici înrudite. Nu se atribuie pierderile portofoliului direct observatorului.
+
+În fiecare univers sunt 20 de factori × 6 orizonturi (4, 8, 16, 24, 48, 72 ore). Sunt observații MID suprapuse, active la |z| ≥ 1, cu costuri estimate și numai swap advers. Nu sunt cicluri ale portofoliului. 7.881 momente de evaluare raportate pentru fiecare univers. Coloana cu 50% cost este o sensibilitate contabilă pe aceleași observații.
+
+| Univers | BRUT mediu pozitiv | Pozitive la jumătate din cost | NET mediu pozitiv | NET pozitiv și ≥3 segmente pozitive | Criteriu complet al motorului |
+|---|---:|---:|---:|---:|---:|
+| 13 · C1 | 58 | 12 | 6 | 4 | 0 |
+| 17 · C2/C3 | 59 | 4 | 0 | 0 | 0 |
+| 25 · C3 | 52 | 3 | 0 | 0 | 0 |
+
+În toate cele șase rapoarte distincte, zero perechi îndeplinesc criteriul complet. Acesta combină QBh sub 0,05, NET mediu pozitiv și minimum trei segmente pozitive. Rezultatul nu exclude alte mecanisme, combinații sau politici de ieșire. Nu se folosește perioada deja examinată ca test independent.
+
+**E47 · P1 · Trei ipoteze condiționate.** Am intersectat perechile cu LowVolMeanNetBps pozitiv în cele trei universuri. Au rămas trei din 120. Mediile de mai jos sunt în bps pe observație activă.
+
+| Factor și orizont | Low 13 | Low 17 | Low 25 | High 25 | Global 25 |
+|---|---:|---:|---:|---:|---:|
+| tsmom_5d H24 | 2,2956 | 4,1023 | 2,0062 | −20,7667 | −9,2791 |
+| tsmom_5d H48 | 4,5252 | 5,5224 | 3,1113 | −30,0033 | −13,2938 |
+| donchian_72h H48 | 3,1090 | 2,3294 | 0,1442 | −12,4311 | −6,2284 |
+
+[Codul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L605) compară volatilitatea cu mediana transversală a instrumentelor cu bară curentă. Low nu înseamnă automat volatilitate scăzută față de istoricul propriu. În lipsa unei comparații finite, condiția High este falsă. Un instrument cu volatilitate 2 este High între 1, 2, 3 și Low între 1, 2, 3, 4, 5 chiar dacă propria serie nu se schimbă. tsmom_5d măsoară 120 de bare H1, nu cinci zile calendaristice fixe. Sesiunile schimbă durata și compoziția. Nu avem aici validarea temporală a subseturilor Low pe fiecare segment. Cele trei universuri se suprapun, iar selecția este retrospectivă.
+
+**E48 · P0 · Semnificația statisticilor.** [Acumulatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L325) calculează Pearson pe observații, dar IcTstatNw pe mediile pe moment ale produsului z × randament normalizat. PValue și QBh provin din această din urmă statistică, nu din testarea directă a profitului NET. MeanNetBps ponderează observațiile individuale, iar NetTstatNw ponderează egal momentele cu activitate. În cele trei universuri, semnele Pearson și IcTstatNw diferă la 17, 23 și 20 perechi, iar semnele NET și NetTstatNw diferă la 5, 2 și 2. Exemplu la 25 instrumente, tsmom_2d H24 are −4,2508 bps și t NET +0,4923. Aceste măsuri pot da semne diferite fără eroare aritmetică. Este necesar ca testul de promovare să estimeze aceeași mărime ca obiectivul monetar.
+
+Cele patru segmente QuarterlyMeanNetBps împart indicii de evaluare în patru, fără a garanta trimestre calendaristice. Seria folosită de Newey–West omite momentele fără observații, iar lagul este H−1 în indici rămași. EstimatedCyclesPerWeek folosește distanța nominală între intrări pe simbol, fără marjă sau concurență de portofoliu. La închiderea pieței maturizarea așteaptă prima bară disponibilă după termen, dar finanțarea folosește orizontul nominal. Se testează separat intervalele cu weekend și discontinuități.
+
+**E49 · P1 · Efectul ordinii simbolurilor.** La carry_net_bps, barele simultane sunt ordonate lexical și [statistica comună se actualizează după fiecare simbol](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L572). Reproducere sintetică Python a formulei. După 24 valori brute zero, media este 0 și varianța v=(167/168)²³. Dacă valoarea 0,94 este prima, z=1,006805, activ. Dacă valoarea 2 este procesată prima, noua medie este 2/168 și varianța (167/168) × (v+4/168). Pentru 0,94 rezultă z=0,983682, inactiv. Permutarea listei inițiale este neutralizată de sortare. Redenumirea simbolurilor care schimbă ordinea lexicală poate schimba selecția în observator. Nu s-a demonstrat efect monetar. Control propus, toate scorurile la același moment folosesc starea anterioară comună, apoi actualizare agregată invariabilă la redenumire. Nu se aplică acest diagnostic automat celorlalți factori.
+
+**E50 · P0 · Proba de separare.** În mod observator se fixează întâi simbolurile și momentele comune. Se compară mediana transversală actuală, mediana universului de referință fix și percentila istorică proprie calculată numai din trecut. Cazurile cu volatilitate lipsă se separă. Se raportează migrarea între grupe, efectul sesiunii, numărul pozițiilor finanțabile la lot minim și diferența NET după execuție BID/ASK, comision real, gap și finanțare până la ieșirea efectivă. Se aplică aceleași reguli de primă atingere E35–E36 și măsurarea din E45. Se compară cu predictorul de bază pe același portofoliu. Se respinge utilitatea dacă dispare pe simboluri comune, după costuri, în blocuri temporale independente sau dacă sacrifică restricțiile OWNER. Cele trei perechi sunt ipoteze pentru infirmare, fără activare. Rezultatele negative se păstrează.
+
+**E51 · P0 · Cât depinde clasificarea de swap.** Recalculare din mediile acelorași observații active. NET cu swap semnat = BRUT − spread − comision − slippage + MeanSignedSwapBps. Se înlocuiește tratamentul advers, fără a dubla debitul. Numărul de perechi pozitive trece de la 6 la 12 din 120 pentru 13 simboluri, de la 0 la 5 pentru 17 și de la 0 la 4 pentru 25. Aceste patru sunt carry_net_bps la 16, 24, 48 și 72 ore. Rezultatele sunt sensibilități la tarifele modelate, fără retestarea criteriului statistic sau calificare.
+
+| carry_net_bps H72 | Observații active | BRUT bps | NET cu debite bps | NET cu swap semnat bps | Fracția creditelor necesară la zero |
+|---|---:|---:|---:|---:|---:|
+| 13 | 6.422 | −5,7046 | −10,0792 | +45,5567 | 18,12% |
+| 17 | 10.821 | −37,5500 | −47,3561 | +45,8894 | 50,79% |
+| 25 | 12.148 | −33,3704 | −42,5304 | +41,4615 | 50,64% |
+
+La 25, pragul este 42,5304 / (41,4615 + 42,5304). Păstrând debitele și jumătate din creditele estimate rezultă −0,5345 bps. Acest calcul menține fixe semnalele. O schimbare reală a tarifelor ar modifica și selecția, deoarece factorul însuși depinde de diferența ratelor LONG și SHORT. La tsmom_5d H48, 25 de simboluri, media globală cu swap semnat rămâne −8,9946 bps. Agregatele nu permit aceeași corecție separată pentru Low.
+
+[Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2439) extrage ora prin împărțire întreagă la 60. O valoare ipotetică 21:30 devine 21:00. Nu am stabilit câte contracte sunt afectate. Verificarea cere tarife valabile la data respectivă, unități, direcție, moment exact și multiplicitate rollover, calendar, durată efectivă până la prima cotație executabilă, refacerea selecției după E49 și contribuția pe simbol. Se separă sesiunile continue de cele cu pauze. Fără aceste dovezi, activarea pe baza creditelor estimate rămâne nejustificată. Nu se atribuie aceste medii intrărilor C1.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -160,5 +204,6 @@ Separat, cu E și fără eroare sistematică, repetarea fiecărui șoc de patru 
 | 7 | E33–E36 | Costul stopului și prima atingere verificate pe cod, agregate și exemple sintetice | Replay cauzal și efectul asupra admiterii rămân deschise |
 | 8 | E37–E40 | Reproducere sintetică a opririi calibrării, controlul regimului | Atribuire istorică pe cheie și test prospectiv |
 | 9 | E41–E45 | Acoperire Shadow, recuperare și falsificare sintetică | Verificare pe ID și execuții comparabile |
+| 10 | E46–E51 | Observator, ponderare, ordine, regim și swap | Validare temporală și monetară pe portofoliu |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut la verificarea anterioară. Nicio schimbare de cod în această ediție.
