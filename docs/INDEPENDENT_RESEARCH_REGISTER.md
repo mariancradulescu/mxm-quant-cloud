@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 8 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 9 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -112,6 +112,45 @@ După 13 observații, W depășește 10. Dacă media realizată ponderată și c
 
 **E40 · P0 · Test decisiv propus.** Se păstrează controlul, lotul minim, pragurile de risc și politica de execuție. Se instrumentează pe fiecare candidat cheia la intrare și la ieșire, regimurile, W, panta, media, penalizarea, predicția brută și calibrată, costul, sigma, plafonul în loturi minime și motivul primului refuz. Se compară în mod observator patru variante, control, credit pe cheia inițială, o singură regularizare a mediei în cazul fără pantă și o estimare separată pe rezultate contrafactuale cu aceeași politică de execuție. Nu se injectează direct rezultatele MID în calibratorul monetar. Se testează și semnale fără avantaj pentru a măsura admiterile eronate. Se respinge explicația dacă stările respective lipsesc în săptămânile deficitare sau dacă refuzurile persistă din alte limite. O recuperare a activității fără NET robust nu validează intervenția. Comparația economică finală cere portofoliu comun, risc neschimbat, HARD21, DD sub 30%, interval independent și minimum 12 luni efective.
 
+## Ediția 9 · Revenirea după refuzuri și acoperirea ShadowReplay
+
+**E41 · P0 · Populația observată în C3.** Am reconciliat multiFamilySignals.totalRawSignals, admittedNetPositiveSignals, shadowReplay.enqueuedEpisodes, maturedEpisodes și admittedEntries în cele șase rapoarte Trend din rulările 50721079468 și 50725210267. [Program.cs 2216–2244](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2216) numără și procesează semnalele suborare. EnqueueEpisode apare la 2774 pe lista orară rawCandidates. Pe acest traseu fiecare cheie instrument, orizont și sens poate produce cel mult o intrare la un moment dat. În fiecare braț, numărul candidaților orari deduplicați din admittedNetPositiveSignals coincide cu numărul de episoade înregistrate și maturizate. Zero omisiuni raportate prin preShadowMarginInfeasibleSkipped.
+
+| Univers și braț | Semnale numărate | Shadow maturate | Intrări | Minimum intrări fără episod propriu la decizie |
+|---|---:|---:|---:|---:|
+| 17 M30 | 407 | 218 | 160 | 0 |
+| 17 M15 | 226 | 56 | 142 | 86 |
+| 17 M15 cu pauză | 190 | 54 | 122 | 68 |
+| 25 M30 | 655 | 433 | 188 | 0 |
+| 25 M15 | 418 | 201 | 186 | 0 |
+| 25 M15 cu pauză | 357 | 184 | 154 | 0 |
+
+În total 1.146/2.253, adică 50,87% acoperire numerică. Limita pe braț este max(0, intrări − episoade). Cele două brațe M15 cu 17 instrumente au împreună cel puțin 154 din 264 intrări fără episod propriu, chiar dacă fiecare episod s-ar potrivi unei intrări. Zero în tabel exprimă lipsa unei limite pozitive. Nu avem perechile individuale. Absența unui episod Shadow nu exclude învățarea internă RLS sau feedbackul închiderii. Nu se extinde media Shadow la întreaga populație C3. C1 Macro prezintă altă situație, cu 14.522 înregistrate și 14.412 maturizate.
+
+**E42 · P1 · Memoria adaptorului și proveniența rezultatelor.** [CausalUnitEconomicsAdapter.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalUnitEconomicsAdapter.cs#L139) are același blob 0466ad09ff3c66a997c28239fe281770d0c9fca7 în C1 și main. IsShadowEpisode nu separă statisticile în ObserveEpisode. Se folosește aceeași cheie simbol, familie, timeframe și ponderea 1/H. Închiderile monetare sunt transmise cu H=1. În izolarea unei singure surse și a unei singure chei, W următor = (1−0,025/H)W + 1/H. Pragul W ≥ 10 pentru evaluarea retrogradării este atins după 12, 46, 92, 277 și 553 observații pentru H=1, 4, 8, 24 și 48. Atingerea pragului nu implică automat retrogradare.
+
+Aceeași oportunitate executată și observată poate contribui prin două rezultate dependente. Încrederea în ponderi se verifică prin identificatori comuni, fără a însuma fictiv suportul statistic. După retrogradare, EvaluateTuple poate reseta statisticile adaptorului la prima evaluare după 48 ore UTC de la retrogradare, inclusiv închideri de piață. LastNegativeObsUtcMs nu prelungește această fereastră. Testul de ceas vineri 20 UTC → luni 08 UTC înseamnă 60 ore, chiar dacă nu au trecut 48 bare tranzacționabile. Această resetare nu resetează calibratorul E37. Traseul suborar nu apelează același EvaluateTuple.
+
+**E43 · P1 · Experiment sintetic de recuperare.** NumPy default_rng(20261221), o matrice standard_normal de dimensiune 240 × 5.000 multiplicată cu 25 bps, reutilizată pe variante. Câte trei faze de 80 propuneri cu medie BRUT 30, 0 și 30 bps. Predicția brută constantă 30 bps, cost 4 bps, intrare dacă estimarea este cel puțin 6,4 bps. Înainte de decizia i se poate observa rezultatul i−4. O propunere refuzată valorează zero în scorul NET pe propunere. Nu există volum, stop, marjă sau portofoliu în această izolare a filtrului. Rezultatele complete sunt observabile prin construcție doar în experiment.
+
+În A–D se actualizează W, suma și suma pătratelor cu factor 0,96 numai la etichete disponibile, tăiate la ±500 bps. Varianta A reproduce E37 la predicție constantă cu varianța ponderată a rezultatelor v și penalizarea 0,25 × √(500+Wv)/(20+W). B elimină numai al doilea factor W/(20+W) aplicat mediei. C și D repetă A și B folosind și rezultatele maturizate ale refuzurilor. E folosește media ultimelor 20 de rezultate disponibile minus două erori standard empirice, cu abatere standard de eșantion și abținere până la 20 rezultate. Este o euristică, fără certificare statistică la dependență.
+
+| Variantă | Admise inițial | În faza fără avantaj | După revenire | NET mediu bps/propunere |
+|---|---:|---:|---:|---:|
+| A · actual, numai admise | 17,02% | 0% | 0% | 1,477 |
+| B · o regularizare, numai admise | 96,65% | 29,14% | 0,02% | 7,986 |
+| C · actual, toate etichetele | 64,32% | 11,32% | 46,89% | 9,480 |
+| D · o regularizare, toate etichetele | 99,49% | 30,48% | 78,68% | 15,026 |
+| E · fereastră 20, toate etichetele | 70,10% | 13,62% | 78,73% | 12,702 |
+
+În faza mediană media NET reală a unei intrări este −4 bps. A evita toate intrările în acea fază nu dovedește adaptare dacă filtrul nu revine. La întârziere de 24 pași, D admite 55,46% în faza mediană și 53,70% la revenire. E admite 38,15% și 54,16%. Momentul maturizării este o variabilă experimentală esențială.
+
+**E44 · P0 · Contraexemplu pentru învățarea din refuzuri.** Control cu BRUT mediu zero pe toate cele 240 propuneri. La D, în ultima fază se admit 0,02% cu etichete corecte și 15,95% dacă adăugăm artificial 12 bps doar rezultatului de învățare al refuzurilor. Scorul NET pe întreaga perioadă coboară de la −0,220 la −0,753 bps pe propunere. Acest șoc este ipotetic, fără estimare a diferenței reale MID–execuție.
+
+Separat, cu E și fără eroare sistematică, repetarea fiecărui șoc de patru ori consecutiv (primele 60 rânduri din matrice) crește rata admiterilor în ultima fază neutră de la 0,163% la 7,716%. Păstrarea unei observații din patru în fereastra de 20 o reduce la 0,156%, dar întârzie învățarea. În scenariul 30/0/30 cu șocuri repetate, revenirea scade de la 73,59% la 34,08%. Nicio variantă nu este propusă pentru promovare pe aceste cifre.
+
+**E45 · P0 · Experiment următor.** Primul control este telemetrie suborară în mod observator, fără a alimenta statisticile existente. Înregistrarea ocaziei înainte de filtre, a deciziei, cotației următoare, expirării și a rezultatului pe aceeași politică de ieșire. Un ID leagă estimarea MID, estimarea executabilă și execuția observată când există. Reconciliere pe intervale, familie și simbol. Refuzurile imposibil de finanțat se raportează separat de cele monetizabile. Controlul trebuie să rămână identic după instrumentare. Separat se compară A–E pe etichete maturizate, inclusiv întârziere, eroare de execuție și suprapuneri. Se respinge intervenția dacă produce recuperare numai cu etichete idealizate, degradare NET în perioade neutre sau încălcarea protecțiilor. Se cere test ulterior pe capital comun, HARD21, DD sub 30%, interval independent și minimum 12 luni efective.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -120,5 +159,6 @@ După 13 observații, W depășește 10. Dacă media realizată ponderată și c
 | 6 | E30–E32 | Inspecție statică, recalculări agregate și exemple sintetice | Replay pereche, apoi portofoliu și validare separată |
 | 7 | E33–E36 | Costul stopului și prima atingere verificate pe cod, agregate și exemple sintetice | Replay cauzal și efectul asupra admiterii rămân deschise |
 | 8 | E37–E40 | Reproducere sintetică a opririi calibrării, controlul regimului | Atribuire istorică pe cheie și test prospectiv |
+| 9 | E41–E45 | Acoperire Shadow, recuperare și falsificare sintetică | Verificare pe ID și execuții comparabile |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut la verificarea anterioară. Nicio schimbare de cod în această ediție.
