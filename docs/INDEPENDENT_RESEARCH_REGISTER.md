@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 11 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 12 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -226,6 +226,39 @@ La o poziție per simbol și set constant, cele șase locuri oferă 1.008 ore-po
 
 **E56 · P0 · Experiment de falsificare.** Pentru fiecare moment se păstrează simbolurile deschise, următoarea suspendare, marja disponibilă și durata efectivă până la prima ieșire legală. Se recalculează pe aceleași ID-uri media tuturor semnalelor, media după eliminarea suprapunerilor și NET al ciclurilor finanțate la volume legale. Se compară intrări identice cu ieșirile E35–E36 și durata nominală de control, apoi se reface selecția cu capital comun. Se raportează separat profit din preț, swap, costuri, NET în R, ore cu capital blocat, marjă-ore, oportunități pierdute, DD continuu și distribuția săptămânală. Pentru compararea politicilor se testează contribuția marginală la equity după înlocuirea pozițiilor concurente. Nu se maximizează mecanic raportul NET/marjă-ore. Se infirmă explicația bazată pe durată dacă eliberarea mai rapidă a marjei nu conduce la alte tranzacții profitabile sau reduce rezultatul total. Nu se forțează închideri pentru HARD21. Nu s-au rulat noi simulări pe tick-uri.
 
+## Ediția 12 · Înlocuirea pozițiilor și urmărirea remedierilor
+
+**E57 · P0 · Ce măsoară rotațiile.** Recalcularea activePositionManagement din cele 16 brațe C1–C3 dă 12.703 evaluări = 12.431 HOLD + 19 CLOSE + 253 REDUCE. Au fost raportate 19 închideri active și 251 reduceri executate. Zero decizii de rotație. În cele 27 din 28 de rapoarte cu acest câmp, inclusiv controale repetate, apar 611 decizii și 585 execuții etichetate ca rotații. Sumele descriu rapoarte, fără independență statistică. Nu atribui versiunilor istorice implementarea actuală fără verificarea SHA.
+
+Pe [main la baza analizei](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1896), contorul crește la executarea închiderii cu motivul rotației. La liniile 3218–3236 ordinul de închidere nu transportă identitatea țintei. Se păstrează blocarea capitalului până la execuție. Contorul singur nu demonstrează deschiderea țintei. Test negativ obligatoriu pentru acest diagnostic, vechea poziție se închide, ținta dispare. Rezultat așteptat, o ieșire, zero înlocuiri finalizate și nicio intrare forțată. Se urmăresc ID decizie, ID poziție, ID candidat, execuții, expirare și motivul abandonului. Două poziții care urmăresc aceeași țintă nu justifică automat două lichidări.
+
+**E58 · P0 · Bugete diferite.** [Program.cs 2834](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2834) transmite equity minus marja folosită. [Managerul 219–228](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L219) sare peste alternativa care încape în ambele bugete. [Alocatorul 651–670](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L651) aplică 50% din equity și scade rezervările. Și limita de risc diferă, 70% din vârf în aproximația managerului față de 72% cu tampon la alocator, plus diferențe de expunere. Nu se elimină tamponul.
+
+Reproducere Python Decimal pe marjele E54. Cu 300 EUR, șase poziții însumând 129,575 EUR și fără rezervări, managerul vede 170,425 EUR, alocatorul 20,425 EUR. Un candidat de 33,335 EUR poate fi ignorat la rotație dacă riscul încape, apoi respins la intrare. După o eliberare efectivă de 17,79 EUR și 0,10 EUR cost incremental, marja disponibilă devine 0,5 × 299,90 − (129,575 − 17,79) = 38,165 EUR, restul constant.
+
+Enumerare reproductibilă. Fiecare submulțime de simboluri distincte cu o poziție minimă și marjă totală ≤150 EUR, apoi fiecare simbol rămas la minim. Vector EUR [7,675 | 7,765 | 17,790 | 30,380 | 32,630 | 33,335 | 33,335 | 39,855 | 46,790]. Din 1.837 combinații portofoliu–candidat, 488 depășesc plafonul alocatorului și încap în bugetul de marjă al managerului. Pentru 474 dintre acestea există cel puțin o poziție a cărei închidere ar permite încadrarea numai după criteriul marjei la costul ipotetic indicat. Nu sunt tranzacții istorice ratate. Sunt excluse din probă celelalte filtre și probabilitatea stărilor. Se propune simularea ambelor stări prin aceeași funcție de fezabilitate ca la admitere, inclusiv rezervări, WCL, expuneri, volum și preț actualizat. Se revalidează după execuție.
+
+**E59 · P0 · Costuri și prag de prudență.** [Program.cs 2812–2823](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2812) scade sExpCost din BRUT și trimite aceeași sumă ca rotCostEur la volumul minim. [Managerul 231–248](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L231) scade costul candidatului din nou și aplică separat un prag multiplu. În bps se repetă componenta intrării. Este o penalizare în scor, nu dovada unei debitări duble în registrul monetar.
+
+Exemplu sintetic compatibil cu testul W7. BRUT 1,80 EUR, cost candidat 0,30, NET 1,50, valoare reziduală 0,50, închidere 0,10. Scor actual 0,60 față de prag 0,80. Cu costul candidatului o singură dată scorul este 0,90. Numai comparația în EUR se inversează. Testul existent anticipează explicit HOLD. Înainte de schimbare se definește ce costuri viitoare sunt incluse în HOLD și CLOSE pe același orizont. Se separă avantajul contabil de marja de prudență, se păstrează controlul original și se măsoară rotațiile inutile, costurile și rezultatul total. Nu se reduce automat pragul.
+
+### Evidența propusă pentru implementare după o reluare autorizată separat
+
+Aceasta este o hartă de audit, fără activare sau mandat executiv. Gruparea include înregistrările G, R și E până la E59, cu responsabilități transversale în mai multe grupe. Nu înlocuiește registrul istoric și nu certifică reconcilierea integrală a celor 26 de responsabilități.
+
+| Grupă și referințe | Prima dovadă cerută | Condiție pentru etapa următoare |
+|---|---|---|
+| Continuitate G01–G05, E11–E13 | SHA, inventar date, arhive și restaurare verificată, expunere OOS | Bază reproductibilă și separarea datelor explorate |
+| Contabilitate R04–R08, E04–E05, E29, E33–E34, E51, E55 | Cicluri consolidate, costuri, NAV, ceas, equity și manifest | Reconciliere în EUR pe ID, lipsurile explicite |
+| Capital R01–R03, E52–E54, E57–E59 | Cazul 300 EUR, rezervare unică, simularea eliberării și ținta dispărută | Aceleași limite pe decizie și execuție, fără finanțare prematură |
+| Învățare E01–E03, E14–E17, E22–E28, E37–E50 | Legătura semnal–refuz–maturizare–actualizare–decizie | Influență observabilă, timp cauzal, control fără mecanism |
+| Cercetare economică E06–E10, E18–E21, E30–E36, E56 | Compararea ieșirilor și a universurilor pe aceleași intrări, apoi capital comun | Beneficiu după costuri și în afara selecției retrospective |
+| Calificare E11–E13 și toate grupele | Paritate Core–Replay–Cloud, reconstrucție și minimum 12 luni efective | HARD21 în fiecare săptămână eligibilă, DD global strict sub 30%, rezultate NET și limite documentate |
+
+Pentru fiecare cauză propusă, directorul poate desemna un responsabil existent și un verificator distinct. Fișa păstrează ID, tip, prioritate, dependențe, SHA de bază, caz minim, rezultat așteptat, test eșuat înainte și trecut după, SHA candidat, artefact, control, efecte secundare și verdict independent. Echipa poate consemna dovezile în propriile rapoarte cu ID-urile de aici. Registrul independent rămâne separat. Stări distincte pentru corectitudine tehnică și valoare economică. Un defect de contabilitate se repară chiar dacă rezultatul corect este mai slab. O ipoteză infirmată se arhivează cu motivul. O regresie redeschide același ID. O cauză nouă primește ID legat de testul care a descoperit-o.
+
+Ordine propusă pentru economie de resurse. Întâi conservarea și probele locale mici. În paralel se poate instrumenta măsurarea fără schimbarea politicii. Apoi compararea aceleiași baze cu o singură schimbare cauzală, urmată de verificarea cumulată. Se evită repetarea rulărilor mari pentru același SHA, date și parametri dacă există deja artefact verificabil. Un defect care invalidează rezultatul oprește promovarea concluziilor dependente. Problemele independente se înregistrează fără a întrerupe automat cercetarea activă.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -237,5 +270,6 @@ La o poziție per simbol și set constant, cele șase locuri oferă 1.008 ore-po
 | 9 | E41–E45 | Acoperire Shadow, recuperare și falsificare sintetică | Verificare pe ID și execuții comparabile |
 | 10 | E46–E51 | Observator, ponderare, ordine, regim și swap | Validare temporală și monetară pe portofoliu |
 | 11 | E52–E56 | Capacitate, frecvență și rollover | Portofoliu și registre temporale |
+| 12 | E57–E59 | Rotație, marjă și costuri | Admitere comună și țintă executată |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
