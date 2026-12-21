@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 7 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 8 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -86,6 +86,32 @@ Ultimele două procese au aceeași distribuție finală înainte de oprire, veri
 
 Ipoteza de combinare a țintei cu stop mobil are și un reper teoretic în [Leung și Zhang, Optimal Trading with a Trailing Stop](https://arxiv.org/abs/1701.03960). Ipotezele de difuzie și optimizare din studiu nu validează rezultatele pe CFD, salturi de preț sau volume discrete. Fără serii individuale de execuție și cotații autorizate în clar, efectul istoric al schimbării ieșirilor rămâne necunoscut.
 
+## Ediția 8 · Poate calibrarea să oprească propria învățare?
+
+**E37 · P0 · Contraexemplu reprodus în Python.** În [evaluatorul C1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/9ad867441be85f19b0d5c82d0a282faa5d4ae83e/research/wave2eval/Program.cs#L2663) și [main](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L3116), ponderea estimării calibrate este min(1,W/10). [Calibratorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalOnlineEdgeCalibrator.cs#L263) are același blob ea5ac9dd08629e7abaa20a23e7fec52028bf7513 în ambele revizii. Formula este analizată pe calea orară. Admiterea suborară C3 folosește direct predicția brută în Program.cs 2296.
+
+Test fără zgomot, aceeași cheie, încredere adaptor 1, predicție și rezultat BRUT identice de 30 bps, cost total fix 4 bps, fără protecție suplimentară. Toate rezultatele potențiale sunt +26 bps NET. Pentru n rezultate deja observate, W = (1−0,96ⁿ)/0,04 și a = W/(20+W). Varianța predicției este zero, deci coeficientul regresiei devine zero. Media regularizată este 30a și se înmulțește încă o dată cu a. După penalizare, estimarea internă este max(0, 30a² − 0,25√500/(20+W)). Aceasta se combină cu predicția brută conform ponderii de mai sus.
+
+| Închideri observate | W | BRUT folosit, bps | NET estimat, bps |
+|---:|---:|---:|---:|
+| 0 | 0 | 30,000 | 26,000 |
+| 5 | 4,616 | 16,535 | 12,535 |
+| 10 | 8,379 | 6,889 | 2,889 |
+| 11 | 9,044 | 5,325 | 1,325 |
+| 12 | 9,682 | 3,862 | −0,138 |
+| 13 | 10,295 | 3,280 | −0,720 |
+| 30 | 17,654 | 6,446 | 2,446 |
+
+Test de reacție cu 100 de propuneri succesive. Se actualizează numai dacă pragurile normale BRUT ≥ 1,6 × cost și NET ≥ 2 bps sunt trecute, apoi rezultatul este disponibil înaintea propunerii următoare. Nu se simulează celelalte filtre. La 4 bps cost, pragul BRUT este 6,4 bps. Trec 11 din 100, apoi starea rămâne fixă. Cu alternanță 29/31 bps și rezultate identice fiecărei prognoze trec 12 din 100. La costuri de 5, 6 și 8 bps, cazurile constante trec de 10, 9 și respectiv 7 ori, cele variabile de 11, 10 și 8 ori. Rândurile ulterioare opririi din tabel presupun alimentare exogenă. Chiar cu recuperarea ipotetică la 30 de observații, sistemul izolat nu poate ajunge singur acolo în acest test.
+
+**E38 · P0 · Volumul și căile de recuperare.** În exemplul de la 11 observații, cu 84 EUR spațiu până la pragul de protecție, noțional minim ilustrativ de 100 EUR și sigma monetară 0,80 EUR pe lot minim, plafonul continuu al [alocatorului](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L645) exprimat în loturi minime este 1,6 × 84 × 0,013247 / (ln(20) × 0,80²) = 0,929. Sub un lot, înaintea celorlalte limite. După 12 rezultate furnizate din exterior, avantajul net devine negativ. Exemplu dimensional, fără atribuire unui instrument real.
+
+După 13 observații, W depășește 10. Dacă media realizată ponderată și covarianța cu predicția sunt ambele nepozitive, estimarea devine zero indiferent de noua predicție pozitivă. Verificat cu 13 perechi alternante (20,−10) și (40,−20) bps, prima repetată de șapte ori, apoi propuneri de 20, 100 și 500 bps. Nu există depreciere a acestui W doar prin trecerea timpului. Cele 56 de zile din E29 se aplică altei protecții. Alte închideri eligibile pe aceeași cheie pot schimba starea. În C1 Macro, 70 observații monetare și zero alimentări directe Shadow. Cele 11.513 refuzuri NO_NET_EDGE și 2.592 GRANULARITY_FRONTIER sunt compatibile cu mai multe explicații. Nu există numărătoare pe starea W și nu atribuim o proporție calibrării. În cele 12 brațe experimentale C1–C3, ddThrottleActiveSteps este zero, dar contorul din main se actualizează pe traseul orar și nu certifică toate restricțiile suborare.
+
+**E39 · P1 · Regimul folosit la învățare.** C1 Program.cs 2654–2665 consultă regimul din momentul deciziei. Liniile 1539–1546 recalculează regimul la închidere pentru înregistrare. Exemplu cu raport de volatilitate 0,70 la intrare și 1,40 la închidere, predicție consultată în Low și rezultat creditat în High. Nu este necesară informație din viitor pentru această nealiniere. Cheia include clasa activului, familia, timeframe și regimul, fără identificatorul simbolului. C1 folosește H24/H48 distincte. În C3 M30, H4 și H8 pot avea aceeași cheie de calibrare deși modelele de predicție sunt separate. Schimbul de informații poate fi util sau dăunător. Este necesară măsurarea transferului.
+
+**E40 · P0 · Test decisiv propus.** Se păstrează controlul, lotul minim, pragurile de risc și politica de execuție. Se instrumentează pe fiecare candidat cheia la intrare și la ieșire, regimurile, W, panta, media, penalizarea, predicția brută și calibrată, costul, sigma, plafonul în loturi minime și motivul primului refuz. Se compară în mod observator patru variante, control, credit pe cheia inițială, o singură regularizare a mediei în cazul fără pantă și o estimare separată pe rezultate contrafactuale cu aceeași politică de execuție. Nu se injectează direct rezultatele MID în calibratorul monetar. Se testează și semnale fără avantaj pentru a măsura admiterile eronate. Se respinge explicația dacă stările respective lipsesc în săptămânile deficitare sau dacă refuzurile persistă din alte limite. O recuperare a activității fără NET robust nu validează intervenția. Comparația economică finală cere portofoliu comun, risc neschimbat, HARD21, DD sub 30%, interval independent și minimum 12 luni efective.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -93,5 +119,6 @@ Ipoteza de combinare a țintei cu stop mobil are și un reper teoretic în [Leun
 | 1–5 | G01–G05, R01–R08, E01–E29 | Sinteză inițială a verificărilor și limitelor | Reproducere pe revizia de lucru, fără a confunda testul izolat cu integrarea |
 | 6 | E30–E32 | Inspecție statică, recalculări agregate și exemple sintetice | Replay pereche, apoi portofoliu și validare separată |
 | 7 | E33–E36 | Costul stopului și prima atingere verificate pe cod, agregate și exemple sintetice | Replay cauzal și efectul asupra admiterii rămân deschise |
+| 8 | E37–E40 | Reproducere sintetică a opririi calibrării, controlul regimului | Atribuire istorică pe cheie și test prospectiv |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut la verificarea anterioară. Nicio schimbare de cod în această ediție.
