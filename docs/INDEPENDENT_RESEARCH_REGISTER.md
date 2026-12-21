@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 14 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 15 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -325,6 +325,36 @@ Exemplu de neidentificare pe trei statistici C1, fără pretenția de a reproduc
 
 **E69 · P0 · Proba care separă direcția de captură.** Pentru intrări comune și același sens se compară mai întâi semnul și amplitudinea MID pe o grilă de timp fixată anterior. Se repetă cu BID/ASK la volum legal și costurile datate. Se înregistrează prima atingere favorabilă și adversă în R inițial, inclusiv cazurile ambigue, apoi valoarea realizată plus lichidarea restului după fiecare reducere. Se separă efectul fluxului de semnale de schimbarea calendarului prin redarea acelorași predicții înghețate în ambele universuri. Dacă avantajul dispare la cotații executabile, schimbarea țintei de profit nu are încă suport. Dacă persistă, se testează politici cauzale de ieșire E35–E36 pe aceleași intrări și apoi cu realocare completă. Maximul ulterior observat rămâne diagnostic retrospectiv. Fără date individuale și ordinea execuțiilor, pierderea atribuită ieșirilor rămâne necunoscută.
 
+## Ediția 15 · Câtă încredere merită amplitudinea prezisă
+
+**E70 · P0 · Calibrarea sensibilă la supraestimarea sistematică.** [Calibratorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalOnlineEdgeCalibrator.cs#L267) estimează panta pe date centrate, dar o aplică nivelului absolut al predicției. Cu media inițială zero, ponderile observate W, a = W/(20+W), b = media ponderată BRUT realizată și α = panta înmulțită cu a și limitată între 0 și 1, scorul înainte de penalizare este A = a[αx+(1−α)ab]. La adăugarea aceleiași constante d tuturor predicțiilor, fără atingerea limitelor de tăiere, panta și dispersia realizată rămân identice. Scorul crește cu aαd. Este o proprietate a formulei. Importanța istorică depinde de eroarea reală și de intenția de a păstra încredere în nivelul brut.
+
+Reproducere Python, o singură cheie, 200 de perechi alternante, prima mică. Rezultate BRUT −10 și +10 bps. Predicții 10/30, apoi în altă serie 110/130 bps. W = 24,99288, panta 1, penalizare 0,30425 bps, încredere externă 1. Pentru oportunitatea mică scorul calibrat trece de la 2,8094 la 33,6658 bps. Pentru cea mare trece de la 8,9807 la 39,8371 bps. Creșterea de 30,8564 bps apare fără vreo îmbunătățire a rezultatelor. Nu demonstrează că predicțiile MXM au fost supraestimate cu 100 bps în istoric.
+
+**E71 · P1 · Comparație experimentală reproductibilă.** Am testat două variante centrate fără schimbări de cod. Cu m media ponderată a predicțiilor, B = a[α(x−m)+ab], C = ab+α(x−m). Pentru A, B și C se aplică max(0, scor − u), unde u = 0,25 × √(500+W × varianța ponderată a rezultatelor)/(20+W). Varianța este a rezultatului, nu a erorii regresiei. Controlul brut folosește x. Toate mediile, pătratele și produsele folosesc actualizarea sumă ← 0,96 × sumă + observație. W urmează aceeași recurență cu observația 1. Stare inițială zero. Date sintetice, x alternează 10 și 30 bps, cu excepția rândului indicat. 200 de perechi de inițializare, apoi 200 de propuneri. La fiecare pas estimarea precedă observarea rezultatului. Toate rezultatele devin disponibile înaintea pasului următor, inclusiv cele refuzate, pentru izolarea formulei. Acest control nu reproduce bucla de selecție E37. Cost fix 4 bps, prag simplificat 6,4 bps BRUT. Scor economic pe propunere = y−4 la trecerea pragului, altfel 0.
+
+| BRUT realizat y | A actual | B centrat | C centrat | Brut fără calibrare |
+|---|---:|---:|---:|---:|
+| y = x | 13,00 | 13,00 | 13,00 | 16,00 |
+| x = 110/130 și y = x−120 | −4,00 | 0,00 | 0,00 | −4,00 |
+| y = 40−x | 0,00 | 0,00 | 16,00 | 16,00 |
+| y = 20 | 0,00 | 0,00 | 16,00 | 16,00 |
+| y = x apoi x+40 | 55,31 | 54,85 | 55,77 | 56,00 |
+| y = x apoi x−40 | −2,80 | −0,21 | −0,49 | −24,00 |
+| y = x/2 | 5,50 | 0,00 | 5,50 | 6,00 |
+| y = 10 | 0,00 | 0,00 | 0,00 | 6,00 |
+| y = x apoi −x | −0,68 | −0,34 | −0,85 | −24,00 |
+
+Valorile sunt bps medii pe propunere, fără portofoliu, volum sau marjă. Schimbările se produc după inițializare. În rândul cu supraestimare, B și C refuză toate propunerile, inclusiv 100 profitabile. O regulă retrospectivă care ar păstra doar câștigătorii ar da +3 bps pe propunere, fără dovadă că selecția este realizabilă. La inversarea semnului A acceptă patru, B două, C cinci. Nicio variantă nu domină. Se păstrează controalele și se respinge promovarea pe baza acestor exemple.
+
+**E72 · P0 · Două trasee de evaluare.** [Program.cs 2293–2297](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2293) folosește suborar predicția brută a motorului și estimarea costului suplimentar la stop. [La ora întreagă](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L3116) se combină predicția cu rezultatul calibrării și multiplicatorul de încredere. E70 nu se atribuie automat tuturor tranzacțiilor M15/M30. Închiderea eligibilă actualizează calibratorul cu rezultatul poziției, în timp ce modelul RLS intraday învață și din semnalele neexecutate care primesc etichetă. Se raportează pe același ID scor brut, scor A/B/C, multiplicator, cost, rezultat realizat și motivul final. Se păstrează control separat pe traseu.
+
+**E73 · P1 · Orizonturi și costul relativ.** [Motorul intraday](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L552) actualizează media și varianța caracteristicii f6 din costul raportat la amplitudinea H4, apoi folosește aceleași statistici pentru H8. Pentru cost constant 4 bps și ATR orar 20 bps, f6 H4 = −0,1 și H8 ≈ −0,07071. După n actualizări constante, varianța H4 este max(10⁻⁸, (95/96)^(n−1)). La prima evaluare după 886 actualizări, H8 atinge limita +3, H4 rămâne 0. La cost 2 bps limita apare după 1.018 actualizări, la 1 bps după 1.150. Exemplu sintetic al unei singure caracteristici. Modelul poate absorbi o componentă aproape constantă în coeficienți. Nu rezultă automat o predicție LONG. H8 este deja blocat la emitere pe M15 conform E26. Pe M30 au existat cicluri H8. Se compară standardizarea actuală cu statistici separate pe orizont și cu eliminarea f6 doar din predicție, păstrând toate costurile și filtrele monetare.
+
+**E74 · P1 · Unitatea amplitudinii.** [Eticheta RLS](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L823) pornește din logaritmul raportului prețurilor, îl normalizează și îl limitează. Valoarea estimată este readusă în bps și tratată liniar la calculul BRUT. Pentru o mișcare deterministă favorabilă de 300 bps logaritmici, LONG produce 304,5453 bps simpli, SHORT 295,5447 bps simpli. La 100 bps rezultă 100,5017 și 99,5017. Diferența este mică pentru mișcări mici. Exponențierea unei medii logaritmice nu dă automat media randamentelor simple. Se măsoară eroarea pe direcții și se testează o etichetă aritmetică directă. Nu se aplică o conversie mecanică predicției.
+
+**E75 · P0 · Proba economică decisivă.** În evaluare observator se fixează prospectiv grupuri de amplitudine cu limite stabilite pe trecut. Pentru fiecare simbol, sens, orizont, sesiune și traseu se compară BRUT prezis cu cel realizat la termen, apoi cu rezultatul executabil și cu cel al politicii de ieșire. Se verifică dacă grupele superioare depășesc grupele mici în NET după costuri pe aceleași ferestre și după controlul volatilității. Se păstrează propunerile refuzate separat, se folosesc blocuri temporale care țin cont de suprapunere și se raportează și volumul de oportunități acoperit. Se verifică inclusiv costul refuzurilor și reacția la schimbarea regimului. Dacă ordinea valorică dispare în perioade independente, predicția nu justifică majorarea volumului. Orice politică rămasă se compară pe capital comun cu restricțiile integrale. Nu există încă dovada istorică a monetizării alternativei B sau C.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -339,5 +369,6 @@ Exemplu de neidentificare pe trei statistici C1, fără pretenția de a reproduc
 | 12 | E57–E59 | Rotație, marjă și costuri | Admitere comună și țintă executată |
 | 13 | E60–E63 | Costuri, rezultat BRUT și direcție | Identificare pe intrări și rute FX |
 | 14 | E64–E69 | Amplitudine, ceas, spread, limitare | Predicții înghețate și execuții pe ID |
+| 15 | E70–E75 | Calibrare și amplitudine | Valoare marginală pe grupe prospective |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
