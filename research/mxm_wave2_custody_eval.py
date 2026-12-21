@@ -127,6 +127,27 @@ CANONICAL = {"initial_capital": "300", "slippage_bps": "0.5", "warmup_days": 30,
 COVERAGE_EDGE_MS = 5 * DAY
 COVERAGE_MAX_SILENCE_MS = 5 * DAY
 
+
+def _utc_ms(iso_utc: str) -> int:
+    return int(datetime.strptime(iso_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+# Official multi-day exchange holiday closures exceeding COVERAGE_MAX_SILENCE_MS (5d),
+# declared explicitly per symbol with strict UTC window bounds and max silence cap.
+# Any gap > 5d outside a declared window (or on any other symbol) stays FAIL-CLOSED.
+DECLARED_EXCHANGE_HOLIDAY_GAPS = {
+    "HK50": (
+        {
+            "name": "HKEX_LUNAR_NEW_YEAR_2025",
+            "startUtc": "2025-01-27T18:00:00Z",
+            "endUtc": "2025-02-03T06:00:00Z",
+            "startMs": _utc_ms("2025-01-27T18:00:00Z"),
+            "endMs": _utc_ms("2025-02-03T06:00:00Z"),
+            "maxAllowedSilenceMs": 156 * HOUR,
+        },
+    ),
+}
+
 ASSET_CLASS = {
     "AAPL.US": "equity", "BTCUSD": "crypto", "ETHUSD": "crypto", "EURJPY": "fx", "EURUSD": "fx",
     "GBPUSD": "fx", "USDJPY": "fx", "GER40-F": "index_eu_us", "US500": "index_eu_us",
@@ -1465,6 +1486,23 @@ def aggregate_ticks(tick_files, symbols, h1_path: Path, m5_path: Path, max_recor
             "stats": dict(stats), "perSymbol": {k: dict(v) for k, v in per_symbol.items()}}
 
 
+def _match_declared_holiday_gap(symbol: str, gap_start_ms: int, gap_end_ms: int) -> dict | None:
+    gap_ms = gap_end_ms - gap_start_ms
+    for win in DECLARED_EXCHANGE_HOLIDAY_GAPS.get(symbol, ()):
+        if (
+            gap_start_ms >= win["startMs"]
+            and gap_end_ms <= win["endMs"]
+            and gap_ms <= win["maxAllowedSilenceMs"]
+        ):
+            return {
+                "name": win["name"],
+                "startUtc": iso(gap_start_ms),
+                "endUtc": iso(gap_end_ms),
+                "durationHours": gap_ms / HOUR,
+            }
+    return None
+
+
 def coverage_check(h1_csv: Path, m5_csv: Path, roster, from_ms: int, end_ms: int) -> dict:
     opens = defaultdict(list)
     m5n = defaultdict(int)
@@ -1485,14 +1523,34 @@ def coverage_check(h1_csv: Path, m5_csv: Path, roster, from_ms: int, end_ms: int
             problems.append(s + ":NO_H1")
             report[s] = {"h1": 0}
             continue
-        silence = max([b - a for a, b in zip(o, o[1:])] + [0])
-        report[s] = {"h1": len(o), "m5": m5n.get(s, 0), "firstUtc": iso(o[0]), "lastUtc": iso(o[-1] + HOUR),
-                     "maxSilenceHours": silence / HOUR}
+        max_silence_ms = 0
+        max_unexcused_silence_ms = 0
+        declared_holiday_gaps = []
+        for a, b in zip(o, o[1:]):
+            gap = b - a
+            if gap > max_silence_ms:
+                max_silence_ms = gap
+            if gap > COVERAGE_MAX_SILENCE_MS:
+                matched = _match_declared_holiday_gap(s, a, b)
+                if matched is not None:
+                    declared_holiday_gaps.append(matched)
+                    continue
+            if gap > max_unexcused_silence_ms:
+                max_unexcused_silence_ms = gap
+        report[s] = {
+            "h1": len(o),
+            "m5": m5n.get(s, 0),
+            "firstUtc": iso(o[0]),
+            "lastUtc": iso(o[-1] + HOUR),
+            "maxSilenceHours": max_silence_ms / HOUR,
+            "maxUnexcusedSilenceHours": max_unexcused_silence_ms / HOUR,
+            "declaredHolidayGaps": declared_holiday_gaps,
+        }
         if o[0] - from_ms > COVERAGE_EDGE_MS:
             problems.append(s + ":LATE_START")
         if end_ms - (o[-1] + HOUR) > COVERAGE_EDGE_MS:
             problems.append(s + ":EARLY_END")
-        if silence > COVERAGE_MAX_SILENCE_MS:
+        if max_unexcused_silence_ms > COVERAGE_MAX_SILENCE_MS:
             problems.append(s + ":SILENCE_GT_5D")
         if m5n.get(s, 0) < len(o):
             problems.append(s + ":M5_SPARSER_THAN_H1")

@@ -731,5 +731,132 @@ class TestExpC2NativeIntradayAggregator(unittest.TestCase):
             self.assertIn(expected_err, proc.stderr)
 
 
+
+class TestDeclaredExchangeHolidayCoverage(unittest.TestCase):
+    """Positive and adversarial tests for symbol-scoped official exchange holiday silence windows."""
+
+    @staticmethod
+    def _utc_ms(iso_utc: str) -> int:
+        return int(datetime.strptime(iso_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+    def _write_bars(
+        self,
+        root: Path,
+        symbol: str,
+        start_iso: str,
+        end_iso: str,
+        skip_ranges: list[tuple[str, str]],
+    ) -> tuple[Path, Path, int, int]:
+        from_ms = self._utc_ms(start_iso)
+        end_ms = self._utc_ms(end_iso)
+        skips = [(self._utc_ms(a), self._utc_ms(b)) for a, b in skip_ranges]
+        h1 = root / "h1.csv"
+        m5 = root / "m5.csv"
+        with open(h1, "w", newline="") as fh1, open(m5, "w", newline="") as fm5:
+            w1 = csv.writer(fh1)
+            w5 = csv.writer(fm5)
+            w1.writerow(["symbol", "open_ms"])
+            w5.writerow(["symbol", "open_ms"])
+            # Emit one H1 bar every 24h (well within 5d limit) except inside skip_ranges
+            # plus explicit boundary bars at skip start and skip end so gap = end - start.
+            ts_set: set[int] = set()
+            t = from_ms
+            while t < end_ms:
+                if not any(a < t < b for a, b in skips):
+                    ts_set.add(t)
+                t += w2e.DAY
+            for a, b in skips:
+                ts_set.add(a)
+                ts_set.add(b)
+            for ts in sorted(ts_set):
+                if from_ms <= ts < end_ms:
+                    w1.writerow([symbol, ts])
+                    w5.writerow([symbol, ts])
+                    w5.writerow([symbol, ts + w2e.M5])
+        return h1, m5, from_ms, end_ms
+
+    def test_hk50_official_hkex_lny_2025_passes_and_logs_declared_gap(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            h1, m5, lo, hi = self._write_bars(
+                Path(td),
+                "HK50",
+                "2025-01-20T00:00:00Z",
+                "2025-02-10T00:00:00Z",
+                [("2025-01-28T03:00:00Z", "2025-02-03T01:00:00Z")],
+            )
+            cov = w2e.coverage_check(h1, m5, ["HK50"], lo, hi)
+            self.assertTrue(cov["complete"], cov["problems"])
+            self.assertEqual(cov["problems"], [])
+            hk = cov["perSymbol"]["HK50"]
+            self.assertAlmostEqual(hk["maxSilenceHours"], 142.0, places=3)
+            self.assertLessEqual(hk["maxUnexcusedSilenceHours"], 120.0)
+            self.assertEqual(len(hk["declaredHolidayGaps"]), 1)
+            gap = hk["declaredHolidayGaps"][0]
+            self.assertEqual(gap["name"], "HKEX_LUNAR_NEW_YEAR_2025")
+            self.assertEqual(gap["startUtc"], "2025-01-28T03:00:00Z")
+            self.assertEqual(gap["endUtc"], "2025-02-03T01:00:00Z")
+            self.assertAlmostEqual(gap["durationHours"], 142.0, places=3)
+
+    def test_hk50_gap_outside_lny_window_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            h1, m5, lo, hi = self._write_bars(
+                Path(td),
+                "HK50",
+                "2025-03-01T00:00:00Z",
+                "2025-03-25T00:00:00Z",
+                [("2025-03-05T03:00:00Z", "2025-03-11T01:00:00Z")],
+            )
+            cov = w2e.coverage_check(h1, m5, ["HK50"], lo, hi)
+            self.assertFalse(cov["complete"])
+            self.assertIn("HK50:SILENCE_GT_5D", cov["problems"])
+            self.assertEqual(cov["perSymbol"]["HK50"]["declaredHolidayGaps"], [])
+
+    def test_hk50_gap_extending_past_lny_end_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            h1, m5, lo, hi = self._write_bars(
+                Path(td),
+                "HK50",
+                "2025-01-20T00:00:00Z",
+                "2025-02-15T00:00:00Z",
+                [("2025-01-28T03:00:00Z", "2025-02-05T01:00:00Z")],
+            )
+            cov = w2e.coverage_check(h1, m5, ["HK50"], lo, hi)
+            self.assertFalse(cov["complete"])
+            self.assertIn("HK50:SILENCE_GT_5D", cov["problems"])
+            self.assertEqual(cov["perSymbol"]["HK50"]["declaredHolidayGaps"], [])
+
+    def test_other_symbols_same_lny_gap_fail_closed(self) -> None:
+        for sym in ("EURUSD", "JPN225-F", "AMD.US"):
+            with tempfile.TemporaryDirectory() as td:
+                h1, m5, lo, hi = self._write_bars(
+                    Path(td),
+                    sym,
+                    "2025-01-20T00:00:00Z",
+                    "2025-02-10T00:00:00Z",
+                    [("2025-01-28T03:00:00Z", "2025-02-03T01:00:00Z")],
+                )
+                cov = w2e.coverage_check(h1, m5, [sym], lo, hi)
+                self.assertFalse(cov["complete"], sym)
+                self.assertIn(f"{sym}:SILENCE_GT_5D", cov["problems"])
+                self.assertEqual(cov["perSymbol"][sym]["declaredHolidayGaps"], [])
+
+    def test_hk50_lny_plus_second_unexcused_gap_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            h1, m5, lo, hi = self._write_bars(
+                Path(td),
+                "HK50",
+                "2025-01-20T00:00:00Z",
+                "2025-03-25T00:00:00Z",
+                [
+                    ("2025-01-28T03:00:00Z", "2025-02-03T01:00:00Z"),
+                    ("2025-03-05T03:00:00Z", "2025-03-11T01:00:00Z"),
+                ],
+            )
+            cov = w2e.coverage_check(h1, m5, ["HK50"], lo, hi)
+            self.assertFalse(cov["complete"])
+            self.assertIn("HK50:SILENCE_GT_5D", cov["problems"])
+            self.assertEqual(len(cov["perSymbol"]["HK50"]["declaredHolidayGaps"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
