@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 16 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 17 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -389,6 +389,36 @@ Verificare independentă a mediei înainte de cost prin (2p−1) × durata medie
 
 Repere metodologice pentru evenimente concurente și evaluarea probabilităților, [Austin, Lee și Fine](https://pubmed.ncbi.nlm.nih.gov/26858290/) și [Gneiting și Raftery](https://www.eecs.harvard.edu/cs286r/courses/fall10/papers/Gneiting07.pdf). Aplicarea la MXM este o ipoteză proprie de cercetare.
 
+## Ediția 17 · Evenimente rare și amplitudinea monetizabilă
+
+**E80 · P0 · Informație pierdută la două niveluri.** În [motorul C3](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L830) randamentul logaritmic raportat la volatilitatea estimată la intrare este limitat la ±4. Apoi [actualizarea RLS](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L1146) limitează eroarea la trei deviații reziduale estimate. Suma pătratelor utilizată la actualizarea dispersiei folosește eroarea deja limitată. PredictStdError aproximează incertitudinea mediei în model, fără a da pierderea maximă sau distribuția mișcărilor extreme. Pentru aceleași caracteristici și aceeași istorie anterioară, două etichete de același sens peste 4 produc aceeași actualizare, chiar dacă rezultatele monetare diferă. Este o proprietate a estimării robuste. Seria ulterioară de prețuri, volatilitatea și alți senzori pot conține suplimentar informații despre șoc. Nu extindem concluzia la tot ecosistemul.
+
+**E81 · P1 · Experiment sintetic pe componenta de predicție.** Reproducere Python a unui model M15, H4. 2.000 de observații cu aceeași intrare standardizată (1,0,0,0,0,0), volatilitate pe orizont 50 bps, cost 4 bps, pondere 1/16, ancoră 15, uitare exp(−1/400), penalizare 0,5 × eroarea standard. Secvență de 19 rezultate +0,5 urmate de un rezultat negativ, repetată de 100 ori. Unitățile sunt multipli ai volatilității folosite la normalizare. Recurența scalară a fost verificată cu sistemul de șase dimensiuni rezolvat prin Cholesky la toleranță absolută 10⁻¹⁰. Greutatea finală este 24,8626, peste 20. Scorul testat este EdgeLcbBps la final, fără restul filtrelor de admitere. Media economică a seriei este calculată pe toate observațiile, LONG la termen, 10.000 × [exp(0,005z)−1] − 4 bps. Nu este performanța unei strategii.
+
+| Șoc la fiecare 20 de observații | Scor final LONG, bps | Media NET la termen, bps |
+|---|---:|---:|
+| −2 | 8,2558 | +14,8046 |
+| −4 | 8,2558 | +9,8790 |
+| −8 | 8,2558 | +0,1744 |
+| −12 | 8,2558 | −9,3380 |
+
+Cu semne inversate modelul favorizează SHORT. Pentru 19 scăderi mici și un salt +12, media LONG este +3,1979 bps, iar SHORT −11,1979 bps. Pentru salt +4, LONG produce −17,6197 și SHORT +9,6197. Un salt favorabil rar poate domina multe pierderi mici și invers. Procesele sunt artificiale și nu estimează frecvențe istorice. Caracteristicile sunt fixate pentru a izola actualizarea. Nu presupunem că ar rămâne identice pe două piețe reale.
+
+**E82 · P1 · Sensibilitate la ordonare.** Am permutat fiecare serie cu Random(i) pentru i de la 0 la 99 și am numărat evaluările finale cu direcție LONG și scor strict pozitiv. Au fost 100 de ordini, fără independență a eșantioanelor. Coloanele sunt controale de laborator.
+
+| Șoc | Ambele limitări | Doar Huber | Doar limita ±4 | Fără ambele |
+|---|---:|---:|---:|---:|
+| −4 | 100 | 100 | 83 | 83 |
+| −12 | 100 | 100 | 83 | 0 |
+
+În comparația −2 cu −12 stările testate coincid exact doar în 39 de permutări. Identitatea din E81 pentru acest cuplu depinde de ordine. În comparația −4 cu −12 identitatea scorurilor cu plafon ±4 s-a verificat în toate permutările. Fără limitări s-au pierdut și 17 semnale finale LONG în seria cu medie pozitivă. Nu propun eliminarea protecțiilor. Aceste numere nu sunt tranzacții executate.
+
+**E83 · P0 · Stop și realizabilitate.** Pentru seria cu −12, câștigul favorabil BRUT este 25,0313 bps, pierderea rară la termen 582,3547 bps. Presupunem că traseele favorabile nu ating stopul și că pierderile rare se execută fie la 100 bps, fie la 582,3547 bps. Cu 4 bps cost total uniform și q fracția condiționată a evenimentelor rare cu execuția mai slabă, media NET este 14,7797 − 24,1177q bps. Ea traversează zero la q ≈ 61,28%. Acesta este un prag al exemplului, fără estimare a probabilității istorice. În [replay](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L156) se aplică și rezerva și extrema M5. Cele două STOP_GAP din 89 stopuri ale E33 nu estimează q. Se păstrează separat scenariul de stres, execuția reconstruită și variația MID până la termen.
+
+**E84 · P0 · Ce se poate verifica în rapoarte.** În [C3 17](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) sunt 67.655, 133.379 și 133.379 actualizări maturizate pe M30, M15 și M15 cu pauză. În [C3 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) sunt 84.430, 168.489 și 168.489. Fiecare braț are 14 valori effectiveObsByClassHorizon. Câmpurile slopeBetaByClassHorizon și standardErrorByClassHorizon sunt goale în cele șase rapoarte. [Exportul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L739) le construiește explicit goale. Nu sunt coeficienți zero. Numărul etichetelor afectate de fiecare limitare și contribuția lor monetară rămân necunoscute. Numerele egale de actualizări nu demonstrează identitatea stărilor interne.
+
+**E85 · P0 · Experiment de infirmare.** În observator se păstrează predictorul robust. Se măsoară separat, pe grupe prospective, numărul, sensul, suma și pătratele excedentelor peste limite, înainte și după actualizarea Huber. Se evită dubla numărare a cazurilor atinse de ambele limite. Pentru randamentul simplu semnat r la orizont și prag pozitiv k cunoscut la decizie, identitatea exactă este r = clamp(r,−k,k) + max(r−k,0) − max(−r−k,0). Se estimează frecvența și mărimea fiecărei depășiri pe trecut, apoi se validează separat pe ferestre ulterioare. Nu se adună mecanic excedentele la scorul RLS, deoarece acesta nu estimează direct media trunchiată a randamentului simplu. Se compară cu un control bazat exclusiv pe volatilitate. Se repetă pe execuții cu stop, gap, costuri, volum minim și ulterior capital comun. Dacă predicția nu separă semnul excedentelor în afara eșantionului sau depinde de un singur episod, nu justifică selecția ori majorarea volumului. Se păstrează explicit expunerea negativă în evaluarea riscului. Cost inițial mic pentru contoare agregate, mai mare pentru reconstrucția traseelor, paritatea Cloud rămâne de testat.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -405,5 +435,6 @@ Repere metodologice pentru evenimente concurente și evaluarea probabilitățilo
 | 14 | E64–E69 | Amplitudine, ceas, spread, limitare | Predicții înghețate și execuții pe ID |
 | 15 | E70–E75 | Calibrare și amplitudine | Valoare marginală pe grupe prospective |
 | 16 | E76–E79 | Probabilități și decizia de continuare | Calibrare și valoare monetară pe poziție |
+| 17 | E80–E85 | Mișcări rare și limitări RLS | Incidență și valoare după stop |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
