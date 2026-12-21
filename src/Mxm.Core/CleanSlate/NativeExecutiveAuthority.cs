@@ -168,40 +168,64 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
 
     private readonly CausalCompactAlphaSignalEngine? _engine;
     private readonly CausalMacroMicroSignalEngine? _macroMicroEngine;
+    private readonly CausalIntradayStructureSignalEngine? _intradayEngine;
     private long _lastDecisionTimeUtcMs = long.MinValue;
 
     public NativeExecutiveAuthority(
         CausalCompactAlphaConfig? signalConfig = null,
         UniversePartitionConfig? partitionConfig = null,
-        CausalMacroMicroConfig? macroMicroConfig = null)
+        CausalMacroMicroConfig? macroMicroConfig = null,
+        CausalIntradayStructureConfig? intradayConfig = null)
     {
         SignalConfig = signalConfig ?? new CausalCompactAlphaConfig();
         PartitionConfig = partitionConfig ?? new UniversePartitionConfig();
         if (!UniversePartitionConfig.IsValid(PartitionConfig))
             throw new ArgumentException("Invalid UniversePartitionConfig.", nameof(partitionConfig));
         MacroMicroConfig = macroMicroConfig;
-        if (macroMicroConfig is null || macroMicroConfig.Arm == MacroMicroArm.Arm0ControlCompactAlpha)
+        IntradayConfig = intradayConfig;
+
+        bool useMacroMicro = macroMicroConfig is not null && macroMicroConfig.Arm != MacroMicroArm.Arm0ControlCompactAlpha;
+        bool useIntraday = intradayConfig is not null && intradayConfig.Arm != IntradayStructureArm.Arm0ControlCompactAlpha;
+        if (useMacroMicro && useIntraday)
+            throw new ArgumentException("Cannot activate both MacroMicroConfig and IntradayConfig simultaneously.", nameof(intradayConfig));
+
+        if (useIntraday)
         {
             ActiveArm = MacroMicroArm.Arm0ControlCompactAlpha;
-            _engine = new CausalCompactAlphaSignalEngine(SignalConfig);
+            ActiveIntradayArm = intradayConfig!.Arm;
+            _intradayEngine = new CausalIntradayStructureSignalEngine(intradayConfig);
+        }
+        else if (useMacroMicro)
+        {
+            ActiveArm = macroMicroConfig!.Arm;
+            ActiveIntradayArm = IntradayStructureArm.Arm0ControlCompactAlpha;
+            _macroMicroEngine = new CausalMacroMicroSignalEngine(macroMicroConfig);
         }
         else
         {
-            ActiveArm = macroMicroConfig.Arm;
-            _macroMicroEngine = new CausalMacroMicroSignalEngine(macroMicroConfig);
+            ActiveArm = MacroMicroArm.Arm0ControlCompactAlpha;
+            ActiveIntradayArm = IntradayStructureArm.Arm0ControlCompactAlpha;
+            _engine = new CausalCompactAlphaSignalEngine(SignalConfig);
         }
     }
 
     public UniversePartitionConfig PartitionConfig { get; }
     public CausalCompactAlphaConfig SignalConfig { get; }
     public CausalMacroMicroConfig? MacroMicroConfig { get; }
+    public CausalIntradayStructureConfig? IntradayConfig { get; }
     public MacroMicroArm ActiveArm { get; }
-    public IReadOnlyList<int> HorizonsHours => _macroMicroEngine is not null ? _macroMicroEngine.HorizonsHours : _engine!.HorizonsHours;
-    public decimal WorstStopFraction => _macroMicroEngine is not null ? _macroMicroEngine.WorstStopFraction : (decimal)SignalConfig.MaxStopFraction;
-    public CausalCompactAlphaTelemetrySnapshot GetTelemetrySnapshot() => _macroMicroEngine is not null
-        ? _macroMicroEngine.GetCompactCompatibleTelemetrySnapshot()
-        : _engine!.GetTelemetrySnapshot();
+    public IntradayStructureArm ActiveIntradayArm { get; }
+    public IReadOnlyList<int> HorizonsHours =>
+        _intradayEngine is not null ? _intradayEngine.HorizonsHours
+        : (_macroMicroEngine is not null ? _macroMicroEngine.HorizonsHours : _engine!.HorizonsHours);
+    public decimal WorstStopFraction =>
+        _intradayEngine is not null ? _intradayEngine.WorstStopFraction
+        : (_macroMicroEngine is not null ? _macroMicroEngine.WorstStopFraction : (decimal)SignalConfig.MaxStopFraction);
+    public CausalCompactAlphaTelemetrySnapshot GetTelemetrySnapshot() =>
+        _intradayEngine is not null ? _intradayEngine.GetCompactCompatibleTelemetrySnapshot()
+        : (_macroMicroEngine is not null ? _macroMicroEngine.GetCompactCompatibleTelemetrySnapshot() : _engine!.GetTelemetrySnapshot());
     public CausalMacroMicroTelemetrySnapshot? GetMacroMicroTelemetrySnapshot() => _macroMicroEngine?.GetMacroMicroTelemetrySnapshot();
+    public CausalIntradayStructureTelemetrySnapshot? GetIntradayTelemetrySnapshot() => _intradayEngine?.GetIntradayTelemetrySnapshot();
 
     /// <summary>
     /// AUTO-01: rebuilds an authority purely from broker closed-bar history (zero LocalStorage). Each historical
@@ -212,10 +236,11 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         IEnumerable<(long DecisionTimeUtcMs, IReadOnlyList<CausalRlsH1Bar> ClosedBars)> history,
         CausalCompactAlphaConfig? signalConfig = null,
         UniversePartitionConfig? partitionConfig = null,
-        CausalMacroMicroConfig? macroMicroConfig = null)
+        CausalMacroMicroConfig? macroMicroConfig = null,
+        CausalIntradayStructureConfig? intradayConfig = null)
     {
         ArgumentNullException.ThrowIfNull(history);
-        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig, macroMicroConfig);
+        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig, macroMicroConfig, intradayConfig);
         foreach (var (t, bars) in history)
             a.WarmupTimestamp(t, bars);
         return a;
@@ -228,9 +253,11 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
     {
         ArgumentNullException.ThrowIfNull(closedBars);
         AdvanceClock(decisionTimeUtcMs);
-        _ = _macroMicroEngine is not null
-            ? _macroMicroEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars)
-            : _engine!.OnTimestampClosed(decisionTimeUtcMs, closedBars);
+        _ = _intradayEngine is not null
+            ? _intradayEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars)
+            : (_macroMicroEngine is not null
+                ? _macroMicroEngine.OnTimestampClosed(decisionTimeUtcMs, closedBars)
+                : _engine!.OnTimestampClosed(decisionTimeUtcMs, closedBars));
     }
 
     public ExecutiveDecisionSet Decide(ExecutiveSnapshot snapshot)
@@ -244,9 +271,11 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         var partition = UniversePartition.Compute(snapshot.EquityEur, infoSymbols, snapshot.Economics, PartitionConfig);
 
         // Informational universe always feeds the causal state (class pooling/telemetry), regardless of capital.
-        var signals = _macroMicroEngine is not null
-            ? _macroMicroEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars)
-            : _engine!.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars);
+        var signals = _intradayEngine is not null
+            ? _intradayEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars)
+            : (_macroMicroEngine is not null
+                ? _macroMicroEngine.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars)
+                : _engine!.OnTimestampClosed(snapshot.DecisionTimeUtcMs, snapshot.ClosedBars));
 
         var open = new SortedSet<(string, int)>();
         if (snapshot.OpenSymbolHorizons is not null)
@@ -347,7 +376,8 @@ public static class ExecutiveBarAdapter
     /// <summary>Builds the canonical closed H1 bar from bid/ask quote fields; returns null when not usable (fail-closed).</summary>
     public static CausalRlsH1Bar? FromQuote(
         string symbol, long closeTimeUtcMs, decimal bid, decimal ask, decimal high, decimal low, decimal? open,
-        double costBps, CausalFinancingProfile? financing = null, double m5ToH1RealizedVolRatio = double.NaN)
+        double costBps, CausalFinancingProfile? financing = null, double m5ToH1RealizedVolRatio = double.NaN,
+        CausalIntradayM5Snapshot? intradayM5Snapshot = null)
     {
         if (string.IsNullOrWhiteSpace(symbol) || bid <= 0m || ask < bid) return null;
         // Track A PR-A2 R1-m1: invalid round-trip cost is fail-closed (never coerced to 0).
@@ -360,9 +390,14 @@ public static class ExecutiveBarAdapter
         var sanitizedRvRatio = double.IsFinite(m5ToH1RealizedVolRatio) && m5ToH1RealizedVolRatio > 0d
             ? m5ToH1RealizedVolRatio
             : double.NaN;
+        CausalIntradayM5Snapshot? sanitizedIntraday = intradayM5Snapshot.HasValue &&
+            intradayM5Snapshot.Value.IsValid &&
+            intradayM5Snapshot.Value.DecisionTimeUtcMs <= closeTimeUtcMs
+            ? intradayM5Snapshot.Value
+            : null;
         return new CausalRlsH1Bar(symbol, closeTimeUtcMs - H1Ms, closeTimeUtcMs, o, h, l, mid,
             Math.Max(0d, double.IsFinite(spreadBps) ? spreadBps : 0d),
-            costBps, financing, sanitizedRvRatio);
+            costBps, financing, sanitizedRvRatio, sanitizedIntraday);
     }
 
     /// <summary>

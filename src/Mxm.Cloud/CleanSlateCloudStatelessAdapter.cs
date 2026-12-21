@@ -31,7 +31,8 @@ public sealed record CleanSlateCloudConfig(
     CausalCompactAlphaConfig? ExecutiveSignalConfig = null,
     UniversePartitionConfig? UniversePartitionConfig = null,
     ExecutiveSignalMode SignalMode = ExecutiveSignalMode.NativeExecutiveAuthority,
-    CausalMacroMicroConfig? MacroMicroConfig = null)
+    CausalMacroMicroConfig? MacroMicroConfig = null,
+    CausalIntradayStructureConfig? IntradayConfig = null)
 {
     public static CleanSlateCloudConfig CreateLiveOperational(
         string provenance = "CLOUD_STATELESS_LIVE_OPERATIONAL",
@@ -167,7 +168,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _config = config ?? CleanSlateCloudConfig.CreateLiveOperational();
         _config.RiskConfig.Validate();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
-        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
         if (!Enum.IsDefined(_config.SignalMode))
             throw new ArgumentException("Invalid ExecutiveSignalMode.", nameof(config));
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
@@ -202,7 +203,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         var financing = ExecutiveBarAdapter.FinancingFromDailySwap(
             includeCausalSwap, b.SwapPerDayPerUnitEur, b.Bid, b.Ask, b.EurPerUnitPerPrice,
             b.TripleSwapWeekday, b.RolloverUtcMinute, b.TimestampUtcMs, b.ChargeSwapAtWeekends);
-        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing, b.M5ToH1RealizedVolRatio);
+        var bar = ExecutiveBarAdapter.FromQuote(b.Symbol, b.TimestampUtcMs, b.Bid, b.Ask, b.High, b.Low, b.Open, b.CostBps, financing, b.M5ToH1RealizedVolRatio, b.IntradayM5Snapshot);
         var econ = ExecutiveInstrumentEconomics.FromQuote(
             b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits, b.MarginPerUnitEur,
             b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, b.GapFractionQ99, worstStopFraction);
@@ -279,7 +280,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _observedBarCountBySymbol.Clear();
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
-        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
         _executiveDecisions.Clear();
         _executiveEmitted.Clear();
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
