@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core'
+        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core | track_c_dev_exp_c2_native_intraday'
         required: true
         type: choice
         options:
@@ -26,6 +26,7 @@ on:
           - track_b_dev_ablation_h2_h3
           - track_b_dev_exp_b3_truecost_alpha
           - track_c_dev_exp_c1_native_core
+          - track_c_dev_exp_c2_native_intraday
       engine:
         description: 'Wave 2 engine (clean_slate_mhtsr | legacy_paired_symmetric | no_offer_census)'
         required: true
@@ -55,6 +56,11 @@ on:
         default: ''
       study_script:
         description: 'Allowlisted research/*.py path (required ONLY when profile == registered_python_study)'
+        required: false
+        type: string
+        default: ''
+      supplemental_dev_collection_run_ids:
+        description: 'Optional comma-separated supplemental Dev (annual_2024_2025) collection run ids (e.g. 50680886349 for 13->17 symbols; Dev-only)'
         required: false
         type: string
         default: ''
@@ -91,6 +97,7 @@ jobs:
           IN_RUN_IDS: ${{ inputs.collection_run_ids }}
           IN_OOS_END: ${{ inputs.oos_end_utc }}
           IN_STUDY_SCRIPT: ${{ inputs.study_script }}
+          IN_SUPP_RUN_IDS: ${{ inputs.supplemental_dev_collection_run_ids }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -107,6 +114,7 @@ jobs:
               "track_b_dev_ablation_h2_h3",
               "track_b_dev_exp_b3_truecost_alpha",
               "track_c_dev_exp_c1_native_core",
+              "track_c_dev_exp_c2_native_intraday",
           )
           ALLOWED_ENGINES = ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census")
           ALLOWED_WINDOWS = ("annual_2024_2025", "oos_2025_2026_present")
@@ -126,6 +134,7 @@ jobs:
           run_raw = os.environ["IN_RUN_IDS"].strip()
           oos_end_raw = os.environ["IN_OOS_END"].strip()
           study_script = os.environ["IN_STUDY_SCRIPT"].strip()
+          supp_raw = os.environ.get("IN_SUPP_RUN_IDS", "").strip()
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -145,8 +154,10 @@ jobs:
                   raise SystemExit("MXM_RESEARCH_UNSUPPORTED_STUDY_SCRIPT_FOR_PROFILE")
               study_script = ""
 
-          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core"):
+          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday"):
               if engine != "clean_slate_mhtsr" or window != "annual_2024_2025" or run_raw or oos_end_raw:
+                  if profile == "track_c_dev_exp_c2_native_intraday":
+                      raise SystemExit("MXM_RESEARCH_TRACK_C2_DEV_ONLY_VIOLATION")
                   raise SystemExit("MXM_RESEARCH_TRACK_C_DEV_ONLY_VIOLATION" if profile == "track_c_dev_exp_c1_native_core" else "MXM_RESEARCH_TRACK_B_DEV_ONLY_VIOLATION")
               source = dict(kind="EXISTING_CUSTODY", branch="evidence/annual-prepared-monetary-cache-49406077996",
                             run=49406077996, startUtc="2024-10-01", endUtc="2025-10-01", ticks=524180558, symbols=13)
@@ -184,15 +195,33 @@ jobs:
               source = dict(kind="NEW_D1_D4_COLLECTION", collectionRunId=",".join(run_ids),
                             collectionRunIds=run_ids, startUtc="2025-10-01", endUtc=end_utc)
 
-          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core") else "SELF_TEST_AND_CHECK"
+          supp_ids = []
+          if supp_raw:
+              if (
+                  profile not in ("track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c1_native_core", "wave2_custody_eval")
+                  or window != "annual_2024_2025"
+                  or engine != "clean_slate_mhtsr"
+              ):
+                  raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_NOT_ALLOWED")
+              if not re.fullmatch(r"[0-9]+(,[0-9]+)*", supp_raw):
+                  raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_INVALID")
+              supp_ids = supp_raw.split(",")
+              if len(set(supp_ids)) != len(supp_ids):
+                  raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_DUPLICATE")
+              if "49406077996" in supp_ids:
+                  raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_BASE_CONFLICT")
+              source["supplementalDevCollectionRunIds"] = supp_ids
+
+          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday") else "SELF_TEST_AND_CHECK"
           plan = {
               "profile": profile,
               "executionMode": execution_mode,
               "economicQualification": False,
-              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core") else None,
-              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core") else None,
+              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday") else None,
+              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday") else None,
               "source": source,
               "studyScript": study_script,
+              "supplementalDevCollectionRunIds": supp_ids,
               "network": "NONE_DURING_EVALUATION",
           }
           print(json.dumps(plan, indent=1))
@@ -203,7 +232,7 @@ jobs:
           PY
       - name: Compile referenced research scripts
         run: |
-          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py
+          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py
   evaluate:
     needs: technical
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
@@ -240,7 +269,7 @@ jobs:
           plan = json.loads(os.environ["MXM_RESEARCH_PLAN"])
           profile = plan["profile"]
           work = os.path.join(os.environ["RUNNER_TEMP"], "unified-eval-private")
-          if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core"):
+          if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday"):
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "prepare", "--work", work], check=True)
           elif profile == "replay_abc_recent_estate":
               subprocess.run([sys.executable, "-m", "research.owner_recent_estate_abc", "prepare", "--work", work], check=True)
@@ -328,6 +357,19 @@ jobs:
               ):
                   raise SystemExit("MXM_RESEARCH_TRACK_C_DEV_ONLY_VIOLATION")
               subprocess.run([sys.executable, "-m", "research.track_c_dev_exp_c1_native_core",
+                              "--run-native",
+                              "--window", "annual_2024_2025",
+                              "--work", work,
+                              "--output-dir", str(out_dir)], check=True)
+          elif profile == "track_c_dev_exp_c2_native_intraday":
+              if (
+                  plan.get("window") != "annual_2024_2025"
+                  or plan.get("engine") != "clean_slate_mhtsr"
+                  or plan.get("studyScript", "") != ""
+                  or plan.get("economicQualification") is not False
+              ):
+                  raise SystemExit("MXM_RESEARCH_TRACK_C2_DEV_ONLY_VIOLATION")
+              subprocess.run([sys.executable, "-m", "research.track_c_dev_exp_c2_native_intraday",
                               "--run-native",
                               "--window", "annual_2024_2025",
                               "--work", work,
@@ -420,7 +462,7 @@ jobs:
           import json, os, subprocess, sys
           plan = json.loads(os.environ.get("MXM_RESEARCH_PLAN") or "{}")
           work = os.path.join(os.environ["RUNNER_TEMP"], "unified-eval-private")
-          if plan.get("profile") in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core"):
+          if plan.get("profile") in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday"):
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "seal", "--work", work], check=True)
           elif plan.get("profile") == "replay_abc_recent_estate" and os.path.isdir(work):
               import shutil

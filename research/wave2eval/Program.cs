@@ -548,6 +548,18 @@ internal static class Program
             string.Equals(modeStr, "Arm3", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(modeStr, "Arm3Combined", StringComparison.OrdinalIgnoreCase))
             return SignalEngineMode.MacroMicroArm3Combined;
+        if (string.Equals(modeStr, "IntradayArm1Breakout", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayArm1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayBreakout", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayArm1Breakout;
+        if (string.Equals(modeStr, "IntradayArm2RegimeSwitch", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayArm2", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayRegimeSwitch", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayArm2RegimeSwitch;
+        if (string.Equals(modeStr, "IntradayArm3FullM5Cadence", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayArm3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "IntradayFullM5Cadence", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayArm3FullM5Cadence;
         throw new Wave2Failure("INVALID_SIGNAL_ENGINE_MODE");
     }
 
@@ -1253,6 +1265,35 @@ internal static class Program
                   ModeOutcome("{\"signalEngineMode\":\"Arm3\"}") == nameof(SignalEngineMode.MacroMicroArm3Combined) &&
                   ModeOutcome("{\"signalEngineMode\":\"CompactAlpha\"}") == nameof(SignalEngineMode.CompactAlpha),
                 "TRACKC_EXPC1_R1M2_ABSENT_KEY_DEFAULTS_COMPACT_ALPHA_VALID_MODES_PARSE");
+            // Track C EXP-C2 selftest witnesses: mode parsing + causal M5 snapshot anti-lookahead/fail-closed + Arm 0 parity
+            Check(ModeOutcome("{\"signalEngineMode\":\"IntradayArm1Breakout\"}") == nameof(SignalEngineMode.IntradayArm1Breakout) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayArm2RegimeSwitch\"}") == nameof(SignalEngineMode.IntradayArm2RegimeSwitch) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayArm3FullM5Cadence\"}") == nameof(SignalEngineMode.IntradayArm3FullM5Cadence) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayBreakout\"}") == nameof(SignalEngineMode.IntradayArm1Breakout) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayRegimeSwitch\"}") == nameof(SignalEngineMode.IntradayArm2RegimeSwitch) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayFullM5Cadence\"}") == nameof(SignalEngineMode.IntradayArm3FullM5Cadence) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayArm99Unknown\"}") == "INVALID_SIGNAL_ENGINE_MODE",
+                "TRACKC_EXPC2_SIGNAL_ENGINE_MODE_PARSE_AND_FAIL_CLOSED");
+            {
+                var m5Exp = new List<CausalOhlcvBar>();
+                decimal p = 100m;
+                for (int k = 0; k < 60; k++)
+                {
+                    var nxt = p * (1m + 0.0008m + (k % 3 == 0 ? 0.0003m : -0.0001m));
+                    var hi = Math.Max(p, nxt) * 1.0005m;
+                    var lo = Math.Min(p, nxt) * 0.9995m;
+                    m5Exp.Add(new CausalOhlcvBar(k * M5, (k + 1) * M5, p, hi, lo, nxt, 1m));
+                    p = nxt;
+                }
+                long tCut = 55L * M5;
+                var snap1 = CausalIntradayStructureSignalEngine.ComputeCausalM5Snapshot(m5Exp, tCut);
+                var m5MutatedFuture = new List<CausalOhlcvBar>(m5Exp);
+                m5MutatedFuture[57] = new CausalOhlcvBar(57 * M5, 58 * M5, 999m, 1200m, 500m, 1100m, 1m);
+                var snap2 = CausalIntradayStructureSignalEngine.ComputeCausalM5Snapshot(m5MutatedFuture, tCut);
+                var snapShort = CausalIntradayStructureSignalEngine.ComputeCausalM5Snapshot(m5Exp.Take(40).ToList(), tCut);
+                Check(snap1.HasValue && snap1.Value.IsValid && snap2.HasValue && snap1.Value == snap2.Value && !snapShort.HasValue,
+                    "TRACKC_EXPC2_M5_SNAPSHOT_ANTI_LOOKAHEAD_AND_FAIL_CLOSED");
+            }
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1328,10 +1369,15 @@ internal static class Program
         string dataLabel = cfg.GetProperty("dataLabel").GetString() ?? "";
         bool projectTariff = cfg.TryGetProperty("projectCurrentTariffBackward", out var pt) && pt.GetBoolean();
         var signalEngineMode = ParseSignalEngineMode(cfg);
-        bool isExecutiveSignalMode = signalEngineMode is SignalEngineMode.CompactAlpha
-            or SignalEngineMode.MacroMicroArm1MacroDir
+        bool isMacroMicroSignalMode = signalEngineMode is SignalEngineMode.MacroMicroArm1MacroDir
             or SignalEngineMode.MacroMicroArm2RvRatio
             or SignalEngineMode.MacroMicroArm3Combined;
+        bool isIntradaySignalMode = signalEngineMode is SignalEngineMode.IntradayArm1Breakout
+            or SignalEngineMode.IntradayArm2RegimeSwitch
+            or SignalEngineMode.IntradayArm3FullM5Cadence;
+        bool isExecutiveSignalMode = signalEngineMode == SignalEngineMode.CompactAlpha
+            || isMacroMicroSignalMode
+            || isIntradaySignalMode;
         if (initialCapital != NativeContinuousRiskAllocator.InitialCapitalEur && !nonCanonical)
             throw new Wave2Failure("NON_CANONICAL_INITIAL_CAPITAL_REFUSED");
         if (slippageBps < 0m) throw new Wave2Failure("NON_CANONICAL_NEGATIVE_SLIPPAGE_REFUSED");
@@ -1607,7 +1653,7 @@ internal static class Program
                 Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx);
         }
 
-        void ProcessM5Window(long fromExclusive, long toInclusive)
+        void ProcessM5Window(long fromExclusive, long toInclusive, Action<long, Dictionary<string, M5Bar>, decimal>? onSubHourCadenceClosed = null)
         {
             var firstClose = (fromExclusive / M5) * M5 + M5;
             for (var c = firstClose; c <= toInclusive; c += M5)
@@ -1770,6 +1816,8 @@ internal static class Program
                         }
                     }
                 }
+                if (onSubHourCadenceClosed is not null && c < toInclusive && fresh.Count > 0)
+                    onSubHourCadenceClosed(c, fresh, eqClose);
             }
         }
 
@@ -1785,14 +1833,17 @@ internal static class Program
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
         var compactAlphaConfig = new CausalCompactAlphaConfig();
-        CausalMacroMicroConfig? macroMicroConfig = isExecutiveSignalMode && signalEngineMode != SignalEngineMode.CompactAlpha
+        CausalMacroMicroConfig? macroMicroConfig = isMacroMicroSignalMode
             ? CausalMacroMicroConfig.ForSignalEngineMode(signalEngineMode, compactAlphaConfig)
             : null;
-        // Track A PR-A2 (A5) + Track C EXP-C1: Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
-        var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig);
+        CausalIntradayStructureConfig? intradayConfig = isIntradaySignalMode
+            ? CausalIntradayStructureConfig.ForSignalEngineMode(signalEngineMode, compactAlphaConfig)
+            : null;
+        // Track A PR-A2 (A5) + Track C EXP-C1/EXP-C2: Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
+        var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig);
         IExecutiveAuthority executiveAuthority = nativeExecutiveAuthority;
         using var executiveDigest = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
-        long executiveDecisionSets = 0, executiveAdmits = 0, executiveNotExecutableRejects = 0;
+        long executiveDecisionSets = 0, executiveAdmits = 0, executiveNotExecutableRejects = 0, subHourCadenceSteps = 0;
         int executiveLastInformational = 0, executiveLastExecutable = 0;
         var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
         var factorDiscovery = new CausalFactorDiscoveryEngine();
@@ -1914,13 +1965,225 @@ internal static class Program
             return DynamicUniverseEligibilityEngine.Evaluate(accountState, specs, dynCfg, crossMarket);
         }
 
+        Action<long, Dictionary<string, M5Bar>, decimal>? subHourCadenceHandler = null;
+        if (signalEngineMode == SignalEngineMode.IntradayArm3FullM5Cadence && intradayConfig is not null)
+        {
+            long cadenceMs = intradayConfig.SubHourCadenceMinutes * 60_000L;
+            subHourCadenceHandler = (long subCloseMs, Dictionary<string, M5Bar> freshM5, decimal subEqClose) =>
+            {
+                if (subCloseMs % cadenceMs != 0L) return;
+                var subBatch = new List<CausalRlsH1Bar>(freshM5.Count);
+                var subEconomics = new Dictionary<string, ExecutiveInstrumentEconomics>(StringComparer.Ordinal);
+                foreach (var sym in freshM5.Keys.OrderBy(s => s, StringComparer.Ordinal))
+                {
+                    if (!terms.TryGetValue(sym, out var stSub) || stSub.Exclusion is not null) continue;
+                    var mb = freshM5[sym];
+                    if (mb.BidC <= 0m || mb.AskC < mb.BidC) continue;
+                    var fxSub = Fx(stSub.Contract.QuoteAsset);
+                    if (fxSub is null) continue;
+                    if (!m5.TryGetValue(sym, out var rawM5Sym)) continue;
+                    var m5Buf = m5CausalBufBySymbol[sym];
+                    var m5Idx = m5CausalIdxBySymbol[sym];
+                    while (m5Idx < rawM5Sym.Count && rawM5Sym[m5Idx].OpenMs + M5 <= subCloseMs)
+                    {
+                        var conv = TryConvertM5Bar(rawM5Sym[m5Idx]);
+                        if (conv.HasValue) m5Buf.Add(conv.Value);
+                        m5Idx++;
+                    }
+                    m5CausalIdxBySymbol[sym] = m5Idx;
+                    if (m5Buf.Count > MfMaxWindowM5Bars)
+                        m5Buf.RemoveRange(0, m5Buf.Count - MfMaxWindowM5Bars);
+                    var subSnap = CausalIntradayStructureSignalEngine.ComputeCausalM5Snapshot(m5Buf, subCloseMs);
+                    if (!subSnap.HasValue) continue;
+                    var midSub = (mb.BidC + mb.AskC) / 2m;
+                    var openMidSub = (mb.BidO + mb.AskO) / 2m;
+                    var highMidSub = (mb.BidH + mb.AskH) / 2m;
+                    var lowMidSub = (mb.BidL + mb.AskL) / 2m;
+                    if (midSub <= 0m || openMidSub <= 0m || lowMidSub <= 0m || highMidSub < lowMidSub) continue;
+                    var spreadBpsSub = (double)((mb.AskC - mb.BidC) / midSub * 10_000m);
+                    var minUSub = stSub.Contract.MinimumUnits;
+                    var commPerUnitSub = minUSub > 0m ? Commission(stSub, minUSub, mb.BidC, mb.AskC, true, subCloseMs) / minUSub : 0m;
+                    var commBpsSub = midSub * fxSub.DebitToEur > 0m ? (double)(2m * commPerUnitSub / (midSub * fxSub.DebitToEur) * 10_000m) : 0d;
+                    var costSub = Math.Max(0d, FiniteOrZero(spreadBpsSub)) + Math.Max(0d, FiniteOrZero(commBpsSub)) + (double)(2m * slippageBps);
+                    CausalFinancingProfile? finSub = lastFinancingBySymbol.TryGetValue(sym, out var lfs) ? lfs : null;
+                    subBatch.Add(new CausalRlsH1Bar(
+                        sym, mb.OpenMs, subCloseMs, openMidSub, highMidSub, lowMidSub, midSub,
+                        Math.Max(0d, FiniteOrZero(spreadBpsSub)), Math.Max(0d, FiniteOrZero(costSub)), finSub, double.NaN, subSnap));
+                    subEconomics[sym] = ExecutiveInstrumentEconomics.FromQuote(
+                        sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur,
+                        commPerUnitSub, commPerUnitSub, 0m, GapQ99(gaps[sym], stSub.AssetClass), executiveAuthority.WorstStopFraction);
+                }
+                if (subBatch.Count == 0) return;
+                subHourCadenceSteps++;
+                var subOpen = positions.Select(p => (p.Symbol, p.Horizon)).Distinct().OrderBy(x => x.Symbol, StringComparer.Ordinal).ThenBy(x => x.Horizon).ToList();
+                var subSet = executiveAuthority.Decide(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen));
+                executiveDigest.AppendData(System.Text.Encoding.UTF8.GetBytes(NativeExecutiveAuthority.CanonicalLine(subSet) + "\n"));
+                executiveDecisionSets++;
+                executiveLastInformational = subSet.Partition.InformationalUniverse.Count;
+                executiveLastExecutable = subSet.Partition.ExecutableUniverse.Count;
+                foreach (var ed in subSet.Decisions)
+                {
+                    if (ed.Action == NativeExecutiveAuthority.ActionAdmit) executiveAdmits++;
+                    else if (ed.Reason.StartsWith(NativeExecutiveAuthority.ReasonNotExecutable, StringComparison.Ordinal)) executiveNotExecutableRejects++;
+                }
+                if (subCloseMs < tradeFromMs || subSet.ExecutableSignals.Count == 0) return;
+
+                signalsSeen += subSet.ExecutableSignals.Count;
+                signalsPositive += subSet.ExecutableSignals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0);
+                signalsMature += subSet.ExecutableSignals.Count;
+                mfStepsEvaluated++;
+                mfTotalRawSignals += subSet.ExecutableSignals.Count;
+                foreach (var rs in subSet.ExecutableSignals)
+                {
+                    mfCountsByFamily[rs.FamilyId] = mfCountsByFamily.GetValueOrDefault(rs.FamilyId) + 1;
+                    mfCountsByTimeframe[rs.Timeframe] = mfCountsByTimeframe.GetValueOrDefault(rs.Timeframe) + 1;
+                }
+
+                var subEffectivePeak = Math.Max(peakEquity, subEqClose);
+                var subDdThrottle = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(subEqClose, subEffectivePeak, Wave2DdThrottleConfig);
+                var subTwoTierCaps = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(subEqClose, subEffectivePeak, wclCapMultiplier: subDdThrottle.WclCapMultiplier);
+                var subBreaker = CleanSlateFamilyCircuitBreaker.Evaluate(subCloseMs, closedIr);
+                var subUsedMargin = positions.Sum(p => p.MarginEur);
+                var subDecisionBook = positions.Select(p =>
+                {
+                    var qm = freshM5.TryGetValue(p.Symbol, out var fm) ? fm : lastM5.GetValueOrDefault(p.Symbol);
+                    var refPx = qm is not null ? (p.Direction > 0 ? qm.BidC : qm.AskC) : (p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC);
+                    return Exposure(p, refPx, subCloseMs);
+                }).ToList();
+                var subActiveDirs = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var p in positions) subActiveDirs[p.Symbol] = p.Direction > 0 ? 1 : -1;
+                var subPendingSH = new HashSet<(string Symbol, int Horizon)>();
+
+                foreach (var rs in subSet.ExecutableSignals.OrderByDescending(x => x.ScoreLowerBound).ThenBy(x => x.Symbol, StringComparer.Ordinal))
+                {
+                    void CountSub(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
+                    if (rs.Direction == 0 || rs.EdgeLcbBps <= 0d || rs.StopDistanceFraction <= 0d) continue;
+                    if (!freshM5.TryGetValue(rs.Symbol, out var mb)) { CountSub("SKIP_NO_FRESH_QUOTE"); continue; }
+                    var tSub = terms[rs.Symbol];
+                    if (tSub.Exclusion is not null) { CountSub("SKIP_SYMBOL_EXCLUDED_" + tSub.Exclusion); continue; }
+                    if (!PortfolioCandidateRanker.TryValidateSymbolDirection(rs.Symbol, rs.Direction, subActiveDirs, out var dirRej)) { CountSub(dirRej); continue; }
+                    if (positions.Any(p => p.Symbol == rs.Symbol && p.Horizon == rs.HorizonHours) || subPendingSH.Contains((rs.Symbol, rs.HorizonHours)))
+                    { CountSub("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); continue; }
+                    var fxdSub = Fx(tSub.Contract.QuoteAsset);
+                    if (fxdSub is null) { CountSub("SKIP_FX_CONVERSION_UNKNOWN"); continue; }
+                    var cvSub = fxdSub.DebitToEur;
+                    var midSub = (mb.BidC + mb.AskC) / 2m;
+                    var spreadSub = mb.AskC - mb.BidC;
+                    var refExecSub = rs.Direction > 0 ? mb.AskC : mb.BidC;
+                    var stopDistSub = (decimal)rs.StopDistanceFraction * midSub;
+                    if (stopDistSub <= 0m) { CountSub("SKIP_ZERO_STOP"); continue; }
+                    var slipResSub = Math.Max(spreadSub, Math.Max(slippageBps / 10_000m * midSub, Math.Max(0.001m * stopDistSub, 0.00001m)));
+                    var gSub = gaps[rs.Symbol];
+                    var gapQSub = GapQ99(gSub, tSub.AssetClass);
+                    var canCrossSub = CanCross(gSub, subCloseMs, tSub.AssetClass);
+                    var minUSub = tSub.Contract.MinimumUnits;
+                    var expSwapSub = NativeBrokerContractCosts.ObservedDailySwapEur(tSub.Contract, subCloseMs, subCloseMs + rs.HorizonHours * Hour, rs.Direction, minUSub,
+                        tSub.AccountSwapFree, tSub.AccountType, tSub.MoneyDigits, tSub.PriceDigits,
+                        _ => new NativeObservedRolloverQuote(mb.BidC, fxdSub), subCloseMs, SwapAccrualRounding.ExactFractional);
+                    if (expSwapSub is not decimal expSwapValSub) { CountSub("SKIP_SWAP_UNPRICEABLE"); continue; }
+                    var expSwapCpuSub = expSwapValSub < 0m ? -expSwapValSub / minUSub : 0m;
+                    var sigmaCycSub = (decimal)rs.SigmaHorizon * midSub * cvSub;
+                    if (sigmaCycSub <= 0m) { CountSub("SKIP_ZERO_SIGMA"); continue; }
+                    var curSpreadBpsSub = midSub > 0m ? (double)(spreadSub / midSub * 10_000m) : 0d;
+                    if (!unitEconAdapter.PassesLiquiditySpreadFilter(rs.Symbol, curSpreadBpsSub))
+                    { val8LiquiditySpreadRejects++; CountSub("REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE"); continue; }
+                    var entryCommMinSub = Commission(tSub, minUSub, mb.BidC, mb.AskC, rs.Direction > 0, subCloseMs);
+                    var exitCommMinSub = Commission(tSub, minUSub, mb.BidC, mb.AskC, rs.Direction < 0, subCloseMs);
+                    var minLotStopOnlySub = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
+                        stopDistSub, slipResSub, cvSub, entryCommMinSub / minUSub, exitCommMinSub / minUSub, spreadSub);
+                    var minLotWclCpuSub = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
+                        allocator.Config, tSub.Factor, rs.Symbol, refExecSub, stopDistSub, slipResSub, cvSub, gapQSub, canCrossSub,
+                        entryCommMinSub / minUSub, exitCommMinSub / minUSub);
+                    var minLotWclEurSub = minLotWclCpuSub > 0m ? minLotWclCpuSub * minUSub : decimal.MaxValue;
+                    var (preCapSub, preRejSub) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
+                        subTwoTierCaps, minLotStopOnlySub, minLotWclCpuSub, minUSub, tSub.Contract.VolumeStepUnits, tSub.Contract.MaximumUnits);
+                    if (preCapSub < minUSub)
+                    {
+                        val8SinglePosWclCapRejects++;
+                        CountSub(string.IsNullOrEmpty(preRejSub) ? CausalUnitEconomicsGovernance.RejectSinglePositionWclCap : preRejSub);
+                        continue;
+                    }
+                    var stopTailBpsSub = edgeCalibrator.GetStopTailCostBps(rs.Symbol, curSpreadBpsSub);
+                    if (!double.IsFinite(stopTailBpsSub) || stopTailBpsSub < 0d) { CountSub("REJECT_STOP_TAIL_UNPRICEABLE"); continue; }
+                    var stopTailPerUnitSub = TrackACostAccounting.StopTailPerUnitEur(stopTailBpsSub, midSub, cvSub);
+                    var grossPerUnitSub = (decimal)rs.PredictedGrossEdgeBps / 10_000m * midSub * cvSub;
+                    CleanSlateCandidate BuildSubCand(decimal quoteUnits)
+                    {
+                        var uq = quoteUnits >= minUSub ? quoteUnits : minUSub;
+                        var eCpu = Commission(tSub, uq, mb.BidC, mb.AskC, rs.Direction > 0, subCloseMs) / uq;
+                        var xCpu = Commission(tSub, uq, mb.BidC, mb.AskC, rs.Direction < 0, subCloseMs) / uq;
+                        var expCost = TrackACostAccounting.ExpectedRoundTripCostPerUnitEur(spreadSub, cvSub, eCpu, xCpu,
+                            expSwapCpuSub, slippageBps, midSub, stopTailPerUnitSub);
+                        var pStopWcl = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(stopDistSub, slipResSub, cvSub, eCpu, xCpu, spreadSub);
+                        var pWcl = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(allocator.Config, tSub.Factor, rs.Symbol, refExecSub, stopDistSub, slipResSub, cvSub, gapQSub, canCrossSub, eCpu, xCpu);
+                        var (cMaxU, _) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(subTwoTierCaps, pStopWcl, pWcl, minUSub, tSub.Contract.VolumeStepUnits, tSub.Contract.MaximumUnits);
+                        var effMaxU = cMaxU >= minUSub ? Math.Min(tSub.Contract.MaximumUnits, cMaxU) : minUSub;
+                        return new CleanSlateCandidate(rs.Symbol, tSub.Factor, rs.FamilyId, rs.Direction, refExecSub, stopDistSub, slipResSub, cvSub,
+                            gapQSub, canCrossSub, eCpu, xCpu, grossPerUnitSub, expCost, sigmaCycSub,
+                            tSub.MarginPerUnitEur, minUSub, tSub.Contract.VolumeStepUnits, effMaxU, rs.ScoreLowerBound, midSub);
+                    }
+                    var candSub = BuildSubCand(minUSub);
+                    var decSub = allocator.Evaluate(subEqClose, subUsedMargin, subDecisionBook, candSub, subBreaker);
+                    if (decSub.Admitted && decSub.VolumeUnits > 0m)
+                    {
+                        var execNotionalSub = decSub.VolumeUnits * midSub * cvSub;
+                        var trueFricSub = candSub.ExpectedCostPerUnitEur * decSub.VolumeUnits;
+                        var trueCostExecBpsSub = execNotionalSub > 0m ? (double)(trueFricSub / execNotionalSub * 10_000m) : rs.EstimatedTrueCostBps;
+                        var gateInSub = new ExecutionUnitEconomicsInput(
+                            ExpectedGrossEdgeBps: rs.PredictedGrossEdgeBps,
+                            TrueRoundTripCostBps: trueCostExecBpsSub,
+                            GrossTotalEur: candSub.ExpectedGrossPerUnitEur * decSub.VolumeUnits,
+                            TrueFrictionTotalEur: trueFricSub,
+                            MinLotWclEur: minLotWclEurSub,
+                            ExecutionVolumeUnits: decSub.VolumeUnits,
+                            MinVolumeUnits: minUSub,
+                            IsBreakerMinVolume: decSub.BreakerTripped || string.Equals(decSub.Reason, "ADMIT_BREAKER_MIN_VOLUME", StringComparison.Ordinal),
+                            DdThrottle: subDdThrottle);
+                        if (!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(gateInSub, Wave2ExecutionUnitEconomicsConfig, out var xixaRejSub))
+                        { CountSub(xixaRejSub); continue; }
+                    }
+                    CountSub(decSub.Reason);
+                    if (!decSub.Admitted || decSub.VolumeUnits <= 0m) continue;
+                    var nextSub = NextExecutableBar(rs.Symbol, subCloseMs);
+                    if (nextSub is null) { CountSub("SKIP_NO_NEXT_EXECUTABLE_QUOTE"); continue; }
+                    if (nextSub.AskO < nextSub.BidO || nextSub.BidO <= 0m) { CountSub("SKIP_CROSSED_FILL_QUOTE"); continue; }
+                    subPendingSH.Add((rs.Symbol, rs.HorizonHours));
+                    subActiveDirs[rs.Symbol] = rs.Direction > 0 ? 1 : -1;
+                    subDecisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(candSub, decSub.VolumeUnits, "PS-" + rs.Symbol + "-" + rs.HorizonHours.ToString(Inv)));
+                    subUsedMargin += tSub.MarginPerUnitEur * decSub.VolumeUnits;
+                    admitted++;
+                    seq++;
+                    entriesByFamily[rs.FamilyId] = entriesByFamily.GetValueOrDefault(rs.FamilyId) + 1;
+                    entriesByTimeframe[rs.Timeframe] = entriesByTimeframe.GetValueOrDefault(rs.Timeframe) + 1;
+                    var fillSub = NextOpenFill(rs.Direction, nextSub, entry: true);
+                    var entryCommSub = Commission(tSub, decSub.VolumeUnits, nextSub.BidO, nextSub.AskO, rs.Direction > 0, nextSub.OpenMs);
+                    var entrySlipSub = slippageBps / 10_000m * fillSub * decSub.VolumeUnits * cvSub;
+                    cash -= entryCommSub + entrySlipSub;
+                    var entryVolBpsSub = ewmaRangeFracBySymbol.TryGetValue(rs.Symbol, out var evSub) && evSub > 0d ? evSub * 10_000d : 25d;
+                    positions.Add(new Position
+                    {
+                        Id = "C" + seq.ToString(Inv), Symbol = rs.Symbol, Horizon = rs.HorizonHours, Direction = rs.Direction, Units = decSub.VolumeUnits,
+                        EntryMs = nextSub.OpenMs, EntryExec = fillSub, EntryMid = (nextSub.BidO + nextSub.AskO) / 2m,
+                        StopDistance = stopDistSub, StopPrice = rs.Direction > 0 ? fillSub - stopDistSub : fillSub + stopDistSub,
+                        SlipReserve = slipResSub, GapQ99 = gapQSub, CanCross = canCrossSub,
+                        MarginEur = tSub.MarginPerUnitEur * decSub.VolumeUnits, EntryCommissionEur = entryCommSub, EntrySlippageEur = entrySlipSub,
+                        SigmaEurAtEntry = TrackACostAccounting.SigmaEurAtEntry(rs.SigmaHorizon, midSub, decSub.VolumeUnits, cvSub),
+                        ScoreLb = (decimal)rs.ScoreLowerBound,
+                        FamilyId = rs.FamilyId, Timeframe = rs.Timeframe, EntryVolatilityBps = entryVolBpsSub,
+                        InitialExpectedEdgeEur = Math.Max(0m, (candSub.ExpectedGrossPerUnitEur - candSub.ExpectedCostPerUnitEur) * decSub.VolumeUnits),
+                        InitialPredictedGrossBps = rs.PredictedGrossEdgeBps, BestUnrealizedNetEur = 0m,
+                    });
+                }
+            };
+        }
+
         long prevClose = long.MinValue;
         var evalBarTimestamps = new List<long>();
         foreach (var kv in byClose)
         {
             var closeTime = kv.Key;
             if (closeTime > endMs) break;
-            if (prevClose != long.MinValue) ProcessM5Window(prevClose, closeTime);
+            if (prevClose != long.MinValue) ProcessM5Window(prevClose, closeTime, subHourCadenceHandler);
             prevClose = closeTime;
 
             h1StepIndex++;
@@ -2064,6 +2327,7 @@ internal static class Program
                             if (double.IsFinite(std1) && std1 > 1e-8d) causalH1Sigma1h = std1;
                         }
                         var m5ToH1RvRatio = double.NaN;
+                        CausalIntradayM5Snapshot? intradayM5Snap = null;
                         if (m5.TryGetValue(b.Symbol, out var rawM5Sym))
                         {
                             var m5Buf = m5CausalBufBySymbol[b.Symbol];
@@ -2078,10 +2342,12 @@ internal static class Program
                             if (m5Buf.Count > MfMaxWindowM5Bars)
                                 m5Buf.RemoveRange(0, m5Buf.Count - MfMaxWindowM5Bars);
                             m5ToH1RvRatio = CausalMacroMicroSignalEngine.ComputeCausalM5ToH1RealizedVolRatio(m5Buf, closeTime, causalH1Sigma1h);
+                            if (isIntradaySignalMode)
+                                intradayM5Snap = CausalIntradayStructureSignalEngine.ComputeCausalM5Snapshot(m5Buf, closeTime);
                         }
                         rlsBatch.Add(new CausalRlsH1Bar(
                             b.Symbol, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
-                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing, m5ToH1RvRatio));
+                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing, m5ToH1RvRatio, intradayM5Snap));
                         var taxClass = PepperstoneSymbolTaxonomy.Classify(b.Symbol, t.Contract.QuoteAsset).AssetClassName;
                         discoveryBatch.Add(new CausalFactorDiscoveryBar(
                             b.Symbol, taxClass, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
@@ -2901,11 +3167,15 @@ internal static class Program
         };
 
         var compactAlphaSnap = executiveAuthority.GetTelemetrySnapshot();
+        var intradayTelemetrySnap = nativeExecutiveAuthority.GetIntradayTelemetrySnapshot();
         var executiveAuthorityTelemetry = new Dictionary<string, object?>
         {
             ["authority"] = nameof(NativeExecutiveAuthority),
             ["signalEngineMode"] = signalEngineMode.ToString(),
             ["macroMicroArm"] = nativeExecutiveAuthority.ActiveArm.ToString(),
+            ["intradayArm"] = nativeExecutiveAuthority.ActiveIntradayArm.ToString(),
+            ["subHourCadenceSteps"] = subHourCadenceSteps,
+            ["intradayStructureTelemetry"] = intradayTelemetrySnap,
             ["decisionSets"] = executiveDecisionSets,
             ["admittedSignals"] = executiveAdmits,
             ["notExecutableUniverseRejects"] = executiveNotExecutableRejects,
@@ -3153,7 +3423,8 @@ internal static class Program
                 ["crossMarketCorrelationInRanking"] = true,
                 ["cleanSlateActivePositionManager"] = true,
                 ["causalCompactAlphaSignalEngine"] = signalEngineMode == SignalEngineMode.CompactAlpha,
-                ["causalMacroMicroSignalEngine"] = isExecutiveSignalMode && signalEngineMode != SignalEngineMode.CompactAlpha,
+                ["causalMacroMicroSignalEngine"] = isMacroMicroSignalMode,
+                ["causalIntradayStructureSignalEngine"] = isIntradaySignalMode,
                 ["causalOnlineRlsSignalEngine"] = signalEngineMode == SignalEngineMode.CausalOnlineRls,
                 ["twoTierPreAllocatorRiskCap"] = true,
                 ["multiFamilyCausalSignalEngine"] = signalEngineMode == SignalEngineMode.LegacyMultiFamily,

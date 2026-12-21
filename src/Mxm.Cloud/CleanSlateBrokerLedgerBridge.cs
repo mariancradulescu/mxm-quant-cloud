@@ -124,7 +124,8 @@ public sealed record CloudBarQuote(
     IReadOnlyList<DynamicLeverageTierSpec>? DynamicLeverageTiers = null,
     decimal? AccountPreciseLeverage = null,
     int? ValidHistoryBars = null,
-    double M5ToH1RealizedVolRatio = double.NaN);
+    double M5ToH1RealizedVolRatio = double.NaN,
+    CausalIntradayM5Snapshot? IntradayM5Snapshot = null);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,

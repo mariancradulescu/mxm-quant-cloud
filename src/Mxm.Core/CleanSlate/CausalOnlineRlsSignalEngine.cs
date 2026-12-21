@@ -30,6 +30,9 @@ public enum SignalEngineMode
     MacroMicroArm1MacroDir = 3,
     MacroMicroArm2RvRatio = 4,
     MacroMicroArm3Combined = 5,
+    IntradayArm1Breakout = 6,
+    IntradayArm2RegimeSwitch = 7,
+    IntradayArm3FullM5Cadence = 8,
 }
 
 public sealed record CausalOnlineRlsConfig
@@ -67,7 +70,8 @@ public readonly record struct CausalRlsH1Bar(
     double SpreadBps,
     double RoundTripCostBps,
     CausalFinancingProfile? Financing = null,
-    double M5ToH1RealizedVolRatio = double.NaN);
+    double M5ToH1RealizedVolRatio = double.NaN,
+    CausalIntradayM5Snapshot? IntradayM5Snapshot = null);
 
 public sealed record CausalRlsSignalCandidate(
     string Symbol,
