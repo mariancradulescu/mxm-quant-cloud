@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 17 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 18 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -419,6 +419,47 @@ Cu semne inversate modelul favorizează SHORT. Pentru 19 scăderi mici și un sa
 
 **E85 · P0 · Experiment de infirmare.** În observator se păstrează predictorul robust. Se măsoară separat, pe grupe prospective, numărul, sensul, suma și pătratele excedentelor peste limite, înainte și după actualizarea Huber. Se evită dubla numărare a cazurilor atinse de ambele limite. Pentru randamentul simplu semnat r la orizont și prag pozitiv k cunoscut la decizie, identitatea exactă este r = clamp(r,−k,k) + max(r−k,0) − max(−r−k,0). Se estimează frecvența și mărimea fiecărei depășiri pe trecut, apoi se validează separat pe ferestre ulterioare. Nu se adună mecanic excedentele la scorul RLS, deoarece acesta nu estimează direct media trunchiată a randamentului simplu. Se compară cu un control bazat exclusiv pe volatilitate. Se repetă pe execuții cu stop, gap, costuri, volum minim și ulterior capital comun. Dacă predicția nu separă semnul excedentelor în afara eșantionului sau depinde de un singur episod, nu justifică selecția ori majorarea volumului. Se păstrează explicit expunerea negativă în evaluarea riscului. Cost inițial mic pentru contoare agregate, mai mare pentru reconstrucția traseelor, paritatea Cloud rămâne de testat.
 
+## Ediția 18 · Compresie, redeschidere și valoarea rămasă după semnal
+
+**E86 · P0 · Ce poate învăța C3 Trend înainte de expansiune.** [Motorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L514) maturizează întâi etichetele anterioare, dar exclude din formarea de etichete noi stările cu eficiența Kaufman sub 0,25 în cele trei variante Trend. Abia apoi standardizează caracteristicile și pune în așteptare randamentele viitoare. Prin urmare, o consolidare oscilantă sub prag poate fi absentă la originea exemplelor de antrenare. O compresie cu deplasare ordonată poate trece pragul. Filtrul specific CompressionRejects este al altei configurații, Arm3. Zero respingeri de acest tip în Trend nu măsoară absența compresiei.
+
+Vectorul liniar de la liniile 557–599 folosește poziția în canal, retragerea în trend, eficiența, localizarea în bară, raportul de amplitudini și costul relativ. Nu include explicit ora, durata întreruperii, randamentul unui lider sau interacțiunea compresie × direcție. Există influențe indirecte prin învățare comună pe clasă, regim și orizont și prin selecția portofoliului. La celelalte caracteristici fixe, o schimbare a compresiei standardizate adaugă aceeași contribuție la predicția normalizată semnată, indiferent de semnul poziției în canal. O interacțiune care amplifică ambele sensuri trebuie testată separat.
+
+**E87 · P0 · Ferestrele și prețul de intrare.** [Instantaneul M5](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L321) verifică ordinea, dar nu impune distanță de cinci minute între cele 49 închideri. [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2174) păstrează barele convertite în buffer. Reproducere Python pentru trei caracteristici. Primele 48 închideri la 100, ultima la 100,01 sau 101. Maximul și minimul fiecărei bare sunt închiderea ±0,01. O pauză suplimentară de 16 ore înaintea ultimei bare schimbă durata dintre prima și ultima închidere de la 4 la 20 ore, cu aceleași valori calculate.
+
+| Ultima închidere | Eficiență | Poziție brută în canal | ATR M5 scalat la o oră, bps | ATR H4 / cost 4 bps |
+|---|---:|---:|---:|---:|
+| 100,01 | 1 | 0,0722 | 6,9275 | 3,4638 |
+| 101 | 1 | 7,2169 | 35,1555 | 17,5777 |
+
+Doar al doilea caz trece pragul 8 al filtrului ATR H4, dacă se ajunge la acest filtru. Saltul de 1% este deja în preț. Un preț constant după intrare produce zero BRUT și pierderea costurilor. Datele anterioare închiderii sunt disponibile cauzal, însă această măsură nu dovedește expansiunea viitoare. Testul nu reproduce întregul flux sau o admitere.
+
+**E88 · P1 · Contoare reale.** Din [17 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [25 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), trackAPrA2ExecutiveAuthority.intradayStructureTelemetry. Conform E26–E27, H8 nu trece warmup pe M15. Numitorul de mai jos reunește exclusiv cele patru rezultate H4 indicate și nu include respingerile de regim sau încălzire. LcbRejects include și direcția zero.
+
+| M15 | ATR refuzat | LCB refuzat | Emise + suprimate | Total analizat | Proporție înainte de pauză |
+|---|---:|---:|---:|---:|---:|
+| 17 | 10.031 | 50.607 | 1.509 | 62.147 | 2,428% |
+| 25 | 20.267 | 57.497 | 1.931 | 79.695 | 2,423% |
+
+Ponderea refuzurilor ATR urcă de la 16,14% la 25,43%. Cu pauză rămân 665 și 890 de emisii. RegimeRejects are 302.420 și 365.579 evenimente, numărate înaintea buclei pe orizonturi. Acestea nu sunt tranzacții ratate. Ratele apropiate nu stabilesc egalitatea calității.
+
+**E89 · P0 · Un semnal numit compresie poate măsura ieșirea din compresie.** [Observatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L804) pune vol_comp_breakout brut la zero când raportul deviațiilor pe 12 și 120 bare este cel puțin 0,70. Apoi [standardizează și activează](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L630) la modulul scorului ≥1. Un zero brut cu medie anterioară pozitivă suficient de mare poate apărea ca SHORT activ.
+
+Test sintetic pe 2.040 randamente orare pozitive, +1 bp cu excepția fiecărui al 60-lea, +60 bps. După primele 120 randamente se aplică formula brută, media și varianța exponențiale cu α = 1/168, minimum 24 observații. La final randamentul ultimelor patru bare este +63,0183 bps, condiția de compresie falsă, valoarea brută zero, media anterioară 0,8276 și scorul −2,1907. Toate cele 325 de activări înainte de maturizare în această construcție apar în afara compresiei. Cu perioadele 30 și 120 rezultă 582 și 167 activări, tot în afara ei. Standardizarea poate fi utilă ca măsură a schimbării stării. Concluzia privește interpretarea testului. Nu s-a demonstrat câte cazuri reale au această proprietate. Observatorul nu emite ordine C3. Aceeași distincție brut/standardizat trebuie verificată pentru overlap_momentum, cu fereastra fixă 12–16 UTC inclusiv.
+
+**E90 · P1 · Recalculare istorică.** Din causalFactorDiscovery.Pairs, [C1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) și cele două rulări C3 de mai sus, câte șase orizonturi de 4, 8, 16, 24, 48, 72 ore. Perechi pozitive din 18, observații MID suprapuse, universuri și perioade comune.
+
+| Factor | BRUT pozitiv | NET raportat pozitiv | NET cu swap semnat pozitiv |
+|---|---:|---:|---:|
+| vol_comp_breakout | 5 | 0 | 0 |
+| overlap_momentum | 3 | 0 | 0 |
+| xs_rel_strength_24h | 16 | 2 | 3 |
+| xs_rel_strength_120h | 1 | 0 | 0 |
+
+Pentru forța relativă 24h toate mediile NET pozitive apar în universul de 13. În celelalte două universuri maximul NET raportat este −3,9578 și −4,8338 bps. Aportul ca informație auxiliară rămâne deschis. Niciun rezultat nu justifică activare sau eliminarea unui simbol.
+
+**E91 · P0 · Proba de separare.** Observator cu stările compresie activă, prima ieșire din compresie, restul, plus indicator separat pentru redeschidere și date lipsă. Se păstrează momentul inițial al compresiei inclusiv sub pragul de eficiență, fără schimbarea politicii de tranzacționare. Se măsoară separat variația deja parcursă, amplitudinea absolută viitoare, semnul și NET de la prima cotație executabilă. Comparator cu același instrument, oră locală de sesiune, volatilitate trecută și cost. Se compară ferestre în timp real și în bare tranzacționate. Se testează apoi forța relativă 24h pe univers fix și interacțiunea dintre direcție și compresie, fiecare separat. Se respinge utilitatea monetară dacă avantajul se limitează la saltul anterior intrării, dispare după costuri ori nu se reproduce în blocuri temporale ulterioare. Pentru sezonalitate intrazilnică, reper metodologic [Andersen și Bollerslev, 1997](https://www.sciencedirect.com/science/article/pii/S0927539897000042). Rezultatele MXM necesită validare proprie.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -436,5 +477,6 @@ Cu semne inversate modelul favorizează SHORT. Pentru 19 scăderi mici și un sa
 | 15 | E70–E75 | Calibrare și amplitudine | Valoare marginală pe grupe prospective |
 | 16 | E76–E79 | Probabilități și decizia de continuare | Calibrare și valoare monetară pe poziție |
 | 17 | E80–E85 | Mișcări rare și limitări RLS | Incidență și valoare după stop |
+| 18 | E86–E91 | Compresie, sesiuni și forță relativă | Testul avantajului după intrare |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
