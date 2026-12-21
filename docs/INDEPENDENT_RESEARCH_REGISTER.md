@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 6 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 7 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -57,11 +57,41 @@ Se măsoară prima atingere pe BID pentru LONG și ASK pentru SHORT. Dacă stopu
 
 Se raportează NET pe poziție consolidată, R, equity la intrare, profit restituit, marjă-ore, DD și HARD21. Apoi se repetă în portofoliul comun cu reinvestirea naturală și concurența pentru capital. Respingere dacă avantajul dispare după costuri, depinde de ordinea intrabar necunoscută sau nu se reproduce pe interval independent. Nicio optimizare a țintei pe perioada de calificare. Testele sintetice nu demonstrează randament istoric.
 
+## Ediția 7 · Prima atingere, momentul avantajului și costul stopului
+
+**E33 · P0 · Model de stres și preț executabil.** În [Program.cs, liniile 156–165](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L156), la LONG se ia minimul dintre stop minus rezervă și minimul BID M5, iar la SHORT maximul dintre stop plus rezervă și maximul ASK M5, pentru prețuri normale. Bara poate conține mișcări ulterioare declanșării. Aceasta este o ipoteză conservatoare, fără dovada unui fill real la extrem. [cTrader](https://help.ctrader.com/trading-with-ctrader/orders/) descrie închiderea prin stop loss la cel mai bun preț de piață disponibil. A se păstra scenariul de stres independent de reconstrucția execuției, fără slăbirea protecției DD.
+
+Am însumat stopFillBeyondStopEur pentru cele șase brațe C3 Trend, alternative pe aceeași perioadă. La 89 de stopuri, dintre care două STOP_GAP, suma este 12,2043 EUR. Indicatorul reflectă distanța dintre stop și fill simulat, inclusă deja în preț. Nu se scade din NET încă o dată. Într-o sensibilitate pur contabilă NET + acest indicator, toate șase rămân negative, între −26,10 și −5,00 EUR. Această adunare nu reproduce cursul de conversie, comisioanele, capitalul și deciziile unui replay nou.
+
+**E34 · P0 · Cost condiționat de stop aplicat candidatului.** [Program.cs 1922–1935](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1922) transmite depășirea pozitivă, pe simbol, către [CausalOnlineEdgeCalibrator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalOnlineEdgeCalibrator.cs#L188). Celelalte ieșiri din traseul inspectat nu adaugă zero în această statistică. La liniile 2293–2303 și 3113–3127, estimarea se adaugă integral costului candidatului. Nu am identificat în termen un factor explicit pentru probabilitatea de stop. O rezervă prudentă și o medie a costului tuturor tranzacțiilor au interpretări diferite.
+
+Test sintetic cu spread constant 4 bps, prior 1 bp, greutate inițială 20, depreciere 0,96. Zece depășiri de 20 bps dau greutate W = (1−0,96¹⁰)/0,04 și estimare (20+20W)/(20+W) = 6,6099 bps. După încă 90 de închideri fără stop, aceeași estimare rămâne 6,6099 bps la spread neschimbat. Media empirică simplă pe cele 100 de cicluri este 2 bps. Diferența nu estimează eroarea istorică. În absența altor actualizări, efectul poate persista chiar dacă se schimbă regimul.
+
+Prețul de stop influențează și BRUT folosit la calibrare, prin MID reconstruit din fill și spread. Se verifică dacă penalizarea BRUT și rezerva separată captează aceeași componentă în prognoză. Nu este demonstrată o dublă debitare în registrul monetar. Testul pereche păstrează constrângerile de stres și compară în mod observator costul actual, o medie cu zero la celelalte ieșiri și probabilitatea de stop înmulțită cu severitatea condiționată. Se condiționează pe instrument, sens, orizont, regim și politica de ieșire, cu reducere spre estimarea comună când suportul e mic. Se urmăresc eroarea costului estimat și modificările de admitere săptămânale.
+
+**E35 · P1 · Experiment sintetic reproductibil.** În C3 distanța stopului este inițial 2 × sigma estimată pentru orizont, limitată la 0,15%–5% și aplicată la MID. În zona fără limitare, o țintă de două distanțe de stop reprezintă aproximativ patru sigma pe orizont înainte de costuri. Acest raport geometric nu oferă probabilitatea atingerii.
+
+În test, R este exclusiv distanța inițială până la stop în unități de preț. 64 pași independenți de ±1/16 R, cost total fix 0,05R, stop −1R, fără gap. La probabilitate 0,5 deviația standard finală fără oprire este 0,5R. Pentru fiecare pas propagăm masa fiecărei stări (preț, maxim anterior) către cele două valori posibile, absorbim la prima barieră, iar restul la pasul 64. Stopul mobil se activează la +0,5R și urmărește maximul la 0,5R. În coloana de control se aplică numai stopul și finalul. Rezultate medii NET în R, fără eșantionare aleatoare.
+
+| Probabilitate de urcare pe cele două jumătăți | Control | TP 0,5R | TP 1R | TP 2R | Mobil | TP 1R + mobil |
+|---|---:|---:|---:|---:|---:|---:|
+| 50% / 50% | −0,0500 | −0,0500 | −0,0500 | −0,0500 | −0,0500 | −0,0500 |
+| 53% / 53% | 0,1891 | 0,1338 | 0,1827 | 0,1891 | 0,1844 | 0,1782 |
+| 60% / 46% | 0,1905 | 0,2097 | 0,2064 | 0,1905 | 0,2085 | 0,2220 |
+| 46% / 60% | 0,1797 | 0,0984 | 0,1692 | 0,1797 | 0,1752 | 0,1648 |
+
+Ultimele două procese au aceeași distribuție finală înainte de oprire, verificată numeric la eroare maximă sub 3 × 10⁻¹⁷. Cu stop și lichidare la pasul 32, rezultatele sunt +0,3500R și −0,2097R. Acesta este un diagnostic al momentului avantajului, nu o propunere de ieșire universală. În cazul neutru TP 2R este atins în 0,00508% din masa traseelor. Proporția depinde de procesul ales și nu este o estimare pentru MXM.
+
+**E36 · P1 · Criteriul experimental pentru ieșire.** La fiecare moment valid comparați valoarea lichidării imediate cu rezultatul incremental estimat al continuării, incluzând costurile viitoare, finanțarea, riscul și oportunitățile concurente. Nu taxați din nou costurile deja plătite. Învățarea trebuie să distingă probabilitățile primei atingeri a țintei, stopului și ale niciuneia până la H, plus valoarea reziduală pentru ultimul caz. În exemplul 60% / 46%, TP 0,5R ocupă în medie 38,06 pași față de 56,57 pentru TP 1R + mobil. Eficiența timpului poate inversa preferința numai dacă există alternative finanțabile după eliberarea capitalului. Se verifică în portofoliu, apoi independent pe date neutilizate la alegere.
+
+Ipoteza de combinare a țintei cu stop mobil are și un reper teoretic în [Leung și Zhang, Optimal Trading with a Trailing Stop](https://arxiv.org/abs/1701.03960). Ipotezele de difuzie și optimizare din studiu nu validează rezultatele pe CFD, salturi de preț sau volume discrete. Fără serii individuale de execuție și cotații autorizate în clar, efectul istoric al schimbării ieșirilor rămâne necunoscut.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
 |---|---|---|---|
 | 1–5 | G01–G05, R01–R08, E01–E29 | Sinteză inițială a verificărilor și limitelor | Reproducere pe revizia de lucru, fără a confunda testul izolat cu integrarea |
 | 6 | E30–E32 | Inspecție statică, recalculări agregate și exemple sintetice | Replay pereche, apoi portofoliu și validare separată |
+| 7 | E33–E36 | Costul stopului și prima atingere verificate pe cod, agregate și exemple sintetice | Replay cauzal și efectul asupra admiterii rămân deschise |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut la verificarea anterioară. Nicio schimbare de cod în această ediție.
