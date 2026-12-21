@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 19 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 20 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -479,6 +479,35 @@ Pentru forța relativă 24h toate mediile NET pozitive apar în universul de 13.
 **E96 · P0 · Test de infirmare economică.** Control sintetic, 500 repetări cu 110 surse fără informație, câte 200 de încercări independente echiprobabile. Cea mai bună sursă atinge în medie 58,882% în selecție și 49,899% pe următoarele 200 de încercări independente (Python random, sămânță 20261221). Ilustrează efectul căutării, fără a estima eroarea MXM. În testul real se fixează înainte de evaluare sursele, întârzierile și criteriul de selecție. Se compară local, medie externă, surse selectate, control decalat pe zile cu aceeași sesiune. Se păstrează timpii identici și se disting predicțiile neschimbate, inversate, intrările și ieșirile evitate sau adăugate. La expunere unitară constantă, câștigul incremental după cost în pb pe observație este diferența mișcării semnate de la prima cotație executabilă minus diferența costurilor, cu spread contabilizat o singură dată. În portofoliu se refac separat ambele traiectorii cu capital comun de 300 EUR, volum legal, costuri, risc, reduceri, concurență și timp ocupat. Raportare pe blocuri săptămânale comune, inclusiv NET/ciclu, NET/oră de marjă, distribuție în R, DD și HARD21. Se respinge promovarea dacă plusul dispare după intrare, costuri sau pe blocuri ulterioare. Cost redus pentru agregate, mai mare pentru cele două replay-uri. Mai întâi trebuie recuperată cronologia deciziilor.
 
 
+## Ediția 20 · Rezultatul pe ciclu, riscul rezervat și durata
+
+**E97 · P0 · Verificare individuală istorică.** [Rularea anuală 49748176630](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49748176630), [dovezi](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903). Recalculare cu Decimal din bloburile ef74acd73165914d2d7f0e753d14c434a7a23940, b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, 12d6725dead5caa9aee1235d9c1afd39e7be5eb3. Toate 978 de rânduri complete reconciliază BRUT, spread, comision, conversie, slippage, finanțare și NET la toleranță 1e−18 EUR. Finanțarea cumulată și slippage raportate zero pe fiecare variantă. Trei alternative distincte de 300 EUR, cu posibile observații comune. Rezumatul f9690fe4b3cf6dca5d0d6d643ebca1d006af207c indică 10/15/10 execuții parțiale, zero poziții finale și zero intenții restante. Se analizează ciclurile complete, fără atribuirea separată a efectului reducerilor. Nu sunt registrele sigilate C1–C3.
+
+| Variantă | n | Câștig mediu / pierdere medie absolută EUR | Raport realizat | Frecvență câștig / echilibru condiționat | NET EUR |
+|---|---:|---:|---:|---:|---:|
+| Donor | 212 | 0,801 / 1,680 | 0,477 | 63,68% / 67,71% | −21,19 |
+| Search | 374 | 1,271 / 1,428 | 0,890 | 46,52% / 52,91% | −64,40 |
+| Calibrated | 392 | 0,974 / 1,143 | 0,852 | 46,17% / 54,00% | −64,90 |
+
+Echilibrul condiționat este pierderea medie absolută împărțită la suma celor două magnitudini medii NET menținute fixe. În 16/34/38 de cicluri BRUT pozitiv devine NET nepozitiv. Costurile reduc și restul rezultatelor.
+
+**E98 · P0 · Asimetria rezultatelor.** R este InitialRiskEur la intrare. [Program.cs 650–701](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L650) reține maximul dintre riscul per unitate anterior și recalcularea la prețul de rezervă, inclusiv finanțarea adversă estimată. R poate diferi de pierderea la declanșarea stopului. Nu este capitalul integral, marja sau excursia adversă maximă.
+
+| Variantă | Mediana valorii absolute NET/R | n cu rezultat absolut sub 0,10R și NET EUR | Restul, n și BRUT / cost / NET EUR | Câștiguri ≥0,25R / pierderi ≥0,25R în modul |
+|---|---:|---:|---:|---:|
+| Donor | 0,0322 | 179 / +47,23 | 33 / −57,61 / 10,82 / −68,43 | 0 / 10 |
+| Search | 0,0475 | 272 / +23,86 | 102 / −64,65 / 23,61 / −88,26 | 7 / 20 |
+| Calibrated | 0,0432 | 303 / +6,99 | 89 / −53,02 / 18,87 / −71,89 | 3 / 9 |
+
+Niciun câștig final ≥0,5R, nouă pierderi de cel puțin 0,5R în modul. Grupul cu rezultat absolut cel puțin egal cu pragul are suma NET negativă pentru toate cele trei variante la 0,05, 0,075, 0,10, 0,125, 0,15 și 0,20R. Grupul mic nu rămâne pozitiv la toate pragurile. Clasificarea folosește rezultatul final, deci nu poate fi filtru la intrare. Fără traiectorii nu se poate determina atingerea anterioară a unei ținte.
+
+**E99 · P1 · Diagnostic al amplitudinii terminale.** Înlocuind pur aritmetic BRUT cu valoarea sa absolută și păstrând costul, volumul și momentele, media rezultată este 0,953 / 1,172 / 0,902 EUR pe ciclu. În 25/59/67 de cazuri nici acest calcul nu acoperă strict costul. Doar 26/71/50 ating 2 EUR în acest calcul față de 9/32/22 efectiv. 2 EUR este reperul aritmetic E53 pentru exact 21 de cicluri și 42 EUR. Inversarea reală schimbă prețuri, risc, finanțare, ieșiri și concurență. Calculul nu este replay, plafon general sau predicție. Nu justifică mărirea expunerii.
+
+**E100 · P0 · Durata.** Toate etichetele Horizon sunt 1. Durata măsurată între OpenedAt și ClosedAt variază. Medianele câștig / pierdere în minute sunt Donor 20,52 / 60,00, Search 59,99 / 59,99 și Calibrated 57,24 / 50,75. La Donor mediana pierderilor este mai lungă pe toate cele șase simboluri cu ambele rezultate, inclusiv EURJPY 96,22 față de 21,50. Unele eșantioane sunt mici. Ciclurile de minimum 60 minute sunt 67/172/140 și însumează −80,61 / −84,35 / −64,17 EUR. Suma acestui grup rămâne negativă la 55, 59, 61 și 65 minute. [Codul anual](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L705) permite ieșiri la țintă și stop, iar liniile 507–532 includ reevaluarea continuării. Atingerea țintei poate elimina devreme câștigătorii din populația rămasă. Rezultatul final al pozițiilor lungi ca durată nu măsoară pierderea evitabilă după minutul 60.
+
+**E101 · P0 · Experiment prioritar.** Pe aceleași intrări, la 15/30/45/60 minute se includ numai pozițiile încă deschise și se compară lichidarea la prima cotație legală cu păstrarea după politica existentă. Diferența per ciclu este NET final sub continuare minus NET total la lichidare, cu părțile deja realizate comune și costurile viitoare distincte. Se separă pierderea existentă de cea ulterioară, câștigul cedat și recuperarea. Se înregistrează prima atingere executabilă a +0,25R, +0,5R, +1R și +2R față de stop, cu timp, ordine reală a cotațiilor și cenzurare explicită. Pentru ieșiri anterioare se continuă numai în observator independent. Se compară închidere integrală, reducere legală și continuare. La volum indivizibil se exclud reducerile imposibile. Se respinge schimbarea dacă diferența dispare după costuri, în blocuri ulterioare sau în portofoliul comun cu realocare. Se păstrează DD, HARD21 și anul complet. Analiza agregată este ieftină, simularea necesită cronologia executabilă. Fără time-exit universal.
+
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -498,5 +527,6 @@ Pentru forța relativă 24h toate mediile NET pozitive apar în universul de 13.
 | 17 | E80–E85 | Mișcări rare și limitări RLS | Incidență și valoare după stop |
 | 18 | E86–E91 | Compresie, sesiuni și forță relativă | Testul avantajului după intrare |
 | 19 | E92–E96 | Informație între piețe și sesiuni | Valoare incrementală executabilă |
+| 20 | E97–E101 | 978 de cicluri, rezultat în R și durată | Valoarea continuării după intrare |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
