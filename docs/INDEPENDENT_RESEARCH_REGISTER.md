@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 13 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 14 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -292,6 +292,39 @@ Test Python izolat al ordinii regulilor, fără poziții inițiale. LONG H8 cu 1
 
 **E63 · P0 · Test economic după remediere.** Pe aceeași bază temporală se compară mai întâi 17 simboluri, apoi 25 cu acces exclusiv informațional pentru extensie, apoi 25 cu acces monetar. Se păstrează control separat pentru rutele FX, inclusiv USDHKD, și se refac comparațiile cu universul informațional fix. Pe ID se separă intrările comune, cele eliminate și cele adăugate. La cele comune se măsoară întâi mișcarea semnată la orizonturi identice și noțional comun, apoi diferența datorată ieșirii, volumului, conversiei și costurilor. Atribuirea depinde de ordine, deci se inversează ordinea volum/ieșire ca probă de sensibilitate. Se reconciliază cu ΔNET inclusiv efectele flotante la limite. Se rulează separat E62 în mod observator cu buget, direcție și cotație executabilă revalidate. Numai după identificarea diferențelor se testează o modificare de politică, cu aceleași limite și evaluare temporală independentă. O corecție necesară pentru integritatea contabilă rămâne valabilă chiar când expune pierderi mai mari. Câștigul economic cere probă separată.
 
+## Ediția 14 · Mărimea câștigului, ora de maturizare și ținta învățării
+
+**E64 · P0 · Descompunerea NET la extinderea C3.** Plecând de la E20, am reconstruit câștigul mediu G și pierderea medie absolută L pe poziții consolidate. Pentru fiecare dintre opt brațe am verificat că numărul N al intrărilor este egal cu suma câștigătorilor și pierzătorilor și cu ciclurile HARD21, fără poziții terminale și cu NET eligibil egal cu totalul. Formula NET = N × [pG − (1−p)L] folosește p, proporția pozițiilor cu NET pozitiv. Am trecut de la [17 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) la [25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) în toate cele 24 de ordini posibile ale celor patru variabile. Fiecare coloană reprezintă media contribuției marginale în EUR. Sumele nerotunjite reproduc diferențele E61 cu eroare sub 0,00000001 EUR.
+
+| Braț | N | p | G | L | ΔNET |
+|---|---:|---:|---:|---:|---:|
+| Control | −2,61 | −25,86 | +0,49 | −11,83 | −39,81 |
+| M30 | −3,14 | −13,45 | −26,14 | +22,41 | −20,33 |
+| M15 | −4,76 | −2,88 | −9,71 | +3,69 | −13,66 |
+| M15 cu pauză | −2,37 | −1,95 | −7,15 | +3,17 | −8,30 |
+
+Câștigurile mai mici explică aritmetic cea mai mare contribuție negativă în cele trei brațe Trend. Pierderile medii mai mici compensează parțial. La control predomină frecvența câștigurilor. O contribuție N negativă reflectă mărirea numărului de intrări la medie negativă. Nu rezultă că aceleași tranzacții ar fi fost închise prematur. Mixul de simboluri, volumul, selecția și cursul valutar se pot schimba. Proporția p nu măsoară direcția corect anticipată.
+
+**E65 · P1 · Praguri de echilibru NET pentru 25 simboluri.** Variante separate de sensibilitate. Cu p și L fixe, G necesar este L(1−p)/p. Cu G și L fixe, p necesar este L/(G+L).
+
+| Trend | G observat → echilibru EUR | p observat → echilibru |
+|---|---:|---:|
+| M30 | 0,4821 → 0,8501 | 42,55% → 56,64% |
+| M15 | 0,4848 → 0,8705 | 34,95% → 49,10% |
+| M15 cu pauză | 0,6234 → 0,8904 | 35,71% → 44,24% |
+
+Aceste valori dau zero în medie. Nu sunt ținte Take Profit și nu implică menținerea ratei de câștig la schimbarea ieșirilor. La M15 cu pauză câștigul mediu ar trebui să crească cu aproximativ 42,9% dacă celelalte două mărimi rămân constante.
+
+**E66 · P0 · Același simbol, alt rezultat prin schimbarea calendarului.** [Program.cs C1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/9ad867441be85f19b0d5c82d0a282faa5d4ae83e/research/wave2eval/Program.cs#L1926) și [main](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2376) incrementează indicele comun la grupurile de închideri H1. [Shadow](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/ShadowCounterfactualReplay.cs#L295) maturizează la prima cotație a simbolului după atingerea indicelui. Reproducere Python a regulii. LONG H4, ore relative 0, 1, 2, 19, 20 și MID 100, 100, 100, 101, 99. Singur, simbolul maturizează la 20 cu −100 bps BRUT. Dacă alt instrument adaugă doar momentele 3 și 4, primul maturizează la 19 cu +100 bps BRUT. A patra bară proprie rămâne la 20. Un termen UTC de patru ore cu prima cotație ulterioară dă ora 19 în ambele variante. În datele reale alte simboluri pot acoperi deja toate orele. Nu am măsurat incidența acestui caz. Testul cere identificarea exactă a orelor adăugate, apoi compararea acelorași ID-uri. Finanțarea pe durata nominală se verifică separat.
+
+**E67 · P0 · Spreadul la ieșire poate inversa semnul.** Blob Shadow identic între C1 și baza curentă. [Liniile 313–349](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/ShadowCounterfactualReplay.cs#L313) folosesc spreadul integral al cotației finale. Exemplu LONG MID 100 → 100,06, fără alte costuri, în bps din MID inițial. Cu spreaduri 12 → 2 bps, Shadow dă +4, iar ASK intrare → BID ieșire dă −1,0006. Cu 2 → 12 bps, Shadow dă −6 față de −1,0036. Eroarea poate avea ambele sensuri. [Program.cs 2403–2416](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2403) estimează comisionul prin dublarea unei cumpărări la un volum de referință de până la zece ori minimul și lasă valoarea zero inclusiv la Wave2Failure. Trebuie diferențiate comisionul contractual zero și evaluarea indisponibilă. Nu s-a stabilit frecvența acestor excepții.
+
+**E68 · P1 · Aceeași medie raportată poate ascunde ținte diferite.** [Shadow 352–359](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/ShadowCounterfactualReplay.cs#L352) transmite către RLS intern și FTRL valori limitate la ±500 bps. Media exportată folosește NET nelimitat. [Adaptorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalUnitEconomicsAdapter.cs#L144) aplică din nou propria limitare pe datele primite nelimitate și ponderează pe grup și orizont. C1 și main folosesc aceleași bloburi pentru ambele module.
+
+Exemplu de neidentificare pe trei statistici C1, fără pretenția de a reproduce distribuția, varianța sau ordinea istorică. Pentru 14.412 observații și 7.525 pozitive, suma cerută este 293.300,069483 bps. Seria A are 7.525 valori +40 și 6.887 valori aproximativ −1,118038. Seria B are 600 valori +1.000, 6.925 valori +40 și 6.887 valori aproximativ −84,753874. Ambele dau +20,3511 bps înainte de limitare. Ulterior media simplă devine +20,3511 și respectiv −0,4649 bps. Niciuna nu este predicția RLS. Cerem numărul și suma excedentelor pe ambele cozi, medii înainte și după limitare și apoi contribuția ponderată efectivă. Nu rezultă că limitarea trebuie eliminată.
+
+**E69 · P0 · Proba care separă direcția de captură.** Pentru intrări comune și același sens se compară mai întâi semnul și amplitudinea MID pe o grilă de timp fixată anterior. Se repetă cu BID/ASK la volum legal și costurile datate. Se înregistrează prima atingere favorabilă și adversă în R inițial, inclusiv cazurile ambigue, apoi valoarea realizată plus lichidarea restului după fiecare reducere. Se separă efectul fluxului de semnale de schimbarea calendarului prin redarea acelorași predicții înghețate în ambele universuri. Dacă avantajul dispare la cotații executabile, schimbarea țintei de profit nu are încă suport. Dacă persistă, se testează politici cauzale de ieșire E35–E36 pe aceleași intrări și apoi cu realocare completă. Maximul ulterior observat rămâne diagnostic retrospectiv. Fără date individuale și ordinea execuțiilor, pierderea atribuită ieșirilor rămâne necunoscută.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -305,5 +338,6 @@ Test Python izolat al ordinii regulilor, fără poziții inițiale. LONG H8 cu 1
 | 11 | E52–E56 | Capacitate, frecvență și rollover | Portofoliu și registre temporale |
 | 12 | E57–E59 | Rotație, marjă și costuri | Admitere comună și țintă executată |
 | 13 | E60–E63 | Costuri, rezultat BRUT și direcție | Identificare pe intrări și rute FX |
+| 14 | E64–E69 | Amplitudine, ceas, spread, limitare | Predicții înghețate și execuții pe ID |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
