@@ -85,6 +85,9 @@ ALLOWED_SIGNAL_ENGINE_MODES = (
     "IntradayArm1Breakout",
     "IntradayArm2RegimeSwitch",
     "IntradayArm3FullM5Cadence",
+    "IntradayC3TrendM30",
+    "IntradayC3TrendM15",
+    "IntradayC3TrendM15Cooldown",
     "CausalOnlineRls",
     "LegacyMultiFamily",
 )
@@ -150,23 +153,47 @@ DECLARED_EXCHANGE_HOLIDAY_GAPS = {
 
 ASSET_CLASS = {
     "AAPL.US": "equity", "BTCUSD": "crypto", "ETHUSD": "crypto", "EURJPY": "fx", "EURUSD": "fx",
-    "GBPUSD": "fx", "USDJPY": "fx", "GER40-F": "index_eu_us", "US500": "index_eu_us",
-    "AMD.US": "equity", "HK50": "index_asia", "JPN225-F": "index_asia", "NatGas": "energy",
+    "GBPUSD": "fx", "USDJPY": "fx", "USDHKD": "fx", "EURHKD": "fx", "GER40-F": "index_eu_us",
+    "US500": "index_eu_us", "AMD.US": "equity", "NVDA.US": "equity", "AMZN.US": "equity",
+    "GOOGL.US": "equity", "XOM.US": "equity", "JPM.US": "equity", "PLTR.US": "equity",
+    "INTC.US": "equity", "TSLA.US": "equity", "MSFT.US": "equity", "META.US": "equity",
+    "HK50": "index_asia", "JPN225-F": "index_asia", "NatGas": "energy",
     "SpotBrent": "energy", "SpotCrude": "energy", "XAGUSD": "metal", "XAUUSD": "metal",
 }
 FACTOR = {
     "AAPL.US": "EQUITY", "BTCUSD": "CRYPTO", "ETHUSD": "CRYPTO", "EURJPY": "JPY", "EURUSD": "USD",
-    "GBPUSD": "USD", "USDJPY": "JPY", "GER40-F": "INDEX_EU_US", "US500": "INDEX_EU_US",
-    "AMD.US": "EQUITY", "HK50": "INDEX_ASIA", "JPN225-F": "INDEX_ASIA", "NatGas": "ENERGY",
+    "GBPUSD": "USD", "USDJPY": "JPY", "USDHKD": "USD", "EURHKD": "EUR", "GER40-F": "INDEX_EU_US",
+    "US500": "INDEX_EU_US", "AMD.US": "EQUITY", "NVDA.US": "EQUITY", "AMZN.US": "EQUITY",
+    "GOOGL.US": "EQUITY", "XOM.US": "EQUITY", "JPM.US": "EQUITY", "PLTR.US": "EQUITY",
+    "INTC.US": "EQUITY", "TSLA.US": "EQUITY", "MSFT.US": "EQUITY", "META.US": "EQUITY",
+    "HK50": "INDEX_ASIA", "JPN225-F": "INDEX_ASIA", "NatGas": "ENERGY",
     "SpotBrent": "ENERGY", "SpotCrude": "ENERGY", "XAGUSD": "METAL", "XAUUSD": "METAL",
 }
 # Cross-check only (the quote asset itself always comes from the broker terms).
 QUOTE_ASSET = {
     "AAPL.US": "USD", "BTCUSD": "USD", "ETHUSD": "USD", "EURJPY": "JPY", "EURUSD": "USD",
-    "GBPUSD": "USD", "USDJPY": "JPY", "GER40-F": "EUR", "US500": "USD", "HK50": "HKD",
-    "AMD.US": "USD", "JPN225-F": "JPY", "NatGas": "USD", "SpotBrent": "USD", "SpotCrude": "USD",
-    "XAGUSD": "USD", "XAUUSD": "USD",
+    "GBPUSD": "USD", "USDJPY": "JPY", "USDHKD": "HKD", "EURHKD": "HKD", "GER40-F": "EUR",
+    "US500": "USD", "HK50": "HKD", "AMD.US": "USD", "NVDA.US": "USD", "AMZN.US": "USD",
+    "GOOGL.US": "USD", "XOM.US": "USD", "JPM.US": "USD", "PLTR.US": "USD", "INTC.US": "USD",
+    "TSLA.US": "USD", "MSFT.US": "USD", "META.US": "USD", "JPN225-F": "JPY", "NatGas": "USD",
+    "SpotBrent": "USD", "SpotCrude": "USD", "XAGUSD": "USD", "XAUUSD": "USD",
 }
+
+
+def infer_asset_class(symbol: str) -> str:
+    if symbol in ASSET_CLASS:
+        return ASSET_CLASS[symbol]
+    if symbol.endswith(".US"):
+        return "equity"
+    return "unknown"
+
+
+def infer_factor(symbol: str) -> str:
+    if symbol in FACTOR:
+        return FACTOR[symbol]
+    if symbol.endswith(".US"):
+        return "EQUITY"
+    return "UNKNOWN_" + symbol
 CONTRACT_REQUIRED = ("Symbol", "QuoteAsset", "ObservedAtUtcMs", "MinimumUnits", "VolumeStepUnits", "MaximumUnits",
                      "LotUnits", "CommissionType", "PreciseRateWire", "MinimumCommissionType",
                      "PreciseMinimumWire", "PnlConversionFeeBps")
@@ -1039,6 +1066,8 @@ def _verify_supplemental_root_completeness(art: Path) -> None:
         raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_MANIFEST_INVALID")
     if cm.get("complete") is not True:
         raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_INCOMPLETE")
+    if cm.get("readOnly") is False or cm.get("orderExecutionAllowed") is True:
+        raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_READONLY_VIOLATION")
     inc = cm.get("incompleteChunks")
     if not isinstance(inc, list) or len(inc) != 0:
         raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_INCOMPLETE_CHUNKS")
@@ -1105,12 +1134,16 @@ def stage_supplemental_dev_collections(
         rid_str = str(rid).strip()
         if not rid_str or rid_str in seen_rids:
             raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_RUN_ID_DUPLICATE")
+        if rid_str == CACHE_RUN:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_BASE_CONFLICT")
         seen_rids.add(rid_str)
         _verify_supplemental_root_completeness(art)
         expanded = _expand_collection_chunks(art, rid_str, head_sha)
         verified = []
         for cdir, c_rid, c_head, meta_expect in expanded:
             sums, manifest, st = _verify_chunk_manifest(cdir, c_rid)
+            if st.get("readOnly") is False or st.get("orderExecutionAllowed") is True:
+                raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_READONLY_VIOLATION")
             cp = st.get("plan") or {}
             try:
                 c_start, c_end = int(cp.get("startMs")), int(cp.get("endMs"))
@@ -1383,8 +1416,14 @@ def prepare(args) -> int:
     supp_ids = list(plan.get("supplementalDevCollectionRunIds") or (plan.get("source") or {}).get("supplementalDevCollectionRunIds") or [])
     status_payload = {"status": "ANNUAL_CUSTODY_DECRYPTED", "branches": prov["branches"]}
     if supp_dirs or supp_ids:
-        if plan.get("window") != "annual_2024_2025" or plan.get("economicQualification") is not False:
+        if (
+            plan.get("window") != "annual_2024_2025"
+            or plan.get("economicQualification") is not False
+            or plan.get("engine") not in (None, "clean_slate_mhtsr")
+        ):
             raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_ONLY_VIOLATION")
+        if any(str(x).strip() == CACHE_RUN for x in supp_ids):
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_BASE_CONFLICT")
         supp = prepare_supplemental_dev(work, supp_ids, supp_dirs if supp_dirs else None)
         status_payload["supplementalSymbols"] = supp["supplementalSymbols"]
         status_payload["assembledRosterCount"] = len(supp["assembledRoster"])
@@ -1817,7 +1856,9 @@ def normalize_terms(raw, roster) -> tuple[list, dict]:
         q = r["contract"]["QuoteAsset"]
         if s in QUOTE_ASSET and QUOTE_ASSET[s] != q:
             raise SystemExit("MXM_WAVE2_TERMS_QUOTE_ASSET_CROSSCHECK_FAILED:" + s)
-        rows.append(dict(r, symbol=s, assetClass=ASSET_CLASS.get(s, "unknown"), factor=FACTOR.get(s, "UNKNOWN_" + s)))
+        if s not in QUOTE_ASSET and s.endswith(".US") and q != "USD":
+            raise SystemExit("MXM_WAVE2_TERMS_QUOTE_ASSET_CROSSCHECK_FAILED:" + s)
+        rows.append(dict(r, symbol=s, assetClass=infer_asset_class(s), factor=infer_factor(s)))
     return rows, {"schema": schema, "symbols": len(rows)}
 
 
