@@ -45,6 +45,9 @@ public enum IntradayStructureArm
     Arm1IntradayBreakout = 1,
     Arm2IntradayRegimeSwitch = 2,
     Arm3IntradayFullM5Cadence = 3,
+    Arm4C3TrendM30 = 4,
+    Arm5C3TrendM15 = 5,
+    Arm6C3TrendM15Cooldown = 6,
 }
 
 /// <summary>
@@ -94,6 +97,10 @@ public sealed record CausalIntradayStructureConfig
     public double Arm3MaxVolCompressionLogRatio { get; init; } = 0.50d;
     public int SubHourCadenceMinutes { get; init; } = 15; // 15 (M15) or 30 (M30)
 
+    // EXP-C3 causal per-symbol anti-reentry cooldown (0 = disabled; 120 min for IntradayC3TrendM15Cooldown).
+    // Reconstructed 100% deterministically from closed market bar history (AUTO-01 stateless parity).
+    public int SymbolCooldownMinutes { get; init; } = 0;
+
     // Strict unit-economics gating (EXP-C2 design Section 3.2)
     public double MinAtrToCostRatio { get; init; } = 6.0d;
     public double LcbZ { get; init; } = 0.50d;
@@ -111,6 +118,17 @@ public sealed record CausalIntradayStructureConfig
 
     public IReadOnlyList<int> EffectiveHorizonsHours =>
         Arm == IntradayStructureArm.Arm0ControlCompactAlpha ? ControlConfig.HorizonsHours : HorizonsHours;
+
+    public bool UsesSubHourCadence =>
+        Arm is IntradayStructureArm.Arm3IntradayFullM5Cadence
+            or IntradayStructureArm.Arm4C3TrendM30
+            or IntradayStructureArm.Arm5C3TrendM15
+            or IntradayStructureArm.Arm6C3TrendM15Cooldown;
+
+    public bool IsC3TrendOnlyArm =>
+        Arm is IntradayStructureArm.Arm4C3TrendM30
+            or IntradayStructureArm.Arm5C3TrendM15
+            or IntradayStructureArm.Arm6C3TrendM15Cooldown;
 
     public static CausalIntradayStructureConfig ForSignalEngineMode(
         SignalEngineMode mode,
@@ -136,6 +154,39 @@ public sealed record CausalIntradayStructureConfig
             Arm = IntradayStructureArm.Arm3IntradayFullM5Cadence,
             ControlConfig = controlConfig ?? new CausalCompactAlphaConfig(),
         },
+        SignalEngineMode.IntradayC3TrendM30 => new CausalIntradayStructureConfig
+        {
+            Arm = IntradayStructureArm.Arm4C3TrendM30,
+            ControlConfig = controlConfig ?? new CausalCompactAlphaConfig(),
+            HorizonsHours = new[] { 4, 8 },
+            SubHourCadenceMinutes = 30,
+            MinAtrToCostRatio = 8.0d,
+            TrendEfficiencyThreshold = 0.25d,
+            RangeEfficiencyThreshold = 0.0d,
+            SymbolCooldownMinutes = 0,
+        },
+        SignalEngineMode.IntradayC3TrendM15 => new CausalIntradayStructureConfig
+        {
+            Arm = IntradayStructureArm.Arm5C3TrendM15,
+            ControlConfig = controlConfig ?? new CausalCompactAlphaConfig(),
+            HorizonsHours = new[] { 4, 8 },
+            SubHourCadenceMinutes = 15,
+            MinAtrToCostRatio = 8.0d,
+            TrendEfficiencyThreshold = 0.25d,
+            RangeEfficiencyThreshold = 0.0d,
+            SymbolCooldownMinutes = 0,
+        },
+        SignalEngineMode.IntradayC3TrendM15Cooldown => new CausalIntradayStructureConfig
+        {
+            Arm = IntradayStructureArm.Arm6C3TrendM15Cooldown,
+            ControlConfig = controlConfig ?? new CausalCompactAlphaConfig(),
+            HorizonsHours = new[] { 4, 8 },
+            SubHourCadenceMinutes = 15,
+            MinAtrToCostRatio = 8.0d,
+            TrendEfficiencyThreshold = 0.25d,
+            RangeEfficiencyThreshold = 0.0d,
+            SymbolCooldownMinutes = 120,
+        },
         _ => throw new ArgumentException("SignalEngineMode is not an IntradayStructure/CompactAlpha arm.", nameof(mode)),
     };
 }
@@ -160,13 +211,17 @@ public sealed record CausalIntradayStructureTelemetrySnapshot(
     long EmittedTrendRegimeCandidates,
     long EmittedRangeRegimeCandidates,
     IReadOnlyDictionary<string, double> EffectiveObsByHead,
-    IReadOnlyDictionary<string, long> EmittedByClass);
+    IReadOnlyDictionary<string, long> EmittedByClass,
+    long CooldownSuppressedCount = 0);
 
 public sealed class CausalIntradayStructureSignalEngine
 {
     public const string FamilyArm1Breakout = "INTRADAY_ARM1_BREAKOUT";
     public const string FamilyArm2RegimeSwitch = "INTRADAY_ARM2_REGIME_SWITCH";
     public const string FamilyArm3FullM5Cadence = "INTRADAY_ARM3_FULL_M5_CADENCE";
+    public const string FamilyC3TrendM30 = "INTRADAY_C3_TREND_M30";
+    public const string FamilyC3TrendM15 = "INTRADAY_C3_TREND_M15";
+    public const string FamilyC3TrendM15Cooldown = "INTRADAY_C3_TREND_M15_COOLDOWN";
     public const int FeatureDimension = 6;
     public const int M5BarsPerHour = 12;
     public const int M5BarsPer4Hours = 48;
@@ -200,6 +255,7 @@ public sealed class CausalIntradayStructureSignalEngine
     private long _compressionRejects;
     private long _atrToCostRejects;
     private long _lcbRejects;
+    private long _cooldownSuppressedCount;
     private long _emittedCandidates;
     private long _emittedLongCandidates;
     private long _emittedShortCandidates;
@@ -222,7 +278,7 @@ public sealed class CausalIntradayStructureSignalEngine
         else
         {
             _horizons = _config.HorizonsHours.Distinct().OrderBy(h => h).ToArray();
-            _stepsPerHour = _config.Arm == IntradayStructureArm.Arm3IntradayFullM5Cadence
+            _stepsPerHour = _config.UsesSubHourCadence
                 ? 60.0d / _config.SubHourCadenceMinutes
                 : 1.0d;
             _familyId = _config.Arm switch
@@ -230,9 +286,12 @@ public sealed class CausalIntradayStructureSignalEngine
                 IntradayStructureArm.Arm1IntradayBreakout => FamilyArm1Breakout,
                 IntradayStructureArm.Arm2IntradayRegimeSwitch => FamilyArm2RegimeSwitch,
                 IntradayStructureArm.Arm3IntradayFullM5Cadence => FamilyArm3FullM5Cadence,
+                IntradayStructureArm.Arm4C3TrendM30 => FamilyC3TrendM30,
+                IntradayStructureArm.Arm5C3TrendM15 => FamilyC3TrendM15,
+                IntradayStructureArm.Arm6C3TrendM15Cooldown => FamilyC3TrendM15Cooldown,
                 _ => throw new ArgumentOutOfRangeException(nameof(config), "Unsupported IntradayStructureArm."),
             };
-            _timeframeLabel = _config.Arm == IntradayStructureArm.Arm3IntradayFullM5Cadence
+            _timeframeLabel = _config.UsesSubHourCadence
                 ? (_config.SubHourCadenceMinutes == 30 ? "M30" : "M15")
                 : "H1";
         }
@@ -516,6 +575,8 @@ public sealed class CausalIntradayStructureSignalEngine
             st.UpdateEwma(rawBase, _config.FeatureEwmaAlpha);
 
             CausalRlsSignalCandidate? bestCandidateForSymbol = null;
+            bool inCooldownAtDecision = IsInSymbolCooldown(st, decisionTimeUtcMs);
+            bool emittedAnyForSymbol = false;
 
             for (int hIdx = 0; hIdx < _horizons.Length; hIdx++)
             {
@@ -624,16 +685,35 @@ public sealed class CausalIntradayStructureSignalEngine
                 }
                 else
                 {
-                    RecordEmittedCandidate(st.AssetClass, activeRegime, candidate);
-                    emitted.Add(candidate);
+                    if (inCooldownAtDecision)
+                    {
+                        _cooldownSuppressedCount++;
+                    }
+                    else
+                    {
+                        emittedAnyForSymbol = true;
+                        RecordEmittedCandidate(st.AssetClass, activeRegime, candidate);
+                        emitted.Add(candidate);
+                    }
                 }
             }
 
             if (_config.SelectBestHorizonPerSymbol && bestCandidateForSymbol is not null)
             {
-                RecordEmittedCandidate(st.AssetClass, activeRegime, bestCandidateForSymbol);
-                emitted.Add(bestCandidateForSymbol);
+                if (inCooldownAtDecision)
+                {
+                    _cooldownSuppressedCount++;
+                }
+                else
+                {
+                    emittedAnyForSymbol = true;
+                    RecordEmittedCandidate(st.AssetClass, activeRegime, bestCandidateForSymbol);
+                    emitted.Add(bestCandidateForSymbol);
+                }
             }
+
+            if (emittedAnyForSymbol)
+                st.LastEmittedSignalTimeUtcMs = decisionTimeUtcMs;
         }
 
         return emitted;
@@ -658,7 +738,7 @@ public sealed class CausalIntradayStructureSignalEngine
             SymbolsTracked: _symbols.Count,
             TotalMaturedUpdates: _totalRlsUpdates,
             IgnoredFutureUpdates: _ignoredFutureUpdates,
-            TotalEvaluations: _emittedCandidates + _warmupRejects + _regimeRejects + _compressionRejects + _atrToCostRejects + _lcbRejects,
+            TotalEvaluations: _emittedCandidates + _warmupRejects + _regimeRejects + _compressionRejects + _atrToCostRejects + _lcbRejects + _cooldownSuppressedCount,
             WarmupRejects: _warmupRejects,
             FrictionToVolRejects: _atrToCostRejects,
             LcbRejects: _lcbRejects,
@@ -707,12 +787,24 @@ public sealed class CausalIntradayStructureSignalEngine
             EmittedTrendRegimeCandidates: _emittedTrendRegimeCandidates,
             EmittedRangeRegimeCandidates: _emittedRangeRegimeCandidates,
             EffectiveObsByHead: effByHead,
-            EmittedByClass: new Dictionary<string, long>(_emittedByClass, StringComparer.Ordinal));
+            EmittedByClass: new Dictionary<string, long>(_emittedByClass, StringComparer.Ordinal),
+            CooldownSuppressedCount: _cooldownSuppressedCount);
+    }
+
+    private bool IsInSymbolCooldown(SymbolState st, long decisionTimeUtcMs)
+    {
+        long cooldownMs = _config.SymbolCooldownMinutes * 60_000L;
+        if (cooldownMs <= 0L || st.LastEmittedSignalTimeUtcMs == long.MinValue)
+            return false;
+        return (decisionTimeUtcMs - st.LastEmittedSignalTimeUtcMs) < cooldownMs;
     }
 
     private int ResolveRegime(double er4h) => _config.Arm switch
     {
-        IntradayStructureArm.Arm1IntradayBreakout =>
+        IntradayStructureArm.Arm1IntradayBreakout
+            or IntradayStructureArm.Arm4C3TrendM30
+            or IntradayStructureArm.Arm5C3TrendM15
+            or IntradayStructureArm.Arm6C3TrendM15Cooldown =>
             er4h >= _config.TrendEfficiencyThreshold ? RegimeTrend : 0,
         IntradayStructureArm.Arm2IntradayRegimeSwitch or IntradayStructureArm.Arm3IntradayFullM5Cadence =>
             er4h >= _config.TrendEfficiencyThreshold ? RegimeTrend
@@ -818,6 +910,8 @@ public sealed class CausalIntradayStructureSignalEngine
             throw new ArgumentException("Invalid ER_4h regime thresholds.", nameof(cfg));
         if (cfg.SubHourCadenceMinutes != 15 && cfg.SubHourCadenceMinutes != 30)
             throw new ArgumentException("SubHourCadenceMinutes must be 15 or 30.", nameof(cfg));
+        if (cfg.SymbolCooldownMinutes < 0)
+            throw new ArgumentException("SymbolCooldownMinutes must be non-negative.", nameof(cfg));
         if (!double.IsFinite(cfg.MinAtrToCostRatio) || cfg.MinAtrToCostRatio <= 0d)
             throw new ArgumentException("MinAtrToCostRatio must be positive.", nameof(cfg));
         if (!double.IsFinite(cfg.LcbZ) || cfg.LcbZ < 0d)
@@ -863,6 +957,7 @@ public sealed class CausalIntradayStructureSignalEngine
 
         public string Symbol { get; }
         public PepperstoneAssetClass AssetClass { get; }
+        public long LastEmittedSignalTimeUtcMs { get; set; } = long.MinValue;
         public List<PendingLabel> Pending { get; }
 
         public void AppendBar(CausalRlsH1Bar bar)

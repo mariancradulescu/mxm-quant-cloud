@@ -178,6 +178,28 @@ internal static class Program
     internal static bool IsHard21EligibleExitReason(string? reason) =>
         CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(reason, requireNonEmpty: true);
 
+    // EXP-C3 clean accounting fix: excludes ONLY synthetic terminal exits (END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END)
+    // while INCLUDING real realized PnL from PARTIAL_ACTIVE_REDUCE (which remains strictly excluded from HARD21 counts).
+    internal static bool IsEconomicallyEligibleExitReason(string? reason) =>
+        CleanSlateFitnessEvaluator.IsEconomicallyEligibleExitReason(reason, requireNonEmpty: true);
+
+    internal static NativeOriginalFxRate? ResolveFxToEur(
+        string asset,
+        IReadOnlyDictionary<string, (long At, decimal Bid, decimal Ask)> latestQuotes)
+    {
+        if (asset == "EUR") return new NativeOriginalFxRate(1m, 1m, Array.Empty<string>());
+        (decimal C, decimal D)? Leg(string from, string to)
+        {
+            if (latestQuotes.TryGetValue(from + to, out var q) && q.Bid > 0m && q.Ask >= q.Bid) return (q.Bid, q.Ask);
+            if (latestQuotes.TryGetValue(to + from, out var r) && r.Bid > 0m && r.Ask >= r.Bid) return (1m / r.Ask, 1m / r.Bid);
+            return null;
+        }
+        if (Leg(asset, "EUR") is { } d) return new NativeOriginalFxRate(d.C, d.D, new[] { asset + "->EUR" });
+        if (asset != "USD" && Leg(asset, "USD") is { } a && Leg("USD", "EUR") is { } b)
+            return new NativeOriginalFxRate(a.C * b.C, a.D * b.D, new[] { asset + "->USD", "USD->EUR" });
+        return null;
+    }
+
     internal static double FiniteOrZero(double v) => double.IsFinite(v) ? v : 0d;
 
     // R1-B1 + SEM-B2: wire directly into canonical CleanSlateFitnessEvaluator with explicit evaluation window
@@ -205,21 +227,50 @@ internal static class Program
             }
         }
 
-        var eligibleCycles = allClosed
+        // EXP-C3 clean accounting fix (ZERO tuning, 100% transparent):
+        //   1) HARD21 round-trip counter strictly excludes PARTIAL_ACTIVE_REDUCE (ZERO double-counting).
+        //   2) Economic PnL eligibility (eligibleNetProfitEur, eligibleGrossProfitEur, eligibleProfitFactor)
+        //      excludes ONLY synthetic terminal / open-dropped exits (END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END),
+        //      INCLUDING real realized PnL from PARTIAL_ACTIVE_REDUCE.
+        //   3) fullExitOnlyNetEur is reported transparently alongside eligibleNetProfitEur for continuity with EXP-C2.
+        var hard21EligibleCycles = allClosed
             .Where(c => IsHard21EligibleExitReason(c.ExitReason) &&
                         (openIdSet is null || string.IsNullOrWhiteSpace(c.Id) || !openIdSet.Contains(c.Id.Trim())))
             .ToList();
-        var eligibleNet = eligibleCycles.Sum(c => c.NetEur);
-        var winningTrades = eligibleCycles.Count(c => c.NetEur > 0m);
-        var losingTrades = eligibleCycles.Count(c => c.NetEur < 0m);
-        var grossWins = eligibleCycles.Where(c => c.NetEur > 0m).Sum(c => c.NetEur);
-        var grossLosses = eligibleCycles.Where(c => c.NetEur < 0m).Sum(c => -c.NetEur);
-        // R2-M1 (fail-closed): terminal non-HARD21 exits (END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END / open-dropped)
-        // are excluded from HARD21 trip counts, but their LOSSES must never be hidden from NET or ProfitFactor.
-        // Terminal GAINS are never credited (neither to grossWins nor winningTrades), and NET is the minimum of the
-        // all-closed NET and the eligible NET so unrealized terminal gains cannot rescue a non-positive eligible NET.
-        var eligibleSet = new HashSet<ClosedCycle>(eligibleCycles, ReferenceEqualityComparer.Instance);
-        var terminalLossCycles = allClosed.Where(c => !eligibleSet.Contains(c) && c.NetEur < 0m).ToList();
+        var fullExitOnlyNetEur = hard21EligibleCycles.Sum(c => c.NetEur);
+
+        var economicEligibleCycles = allClosed
+            .Where(c => IsEconomicallyEligibleExitReason(c.ExitReason) &&
+                        (openIdSet is null || string.IsNullOrWhiteSpace(c.Id) || !openIdSet.Contains(c.Id.Trim())))
+            .ToList();
+        var partialReductionCycles = economicEligibleCycles
+            .Where(c => !IsHard21EligibleExitReason(c.ExitReason))
+            .ToList();
+        var partialReductionNetEur = partialReductionCycles.Sum(c => c.NetEur);
+        var eligibleNet = economicEligibleCycles.Sum(c => c.NetEur);
+        var eligibleGross = economicEligibleCycles.Sum(c => c.GrossMidEur);
+
+        // Consolidate economically eligible legs by PositionId so PARTIAL_ACTIVE_REDUCE + residual exit
+        // count as ONE economic trade for winningTrades/losingTrades/ProfitFactor (zero trade-count inflation).
+        var econNetByTrade = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        int anonIdx = 0;
+        foreach (var c in economicEligibleCycles)
+        {
+            var key = !string.IsNullOrWhiteSpace(c.Id)
+                ? "POS:" + c.Id.Trim()
+                : "ANON:" + (anonIdx++).ToString(Inv);
+            econNetByTrade[key] = econNetByTrade.GetValueOrDefault(key) + c.NetEur;
+        }
+        var winningTrades = econNetByTrade.Values.Count(v => v > 0m);
+        var losingTrades = econNetByTrade.Values.Count(v => v < 0m);
+        var grossWins = econNetByTrade.Values.Where(v => v > 0m).Sum();
+        var grossLosses = econNetByTrade.Values.Where(v => v < 0m).Sum(v => -v);
+
+        // R2-M1 (fail-closed): synthetic terminal / open-dropped exits (END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END)
+        // are excluded from both HARD21 and economic eligibility, but their LOSSES must never be hidden from NET or PF.
+        // Synthetic terminal GAINS are never credited, and conservative NET = MIN(allClosedNet, eligibleNet).
+        var economicSet = new HashSet<ClosedCycle>(economicEligibleCycles, ReferenceEqualityComparer.Instance);
+        var terminalLossCycles = allClosed.Where(c => !economicSet.Contains(c) && c.NetEur < 0m).ToList();
         foreach (var tc in terminalLossCycles)
         {
             grossLosses += Math.Abs(tc.NetEur);
@@ -253,7 +304,7 @@ internal static class Program
             InitialEquityEur: initialCapital,
             MaxEquityDrawdownFraction: maxEquityDdFraction,
             MaxBalanceDrawdownFraction: maxBalanceDdFraction,
-            TotalTrades: eligibleCycles.Count,
+            TotalTrades: hard21EligibleCycles.Count,
             WinningTrades: winningTrades,
             LosingTrades: losingTrades,
             ProfitFactor: profitFactor,
@@ -270,10 +321,14 @@ internal static class Program
             ["rejections"] = receipt.Rejections,
             ["netProfitEur"] = receipt.NetProfitEur,
             ["eligibleNetProfitEur"] = eligibleNet,
+            ["eligibleGrossProfitEur"] = eligibleGross,
+            ["fullExitOnlyNetEur"] = fullExitOnlyNetEur,
+            ["partialReductionCount"] = partialReductionCycles.Count,
+            ["partialReductionNetEur"] = partialReductionNetEur,
             ["allClosedNetProfitEur"] = allClosedNet,
             ["conservativeNetProfitEur"] = conservativeNetEur,
             ["terminalLossTradesIncludedInProfitFactor"] = terminalLossCycles.Count,
-            ["netProfitBasis"] = "MIN(ALL_CLOSED_NET, HARD21_ELIGIBLE_NET)",
+            ["netProfitBasis"] = "MIN(ALL_CLOSED_NET, ECONOMIC_ELIGIBLE_NET)",
             ["initialEquityEur"] = receipt.InitialEquityEur,
             ["effectiveMaxDrawdownFraction"] = receipt.EffectiveMaxDrawdownFraction,
             ["maxBalanceDrawdownFraction"] = maxBalanceDdFraction,
@@ -281,11 +336,12 @@ internal static class Program
             ["completeRoundTrips"] = receipt.CompleteRoundTrips,
             ["excludedNonCompleteEntries"] = receipt.ExcludedNonCompleteEntries,
             ["hard21EligibleTrades"] = receipt.CompleteRoundTrips,
-            ["excludedTerminalTrades"] = allClosed.Count - eligibleCycles.Count,
+            ["excludedTerminalTrades"] = allClosed.Count - economicEligibleCycles.Count,
             ["excludesSyntheticTerminalExits"] = true,
             ["winningTrades"] = winningTrades,
             ["losingTrades"] = losingTrades,
             ["profitFactor"] = double.IsFinite(profitFactor) ? profitFactor : (winningTrades > 0 ? CleanSlateFitnessEvaluator.MaxEffectiveProfitFactorCap : 0d),
+            ["eligibleProfitFactor"] = double.IsFinite(profitFactor) ? profitFactor : (winningTrades > 0 ? CleanSlateFitnessEvaluator.MaxEffectiveProfitFactorCap : 0d),
             ["eligibleWeeksCount"] = receipt.EligibleWeeksCount,
             ["ineligibleWeeksCount"] = receipt.IneligibleWeeksCount,
             ["eligibleWeeksMeetingHard21"] = receipt.EligibleWeeksMeetingHard21,
@@ -560,6 +616,18 @@ internal static class Program
             string.Equals(modeStr, "IntradayArm3", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(modeStr, "IntradayFullM5Cadence", StringComparison.OrdinalIgnoreCase))
             return SignalEngineMode.IntradayArm3FullM5Cadence;
+        if (string.Equals(modeStr, "IntradayC3TrendM30", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3Arm1", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3TrendM30", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayC3TrendM30;
+        if (string.Equals(modeStr, "IntradayC3TrendM15", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3Arm2", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3TrendM15", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayC3TrendM15;
+        if (string.Equals(modeStr, "IntradayC3TrendM15Cooldown", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3Arm3", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(modeStr, "C3TrendM15Cooldown", StringComparison.OrdinalIgnoreCase))
+            return SignalEngineMode.IntradayC3TrendM15Cooldown;
         throw new Wave2Failure("INVALID_SIGNAL_ENGINE_MODE");
     }
 
@@ -1294,6 +1362,70 @@ internal static class Program
                 Check(snap1.HasValue && snap1.Value.IsValid && snap2.HasValue && snap1.Value == snap2.Value && !snapShort.HasValue,
                     "TRACKC_EXPC2_M5_SNAPSHOT_ANTI_LOOKAHEAD_AND_FAIL_CLOSED");
             }
+            // Track C EXP-C3 selftest witnesses:
+            // (a) ParseSignalEngineMode for all 3 C3 arms + fail-closed invalid modes
+            Check(ModeOutcome("{\"signalEngineMode\":\"IntradayC3TrendM30\"}") == nameof(SignalEngineMode.IntradayC3TrendM30) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayC3TrendM15\"}") == nameof(SignalEngineMode.IntradayC3TrendM15) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayC3TrendM15Cooldown\"}") == nameof(SignalEngineMode.IntradayC3TrendM15Cooldown) &&
+                  ModeOutcome("{\"signalEngineMode\":\"C3Arm1\"}") == nameof(SignalEngineMode.IntradayC3TrendM30) &&
+                  ModeOutcome("{\"signalEngineMode\":\"C3Arm2\"}") == nameof(SignalEngineMode.IntradayC3TrendM15) &&
+                  ModeOutcome("{\"signalEngineMode\":\"C3Arm3\"}") == nameof(SignalEngineMode.IntradayC3TrendM15Cooldown) &&
+                  ModeOutcome("{\"signalEngineMode\":\"IntradayC3Unknown\"}") == "INVALID_SIGNAL_ENGINE_MODE",
+                "TRACKC_EXPC3_SIGNAL_ENGINE_MODE_PARSE_AND_FAIL_CLOSED");
+            // (b) Clean accounting fix: PARTIAL_ACTIVE_REDUCE excluded from HARD21 count (0 double counting),
+            //     included in eligibleNetProfitEur / eligibleGrossProfitEur / eligibleProfitFactor,
+            //     while fullExitOnlyNetEur reports full-exit-only Net EUR and END_OF_WINDOW remains excluded.
+            {
+                const long mon1 = 1_736_121_600_000L; // 2025-01-06T00:00:00Z
+                var c3Mix = new List<ClosedCycle>();
+                // Position P0 has a profitable PARTIAL_ACTIVE_REDUCE (+20.39m) followed by residual STOP (-12.64m)
+                c3Mix.Add(new ClosedCycle { Id = "P0", Symbol = "SpotCrude", ExitMs = mon1 + 2 * Hour, ExitReason = CleanSlateActivePositionManager.ExitReasonPartialActiveReduce, GrossMidEur = 21.00m, NetEur = 20.39m });
+                c3Mix.Add(new ClosedCycle { Id = "P0", Symbol = "SpotCrude", ExitMs = mon1 + 5 * Hour, ExitReason = "STOP", GrossMidEur = -12.00m, NetEur = -12.64m });
+                // Plus 20 more regular HORIZON wins (+1.00m each) so week 1 has exactly 21 complete round trips (NOT 22!)
+                for (var i = 1; i <= 20; i++)
+                    c3Mix.Add(new ClosedCycle { Id = $"P{i}", Symbol = "EURUSD", ExitMs = mon1 + (i + 5) * Hour, ExitReason = "HORIZON", GrossMidEur = 1.20m, NetEur = 1.00m });
+                // Plus 1 synthetic END_OF_WINDOW gain (+50m) that MUST remain excluded from both HARD21 and economic PnL
+                c3Mix.Add(new ClosedCycle { Id = "P_EOW", Symbol = "EURUSD", ExitMs = mon1 + 3 * Day, ExitReason = "END_OF_WINDOW", GrossMidEur = 51m, NetEur = 50m });
+                var w1Bars = new List<long>();
+                for (var d = 0; d < 5; d++) w1Bars.Add(mon1 + d * Day + 12 * Hour);
+                var c3Sum = BuildCleanSlateFitnessSummary(c3Mix, 300m, 0.05m, 0.05m,
+                    evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day,
+                    observedBarTimestampsUtcMs: w1Bars);
+                Check((int)c3Sum["completeRoundTrips"]! == 21 &&
+                      (int)c3Sum["hard21EligibleTrades"]! == 21 &&
+                      (int)c3Sum["partialReductionCount"]! == 1 &&
+                      (decimal)c3Sum["partialReductionNetEur"]! == 20.39m &&
+                      (decimal)c3Sum["fullExitOnlyNetEur"]! == 7.36m &&
+                      (decimal)c3Sum["eligibleNetProfitEur"]! == 27.75m &&
+                      (decimal)c3Sum["eligibleGrossProfitEur"]! == 33.00m &&
+                      (int)c3Sum["excludedTerminalTrades"]! == 1 &&
+                      (int)c3Sum["winningTrades"]! == 21 &&
+                      (int)c3Sum["losingTrades"]! == 0 &&
+                      (bool)c3Sum["hard21AllEligibleWeeksMet"]! &&
+                      (bool)c3Sum["searchEligible"]!,
+                    "TRACKC_EXPC3_PARTIAL_ACTIVE_REDUCE_ACCOUNTING_FIX_ZERO_DOUBLE_COUNT");
+            }
+            // (c) Fx(asset) generic triangulation for HK50 (HKD -> EUR) via USDHKD+EURUSD or direct EURHKD, ZERO hardcoding
+            {
+                var qTriang = new Dictionary<string, (long At, decimal Bid, decimal Ask)>(StringComparer.Ordinal)
+                {
+                    ["USDHKD"] = (1000L, 7.7700m, 7.7800m),
+                    ["EURUSD"] = (1000L, 1.0800m, 1.0810m),
+                };
+                var fxTri = ResolveFxToEur("HKD", qTriang);
+                var qDirect = new Dictionary<string, (long At, decimal Bid, decimal Ask)>(StringComparer.Ordinal)
+                {
+                    ["EURHKD"] = (1000L, 8.3900m, 8.4100m),
+                };
+                var fxDir = ResolveFxToEur("HKD", qDirect);
+                var fxMissing = ResolveFxToEur("HKD", new Dictionary<string, (long, decimal, decimal)>(StringComparer.Ordinal));
+                Check(fxTri is not null && fxTri.CreditToEur > 0m && fxTri.DebitToEur >= fxTri.CreditToEur &&
+                      fxTri.RouteSymbols.SequenceEqual(new[] { "HKD->USD", "USD->EUR" }) &&
+                      fxDir is not null && fxDir.CreditToEur > 0m && fxDir.DebitToEur >= fxDir.CreditToEur &&
+                      fxDir.RouteSymbols.SequenceEqual(new[] { "HKD->EUR" }) &&
+                      fxMissing is null,
+                    "TRACKC_EXPC3_FX_HK50_HKD_TO_EUR_AUTOMATIC_NO_HARDCODING");
+            }
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1374,7 +1506,10 @@ internal static class Program
             or SignalEngineMode.MacroMicroArm3Combined;
         bool isIntradaySignalMode = signalEngineMode is SignalEngineMode.IntradayArm1Breakout
             or SignalEngineMode.IntradayArm2RegimeSwitch
-            or SignalEngineMode.IntradayArm3FullM5Cadence;
+            or SignalEngineMode.IntradayArm3FullM5Cadence
+            or SignalEngineMode.IntradayC3TrendM30
+            or SignalEngineMode.IntradayC3TrendM15
+            or SignalEngineMode.IntradayC3TrendM15Cooldown;
         bool isExecutiveSignalMode = signalEngineMode == SignalEngineMode.CompactAlpha
             || isMacroMicroSignalMode
             || isIntradaySignalMode;
@@ -1465,21 +1600,7 @@ internal static class Program
             if (!latest.TryGetValue(s, out var q) || at >= q.At) latest[s] = (at, bid, ask);
         }
 
-        (decimal C, decimal D)? Leg(string from, string to)
-        {
-            if (latest.TryGetValue(from + to, out var q) && q.Bid > 0m && q.Ask >= q.Bid) return (q.Bid, q.Ask);
-            if (latest.TryGetValue(to + from, out var r) && r.Bid > 0m && r.Ask >= r.Bid) return (1m / r.Ask, 1m / r.Bid);
-            return null;
-        }
-
-        NativeOriginalFxRate? Fx(string asset)
-        {
-            if (asset == "EUR") return new NativeOriginalFxRate(1m, 1m, Array.Empty<string>());
-            if (Leg(asset, "EUR") is { } d) return new NativeOriginalFxRate(d.C, d.D, new[] { asset + "->EUR" });
-            if (asset != "USD" && Leg(asset, "USD") is { } a && Leg("USD", "EUR") is { } b)
-                return new NativeOriginalFxRate(a.C * b.C, a.D * b.D, new[] { asset + "->USD", "USD->EUR" });
-            return null;
-        }
+        NativeOriginalFxRate? Fx(string asset) => ResolveFxToEur(asset, latest);
 
         NativeOriginalFxRate FxOrFail(string asset) => Fx(asset) ?? throw new Wave2Failure("INPUT_FX_ROUTE_UNKNOWN");
 
@@ -1966,7 +2087,7 @@ internal static class Program
         }
 
         Action<long, Dictionary<string, M5Bar>, decimal>? subHourCadenceHandler = null;
-        if (signalEngineMode == SignalEngineMode.IntradayArm3FullM5Cadence && intradayConfig is not null)
+        if (intradayConfig is not null && intradayConfig.UsesSubHourCadence)
         {
             long cadenceMs = intradayConfig.SubHourCadenceMinutes * 60_000L;
             subHourCadenceHandler = (long subCloseMs, Dictionary<string, M5Bar> freshM5, decimal subEqClose) =>
@@ -3175,6 +3296,9 @@ internal static class Program
             ["macroMicroArm"] = nativeExecutiveAuthority.ActiveArm.ToString(),
             ["intradayArm"] = nativeExecutiveAuthority.ActiveIntradayArm.ToString(),
             ["subHourCadenceSteps"] = subHourCadenceSteps,
+            ["subHourCadenceMinutes"] = intradayConfig?.UsesSubHourCadence == true ? intradayConfig.SubHourCadenceMinutes : 60,
+            ["symbolCooldownMinutes"] = intradayConfig?.SymbolCooldownMinutes ?? 0,
+            ["cooldownSuppressedCount"] = intradayTelemetrySnap?.CooldownSuppressedCount ?? 0L,
             ["intradayStructureTelemetry"] = intradayTelemetrySnap,
             ["decisionSets"] = executiveDecisionSets,
             ["admittedSignals"] = executiveAdmits,
@@ -3550,11 +3674,13 @@ internal static class Program
     {
         // PRIVATE ledgers: the Python hook moves them into the sealed custody output, never into the public artifact (B5).
         var sb = new StringBuilder();
-        sb.Append("id,symbol,horizon,direction,units,entry_utc,exit_utc,entry_exec,exit_exec,entry_mid,exit_mid,exit_reason,gross_mid_eur,spread_cost_eur,commission_eur,swap_eur,slippage_eur,net_eur,score_lb,entry_ms,exit_ms,hard21_eligible\n");
+        sb.Append("id,symbol,horizon,direction,units,entry_utc,exit_utc,entry_exec,exit_exec,entry_mid,exit_mid,exit_reason,gross_mid_eur,spread_cost_eur,commission_eur,swap_eur,slippage_eur,net_eur,score_lb,entry_ms,exit_ms,hard21_eligible,economic_eligible\n");
         foreach (var c in closed.OrderBy(c => c.ExitMs).ThenBy(c => c.Id, StringComparer.Ordinal))
             sb.Append(string.Join(",", c.Id, c.Symbol, c.Horizon.ToString(Inv), c.Direction.ToString(Inv), F(c.Units), Iso(c.EntryMs), Iso(c.ExitMs),
                 F(c.EntryExec), F(c.ExitExec), F(c.EntryMid), F(c.ExitMid), c.ExitReason, F(c.GrossMidEur), F(c.SpreadCostEur), F(c.CommissionEur),
-                F(c.SwapEur), F(c.SlippageEur), F(c.NetEur), F(c.ScoreLb), c.EntryMs.ToString(Inv), c.ExitMs.ToString(Inv), IsHard21EligibleExitReason(c.ExitReason) ? "1" : "0")).Append('\n');
+                F(c.SwapEur), F(c.SlippageEur), F(c.NetEur), F(c.ScoreLb), c.EntryMs.ToString(Inv), c.ExitMs.ToString(Inv),
+                IsHard21EligibleExitReason(c.ExitReason) ? "1" : "0",
+                IsEconomicallyEligibleExitReason(c.ExitReason) ? "1" : "0")).Append('\n');
         File.WriteAllText(Path.Combine(outDir, "cycles.csv"), sb.ToString());
         var db = new StringBuilder("day_utc,equity_close_eur,equity_adverse_min_eur\n");
         foreach (var kv in daily)
