@@ -239,9 +239,14 @@ internal static class Program
             .ToList();
         var fullExitOnlyNetEur = hard21EligibleCycles.Sum(c => c.NetEur);
 
+        // R1-M1 (W-CS-10): An already-settled PARTIAL_ACTIVE_REDUCE is real realized cash booked before window end,
+        // even when its residual PositionId remains open at END_OF_WINDOW (openIdSet). Apply !openIdSet.Contains(...)
+        // ONLY to full/complete cycles (IsHard21EligibleExitReason), keeping exact parity with cycles.csv
+        // economic_eligible while keeping P_OPEN strictly excluded from HARD21 and END_OF_WINDOW strictly excluded.
         var economicEligibleCycles = allClosed
             .Where(c => IsEconomicallyEligibleExitReason(c.ExitReason) &&
-                        (openIdSet is null || string.IsNullOrWhiteSpace(c.Id) || !openIdSet.Contains(c.Id.Trim())))
+                        (!IsHard21EligibleExitReason(c.ExitReason) ||
+                         openIdSet is null || string.IsNullOrWhiteSpace(c.Id) || !openIdSet.Contains(c.Id.Trim())))
             .ToList();
         var partialReductionCycles = economicEligibleCycles
             .Where(c => !IsHard21EligibleExitReason(c.ExitReason))
@@ -1425,6 +1430,67 @@ internal static class Program
                       fxDir.RouteSymbols.SequenceEqual(new[] { "HKD->EUR" }) &&
                       fxMissing is null,
                     "TRACKC_EXPC3_FX_HK50_HKD_TO_EUR_AUTOMATIC_NO_HARDCODING");
+            }
+            // (d) R1-M1 (W-CS-10) regression: P_OPEN with already-settled PARTIAL_ACTIVE_REDUCE (+15) + residual
+            //     END_OF_WINDOW (+1), plus P_DONE (+5), with openPositionIds = ["P_OPEN"].
+            //     Verifies exact parity between BuildCleanSlateFitnessSummary and cycles.csv economic_eligible.
+            {
+                const long mon1 = 1_736_121_600_000L; // 2025-01-06T00:00:00Z
+                var r1m1Mix = new List<ClosedCycle>
+                {
+                    new() { Id = "P_OPEN", Symbol = "SpotCrude", Horizon = 4, Direction = 1, Units = 1m, EntryMs = mon1 + Hour, ExitMs = mon1 + 2 * Hour, ExitReason = CleanSlateActivePositionManager.ExitReasonPartialActiveReduce, GrossMidEur = 15.5m, NetEur = 15m },
+                    new() { Id = "P_OPEN", Symbol = "SpotCrude", Horizon = 4, Direction = 1, Units = 1m, EntryMs = mon1 + Hour, ExitMs = mon1 + 6 * Hour, ExitReason = "END_OF_WINDOW", GrossMidEur = 1.2m, NetEur = 1m },
+                    new() { Id = "P_DONE", Symbol = "EURUSD", Horizon = 4, Direction = 1, Units = 1m, EntryMs = mon1 + Hour, ExitMs = mon1 + 5 * Hour, ExitReason = "HORIZON", GrossMidEur = 5.4m, NetEur = 5m },
+                };
+                var w1Bars = new List<long>();
+                for (var d = 0; d < 5; d++) w1Bars.Add(mon1 + d * Day + 12 * Hour);
+                var r1m1Sum = BuildCleanSlateFitnessSummary(
+                    r1m1Mix, 300m, 0.05m, 0.05m,
+                    evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day,
+                    observedBarTimestampsUtcMs: w1Bars,
+                    openPositionIds: new[] { "P_OPEN" });
+
+                var tmpDir = Path.Combine(Path.GetTempPath(), "mxm_w2_r1m1_" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(tmpDir);
+                decimal csvEconNet = 0m;
+                bool csvPartialFlag = false, csvDoneFlag = false, csvEowFlag = true;
+                try
+                {
+                    WriteLedgers(tmpDir, r1m1Mix, new SortedDictionary<long, (decimal Close, decimal AdverseMin)>());
+                    var csvLines = File.ReadAllLines(Path.Combine(tmpDir, "cycles.csv"));
+                    var hdr = csvLines[0].Split(',');
+                    int idxId = Array.IndexOf(hdr, "id");
+                    int idxReason = Array.IndexOf(hdr, "exit_reason");
+                    int idxNet = Array.IndexOf(hdr, "net_eur");
+                    int idxEcon = Array.IndexOf(hdr, "economic_eligible");
+                    for (int li = 1; li < csvLines.Length; li++)
+                    {
+                        var cols = csvLines[li].Split(',');
+                        var id = cols[idxId];
+                        var reason = cols[idxReason];
+                        var netVal = decimal.Parse(cols[idxNet], Inv);
+                        bool econElig = cols[idxEcon] == "1";
+                        if (econElig) csvEconNet += netVal;
+                        if (id == "P_OPEN" && reason == CleanSlateActivePositionManager.ExitReasonPartialActiveReduce) csvPartialFlag = econElig;
+                        if (id == "P_OPEN" && reason == "END_OF_WINDOW") csvEowFlag = econElig;
+                        if (id == "P_DONE" && reason == "HORIZON") csvDoneFlag = econElig;
+                    }
+                }
+                finally
+                {
+                    try { Directory.Delete(tmpDir, recursive: true); } catch { }
+                }
+
+                Check((decimal)r1m1Sum["eligibleNetProfitEur"]! == 20m &&
+                      (int)r1m1Sum["partialReductionCount"]! == 1 &&
+                      (decimal)r1m1Sum["partialReductionNetEur"]! == 15m &&
+                      (decimal)r1m1Sum["fullExitOnlyNetEur"]! == 5m &&
+                      (int)r1m1Sum["completeRoundTrips"]! == 1 &&
+                      (int)r1m1Sum["hard21EligibleTrades"]! == 1 &&
+                      csvEconNet == 20m &&
+                      csvEconNet == (decimal)r1m1Sum["eligibleNetProfitEur"]! &&
+                      csvPartialFlag && csvDoneFlag && !csvEowFlag,
+                    "TRACKC_EXPC3_R1M1_WCS10_OPEN_RESIDUAL_PARTIAL_REDUCE_CYCLES_CSV_PARITY");
             }
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
