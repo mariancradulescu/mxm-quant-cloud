@@ -33,6 +33,9 @@ public enum SignalEngineMode
     IntradayArm1Breakout = 6,
     IntradayArm2RegimeSwitch = 7,
     IntradayArm3FullM5Cadence = 8,
+    IntradayC3TrendM30 = 9,
+    IntradayC3TrendM15 = 10,
+    IntradayC3TrendM15Cooldown = 11,
 }
 
 public sealed record CausalOnlineRlsConfig

@@ -143,6 +143,22 @@ public static class CleanSlateFitnessEvaluator
     }
 
     /// <summary>
+    /// Canonical economic-PnL eligibility filter (EXP-C3 clean accounting fix):
+    /// Excludes ONLY synthetic terminal / forced end-of-window exits (END_OF_WINDOW,
+    /// FLOOR_GUARD_PENDING_AT_END) while INCLUDING real realized PnL from legitimate
+    /// intermediate partial reductions (e.g. PARTIAL_ACTIVE_REDUCE).
+    /// Note: PARTIAL_ACTIVE_REDUCE remains strictly excluded from IsHard21EligibleExitReason
+    /// so HARD21 weekly round-trip counts are never double-counted.
+    /// </summary>
+    public static bool IsEconomicallyEligibleExitReason(string? exitReason, bool requireNonEmpty = false)
+    {
+        if (string.IsNullOrWhiteSpace(exitReason))
+            return !requireNonEmpty;
+        var r = exitReason.Trim();
+        return !IsSyntheticTerminalExitReason(r);
+    }
+
+    /// <summary>
     /// Overflow-safe double -> decimal converter. Never throws OverflowException.
     /// </summary>
     public static bool TryConvertFiniteDoubleToDecimal(double value, out decimal result)
