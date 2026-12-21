@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 10 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 11 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -195,6 +195,37 @@ La 25, pragul este 42,5304 / (41,4615 + 42,5304). Păstrând debitele și jumăt
 
 [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2439) extrage ora prin împărțire întreagă la 60. O valoare ipotetică 21:30 devine 21:00. Nu am stabilit câte contracte sunt afectate. Verificarea cere tarife valabile la data respectivă, unități, direcție, moment exact și multiplicitate rollover, calendar, durată efectivă până la prima cotație executabilă, refacerea selecției după E49 și contribuția pe simbol. Se separă sesiunile continue de cele cu pauze. Fără aceste dovezi, activarea pe baza creditelor estimate rămâne nejustificată. Nu se atribuie aceste medii intrărilor C1.
 
+## Ediția 11 · Cât capital și timp consumă avantajul estimat
+
+**E52 · P0 · Frecvența și rezultatul pe aceeași pereche.** Am intersectat semnul mediei cu swap semnat din E51 și EstimatedCyclesPerWeek ≥ 21 pentru fiecare factor și orizont din cele trei rapoarte. Date din [C1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740), [C3 cu 17](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [C3 cu 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), native_summary.json, causalFactorDiscovery.Pairs.
+
+| Simboluri | Frecvență medie ≥21 din 120 | Și NET semnat pozitiv | Cea mai mare medie NET semnată între cele frecvente |
+|---|---:|---:|---|
+| 13 | 111 | 8 | tsmom_2d H48 +4,6043 bps |
+| 17 | 115 | 1 | tsmom_2d H48 +0,4813 bps |
+| 25 | 116 | 0 | carry_net_bps H8 −0,0672 bps |
+
+[Motorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFactorDiscoveryEngine.cs#L712) numără intrările distanțate pe simbol, dar media monetară în bps include toate observațiile active suprapuse. Cele două coloane descriu aceeași configurație pe populații diferite. Frecvența este împărțită la durata observată, fără numărare pe săptămâni eligibile. Nu se înmulțesc coloanele pentru a prezice profitul. Nu sunt excluse combinații de strategii. Efectul universului asupra observatorului nu explică de unul singur pierderea C3, conform E46.
+
+**E53 · P0 · Echivalentul în bani.** Scenariu de diagnostic, 14% din 300 EUR = 42 EUR, exact 21 cicluri, variație nulă a rezultatului flotant între limitele săptămânii, fără fluxuri. Ar fi necesari 2 EUR NET în medie pe ciclu, inclusiv pierderile. Pentru b bps uniform realizabili, noționalul echivalent este 20.000 / b EUR. La 25 de simboluri doar carry_net_bps are medii pozitive cu swap semnat.
+
+| Ore | Frecvență estimată/săptămână | bps | Noțional echivalent EUR | Poziții medii necesare la 21 |
+|---|---:|---:|---:|---:|
+| 16 | 20,6030 | 7,1884 | 2.782,26 | 2 |
+| 24 | 13,9373 | 11,6605 | 1.715,19 | 3 |
+| 48 | 8,7970 | 27,1736 | 736,01 | 6 |
+| 72 | 6,2896 | 41,4615 | 482,38 | 9 |
+
+Noționalul nu este marja. Aplicarea ipotetică a celor 41,4615 bps la loturile minime observate inițial ar echivala cu 0,10 EUR pe ETHUSD, 0,26 EUR pe SpotCrude și 0,98 EUR pe JPN225-F. Nu există aici o estimare a avantajului individual pe aceste instrumente. La H72 BRUT mediu este negativ. Nicio recomandare de mărire a volumului. Reperul de 14% a fost considerat insuficient de OWNER.
+
+**E54 · P0 · Proba de capacitate.** [Alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L651) limitează marja la 50% din equity. La equity constantă de 300 EUR am sortat minLotMarginEur pozitiv pentru simbolurile eligible din dynamicUniverse.atTradeStart și atEndOfWindow în patru brațe C3 cu 25. Toate cele opt instantanee au nouă simboluri eligibile cu marjă pozitivă. Cele mai ieftine șase însumează 129,575 EUR, șapte cer 162,910 EUR, nouă cer 249,555 EUR. Nu se tratează zero drept marjă gratuită. Aceste instantanee repetate nu sunt opt eșantioane independente.
+
+La o poziție per simbol și set constant, cele șase locuri oferă 1.008 ore-poziție în 168 ore. În regim staționar 21 × 72 = 1.512 ore-poziție. Cu aceleași șase locuri se pot susține în medie cel mult 14 cicluri H72 sau 21 H48 cu ocupare integrală. Cu șase locuri, durata medie maximă la 21 este 48h, respectiv 36h la ocupare 75%. Un flux mixt cu șase cicluri de 72h ar lăsa celorlalte 15 în medie cel mult 38,4h la ocupare integrală. Sunt balanțe de timp pe termen lung, cu ajustarea pozițiilor de graniță. Piețele închise pot bloca marja peste weekend. Sesiunile scurte pot completa alte ferestre. Nu rezultă imposibilitate universală sau limita exactă a portofoliului dinamic. WCL, corelațiile și loturile pot restrânge suplimentar capacitatea.
+
+**E55 · P1 · Ora finanțării.** [Exemplul oficial Pepperstone CYSEC](https://files.pepperstone.com/legal/CYSEC/Costs_and_Charges_Information_Examples.pdf#page=5) indică 17:00 New York pentru rollover. Test calendaristic Python zoneinfo America/New_York pe 01.10.2024–30.09.2025, luni–vineri fără excluderea sărbătorilor. 171 zile corespund orei 21 UTC și 90 orei 22 UTC. [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2444) utilizează ora din contract sau implicit 21 UTC și dezactivează prorata în lipsa rolloverului. [Estimatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalFinancingCostEstimator.cs#L56) numără evenimentele în (intrare, ieșire]. Exemplu condiționat de regula New York, luni 13 ianuarie 2025 13:00–21:00 UTC. Cu ora implicită se numără un rollover, cu ora locală convertită zero. Intervalul 21:00–05:00 produce inversul. Nu rezultă 90 de erori istorice. Lipsesc confirmarea entității, orarul fiecărui contract la data respectivă și expunerile individuale.
+
+**E56 · P0 · Experiment de falsificare.** Pentru fiecare moment se păstrează simbolurile deschise, următoarea suspendare, marja disponibilă și durata efectivă până la prima ieșire legală. Se recalculează pe aceleași ID-uri media tuturor semnalelor, media după eliminarea suprapunerilor și NET al ciclurilor finanțate la volume legale. Se compară intrări identice cu ieșirile E35–E36 și durata nominală de control, apoi se reface selecția cu capital comun. Se raportează separat profit din preț, swap, costuri, NET în R, ore cu capital blocat, marjă-ore, oportunități pierdute, DD continuu și distribuția săptămânală. Pentru compararea politicilor se testează contribuția marginală la equity după înlocuirea pozițiilor concurente. Nu se maximizează mecanic raportul NET/marjă-ore. Se infirmă explicația bazată pe durată dacă eliberarea mai rapidă a marjei nu conduce la alte tranzacții profitabile sau reduce rezultatul total. Nu se forțează închideri pentru HARD21. Nu s-au rulat noi simulări pe tick-uri.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -205,5 +236,6 @@ La 25, pragul este 42,5304 / (41,4615 + 42,5304). Păstrând debitele și jumăt
 | 8 | E37–E40 | Reproducere sintetică a opririi calibrării, controlul regimului | Atribuire istorică pe cheie și test prospectiv |
 | 9 | E41–E45 | Acoperire Shadow, recuperare și falsificare sintetică | Verificare pe ID și execuții comparabile |
 | 10 | E46–E51 | Observator, ponderare, ordine, regim și swap | Validare temporală și monetară pe portofoliu |
+| 11 | E52–E56 | Capacitate, frecvență și rollover | Portofoliu și registre temporale |
 
-La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut la verificarea anterioară. Nicio schimbare de cod în această ediție.
+La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
