@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 20 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 21 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -508,6 +508,38 @@ Niciun câștig final ≥0,5R, nouă pierderi de cel puțin 0,5R în modul. Grup
 **E101 · P0 · Experiment prioritar.** Pe aceleași intrări, la 15/30/45/60 minute se includ numai pozițiile încă deschise și se compară lichidarea la prima cotație legală cu păstrarea după politica existentă. Diferența per ciclu este NET final sub continuare minus NET total la lichidare, cu părțile deja realizate comune și costurile viitoare distincte. Se separă pierderea existentă de cea ulterioară, câștigul cedat și recuperarea. Se înregistrează prima atingere executabilă a +0,25R, +0,5R, +1R și +2R față de stop, cu timp, ordine reală a cotațiilor și cenzurare explicită. Pentru ieșiri anterioare se continuă numai în observator independent. Se compară închidere integrală, reducere legală și continuare. La volum indivizibil se exclud reducerile imposibile. Se respinge schimbarea dacă diferența dispare după costuri, în blocuri ulterioare sau în portofoliul comun cu realocare. Se păstrează DD, HARD21 și anul complet. Analiza agregată este ieftină, simularea necesită cronologia executabilă. Fără time-exit universal.
 
 
+## Ediția 21 · Costul mișcărilor mici și valoarea continuării
+
+**E102 · P0 · Corecție de interpretare pentru E98.** Cele 978 de cicluri din E97 au fost regrupate folosind |BRUT| < 0,10 × InitialRiskEur. Criteriul anterior |NET| < 0,10R răspunde la întrebarea despre rezultate finale mici, dar mută observațiile chiar prin efectul costului analizat. Ambele clasificări sunt retrospective. Niciuna nu descrie predicția disponibilă la intrare sau maximul din timpul poziției.
+
+| Variantă | n după BRUT | BRUT EUR | Cost EUR | NET EUR | Cost / suma BRUT semnată | NET mediu EUR |
+|---|---:|---:|---:|---:|---:|---:|
+| Donor | 177 | 71,19 | 38,62 | +32,57 | 54,25% | +0,1840 |
+| Search | 269 | 38,95 | 49,28 | −10,33 | 126,51% | −0,0384 |
+| Calibrated | 300 | 24,37 | 45,63 | −21,26 | 187,24% | −0,0709 |
+
+Raportul privește surplusul agregat după compensarea câștigurilor și pierderilor brute. Nu este proporția fiecărui profit plătită brokerului. Spread / comision în EUR, în aceeași ordine, 19,03 / 19,59, 17,94 / 31,34 și 17,33 / 28,30. Conversia este sub 0,003 EUR pe grup. Finanțarea și slippage raportate zero. În Calibrated, trecerea de la criteriul BRUT la NET introduce 11 cicluri cu +16,8016 EUR și elimină 8 cu −11,4480 EUR. Această schimbare de populație explică trecerea de la −21,2616 la +6,9880 EUR. Costul median în R pe toate ciclurile fiecărei variante a fost 0,00978 / 0,00960 / 0,00935. Un cost tipic de ordinul 0,01R poate consuma aproape întregul avantaj mediu de 0,01R BRUT chiar dacă amplitudinile individuale sunt mai mari.
+
+**E103 · P1 · Productivitatea necesară.** 42 EUR este doar reperul de diagnostic E53, nu obiectiv acceptat. La capital inițial de 300 EUR, fără compunere în săptămână, numărul aritmetic este plafonul superior întreg al lui 42 împărțit la media NET pozitivă în EUR, incluzând pierderile. Cu mediile grupurilor |NET| sub 0,10R din E98 rezultă 160 / 479 / 1.822 de cicluri. Cu selecția după BRUT rezultă 229 pentru Donor și nicio soluție pozitivă prin simpla repetare pentru celelalte două. Aceste medii folosesc rezultate cunoscute ulterior. La R fix de 3 EUR și medie NET +0,05R rezultă 280 de cicluri. La R fix de 15 EUR și aceeași medie rezultă 56. Nu se recomandă majorarea riscului. În realitate media în EUR este media produselor dintre R individual și NET/R individual, inclusiv covarianța. Trebuie verificate separat frecvența legal finanțabilă, dispersia, riscul simultan și DD. O medie pozitivă nu garantează atingerea sumei.
+
+**E104 · P0 · Traiectorii recuperate separat.** [Studiu istoric #1221](https://github.com/mariancradulescu/mxm-quant-cloud/pull/1221), manifest 0c0d393384232582e99440cd1cef34ec6995cd09, feedback b876eeeca58ec5d6cf5d39bd2afa5b090e317ac7. Recuperate 26 fragmente monetare din OBSERVER_ENRICHED_COMMON, 13 cicluri diferite de cohorta E97. În intervalul deschidere inclusiv până la închidere exclusiv, 441 observații, 10 necunoscute, 428 perechi poziție–timp cu valoare cunoscută distincte după deduplicare. Minimele și maximele tuturor pozițiilor reproduse cu abatere sub 1e−8 EUR. Valoare condiționată egală cu FloatingLiquidationEur minus comisionul de intrare. Dintre cinci pierderi, patru au trecut pe plus la momente observate înainte de cererea de închidere, numai două au depășit +0,02R. P7855 și P8107 au avut 8 și 4 momente peste acest nivel, maxime +0,43165 și +0,41174 EUR, rezultate −0,3552 și −0,0958 EUR. P8243 a ajuns la cel mult +0,03831 EUR în observații, a coborât la −4,18547 și a închis la −2,62828 EUR. Nicio poziție nu are marcaj cunoscut ≥+0,04R strict înaintea cererii. La cerere P3433 ajunge la +0,0541R. Lipsesc tickurile intermediare. Nu se poate deduce că ținte superioare nu au fost atinse sau că o lichidare ar fi fost posibilă la aceste valori.
+
+**E105 · P1 · Sensibilitatea ieșirii.** Prima observație cunoscută din minutul care începe la 15 minute de la execuție, strict înaintea cererii de închidere, este disponibilă în opt cazuri. Diferența NET final minus marcaj este pozitivă în cinci, suma −0,568 EUR. Fără P8243 suma ar fi +1,044 EUR. Aceeași verificare la 30/45/60 minute are doar 4/2/1 perechi. Excluderea este diagnostic de influență, fără modificarea eșantionului de bază.
+
+A doua verificare folosește semnul invers, marcaj de ieșire minus NET final. Prima depășire sau egalare înainte de cerere, apoi următorul moment observat în cel mult 60 secunde până la cerere inclusiv. Diferențele însumate pentru pozițiile atinse sunt următoarele.
+
+| Prag | Cazuri | La atingere EUR | La observația următoare EUR |
+|---|---:|---:|---:|
+| +0,010R | 6 | +0,153 | +0,131 |
+| +0,020R | 4 | +0,698 | +0,449 |
+| +0,025R | 2 | −0,021 | −0,213 |
+| +0,030R | 1 | −0,596 | −0,557 |
+
+La +0,020R, marcajul următor ar sacrifica 0,904 EUR față de final pe P3433. Rezultatul agregat depinde puternic de P7855, cu +0,729 EUR. Praguri exploratorii, observații condiționate fără dovada execuției, eșantion mic și deja expus. Nicio regulă propusă spre activare.
+
+**E106 · P0 · Decizia de cercetare.** Se separă trei estimări pe cotații executabile. La intrare se estimează avantajul BRUT față de cost și riscul rezervat. În timpul poziției se estimează valoarea incrementală NET a continuării față de lichidarea actuală, separat pentru poziții care au avut profit și pentru cele care nu au avut. La nivel de portofoliu se măsoară valoarea realocării după eliberarea marjei. Control cu aceeași intrare și volum, aceleași costuri deja plătite, costuri viitoare specifice, apoi replay comun. Reducere numai unde ambele volume sunt legale. Se resping pragurile care schimbă semnul la întârziere, la omiterea unei poziții dominante sau în perioade ulterioare. Rămân deschise traiectoriile complete E97, țintele până la 2R și C1–C3.
+
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -528,5 +560,6 @@ Niciun câștig final ≥0,5R, nouă pierderi de cel puțin 0,5R în modul. Grup
 | 18 | E86–E91 | Compresie, sesiuni și forță relativă | Testul avantajului după intrare |
 | 19 | E92–E96 | Informație între piețe și sesiuni | Valoare incrementală executabilă |
 | 20 | E97–E101 | 978 de cicluri, rezultat în R și durată | Valoarea continuării după intrare |
+| 21 | E102–E106 | Costuri sub 0,10R și marcaje pe 13 poziții | Verificare pe trasee executabile |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
