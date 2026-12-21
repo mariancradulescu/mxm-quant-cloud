@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 12 · Calificare economică UNDEMONSTRATED**
+**21 decembrie 2026 · Ediția 13 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -259,6 +259,39 @@ Pentru fiecare cauză propusă, directorul poate desemna un responsabil existent
 
 Ordine propusă pentru economie de resurse. Întâi conservarea și probele locale mici. În paralel se poate instrumenta măsurarea fără schimbarea politicii. Apoi compararea aceleiași baze cu o singură schimbare cauzală, urmată de verificarea cumulată. Se evită repetarea rulărilor mari pentru același SHA, date și parametri dacă există deja artefact verificabil. Un defect care invalidează rezultatul oprește promovarea concluziilor dependente. Problemele independente se înregistrează fără a întrerupe automat cercetarea activă.
 
+## Ediția 13 · Ce pot explica fricțiunile și ce se pierde înainte de admitere
+
+**E60 · P0 · Sensibilitate contabilă.** Am reconciliat 28 de native_summary.json cu egalitatea NET = grossMidEur + swapEur − spreadCostEur − commissionEur − slippageEur, toleranță 0,000001 EUR. Grupare după identificatorul raportat pentru equity_daily.csv din wave2_custody_evaluation.json. Cele patru repetări au valori concordante pentru NET, BRUT cu swap și fricțiunile însumate la 0,00000001 EUR. Cele 24 de serii distincte provin din perioade comune. Nu se interpretează drept încercări independente.
+
+| Reducerea ipotetică a spreadului, comisionului și slippage-ului | Serii cu NET strict pozitiv din 24 |
+|---|---:|
+| 0% | 4 |
+| 25% | 5 |
+| 50% | 5 |
+| 75% | 7 |
+| 100% | 8 |
+
+Pentru fiecare serie am adunat la NET fracția indicată din suma celor trei costuri, păstrând swapul, tranzacțiile, cantitățile și momentele fixe. Doar patru dintre cele 20 de serii negative traversează zero în acest calcul. Praguri aproximative de reducere pentru echilibru, C2 Regime Switch 17,4%, Val 6 53,6%, Val 7 73,0%, C3 Trend M30 cu 17 instrumente 81,4%. C1 Macro rămâne la −4,2053 EUR fără aceste fricțiuni. Eliminarea costurilor nu este propusă ca soluție și nu reprezintă un replay cu alte cotații. Corecțiile tehnice pot modifica populația tranzacțiilor și rezultatul în oricare sens.
+
+**E61 · P0 · Descompunerea extinderii C3.** Diferențe în EUR între [25 de simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) și [17 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468), aceeași etichetă a configurației. ΔNET = ΔBRUT + Δswap − Δcosturi. Valorile afișate sunt rotunjite separat.
+
+| Configurație | ΔBRUT | Δswap | Δcosturi fără swap | ΔNET |
+|---|---:|---:|---:|---:|
+| Control | −39,6418 | −0,2048 | −0,0388 | −39,8078 |
+| Trend M30 | −19,9183 | −3,2786 | −2,8712 | −20,3256 |
+| Trend M15 | −12,0903 | −0,0081 | +1,5592 | −13,6575 |
+| M15 cu pauză | −7,2078 | −0,0078 | +1,0854 | −8,3009 |
+
+În toate cele patru cazuri deteriorarea principală este pe BRUT. Chiar cu cele trei costuri eliminate contabil, rezultatele la 25 sunt −34,1347, −21,1151, −17,4033 și −7,2788 EUR. Agregatele nu separă tranzacțiile noi, cele înlocuite, volumele, FX și schimbările de învățare. La M30, pentru 188 intrări raportate, BRUT mediu −0,1155 EUR și NET mediu −0,1566 EUR. Aceste medii includ pierderile și nu sunt raportul câștig mediu/pierdere medie.
+
+**E62 · P1 · Rezervarea direcției înainte de acceptare.** În [clasamentul orar](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/PortfolioCandidateRanker.cs#L225) primul candidat eligibil după raportul NET estimat/risc marginal fixează direcția simbolului. [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L3013) elimină direcția opusă înaintea calibrării, a ajustării prin încredere, a costului suplimentar la stop și a dimensionării de la liniile 3096–3208. La 2660–2662 semnalele cu același simbol, orizont și sens sunt deja reduse la cel cu ScoreLowerBound mai mare, indiferent de familie. Pe traseul suborar, la 2240–2251 și 2338, actualizarea direcției intervine după admitere.
+
+Test Python izolat al ordinii regulilor, fără poziții inițiale. LONG H8 cu 1,20 EUR estimate la risc marginal 4 EUR precedă SHORT H24 cu 0,80 EUR la risc 4 EUR. Dacă după recalculare LONG are −0,10 EUR și SHORT ar avea +0,50 EUR, cu toate celelalte filtre presupuse trecute, ordinea actuală nu mai examinează SHORT la admitere. Alternativa păstrează SHORT pentru verificare. Cu LONG recalculat la +0,10 EUR ambele căi păstrează LONG. Patru verificări trecute, două ordini de intrare și două semne. Rezultatul este despre eligibilitate, fără dovadă de profit. Direcția unei poziții existente sau a unei rezervări valide rămâne obligatorie.
+
+În C3 Trend M30, M15 și M15 cu pauză, REJECT_OPPOSITE_SYMBOL_DIRECTION are valori 2, 0, 0 la 17 și 3, 0, 0 la 25. Motivul este comun mai multor ramuri. Nu atribuim aceste cazuri automat blocării premature. Pentru brațele M15 acest motiv nu susține explicația degradării. Prioritate inferioară măsurării BRUT.
+
+**E63 · P0 · Test economic după remediere.** Pe aceeași bază temporală se compară mai întâi 17 simboluri, apoi 25 cu acces exclusiv informațional pentru extensie, apoi 25 cu acces monetar. Se păstrează control separat pentru rutele FX, inclusiv USDHKD, și se refac comparațiile cu universul informațional fix. Pe ID se separă intrările comune, cele eliminate și cele adăugate. La cele comune se măsoară întâi mișcarea semnată la orizonturi identice și noțional comun, apoi diferența datorată ieșirii, volumului, conversiei și costurilor. Atribuirea depinde de ordine, deci se inversează ordinea volum/ieșire ca probă de sensibilitate. Se reconciliază cu ΔNET inclusiv efectele flotante la limite. Se rulează separat E62 în mod observator cu buget, direcție și cotație executabilă revalidate. Numai după identificarea diferențelor se testează o modificare de politică, cu aceleași limite și evaluare temporală independentă. O corecție necesară pentru integritatea contabilă rămâne valabilă chiar când expune pierderi mai mari. Câștigul economic cere probă separată.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -271,5 +304,6 @@ Ordine propusă pentru economie de resurse. Întâi conservarea și probele loca
 | 10 | E46–E51 | Observator, ponderare, ordine, regim și swap | Validare temporală și monetară pe portofoliu |
 | 11 | E52–E56 | Capacitate, frecvență și rollover | Portofoliu și registre temporale |
 | 12 | E57–E59 | Rotație, marjă și costuri | Admitere comună și țintă executată |
+| 13 | E60–E63 | Costuri, rezultat BRUT și direcție | Identificare pe intrări și rute FX |
 
 La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
