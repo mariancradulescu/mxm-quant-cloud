@@ -804,5 +804,66 @@ class TestExpC3AggregatorAndGate(unittest.TestCase):
                 c3.aggregate_exp_c3_report(arm_dirs, root / "out", n_perm=50, seed=1)
 
 
+class TestExpC3R1M1WPy5(unittest.TestCase):
+    """W-PY-5: regression for R1-M1 (W-CS-10) -- settled PARTIAL_ACTIVE_REDUCE stays economically eligible
+    when the residual leg of the same PositionId is closed synthetically at END_OF_WINDOW."""
+
+    RESIDUAL_ID = "pos-open-residual-1"
+
+    def _cycles_with_open_residual(self) -> list[dict]:
+        rows = _make_positive_quarterly_cycles(include_partial=True, include_terminal=True)
+        partial = [r for r in rows if r["exit_reason"] == "PARTIAL_ACTIVE_REDUCE"]
+        terminal = [r for r in rows if r["exit_reason"] == "END_OF_WINDOW"]
+        assert len(partial) == 1 and len(terminal) == 1
+        partial[0]["id"] = self.RESIDUAL_ID
+        terminal[0]["id"] = self.RESIDUAL_ID
+        assert partial[0]["net_eur"] > 0
+        assert partial[0]["hard21_eligible"] is False and partial[0]["economic_eligible"] is True
+        assert terminal[0]["hard21_eligible"] is False and terminal[0]["economic_eligible"] is False
+        return rows
+
+    def _fixture(self, root: Path, **extra) -> dict:
+        overrides = {"cycles_rows": self._cycles_with_open_residual()}
+        overrides.update(extra)
+        return TestExpC3AggregatorAndGate._build_full_4_arm_fixture(self, root, arm1_overrides=overrides)
+
+    def test_r1_m1_w_py_5_open_residual_partial_reduce_reconciliation(self) -> None:
+        # Positive: post-fix parity (partial included in eligible, residual END_OF_WINDOW only in all-closed).
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            report = c3.aggregate_exp_c3_report(self._fixture(root), root / "out", n_perm=50, seed=1)
+            a1 = report["arms"]["arm1_trend_m30"]
+            self.assertEqual(a1["pnl"]["partial_reduction_count"], 1)
+            self.assertEqual(a1["pnl"]["partial_reduction_net_eur"], 4.0)
+            self.assertEqual(a1["pnl"]["eligible_net_eur"], 28.0)
+            self.assertEqual(a1["pnl"]["full_exit_only_net_eur"], 24.0)
+            self.assertEqual(a1["pnl"]["all_closed_net_eur"], 28.4)
+            self.assertEqual(a1["hard21"]["hard21_eligible_cycles"], 16)
+            self.assertEqual(a1["hard21"]["economic_eligible_cycles"], 17)
+            self.assertEqual(a1["hard21"]["total_closed_cycles"], 18)
+            led = root / "ledgers" / "arm1_trend_m30" / "cycles.csv"
+            cycles, oos = c3.load_and_validate_cycles_csv(led, "arm1_trend_m30")
+            self.assertEqual(oos, 0)
+            same = [c for c in cycles if c["id"] == self.RESIDUAL_ID]
+            self.assertEqual(len(same), 2)
+            self.assertEqual(
+                {(c["exit_reason"], c["hard21_eligible"], c["economic_eligible"]) for c in same},
+                {("PARTIAL_ACTIVE_REDUCE", False, True), ("END_OF_WINDOW", False, False)},
+            )
+            econ = sum(c["net_eur"] for c in cycles if c["economic_eligible"])
+            self.assertEqual(abs(econ - 28.0) <= 1e-9, True)  # delta == 0.0 (float-exact within 1e-9)
+
+        # Adversarial: pre-fix R1-M1 JSON (partial wrongly dropped from eligible) vs CSV economic_eligible=True.
+        prefix_cases = [
+            ("eligible_net_only", {"override_eligible_net": 24.0}),
+            ("eligible_net_and_gross", {"override_eligible_net": 24.0, "override_eligible_gross": 25.6}),
+        ]
+        for label, extra in prefix_cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                with self.assertRaises(c3.NativeParityError) as ctx:
+                    c3.aggregate_exp_c3_report(self._fixture(root, **extra), root / "out", n_perm=50, seed=1)
+                self.assertIn("MXM_EXP_C3_CYCLES_CSV_ELIGIBLE_", str(ctx.exception))
+
 if __name__ == "__main__":
     unittest.main()
