@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 24 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 25 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E117–E122. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E123–E128. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -659,6 +659,48 @@ Reproducere aritmetică izolată. Rezervă 6 EUR, alte costuri de risc 0,09 EUR.
 
 Test propus în observator C# fără stocare persistentă. Pentru aceeași decizie și volum legal se compară rangul existent și rangul cu riscul alocatorului, păstrând tamponul, corelațiile, filtrele, costurile și limita DD. Se înregistrează prima divergență și dacă schimbă admiterea. Apoi, separat, aceleași intrări cu stop inițial fix, țintă, trailing cauzal, reevaluare și termen de diagnostic. Se urmăresc prima barieră executabilă, evoluția adversă și favorabilă, NET, costuri, durată, marjă și oportunități blocate. Ultima probă permite realocare într-un singur portofoliu. Cost mic pentru testele unitare, mediu pentru clasament și ridicat pentru replay integral. Se respinge explicația economică dacă ordinea nu schimbă admiterile sau avantajul dispare după costuri, pe perioade separate ori prin controlul concentrării. Nu se aleg retrospectiv pragurile câștigătoare.
 
+## Ediția 25 · Când un stop mai apropiat elimină o recuperare
+
+**E123 · P0 · Baza de comparație.** În [dovezile anuale Donor](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation) am reluat cele 264 de fragmente money din E117, cu verificare SHA-256 și cardinalitate. Folosim toate cele 212 cicluri, inclusiv 30 fără estimări recuperate. Între execuția intrării și prima cerere de închidere sau reducere, ambele excluse, există 11.644 minute UTC întregi așteptate și 11.644 valori distincte poziție–minut, numai evenimente MARK. 208 poziții au cel puțin o astfel de observație. Patru nu au o minută întreagă interioară. Marcajul NET condiționat este FloatingLiquidationEur minus comisionul de intrare, finanțarea raportată fiind zero. R = InitialRiskEur. Finalul include toate reducerile. Aceasta este acoperirea grilei alese, nu dovada că fiecare preț este proaspăt sau executabil.
+
+Din 77 de cicluri pierzătoare, 42 au avut marcaj pozitiv, 16 peste +0,02R, patru peste +0,05R și zero peste +0,10R înainte de prima cerere. Din 135 câștigătoare, 76 au trecut sub −0,02R, 45 sub −0,05R, 16 sub −0,10R și două sub −0,20R. O pierdere intermediară și o deteriorare persistentă pot arăta identic la prima trecere.
+
+**E124 · P0 · Ieșiri alternative pe aceleași intrări.** Declanșare la primul marcaj care atinge sau depășește pragul în sensul indicat. Comparație la minutul UTC următor, strict înainte de prima cerere originală. Δ = marcaj ulterior minus NET final al ciclului. Pozitiv favorizează ieșirea alternativă. Nu inventăm execuții când nu mai există marcaj. Pentru timp, prima minută UTC la sau după durata indicată. Pentru trailing, retragere din maximul observat după activare. Toate sunt probe separate.
+
+| Regulă diagnostică | Declanșări | Perechi | Δ EUR |
+|---|---:|---:|---:|
+| Pierdere 0,02R | 141 | 139 | −25,05 |
+| Pierdere 0,05R | 93 | 92 | −19,94 |
+| Pierdere 0,10R | 52 | 52 | −11,45 |
+| Pierdere 0,20R | 17 | 17 | +5,25 |
+| Profit 0,02R | 86 | 78 | −5,92 |
+| Profit 0,05R | 34 | 32 | −5,76 |
+| Profit 0,10R | 11 | 9 | −2,22 |
+| Revenire la zero după +0,02R | 43 | 42 | −4,40 |
+| Trailing 0,02R după +0,02R | 56 | 56 | −7,95 |
+| Trailing 0,02R după +0,05R | 22 | 22 | +0,69 |
+| Trailing 0,02R după +0,10R | 7 | 7 | −4,74 |
+| 15 minute | 133 | 130 | −10,14 |
+| 30 minute | 109 | 106 | −9,97 |
+| 45 minute | 88 | 88 | −4,32 |
+| 60 minute | 51 | 51 | +2,88 |
+
+La −0,10R, în cele 36 de cicluri care au terminat pe minus, diferența a fost +31,57 EUR. În cele 16 care au recuperat a fost −43,02 EUR. Împărțirea folosește semnul final cunoscut retrospectiv. Nu este filtru la decizie. Sumele Δ nu sunt profit de portofoliu și nu se adună între reguli. Nu s-au modelat prioritățile dintre ordine, traseul după ieșirea originală, capitalul eliberat, comisioane noi sau impactul asupra învățării.
+
+**E125 · P0 · Infirmări și sensibilitate.** La −0,20R toate cele 17 cazuri sunt din octombrie 2024. Fără ziua de intrare 23 octombrie, +5,25 devine −0,53 EUR. Dacă observăm doar la multipli UTC de cinci minute și evaluăm tot după un minut, Δ devine −1,28 EUR. Trailing după +0,05R ajută în 7/22, mediana −0,48 EUR, fără GBPUSD −8,15 EUR. Evaluarea după două minute dă −0,70 EUR pe 21 perechi. La 60 minute, +5,26 EUR în octombrie 2024 și −2,37 EUR în septembrie 2025, iar fără cea mai favorabilă zi agregatul devine −3,53 EUR. Rezultatele favorabile sunt fragile.
+
+**E126 · P1 · Viteza deteriorării.** Din cele 52, pierderea de cel puțin 0,10R în primele 15 minute apare la 11 poziții, toate din octombrie. Δ după o minută +8,64 EUR, 6/11 îmbunătățiri. Restul de 41 dau −20,09 EUR. La ferestre cumulative de 10 / 15 / 20 / 30 minute avem 8 / 11 / 18 / 19 perechi și Δ +13,82 / +8,64 / −0,43 / −2,57 EUR. Cu două minute întârziere +12,60 / +7,27 / −1,46 / −3,65 EUR. La pierdere de 0,05R în primele 15 minute Δ este negativ în ambele luni. Ipoteză exploratorie după comparații multiple. Pragurile nu sunt alese pentru producție. Test prospectiv cu timp până la atingere, amplitudine adversă raportată la volatilitatea disponibilă la intrare, spread și sesiune, apoi zile și simboluri separate. Respinge dacă avantajul nu rezistă schimbării cadenței, costurilor și perioadei. Nu există suport pentru time-exit universal.
+
+**E127 · P0 · Rezerva poate deveni insuficientă după o mișcare favorabilă.** În [wave2eval](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1834) Exposure transmite prețul de referință actual, stopul ancorat la intrare și SlipReserve păstrată. La 1975–2001 FloorGuard primește pozițiile active. În [alocator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L470) minimul configurației canonice este max(0,00002 × referință, 0,001 × distanța actuală până la stop). Dacă rezerva fixă scade sub minimul cerut, TryWorstCaseLossForGuard refuză expunerea, iar FloorGuard o include la eliminări obligatorii chiar dacă există spațiu în buget. Evaluate poate refuza și alte admiteri.
+
+Contraexemplu aritmetic LONG și SHORT cu celelalte condiții valide. MID 100, spread 0,002, slippage 0,5 bps pe sens, distanță 5. Rezervă inițială 0,005. La o mișcare favorabilă de 0,10 față de intrare distanța devine 5,10, minimul 0,00510. Testul eșuează. Cu distanța inițială 3, la avans 2 rezerva încă ajunge, la 2,01 devine insuficientă. Mecanism reproductibil prin formule, fără atribuire celor patru ieșiri FLOOR_GUARD din E06. Trebuie separat motivul datelor invalide de insuficiența economică. În test izolat se compară rezerva inițială cu maximul dintre aceasta și minimul recalculat, păstrând toate protecțiile și recalculând riscul agregat. Se respinge explicația dacă nu există evenimente reale relevante sau câștigul vine din diminuarea rezervelor.
+
+**E128 · P0 · Temporalitatea intrărilor.** [NextExecutableBar](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2011) poate găsi o deschidere strict ulterioară deciziei, la mai puțin de o oră. Ramurile 2334–2356 și 3250–3269 construiesc poziția și stopul cu acel preț. Există protecții pentru equity și FloorGuard la c ≤ EntryMs. Totuși, la 2233–2241, dacă există un semnal executabil suborar, lista de poziții intră în subDecisionBook fără același filtru de timp. Expunerea se construiește ca Held. Rezervarea resurselor este justificată. Prețul unei execuții viitoare nu trebuie să determine riscul cunoscut anterior.
+
+Test sintetic de cauzalitate, fără pretenția unei rulări native. Aceeași istorie până la 10:15, decizie la 10:00, prima deschidere a simbolului la 10:30. LONG la 100 sau 101, distanță 2, referință anterioară 100, rezervă slippage 0,01, gap efectiv 3%, volum și conversie unitare, cost de ieșire zero. Stopul viitor 98 sau 99 ar produce la 10:15 expuneri de 5,01 sau 4,01 EUR. Se cere test nativ cu un al doilea simbol activ la 10:15 și intrare decalată pe primul. Deciziile și riscul anterior trebuie să fie identice la orice schimbare exclusiv în viitor. Se verifică și anularea grupului de intrări la 3218–3243 când cotația de închidere viitoare lipsește sau este invalidă. Soluție de verificat cu ordine în așteptare, risc rezervat din informația deciziei și revalidare la evenimentul real. Cost redus pentru testul de prefix, mediu pentru integrare și ridicat pentru măsurarea efectului în portofoliu. Compatibilitatea Core–Replay–Cloud necesită aceeași ordine a evenimentelor și reconstrucție fără stocare persistentă.
+
+Ediția 25 nu certifică performanța, nu modifică parametri și nu implică rulări .NET, Cloud, broker sau desigilarea registrelor C1–C3.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -683,6 +725,7 @@ Test propus în observator C# fără stocare persistentă. Pentru aceeași deciz
 | 22 | E107–E111 | Riscul rezervat și estimarea la execuție | Prognoză la termen versus ciclu gestionat |
 | 23 | E112–E116 | Diagnostice la cerere și marcaje la termen | Prima barieră și traseele pereche |
 | 24 | E117–E122 | Marcaje după ieșire, volum și inversări de rang | Bariera executabilă și efectul în portofoliu |
+| 25 | E123–E128 | Ieșiri, rezerve și intrări decalate | Test nativ de cauzalitate și fluxuri de risc |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
