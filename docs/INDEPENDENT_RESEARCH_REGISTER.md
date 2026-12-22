@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 29 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 30 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E146–E151. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E152–E157. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -845,6 +845,37 @@ La Donor P20505 limitele A, B, C sunt −0,0199564, −0,0176363 și −0,021324
 
 **E151 · P0 · Proba următoare.** Înainte de a modifica dimensionarea trebuie separate efectele asupra scorului, volumului și eligibilității economice. Pe aceeași stare se compară decizia reală cu pragul normal la același volum și cu volumul natural calculat din limitele E145, exclusiv ca diagnostic. Se păstrează distinct IR terminal și IR complet cu sigma inițială, BRUT și NET cumulate, conversiile și noționalul inițial. Un singur eveniment matur la închiderea integrală, fără a recredita numerarul sau HARD21. Cost constant de agregare pe poziție, cu reconstrucție după restart de demonstrat în Cloud. Teste obligatorii pentru zero, una și mai multe reduceri, reversări de semn, rest minim, costuri, închideri simultane și paritate. Dacă lipsesc diferențele de decizie înaintea primei divergențe, această explicație se elimină local. Se păstrează toate protecțiile și verdictul UNDEMONSTRATED.
 
+## Ediția 30 · Volumul transmis managerului și măsurarea ciclului
+
+**E152 · P0 · Un caz identificabil din agregate.** În [C3 cu 17 instrumente](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468), M15 cu și fără pauză, 2025-W39 are trei reduceri și o singură închidere integrală, W40 zero fragmente. În ambele brațe toate intrările se închid, iar toate ieșirile în afara ciclurilor eligibile sunt reduceri. Cum o reducere precedă obligatoriu închiderea integrală, cele trei din W39 aparțin aceleiași poziții în fiecare braț. Singurul simbol cu cel puțin trei reduceri pe tot intervalul este ETHUSD. Unicul orizont este H4. BRUT +4,9924348085 EUR, costuri 0,1842056314 și NET +4,8082291771 sunt valorile săptămânii. Ele nu separă rezultatul fiecărui fragment și nu exclud prin ele însele o reducere anterioară.
+
+În [C3 cu 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), M15 fără pauză are o închidere fără reduceri în W39, NET +0,5302118185 EUR. Cu pauză are trei reduceri și o închidere, NET +4,2780173586 EUR. Suma acestor două rezultate alternative coincide cu NET restrâns la precizia raportată. Pentru BRUT și costuri abaterea este 10⁻¹⁰ EUR. Această coincidență este o pistă pentru compararea momentelor și volumelor. Nu se însumează capitalurile. Simbolul extins cu pauză poate fi ETHUSD sau AMD.US pe baza acestor numărători.
+
+**E153 · P0 · Limită asupra volumului natural.** [Managerul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L280) încearcă 50% la ambele declanșatoare. Dacă minimul este un pas, din n pași rămân ceil(n/2). Pentru trei reduceri succesive sunt necesari cel puțin cinci pași, de exemplu 5 → 3 → 2 → 1. Opt pași ar produce fragmente 4, 2, 1, 1 și nouă ar produce 4, 2, 1, 2. Nu atribui aceste volume rulărilor. Independent de grilă, trei reduceri plus restul cer cel puțin patru minime inițiale. În traseul inspectat fără suplimentare, pozițiile E152 cu trei reduceri provin deci din admiteri obișnuite. Este infirmată local explicația prin volum minim impus pentru acele poziții. Absența unei reduceri în celălalt braț nu identifică motivul.
+
+Pentru candidat fix și fără protecția activă, [alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L646) limitează volumul la minimul dintre 1,6 × spațiu de risc × NET unitar anticipat / (ln(20) × sigma unitară²), capacitatea totală, cea pe factor, marja și maximul deja plafonat. La capital și vârf de 300 EUR fără expuneri sau penalizare, spațiul este 84 EUR, plafonul de stop 13,50 EUR, cel de stres 45 EUR, cel pe factor 33,60 EUR, marja 150 EUR. Pentru minimum cinci pași identici cu minimul, riscul de stop per pas trebuie să fie cel mult 2,70 EUR, riscul pe factor cel mult 6,72 EUR și marja cel mult 30 EUR. Condiții necesare în acest exemplu. Dublarea sigma la același avantaj reduce volumul dat de prima formulă la un sfert. Lărgirea stopului poate limita separat volumul. Nicio propunere de rotunjire în sus.
+
+**E154 · P0 · Extinderea R01 la admiteri.** [Bucla suborară](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2339) adaugă marja și ca pending, și la marja folosită. Pentru al doilea candidat, dacă înaintea seriei rămân 60 EUR, prima rezervare este 25 EUR și pasul următor costă 10 EUR marjă, cu celelalte limite permisive rezultă trei pași la contabilizare unică și unul la dublare. Ambele admiteri pot apărea ca ADMIT. Numai prima permite o reducere.
+
+Test Python izolat al componentei de marjă, disponibil întreg 1–150 EUR, prima rezervare 1 până la disponibil, marjă pe pas 1, 2, 5, 10 sau 20 EUR, minim un pas, maxim zece. Din 56.625 combinații fără protecție, 19.353 rezultate identice, 25.764 respingeri suplimentare, 9.302 volume reduse cu divizare încă posibilă și 2.206 admiteri coborâte la un singur pas. Cu minim impus dispar schimbările dintre volume admise, rămân 25.764 respingeri suplimentare. Grila nu estimează frecvențe de piață. În cele șase brațe Trend am găsit numai două REJECT_MARGIN_CAP, ambele M30 restrâns. Nu se știe dacă provin din dublare. Testul cere urmărirea inclusiv a admiterilor simultane.
+
+**E155 · P0 · Altă diferență între căile de alocare.** [Suborar](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2297), BuildSubCand este apelat la volumul minim. Costul unitar estimat este apoi multiplicat cu volumul ales. Comisionul la intrarea executată este calculat la volumul real. [Orar](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L3142), comisionul minim declanșează o căutare iterativă și verificarea volumului final. Exemplu sintetic cu comision pe sens max(0,20 EUR, 0,02 × volum), BRUT unitar 0,20 EUR și alte costuri zero. La cinci unități NET calculat cu tariful unitar de la minim este −1 EUR, față de +0,60 EUR la tariful aferent volumului. Demonstrează dependența de tarif, fără a garanta admisibilitatea. ETHUSD are comision agregat zero în brațele E152. Nu există suport pentru a atribui acestui mecanism diferența ETHUSD. Verificarea se prioritizează pe instrumentele cu tarife neliniare confirmate.
+
+**E156 · P0 · Defect de raportare reprodus.** [Agregarea pe simbol](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/mxm_wave2_custody_eval.py#L2588) adaugă fiecare fragment în nets și wins. [Media, winRate și irPerCycle](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/mxm_wave2_custody_eval.py#L2632) folosesc fragmentele. În opt brațe C3, 1.108 cicluri și 128 reduceri, 21 dintre cele 61 de combinații active simbol–braț au fragmente suplimentare. Am verificat toate mediile raportate. Cum în aceste brațe toate intrările sunt închise și eligibile, media pe ciclu se recuperează din NET total / închideri eligibile. Această scurtătură nu este generală.
+
+| ETHUSD | Medie raportată EUR | Medie pe ciclu EUR | Fragmente / cicluri |
+|---|---:|---:|---:|
+| M30 restrâns | −0,059559 | −0,098843 | 78 / 47 |
+| M15 restrâns | +0,223857 | +0,277891 | 36 / 29 |
+| M15 restrâns cu pauză | +0,340374 | +0,497469 | 38 / 26 |
+| M15 extins cu pauză | +0,269103 | +0,372605 | 36 / 26 |
+
+O singură inversare strictă a ordinii după media NET în comparațiile între simboluri din același braț. La M15 extins cu pauză SpotCrude trece de la −0,205315 la −0,213366 EUR, iar JPM.US rămâne −0,212531 EUR. Efect mic, demonstrat în raport. Nu dovedește folosirea acestor medii de către decizia de tranzacționare. Totalul NET și numărătoarea HARD21 rămân neschimbate.
+
+**E157 · P0 · Limitele reconstrucției și proba de acceptare.** Cu W fragmente pozitive, P reduceri și N cicluri complete, numărul ciclurilor pozitive este între max(0,W−P) și min(W,N), deoarece fiecare reunire reduce numărul câștigurilor cu cel mult unu. Pentru ETHUSD M15 restrâns cu pauză, 24/38 fragmente pozitive permit între 12 și 24 câștiguri din 26. Nici rata exactă, nici dispersia pe ciclu nu se pot deduce doar din aceste agregate. Control separat pe E107, rata pe fragmente → cicluri este 63,96% → 63,68% Donor, 47,04% → 46,52% Search, 46,02% → 46,17% Calibrated. Sensul distorsiunii diferă.
+
+Se recomandă două agregări explicit separate în evaluator, pe execuție și pe identificator de poziție, cu recunoașterea ciclului la închiderea integrală și păstrarea fluxurilor la datele lor. Test de invariabilitate la împărțirea aceleiași ieșiri cu totaluri economice neschimbate. Media, rata și IR pe ciclu trebuie să rămână identice. Cost liniar în fragmente, stare proporțională cu pozițiile deschise în flux ordonat. Pentru alocare, compararea în paralel a marjei unice și a tarifării la volumul ales, cu toate limitele de stop, stres, DD și marjă reverificate. Fără schimbări de cod sau activare. Efectul asupra profitabilității rămâne nedemonstrat.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -874,6 +905,7 @@ La Donor P20505 limitele A, B, C sunt −0,0199564, −0,0176363 și −0,021324
 | 27 | E133–E138 | C1–C3, expunere, concentrare, vârf equity | Prima divergență pe ETHUSD |
 | 28 | E139–E145 | Divergențe C3 și limitele reducerilor | Compararea deciziilor ETHUSD înainte și după alocare |
 | 29 | E146–E151 | Rezultatul terminal, ciclul complet și pragurile protejate | Separarea efectelor de scor, volum și eligibilitate |
+| 30 | E152–E157 | Volum, marjă și statistici pe ciclu | Verificare pe poziție și convergența costurilor |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
