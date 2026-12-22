@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 25 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 26 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E123–E128. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E129–E132. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -701,6 +701,38 @@ Test sintetic de cauzalitate, fără pretenția unei rulări native. Aceeași is
 
 Ediția 25 nu certifică performanța, nu modifică parametri și nu implică rulări .NET, Cloud, broker sau desigilarea registrelor C1–C3.
 
+## Ediția 26 · Efectul asupra admiterii și limitele ieșirii rapide
+
+**E129 · P0 · Din E128 până la decizie.** Am verificat pe main 0e85f67 fișierele [wave2eval](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2233) și [alocator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L646). În cazul unei execuții decalate, un stop construit din deschiderea viitoare poate ajunge în calculul riscului înainte de execuție. Test local Decimal al ecuațiilor de volum, cu celelalte filtre presupuse satisfăcute. Equity și vârf 300 EUR, prag cu tampon 216 EUR, spațiu 84 EUR, plafon pe factor 33,60 EUR. Expunere deja existentă pe factorul lui B de 21 EUR, în afara lui A. B cere 8 EUR risc pe unitate, minim și pas 1, maxim 1, avantaj 0,30 EUR, sigma 1, marjă 10 EUR, marjă utilizată 40 EUR, fără alte rezervări. Scor pozitiv, fără limitare statistică.
+
+La 10:15, cu viitoarea intrare LONG A la 10:30, prin ipotezele E128 obținem următoarele valori.
+
+| Preț viitor A | Risc A EUR | Volum maxim B după factor | Rezultat în calculul alocatorului |
+|---:|---:|---:|---|
+| 99 | 6,01 | 0,82375 | refuz |
+| 100 | 5,01 | 0,94875 | refuz |
+| 101 | 4,01 | 1,07375 | o unitate |
+
+Același efect la SHORT cu prețurile inversate. Cu celelalte expuneri pe factor de la 18 la 23 EUR din cent în cent, la trecerea de la 100 la 101 pentru LONG sau la 99 pentru SHORT, se schimbă 100/501 decizii în fiecare sens. Intervalul este (20,59, 21,59] EUR. Control cu A pe alt factor, zero schimbări din 501 în fiecare sens. Distribuția grilei nu reprezintă frecvență de piață. Nu s-au rulat C# sau întregul lanț de filtre și nu s-a atribuit o execuție reală acestui efect.
+
+Test de acceptare propus. Se modifică numai datele ulterioare momentului evaluat, inclusiv prețul, absența și validitatea primei deschideri. Se compară pe fiecare simbol intențiile, starea, marja, riscul, motivele de refuz și volumul înainte de momentul modificat. Rezervarea trebuie calculată din informațiile deciziei și păstrată până la execuție sau expirare. La execuție se reevaluează prețul, costul, conversia și protecțiile. Repetare după reconstrucția stării. Cost redus pentru test, mediu pentru integrare, ridicat pentru atribuirea economică prin replay pereche.
+
+**E130 · P0 · Când poate apărea efectul E127.** MID inițial 100, slippage 0,5 bps, prețuri pozitive, rezerva fixă S și distanța inițială D. Pentru o mișcare favorabilă x față de intrare și stop fix, componenta distanței din minim depășește S când x > 1000 × S − D. La egalitate testul respectiv trece. Celelalte condiții se verifică separat. Testate ambele direcții, patru spreaduri și șase distanțe, exact la limită și cu încă 0,001 unități de preț.
+
+| Spread | S | Avans la limită pentru D = 1 | D = 3 | D = 5 |
+|---:|---:|---:|---:|---:|
+| 0,002 sau 0,005 | 0,005 | 4 | 2 | 0 |
+| 0,010 | 0,010 | 9 | 7 | 5 |
+| 0,020 | 0,020 | 19 | 17 | 15 |
+
+La D = 5 și spread mic, chiar un avans pozitiv foarte mic poate conta. Nu generalizăm la orice stop sau spread. Înainte de schimbări se separă contoarele FloorGuard pentru rezervă invalidă, date invalide și insuficiență de capital. În observator se compară cu actualizarea conservatoare a rezervei, fără diminuarea minimului.
+
+**E131 · P1 · Comentariu neactualizat.** [CausalUnitEconomicsGovernance.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalUnitEconomicsGovernance.cs#L468) descrie la 468–469 cote de 15% din spațiu și 3,5% din equity pentru stop, 45% și 12,5% pentru stres. Configurația implicită din liniile 58–64 și 82–88 folosește 22% și 4,5%, respectiv 55% și 15%. La 300 EUR și multiplicator unu rezultă 13,50 și 45 EUR în cod, față de 10,50 și 37,50 EUR din comentariu. Limite individuale înaintea restricțiilor de factor, marjă și portofoliu. Divergență documentară. Nu demonstrează o relaxare față de mandat sau necesitatea modificării parametrilor. Test recomandat pe valorile efectiv transmise, inclusiv cu drawdown.
+
+**E132 · P0 · Control de concentrare pentru E126.** Aceleași marcaje Donor, diferența dintre valoarea condiționată ulterioară și NET final. La pierdere de 0,10R în primele 15 minute, 11 perechi pe cinci zile de intrare. Δ +8,63792 EUR după o minută, din care GBPUSD +10,22819, EURJPY +0,99702, XAUUSD −2,58729. Fără GBPUSD rămân −1,59027 EUR. Cu observații la multipli UTC de cinci minute rămân șase perechi, +1,81665 EUR după un minut și +2,22885 după două. La pragul 0,05R și observații minutare, 58 de perechi dau −11,54707 EUR deși GBPUSD contribuie +24,10953. Rezultatul nu susține o regulă generală de închidere rapidă. Nicio selecție retrospectivă de simboluri. Pentru continuare se fixează înainte de evaluare aceleași praguri și ferestre pe alte intervale, cu costuri și cotații executabile. Se verifică separat efectul trecerii de la 11 la șase observații și cel al întârzierii pe perechi comune.
+
+Ediția 26 păstrează verdictul UNDEMONSTRATED. Un singur registru independent activ în GitHub. Edițiile private cumulative documentează reproducerea.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -726,6 +758,7 @@ Ediția 25 nu certifică performanța, nu modifică parametri și nu implică ru
 | 23 | E112–E116 | Diagnostice la cerere și marcaje la termen | Prima barieră și traseele pereche |
 | 24 | E117–E122 | Marcaje după ieșire, volum și inversări de rang | Bariera executabilă și efectul în portofoliu |
 | 25 | E123–E128 | Ieșiri, rezerve și intrări decalate | Test nativ de cauzalitate și fluxuri de risc |
+| 26 | E129–E132 | Admitere, rezerve și concentrare | Probe native pe prefix identic și validare separată |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
