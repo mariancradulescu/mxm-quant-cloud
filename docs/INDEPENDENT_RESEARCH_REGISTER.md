@@ -1,6 +1,6 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**21 decembrie 2026 · Ediția 22 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 23 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
@@ -571,6 +571,55 @@ Pe cele 182, riscul a crescut la revalidare în 86 de cazuri cu 3,10 EUR însuma
 **E111 · P0 · Proba de separare.** În observator se fixează la execuție prețul țintă, stopul declanșator, prețul de rezervă, vârsta și originea saltului maxim, volumul minim și ales, riscul și marja, distribuția NET și termenul inițial. Se păstrează separat rezultatul ipotetic la termen la prima cotație executabilă validă, rezultatul la prima barieră și ciclul gestionat complet. Se raportează absența cotației sau conversiei și durata până la disponibilitate. Diferența între estimare și prima măsură verifică prognoza, iar celelalte diferențe localizează efectul barierei și managementului. Impactul asupra portofoliului cere apoi trasee distincte cu fonduri și protecții comune. Separat se compară stopul inițial și rezerva în aceleași unități fără relaxarea protecției. Se respinge orice aparent câștig produs doar prin micșorarea numitorului R, excluderea cazurilor cu date lipsă sau selecția unui singur simbol. Prioritate pentru sursele monetare necunoscute și cele șapte reevaluări.
 
 
+## Ediția 23 · Sursa monetară, estimarea la termen și managementul
+
+**E112 · P0 · Cauza observată la cerere.** [Evaluarea 49748176630](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Reconciliate E97 și E107 cu 2.464 rânduri din toate cele 21 de fragmente management, SHA-256 verificate față de indexuri. Cheie variantă, poziție și milisecunda cererii. Fiecare dintre cele 283 de închideri CURRENT_MONETARY_SOURCE_UNKNOWN are diagnostic simultan. Sunt 169 perechi simbol–moment, 170 dacă includem direcția. 87 apar într-o variantă, 53 în două, 30 în trei. Doar 26 de date UTC. Variantele reprezintă portofolii alternative. Nu se cumulează sumele în EUR.
+
+| Diagnostic la cerere, n / NET final EUR | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Expiră doar partea opusă dintre BID și ASK | 18 / −15,60 | 42 / −41,36 | 30 / −12,87 |
+| Expiră doar partea cerută dintre BID și ASK | 12 / −4,99 | 37 / −23,40 | 36 / −10,60 |
+| Expiră ambele | 15 / −10,29 | 40 / −13,99 | 31 / −6,02 |
+| Fără expirare directă, conversie a monedei cotate indisponibilă | 1 / +0,71 | 6 / +0,77 | 4 / −0,44 |
+| Fără expirare directă, conversie pentru comision indisponibilă și refuz de cost | 3 / −8,57 | 4 / −4,74 | 4 / −4,53 |
+
+Primele trei rânduri includ și 1 / 3 / 6 cazuri cu conversie indisponibilă, respectiv. Partea necesară lichidării era cunoscută în 112 cazuri, incluzând 90 cu partea opusă expirată. StopObserved fals în toate 283, fără garanție în intervalele neobservate. Din 287 de diagnostice, trei survin după cereri de protecție globală deja în așteptare și unul repetă indisponibilitatea după o cerere deja emisă. Originea expirării în sesiune, activitate redusă sau lacună tehnică rămâne neidentificată.
+
+**E113 · P0 · Cererea și execuția.** [Program.cs, Tick](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L587). Motorul grupează actualizările cu aceeași milisecundă, apoi procesează ceasul coincident înainte de Tick. Direct cere ambele părți acoperite, necroșate și vechi de cel mult 30 s. La tranziția în necunoscut, sistemul poate cere închiderea chiar cu BID valid pentru LONG sau ASK valid pentru SHORT. Nu eliberează capital la cerere. Ramura direcțională cere actualizarea ulterioară a părții de lichidare și cotație monetară completă pentru decontare. Latența mediană până la execuție a fost 4,783 / 5,655 / 5,388 s. Peste 30 s au fost 3 / 7 / 4 cazuri. Maxim 85,703 s în fiecare variantă. Prima cotație eligibilă nu a fost verificată independent tick cu tick.
+
+| Subgrup cu marcaj condiționat | n | NET la cerere EUR | NET final EUR | Diferență EUR |
+|---|---:|---:|---:|---:|
+| Donor | 17 | −15,43638 | −15,28280 | +0,15358 |
+| Search | 42 | −41,21465 | −41,35782 | −0,14317 |
+| Calibrated | 30 | −12,64722 | −12,86914 | −0,22193 |
+
+Marcaj = ConditionalFloatingEur minus comisionul de intrare rămas plus NET al reducerilor anterioare. Finanțare contabilizată zero. Partea observată avea vechime mediană 9,007 s, maximă 29,865 s. Prețul nu este garantat executabil. În aceste 89 de cazuri pierderea agregată era aproape integral prezentă la cerere. Pentru restul de 194 diferența rămâne necunoscută. Rezultatul nu măsoară valoarea menținerii poziției după restabilirea datelor.
+
+**E114 · P0 · Prognoza și selecția.** Aceleași 194/202 fragmente de admitere accesibile ca la E109. Reproduse cele 37 de intrări Donor cu MeanEur ≥ 0,10 × InitialRiskEur. Toate provin din 9 zile UTC între 14 și 23 octombrie 2024, cu 13 perechi de intervale de poziție suprapuse. Din 212 intrări Donor, 174 sunt în octombrie 2024 și 38 în septembrie 2025.
+
+116 fragmente money Donor consecutive 00151–00266, digesturi verificate. Pentru 22 există marcaj la AuthorityEnd, calculat din FloatingLiquidationEur după costuri de ieșire minus comisionul de intrare. Nicio reducere până atunci. Toate 22 au marcaj sub media anticipată. Estimare +86,24940 EUR, marcaj −34,26034 EUR (8 pozitive), final −35,24700 EUR. Fără GBPUSD rămân 14, cu +61,48940 / −14,57830 / −15,48971 EUR. Control descriptiv. Alte 14 au închis înainte de termen. A cincisprezecea a cerut închiderea cu 39,419 s înainte de termen și a executat după acesta, fără marcaj valid la termen. Selecția pe supraviețuirea poziției poate elimina câștiguri rapide. Nu certifică eroarea necondiționată a prognozei.
+
+**E115 · P0 · Cele șapte reevaluări.** Șase zile, fără suprapunere între cele șapte poziții. Toate valorile sunt EUR. La cerere sunt incluse reducerile deja realizate și costurile rămase conform E113. Ultima coloană măsoară ore între termen și cerere.
+
+| Poziție | Simbol | Estimare | La termen | La cerere | Final | Ore |
+|---|---|---:|---:|---:|---:|---:|
+| P19539 | EURJPY | +4,86 | +1,23 | +1,94 | +1,96 | 2 |
+| P21676 | EURJPY | +3,44 | +0,94 | +0,94 | +0,96 | 0 |
+| P22265 | EURJPY | +13,83 | −6,94 | −7,90 | −7,87 | 5 |
+| P22658 | GBPUSD | +8,90 | −6,80 | −6,80 | −6,88 | 0 |
+| P24291 | XAUUSD | +3,11 | −1,79 | −1,00 | −0,99 | 1 |
+| P25943 | GBPUSD | +2,72 | −7,89 | −7,89 | −7,86 | 0 |
+| P33402 | XAUUSD | +2,41 | −6,95 | −11,64 | −11,62 | 2 |
+| Total fără rotunjiri intermediare | | +39,26613 | −28,21168 | −32,36043 | −32,29884 | |
+
+Diferențe succesive −67,47781 / −4,14875 / +0,06159 EUR. Fără P33402 variația dintre termen și cerere devine aproximativ +0,54 EUR. Fără cele două GBPUSD, estimare +27,65 și marcaj la termen −13,51 EUR. Șase din șapte au avut marcaj pozitiv până la termen inclusiv, niciuna ≥ +0,10R în punctele observate. Nu sunt extreme tick cu tick. La P19539 realocarea a fost refuzată la reducere și la închiderea finală. La P24291, GBPUSD P24429 a fost cerut la execuția închiderii, executat 2,462 s mai târziu și a încheiat cu +1,77 EUR. Contribuția incrementală necesită traseu pereche cu același capital.
+
+**E116 · P0 · Risc și transfer.** La cele 37 de intrări, revalidarea crește riscul în 16 cazuri cu 0,75377 EUR cumulat, dintre care trei din cele șapte cu 0,23365 EUR. Nu sunt expuneri simultane sau măsuri ale componentei salturilor. StopAlreadyReached fals la toate cele 37 de execuții. [Geometria istorică](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L137) distinge opțional declanșatorul de rezervă. Revalidarea singură nu identifică distanța structurală.
+
+În [wave2eval actual](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1848) lipsa barei M5 poate duce la folosirea ultimei închideri M5/H1 în evaluarea adversă. FloorGuard poate aștepta o bară nouă și folosi extrema adversă a barei de revenire. Această convenție de stres diferă de un prim tick executabil. Nu atribuim C1–C3 sau cBot regula istorică de 30 s.
+
+**Proba următoare.** Prioritate pentru reconstrucția la termen inclusiv după ieșirea timpurie și pentru prima barieră, apoi comparația traseelor cu și fără realocare. Distinge ultimul preț, vârsta fiecărei părți, conversia, protecția și eligibilitatea execuției. Păstrează în memorie starea minimă pe simbol, reconstruită cauzal la restart, fără dependențe externe. În replay izolat se injectează expirarea unei singure părți, a ambelor, a conversiei și revenirea cu salt. Se verifică lipsa execuțiilor pe preț vechi, capitalul blocat și DD inclusiv flotant. Cost mic pentru teste sintetice, ridicat pentru replay integral. Se respinge avantajul care dispare la costuri complete, la eliminarea dependenței de un singur episod sau prin includerea cazurilor lipsă. Nicio modificare a protecțiilor.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -593,5 +642,6 @@ Pe cele 182, riscul a crescut la revalidare în 86 de cazuri cu 3,10 EUR însuma
 | 20 | E97–E101 | 978 de cicluri, rezultat în R și durată | Valoarea continuării după intrare |
 | 21 | E102–E106 | Costuri sub 0,10R și marcaje pe 13 poziții | Verificare pe trasee executabile |
 | 22 | E107–E111 | Riscul rezervat și estimarea la execuție | Prognoză la termen versus ciclu gestionat |
+| 23 | E112–E116 | Diagnostice la cerere și marcaje la termen | Prima barieră și traseele pereche |
 
-La această ediție nu s-a recompilat .NET și nu s-au deschis registrele individuale sigilate. Cele 38 de teste Python Track C au trecut și la această verificare. Nicio schimbare de cod în această ediție.
+În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
