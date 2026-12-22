@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 27 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 28 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E133–E138. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E139–E145. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -773,6 +773,45 @@ Prioritate pentru prima divergență ETHUSD în M30 și primul semnal suprimat �
 
 Verdict UNDEMONSTRATED. Fără compilare .NET, modificare de motor sau activare operațională.
 
+## Ediția 28 · Unde se despart traseele C3
+
+**E139 · P0 · Localizarea în timp.** Recalculate cu Decimal cele 49 de săptămâni din fiecare pereche [17 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [25 simboluri](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), revizia 0e85f67, arhive cu SHA-256 confirmate. [Agregarea](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/mxm_wave2_custody_eval.py#L2551) folosește săptămâna ISO UTC a ieșirii. Diferențe 25 minus 17, inclusiv săptămânile parțiale pentru reconcilierea NET. Nicio schimbare HARD21. Prima diferență observabilă în NET sau cicluri eligibile la această rezoluție poate fi ulterioară divergenței deciziilor.
+
+| Configurație | Prima săptămână diferită | ΔNET atunci EUR | Săptămâni diferite | ΔNET pe interval EUR |
+|---|---|---:|---:|---:|
+| Control | 2024-W44 | −7,34688 | 13 | −39,80782 |
+| M30 | 2024-W46 | −2,40561 | 21 | −20,32565 |
+| M15 | 2024-W50 | +0,94428 | 15 | −13,65753 |
+| M15 cu pauză | 2024-W50 | +0,94428 | 14 | −8,30092 |
+
+M30 în W45 are în ambele variante șase cicluri eligibile, trei reduceri și −18,37265 EUR. În W46 apar două închideri eligibile numai la 25. În W47 numărul reducerilor trece de la șase la zero. În ambele perechi M15, până la W49 inclusiv există șapte închideri eligibile. În W50 la 25 apar trei închideri eligibile și trei reduceri, la 17 zero. În W51 fiecare configurație M15 are cinci închideri eligibile. Reducerile trec de la două la zero, iar NET de la +0,09149 la −2,08249 EUR. Controlul primei divergențe trebuie să includă pozițiile și starea anterioare săptămânii respective.
+
+**E140 · P0 · Legătura ETHUSD–H8 fără acces la poziții individuale.** În cele șase brațe Trend, terminalEndOfWindowPositions este zero. Am reconciliat numărul de reduceri cu PARTIAL_ACTIVE_REDUCE, contorul managerului, sumele pe simbol și pe săptămână și diferența dintre fragmente și cicluri eligibile pe orizont. Câmpul terminalReconciledPositions desemnează aici reducerile. Un ciclu poate avea mai multe reduceri.
+
+M30 la 17 are 35 reduceri, 31 pe ETHUSD și 20 pe H8. Prin incluziune–excluziune, între 16 și 20 sunt simultan ETHUSD și H8. La 25 rămân patru reduceri, trei pe ETHUSD și zero pe H8. Pe H8 ciclurile eligibile cresc de la 45 la 60, NET scade de la +11,91907 la −1,68450 EUR. În 2025-W19–W22, la 17 sunt 25 reduceri. Cel puțin 21 sunt pe ETHUSD și cel puțin șase sunt simultan ETHUSD și H8, deoarece 31 + 20 + 25 − 2 × 35 = 6. La 25 dispar toate reducerile în acele săptămâni. NET al întregului portofoliu în fereastră trece de la +9,32895 la +0,86641 EUR. Aceste limite stabilesc concentrarea evenimentelor. Nu identifică profitul incremental al unei reduceri.
+
+**E141 · P0 · Cât de des putea managerul să reducă.** [Alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L95) cere minimum opt închideri în 56 zile pentru activarea protecției statistice. [Evaluatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1641) pornește cu closedIr gol. Numai închiderea integrală adaugă un rezultat. Înainte de a noua admitere nu pot exista opt închideri. În fiecare braț ADMIT plus ADMIT_BREAKER_MIN_VOLUME reconciliază intrările. Eliminând primele opt admiteri în ordine de decizie, rezultă următoarele frecvențe ale minimului impus.
+
+| Configurație | 17 simboluri | 25 simboluri |
+|---|---:|---:|
+| M30 | 132/152 = 86,84% | 179/180 = 99,44% |
+| M15 | 133/134 = 99,25% | 177/178 = 99,44% |
+| M15 cu pauză | 110/114 = 96,49% | 141/146 = 96,58% |
+
+La M30 extins rămâne cel mult o admitere după primele opt care ar fi putut avea volum suficient pentru o reducere. Minimul contractual nu permite simultan un fragment și un rest legale. O admitere obișnuită poate și ea ajunge la minim. Nu știm câte volume s-ar fi schimbat fără această constrângere. Acest calcul nu identifică pozițiile, nu demonstrează că impunerea minimului a cauzat pierderile și nu justifică relaxarea protecției.
+
+**E142 · P0 · Filtrul statistic și calendarul.** Chiar la începutul W47 din 2024, M30 are șase închideri în universul restrâns și opt în cel extins. La începutul W51 M15 are șapte, respectiv zece. Numai universul extins poate avea protecția deja activă în acele momente. Pragul numeric este necesar, insuficient fără media și dispersia serială a IR. În 2025-W39, pentru o decizie din săptămână înainte de unica închidere eligibilă, ultimele 56 de zile includ cele șapte săptămâni complete W32–W38 și o parte din W31. M15 la 17, cu și fără pauză, are între 3 și 6 închideri, astfel că protecția statistică nu se poate activa atunci. La 25 intervalul este 6–11 fără pauză, 3–8 cu pauză. Numerele săptămânale nu localizează momentul intrării sau starea efectivă a filtrului.
+
+**E143 · P0 · Verificarea explicației prin semnal.** Acoperirile raportate pentru cele 17 instrumente comune coincid, la fel agregatele de bare și tickuri pentru cele 13 de bază. Nu apare un instrument crypto nou. [Motorul intraday](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L590) folosește modele separate prin clasă, orizont și regim. [Autoritatea executivă](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeExecutiveAuthority.cs#L271) transmite toate barele informaționale motorului și aplică eligibilitatea monetară semnalelor rezultate. Pentru fiecare pereche 17/25 sunt identice atât EffectiveObsByHead H4/H8, cât și numerele de candidați emiși pentru CryptoCfd, EnergyCfd, MetalCfd și FxMajor. CryptoCfd are 380/380 în M30, 214/214 în M15, 109/109 cu pauză. Ipoteza reducerii numărului total de semnale crypto prin extindere este infirmată în aceste agregate. Egalitatea numerelor nu dovedește egalitatea semnalelor ETHUSD, a scorurilor, a prețurilor sau a momentelor.
+
+**E144 · P0 · Pauza și concentrarea.** La M15 fără pauză, diferențele 25 minus 17 în 2024-W51 și 2025-W39 însumează exact la precizia raportată ΔBRUT −6,9579025580 EUR, ΔNET −6,4519891025 EUR, zero diferență de cicluri eligibile și cinci reduceri mai puțin. Toate patru coincid cu diferențele anuale ETHUSD. Cu pauză, diferența anuală ETHUSD se abate de la suma acelor săptămâni cu −0,5422986890 EUR NET. Coincidența nu permite identificarea tranzacțiilor.
+
+În ambele universuri, prima diferență săptămânală între M15 cu pauză și M15 fără pauză apare în 2025-W01. La 17, în W29 și W30 apar cinci reduceri suplimentare și ΔNET +5,52104 EUR. În restul perioadei ΔNET este −0,49473 EUR. La 25, în W29, W30 și W39 apar opt reduceri suplimentare și ΔNET +8,57900 EUR. Restul perioadei +1,80393 EUR. Aceste ferestre sunt alese retrospectiv prin schimbarea numărului de reduceri. Diferența dintre efectele pauzei în cele două universuri este +5,35661 EUR. W15 și W39 contribuie împreună +6,05198 EUR, celelalte săptămâni −0,69537 EUR. Nicio dovadă de avantaj stabil prin pauză.
+
+**E145 · P0 · Proba de separare.** În replay izolat, observator determinist pe decizie, verificarea primei nepotriviri se face în această ordine. Semnal ETHUSD înainte de filtrare, eligibilitate, oportunități concurente, istoric de închideri și prag statistic, volume permise de fiecare limită, volum ales, posibilitate legală de reducere, decizie și execuție. Se prioritizează M30 W45–W47 și M15 W49–W51 din 2024, apoi M30 W19–W22 și M15 W39 din 2025. Ferestrele necesită starea acumulată anterior. Nu se repornește capitalul. Se calculează în paralel numai pentru diagnostic volumul anterior impunerii minimului, fără plasare. Dacă este tot minim sau insuficient pentru reducere, acea explicație se elimină local. Dacă semnalul diferă deja, se urmăresc intrările, conversia și modelul înainte de alocare. Dacă volumele coincid, se compară oportunitatea și politica de ieșire. Cost mic pentru agregate, mediu pentru contoare și comparația în memorie, ridicat pentru replay pereche. Fără modificarea protecțiilor, fără stocare persistentă în produs și fără inferențe de calificare din aceste ferestre.
+
+Ediția 28 reprezintă analiză de rapoarte, cod și recalculări locale. Fără desigilare, compilare .NET sau execuții operaționale. Verdict UNDEMONSTRATED.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -800,6 +839,7 @@ Verdict UNDEMONSTRATED. Fără compilare .NET, modificare de motor sau activare 
 | 25 | E123–E128 | Ieșiri, rezerve și intrări decalate | Test nativ de cauzalitate și fluxuri de risc |
 | 26 | E129–E132 | Admitere, rezerve și concentrare | Probe native pe prefix identic și validare separată |
 | 27 | E133–E138 | C1–C3, expunere, concentrare, vârf equity | Prima divergență pe ETHUSD |
+| 28 | E139–E145 | Divergențe C3 și limitele reducerilor | Compararea deciziilor ETHUSD înainte și după alocare |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
