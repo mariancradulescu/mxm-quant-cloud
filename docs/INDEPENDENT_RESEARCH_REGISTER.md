@@ -1,8 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 23 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 24 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
+
+Ultima analiză este E117–E122. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -620,6 +622,43 @@ Diferențe succesive −67,47781 / −4,14875 / +0,06159 EUR. Fără P33402 vari
 
 **Proba următoare.** Prioritate pentru reconstrucția la termen inclusiv după ieșirea timpurie și pentru prima barieră, apoi comparația traseelor cu și fără realocare. Distinge ultimul preț, vârsta fiecărei părți, conversia, protecția și eligibilitatea execuției. Păstrează în memorie starea minimă pe simbol, reconstruită cauzal la restart, fără dependențe externe. În replay izolat se injectează expirarea unei singure părți, a ambelor, a conversiei și revenirea cu salt. Se verifică lipsa execuțiilor pe preț vechi, capitalul blocat și DD inclusiv flotant. Cost mic pentru teste sintetice, ridicat pentru replay integral. Se respinge avantajul care dispare la costuri complete, la eliminarea dependenței de un singur episod sau prin includerea cazurilor lipsă. Nicio modificare a protecțiilor.
 
+## Ediția 24 · Intrare, volum, stop, rezervă și ieșire
+
+**E117 · P0 · Extinderea verificării E114.** La [aceleași dovezi anuale](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation) am verificat 264 fragmente monetare Donor, 00151–00365 și 04136–04184, prin SHA-256 și număr de rânduri față de index. Evenimentele de deschidere și ultima închidere sunt disponibile pentru toate cele 212 poziții. Din cele 182 estimări recuperate la E109, 158 vizează termenul, iar 24 folosesc cicluri realizate. Cele 30 fără estimări rămân separate.
+
+Din 158, există 57 de marcaje Donor valide la termen, 100 de închideri anterioare și cazul P31393 fără valoare validă la termen. Pentru cele 57, estimare +120,31030 EUR, marcaj −78,77700 EUR, final −72,77393 EUR. 14 marcaje pozitive, toate 57 sub media anticipată. Cele 101 fără marcaj Donor însumează +60,60654 EUR la închidere. Selecția după disponibilitate favorizează păstrarea în eșantion a pozițiilor care nu au încasat rapid ținta.
+
+**E118 · P0 · Reconstrucție după închidere.** Am căutat în Search și Calibrated intrări identice cu Donor ca simbol, sens, orizont, origine, milisecundă de deschidere și volum, menținute fără reducere peste termenul Donor. Am verificat comisionul de intrare și valoarea inițială identice. 114 fragmente monetare alternative verificate prin SHA-256. Cele 15 potriviri reprezintă 10 poziții distincte, cu acord exact la termen când ambele variante sunt disponibile. Rezultatul condiționat deduce comisionul de intrare din FloatingLiquidationEur. Nu există o nouă simulare a portofoliului.
+
+| Grup | n | Media anticipată însumată EUR | Marcaje la termen EUR | Final Donor EUR |
+|---|---:|---:|---:|---:|
+| Recuperate după ieșirea timpurie | 10 | +18,09346 | +3,29881 | +17,84762 |
+| Total cu termen observat | 67 | +138,40376 | −75,47819 | −54,92631 |
+| Dintre acestea, estimare ≥0,10R | 25 | +94,19652 | −31,16623 | −27,50243 |
+
+În trei din zece, marcajul depășește estimarea. În total, închiderea Donor a păstrat cu 14,54881 EUR mai mult decât marcajul celor zece. Cele 91 lipsă rămân necunoscute. Pentru a egala estimarea agregată de +241,03699 EUR ar trebui ca marcajele lor să însumeze aproximativ +316,52 EUR. Acesta este un calcul de sensibilitate. Nu imputăm valori. Nici marcajele, nici diferența nu garantează prețuri executabile. Alternativele nu sunt observații independente.
+
+**E119 · P0 · Prima depășire observată în NET.** Pentru fiecare intrare folosim marcajele valide până la termen sau ieșire, după comisionul de intrare, inclusiv NET final dacă ieșirea are loc până la termen. Nicio reducere până la termen în cele 158. Primul marcaj la cel puțin +0,10R sau cel mult −0,10R stabilește grupa. R este InitialRiskEur. Tabelul arată NET final al ciclurilor gestionate.
+
+| Estimare la intrare | Mai întâi +0,10R | Mai întâi −0,10R | Niciuna observată |
+|---|---:|---:|---:|
+| ≥0,10R | 10 / +24,56 | 10 / −44,49 | 17 / +2,30 |
+| sub 0,10R | 0 / 0 | 27 / −30,40 | 94 / +35,86 |
+
+La ±0,05R, în primul grup apar 15 / 16 / 6 cazuri. La ±0,20R apar 0 / 4 / 33. Absența unei observații nu exclude trecerea între marcaje. Aceste praguri monetare servesc diagnosticului. Prima atingere tick cu tick a stopului sau țintei de preț rămâne deschisă.
+
+**E120 · P0 · Dimensionarea și asimetria.** În grupul de 37, 21 câștiguri însumează +36,79148 EUR, 16 pierderi −54,41868 EUR. Media câștigului +1,7520 EUR, media pierderii −3,4012 EUR. La aceste medii înghețate ar trebui circa 66% câștiguri pentru echilibru, față de 56,76% observat. Acesta este raportul realizat, distinct de raportul geometric țintă/stop.
+
+Diagnostic de volum pe fiecare simbol în interiorul fiecărui grup. Calculăm volumul mediu înmulțit cu suma NET/volum, apoi adunăm simbolurile. Diferența față de rezultatul efectiv măsoară asocierea dintre volum și NET pe unitate. Pentru cele 37, normalizat −11,57157 EUR față de −17,62720 EUR efectiv. Pentru celelalte 121, normalizat +0,73229 EUR față de +5,45981 EUR efectiv. Cu aceeași metodă aplicată riscului inițial în loc de volum, cele 37 dau −15,83666 EUR. Media poate fi neexecutabilă. Reponderarea păstrează traseul și nu recalculează comisioanele minime, marja sau concurența pentru capital. Asocierea nefavorabilă în primul grup nu explică singură pierderea. Nu rezultă o regulă universală de volum.
+
+**E121 · P0 · Inversare de clasament în arhitectura actuală.** La [wave2eval 3010](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L3010) riscul individual folosit la clasamentul orar ia maximul dintre distanța stopului și rezerva de salt. Managerul folosește aceeași convenție la 2819 și 2832. [Alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L556) adună distanța și rezerva efectivă. La preț, curs, rezervă, volum și costuri identice diferența în EUR este minimul celor două componente. Cu portofoliu gol [riscul marginal](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/PortfolioCandidateRanker.cs#L64) coincide cu cel individual.
+
+Reproducere aritmetică izolată. Rezervă 6 EUR, alte costuri de risc 0,09 EUR. A are stop 5,40 EUR și NET estimat 0,90 EUR. B are stop 0,60 EUR și NET estimat 0,80 EUR. Clasamentul vede 6,09 EUR la ambele și preferă A, 0,14778 față de 0,13136. Cu riscul aditiv 11,49 și 6,69 EUR, raporturile sunt 0,07833 și 0,11958, deci B trece înainte. În grila de 81 cazuri cu stop în EUR din {0,6 | 1,5 | 3 | 4,5 | 5,4 | 6 | 9 | 12 | 15} și NET 0,4–1,2 din 0,1 în 0,1, 303 din 3.240 perechi inversează strict ordinea, 135 au egalitate în cel puțin o formulă. Grila nu estimează frecvența reală. Nu s-a demonstrat încă o tranzacție modificată în C1–C3 sau o încălcare DD. Calea suborară are o selecție separată.
+
+**E122 · P0 · Test de separare.** În [semnalul intraday](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L655) distanța relativă este volatilitatea pe orizont înmulțită cu un coeficient și limitată între două praguri. În wave2eval 2354 și 3267 stopul se ancorează la prețul de execuție. Rezerva contabilă nu deplasează automat acel stop. La țintă fixă, un stop mai îndepărtat reduce raportul distanțelor. Micșorarea stopului schimbă probabilitatea ieșirii premature. Media estimată NET nu este distanța până la TP.
+
+Test propus în observator C# fără stocare persistentă. Pentru aceeași decizie și volum legal se compară rangul existent și rangul cu riscul alocatorului, păstrând tamponul, corelațiile, filtrele, costurile și limita DD. Se înregistrează prima divergență și dacă schimbă admiterea. Apoi, separat, aceleași intrări cu stop inițial fix, țintă, trailing cauzal, reevaluare și termen de diagnostic. Se urmăresc prima barieră executabilă, evoluția adversă și favorabilă, NET, costuri, durată, marjă și oportunități blocate. Ultima probă permite realocare într-un singur portofoliu. Cost mic pentru testele unitare, mediu pentru clasament și ridicat pentru replay integral. Se respinge explicația economică dacă ordinea nu schimbă admiterile sau avantajul dispare după costuri, pe perioade separate ori prin controlul concentrării. Nu se aleg retrospectiv pragurile câștigătoare.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -643,5 +682,356 @@ Diferențe succesive −67,47781 / −4,14875 / +0,06159 EUR. Fără P33402 vari
 | 21 | E102–E106 | Costuri sub 0,10R și marcaje pe 13 poziții | Verificare pe trasee executabile |
 | 22 | E107–E111 | Riscul rezervat și estimarea la execuție | Prognoză la termen versus ciclu gestionat |
 | 23 | E112–E116 | Diagnostice la cerere și marcaje la termen | Prima barieră și traseele pereche |
+| 24 | E117–E122 | Marcaje după ieșire, volum și inversări de rang | Bariera executabilă și efectul în portofoliu |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
+
+## Anexă istorică · Detaliile edițiilor 1–5
+
+Constatările sunt datate prin reviziile lor inițiale. Se citesc împreună cu edițiile ulterioare. În ediția 24 s-au efectuat recalculări locale și inspecție statică, fără compilare .NET, reluarea testelor Track C sau desigilarea registrelor protejate.
+
+## Fișe de audit
+
+**P0** indică risc de pierdere a dovezilor, eroare monetară sau concluzie invalidă. **P1** indică întrebări de performanță și integrare. Prioritățile sunt propuneri de audit. Fiecare fișă rămâne deschisă în limitele indicate până la proba de închidere.
+
+### Guvernanță și continuitate
+
+**G01 · P0 · Verificat.** Registrele executive OWNER_PROBLEM_CLOSURE_REGISTER și evidence_registry au aceiași identificatori de conținut la ambele capete ale celor 38 de PR-uri integrate #1238–1275. Inventarul celor 723 de căi distincte arată numai două documente Markdown modificate, ambele de limitări și fără referințe explicite la EXP-C1–C3. Alte rapoarte pot exista în afara main. **Închidere** — legătură verificată între fiecare experiment, versiune, raport, verdict, responsabilitate și restanță.
+
+**G02 · P1 · Verificat pe descrieri.** 37/38 descrieri conțin APPROVED_FOR_PR. [#1267](https://github.com/mariancradulescu/mxm-quant-cloud/pull/1267) delimitează explicit aprobarea inginerească. [#1271](https://github.com/mariancradulescu/mxm-quant-cloud/pull/1271) și [#1273](https://github.com/mariancradulescu/mxm-quant-cloud/pull/1273) au fost urmate de #1272 și #1274 privind granița ferestrei și calendarul HK50. Aceste constatări justifică probe de integrare cu date reprezentative. Nu stabilesc intenția agenților. **Închidere** — pentru fiecare acceptare se precizează ce a fost testat, ce rămâne incert și ce rezultat ar infirma concluzia.
+
+**G03 · P0 · Continuitate.** Starea locală a echipei externe nu se poate certifica din GitHub. Este necesară reconcilierea activităților și a mecanismului comun de oprire la reluarea autorizată de OWNER.
+
+**G04 · P0 · Custodie temporară verificată.** Cinci arhive, 47.427.893 bytes, digesturi verificate și 67/67 segmente declarate complete. Rulări 50521069681, 50680886349, 50712200021, 50712703160, 50712722422. Expirări 19–21 martie 2027. Artefactul auxiliar recipient al rulării 50712200021 expiră la 23 decembrie 2026. Nu este arhiva principală. **Închidere** — confirmarea dependențelor de restaurare, copie durabilă autorizată, verificarea integrității și restaurare independentă. Nu se publică secrete.
+
+**G05 · P1 · Patrimoniu.** #440 și #1235 figurează deschise la verificarea anterioară. #1236 și #1237 au fost închise fără integrare directă, #1247 a preluat selectiv mecanisme. #1239 a vizat 596 de workflow-uri, #1246 a introdus trei fluxuri unificate. **Închidere** — comparație funcțională pe capabilități, artefacte recuperabile și cost CI. Un mecanism înlocuit își păstrează obligațiile economice relevante.
+
+### Execuție, finanțare și risc
+
+Surse C3 la revizia analizată — [Wave2Eval](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs), [alocator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs), [autoritate](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeExecutiveAuthority.cs).
+
+**R01 · P0 · Cod și contraexemplu aritmetic.** Pe calea suborară, subDecisionBook.Add(ToPendingExposure) și creșterea subUsedMargin includ aceeași poziție. Evaluate scade și pendingMargin. Cu plafon 150, marjă existentă 120 și admitere 17,79 EUR rămân 12,21 EUR la rezervare unică și −5,58 EUR la rezervare dublă. **Închidere** — test nativ al celui de-al doilea candidat, inclusiv anulare și fill, apoi numărul de volume și decizii schimbate. Impactul istoric nu a fost cuantificat.
+
+**R02 · P0 · Cod.** C3 decide eligibilitatea inițială cu stop maxim de 5%, rezervă de gap și costuri. Limita la 300 EUR este 13,50 EUR pentru riscul lotului minim, iar marja preliminară este plafonată la 105 EUR. Plafonul agregat de marjă este 150 EUR. La început, EURUSD are marjă 33,34 EUR și un risc preliminar de cel puțin 70 EUR în această formulă. **Închidere** — compararea selecției dinamice și executive la același ceas, cu stop concret și stres distinct. Nicio relaxare automată.
+
+**R03 · P1 · Interpretare corectată.** În șase brațe trend C3, 872/952 admiteri au activat volumul minim. Numărul celor care puteau finanța un pas suplimentar este necunoscut. Se separă capitalul, pasul, riscul, factorul, marja, avantajul, comisionul minim și protecția statistică. **Închidere** — volum permis înainte și după fiecare limită, reevaluat contractual la volumul real. Se păstrează 300 EUR.
+
+**R04 · P0 · Cod.** closedIr este comun și utilizează NET rezidual normalizat la sigma rămasă. Pragul statistic operează pe opt săptămâni, minimum opt cicluri. **Închidere** — separarea statisticilor globale și locale cu urmărirea riscului comun. Se compară contribuțiile prin același traseu și se păstrează protecția globală.
+
+**R05 · P0 · Verificat.** Toate cele 28 de rezultate folosesc condiții contractuale curente proiectate retrospectiv. Marja per unitate rămâne constantă în replay chiar când nominalul se schimbă. **Închidere** — sursă datată pe instrument, direcție, volum și timp, verificare conversie, swap, comision, spread, goluri și paritate cu estimarea brokerului. Se păstrează explicit necunoscutul.
+
+**R06 · P0 · Contraexemplu NAV.** În absența equity anterioare, adaptorul poate transmite floating zero. Sold 300, equity 210, depunere simulată 100. DD economic 30% poate deveni aparent 22,5% după marcarea equity 310 cu unități incorecte. **Închidere** — reconstrucție deterministă verificată înainte și după flux sau refuz sigur când datele lipsesc. Se testează și retragerea, simultaneitatea și restartul. Vezi CashFlowAdjustedPeakEngine.ApplyCashFlow și CleanSlateCloudStatelessAdapter.
+
+**R07 · P0 · Reprodus local în Python.** În B3, pentru același stop 99,6 și NET −0,50, variația MID de final 98/100/102 produce BRUT −2/0/+2 și spread −1,50/+0,50/+2,50. Există și asocierea close M5 cu timpul open. **Închidere** — prețuri și timestampuri cauzale LONG/SHORT la stop, gap și ieșire normală. Nu se extrapolează la C# fără test.
+
+**R08 · P0 · Reprodus local cu executant simulat.** mxm_unified_workflow_helpers.py poate omite specificații după segment incomplet și raporta două segmente complete când numai unul este complet. Indicatorul final a rămas fals în martorul testat. **Închidere** — reluare mixtă cu termsComplete verificat și numărătoare din starea fiecărui segment.
+
+### Predicție, învățare și profitabilitate
+
+**E01 · P0 · Recalculat.** [C1 Macro](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) contabilizează 143.904 combinații simbol–orizont, 14.522 semnale deja filtrate, 14.412 maturizări, 110 în așteptare. Media Shadow +20,3511 bps este per experiență MID, cu costuri aproximative. 11.513 NO_NET_EDGE, 2.592 GRANULARITY_FRONTIER, 342 alte refuzuri, 75 admiteri, 3 fără cotație, 72 intrări, 70 cicluri, 6 reduceri și 2 ieșiri terminale. BRUT −10,6796 EUR, swap +6,4743 EUR, NET −6,6628 EUR. Toate trei instrumentele au BRUT negativ. **Închidere** — un ID de la oportunitate la maturizare, inclusiv refuzuri, cu etichete MID, BID/ASK, executabil, management, NET și contribuție de portofoliu la orizonturi comparabile.
+
+**E02 · P0 · Cod.** Etichetele folosesc timp UTC, Shadow numără pași H1 globali, iar poziția numără bare H1 ale simbolului. De la 10:45 până la contorul H4 la 14:00 pot trece 3h15. **Închidere** — cazuri M15/H1, sesiune scurtă, weekend, oră de vară și gap. Se înregistrează maturitatea economică, scadența și fill-ul distinct.
+
+**E03 · P1 · Cod și ipoteză.** În C1, 14.412 actualizări RLS, zero acceptări Shadow directe în calibrator, 70 observații monetare. Adaptorul primește indirect Shadow și tranzacții. Ponderea 1/H nu certifică independența. Estimatorul comun se poate activa mai repede prin adăugarea seriilor corelate. **Închidere** — rulări pereche pe canale, cu serii redundante, control negativ și intervale de incertitudine pe blocuri. Se atribuie schimbarea deciziei și NET, inclusiv când nu se consumă experiență.
+
+**E04 · P0 · Cod și rezultat.** [#1275](https://github.com/mariancradulescu/mxm-quant-cloud/pull/1275) consolidează fragmentele în fitness. Controlul C2/C3·17 păstrează NET +0,961 EUR și aceeași amprentă zilnică, iar NET eligibil trece de la −9,577 la +0,961 EUR. La închiderea finală, calibratorul, adaptorul și closedIr pot folosi numai restul poziției. **Închidere** — se verifică separat rezultatul întregii decizii, al reducerii și al restului. Exemplu +20 și −12 trebuie să dea +8 pe poziție, un singur ciclu și nicio dublare de suport. Se testează și restul deschis la final.
+
+**E05 · P1 · Recalculat.** C2 Breakout are 46 de cicluri, 35 de reduceri, NET total +7,7556 EUR și NET eligibil vechi −12,6367 EUR. Săptămâna 2025-W14 aduce +23,6162 EUR. Restul însumează −15,8607 EUR. Reeșantionarea exploratorie anterioară pe blocuri de 2/4/8 săptămâni a inclus zero în toate cele trei intervale de 95% față de control. **Închidere** — refacere cu contabilitatea corectă și test prospectiv de persistență. Nu se elimină retrospectiv săptămâna din rezultat.
+
+**E06 · P1 · Verificat descriptiv.** În cele șase brațe trend C3 apar 858 ieșiri HORIZON, 89 STOP, 4 FLOOR_GUARD și 1 CLOSE managerial din 952. Alte 88 reduceri, zero rotații. **Închidere** — comparație pe aceleași intrări cu politica actuală și reevaluare cauzală a continuării. MFE și MAE descriu traseul ulterior și nu pot fi utilizate anticipat. Nu se instituie o ieșire temporală universală.
+
+**E07 · P0 · Cod și telemetrie.** Calea suborară folosește ScoreLowerBound și avantajul brut al semnalului. Calea orară trece prin clasament cu corelații și EvaluateTuple. C3·25 cooldown are 357 semnale pozitive, 184 episoade Shadow și 1.041 suprimări după emitere. C2 denumit M5 folosește implicit pas de emitere M15 cu informație M5. **Închidere** — decizii identice pe același flux de control, numărători separat pe traseu și comparație cooldown după semnal, admitere sau fill. Registrul motivelor trebuie să dovedească lipsa tranzacțiilor forțate, căutarea FORCED în ieșiri este insuficientă.
+
+**E08 · P1 · XIX-A.** BRUT și NET trebuie raportate pe poziție consolidată, per risc inițial, per equity la decizie, per marjă și oră ocupată. C3·17 cooldown are 45 câștiguri și 77 pierderi. Raport realizat 1,44 și rată 36,89%, sub echilibrul 40,92% la aceleași mărimi medii. Raportul realizat diferă de R planificat. **Închidere** — distribuții și comparații cu WAIT, pe semnale identice, fără creștere artificială a volumului. La controlul de 17 instrumente, +25% costuri directe la tranzacții fixe inversează NET de la +0,961 la −0,227 EUR.
+
+**E09 · P1 · Atribuire descriptivă.** Degradarea C3 de la 17 la 25 instrumente în EUR este −39,81 / −20,33 / −13,66 / −8,30 pentru control, M30, M15 și cooldown. Din acestea, schimbările pe vechile instrumente sunt −30,77 / −11,55 / −7,79 / −3,64. HK50 pierde 23,14 EUR în control. ETHUSD cooldown produce +12,93 și +9,69 EUR în 26 de cicluri în fiecare univers. **Închidere** — se separă accesul FX, informația nouă și autoritatea monetară prin comparații pereche. Profitul ex post nu justifică o listă fixă de câștigători.
+
+**E10 · P1 · Arhive verificate.** [Inventar contractual](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48727742359) din 24 noiembrie 2026. Din 5.343, 999 au cel puțin 110 h/săptămână și 212 cel puțin 160 h. Dintre cele 212, 29 sunt TEST, nouă au istoric în inventar, opt marjă observată, șapte sursă monetară, șase ambele. Cele nouă cu istoric au același program nominal. BTC are marjă ridicată, iar probele scurte DOTUSD și LTCUSD sunt negative după spread. Acțiunile SUA au pierdut în toate patru variantele C3·25, însă au contribuit pozitiv în trei variante C2. **Închidere** — măsurarea orelor efectiv suplimentare, lichidității, oportunităților distincte și aportului marginal pe săptămânile deficitare. Programul extins este criteriu de explorare, fără veto automat asupra sesiunilor scurte.
+
+**E11 · P0 · Metodă.** 335 zile după încălzire, termenii istorici necertificați și o perioadă OOS cu independență încă nedovedită. Cifrele NET pe săptămână provin din fragmente închise. Nu dau randamentul equity săptămânale cu floating. **Închidere** — reconcilierea zilnică integrală și la granițele săptămânilor, încălzire anterioară celor 12 luni, calendar prospectiv, inventar al tuturor încercărilor și accesărilor, estimarea riscului selecției multiple. Simulările anterioare de 14% și 20% au impus matematic probabilități favorabile. Nu demonstrează performanța MXM.
+
+**E12 · P0 · Continuitate istorică.** Campania anuală raportată cu 524.180.558 tick-uri, H1/H2/77, 358 cicluri, BRUT +56,229879 EUR, cost implicit 78,238260 EUR, NET −22,008381 EUR, circa 33,616 EUR neclasificați. În A/B/C recent, B−A +2,3747 EUR, C are 30.544 momente de equity necunoscută, 30.541 asociate JPN225-F. HARD21 A/B 4/15 și C 0/15. Aceste repere anterioare nu au fost rerulate aici. **Închidere** — restaurarea readback-ului, costuri semnate, traseu BID/ASK, finanțare, mark și peak. Statutul experiențelor observator istorice se verifică separat de Shadow C1.
+
+**E13 · P0 · Produs.** MxmCloud.CleanSlate.cs folosește new[] { symQuote } pe calea OnBar inspectată și spread curent pentru unele ASK istorice. În adaptor, listele executive se acumulează între resetări. **Închidere** — comparație deterministă a deciziilor, volumelor și stării după restart cu simbol principal închis, sesiuni asincrone și date absente. Test de memorie pe durată lungă, OnStart, GetFitness, Grid/Genetic și worker oficial în limitele autorizate. Paritatea integrală și livrarea autonomă rămân deschise.
+
+## Ediția 5 · Ce poate învăța și folosi efectiv modelul intraday
+
+**E26 · P0 · Incompatibilitate matematică demonstrată.** H8 nu poate trece pragul de învățare în C2 brațul 3 și C3 Trend M15 cu sau fără pauză. H8 înseamnă o prognoză la opt ore. M15 este cadența evaluărilor. Se creează etichete și se actualizează modelul H8, dar nicio prognoză H8 nu poate trece la emiterea semnalului pe acest traseu.
+
+Am inspectat [C2 la ac240a1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/ac240a108e8acae4f99b89571fe2bbbc31ceb8c5/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L541) și [C3 la 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L602), conform headCommit din rapoartele de custodie. Bloburi GitHub 38b5b2517cd859b6acfc9e1b18d43410d2073533 și 346a715d2477541f66b6e4e249ca934ded374ea5. Proveniența consultată nu include hash individual pentru acest fișier. Numele FullM5Cadence din C2 poate induce în eroare, parametrul efectiv fiind 15 minute.
+
+Pentru H ore și q evaluări pe oră, fiecare actualizare reușită adaugă 1/(Hq) la masa ponderată. Coeficientul de păstrare este λ = exp(−1/400). Din valoarea inițială zero, N după n actualizări este (1−λⁿ)/(Hq(1−λ)). Pragul este 20. N este suma ponderilor istorice, fără garanția independenței statistice. Codul C3 relevant se află la liniile 85–90, 158–190, 281, 602, 831, 860, 1118 și 1184.
+
+| Cadență | Orizont | Limita lui N | Prima actualizare cu N ≥ 20 |
+|---|---|---:|---:|
+| M30 | H4 | 50,0625 | 204 |
+| M30 | H8 | 25,0313 | 642 |
+| M15 | H4 | 25,0313 | 642 |
+| M15 | H8 | 12,5156 | imposibil |
+
+Am repetat recurența în Python pentru 100.000 de actualizări în fiecare caz. Eroarea absolută față de limită a fost sub 10⁻⁹. Proba imposibilității este formula geometrică. Mai mult istoric sau mai multe instrumente nu schimbă plafonul la acești parametri.
+
+**E27 · P0 · Verificare în rezultate și efect asupra comparațiilor.** Am verificat în rapoartele native EffectiveObsByHead, apoi cycles.byHorizon în rapoartele de custodie. Au fost 14 modele H8 în C2 brațul 3 și șapte pentru fiecare dintre cele patru configurații M15 din C3. Toate cele 42 de valori finale sunt sub 20, maxim 12,515632 prin rotunjire. Nu există cicluri H8 în aceste brațe. Cele două variante M30 au efectiv H8.
+
+| C3 M30 | Cicluri eligibile H4 | NET H4 € | Cicluri eligibile H8 | NET H8 € |
+|---|---:|---:|---:|---:|
+| 17 instrumente | 115 | −21,0355 | 45 | +11,9191 |
+| 25 instrumente | 128 | −27,7575 | 60 | −1,6845 |
+
+Sumele NET includ fragmentele atribuite fiecărui orizont. Câștigul H8 din primul univers nu persistă în al doilea. Activarea H8 la M15 nu are efect economic cunoscut. Pentru comparația cadențelor este necesar un control H4 comun rerulat cu portofoliu complet. Eliminarea contabilă a H8 nu restabilește marja și oportunitățile concurente.
+
+**Cât explică H8 din WarmupRejects.** La M15 C3 fiecare evaluare H4 care ajunge la filtrul ATR, la filtrul LCB, la emitere sau la suprimare prin pauză are o evaluare H8 pereche, respinsă la pragul 20. În C2 pot supraviețui două orizonturi, H2 și H4, de aceea am împărțit suma contoarelor de mai jos la doi și am rotunjit în sus. Limitele sunt conservatoare.
+
+| Braț | ATR + LCB + emise + suprimate | WarmupRejects | Minimum din H8 | Proporție minimă |
+|---|---:|---:|---:|---:|
+| C2 braț 3 | 544.087 | 293.103 | 272.044 | 92,81% |
+| C3·17 M15, fiecare variantă | 62.147 | 72.541 | 62.147 | 85,67% |
+| C3·25 M15, fiecare variantă | 79.695 | 90.743 | 79.695 | 87,82% |
+
+Acestea sunt evaluări de model. Nu se pot transforma în tranzacții potențiale sau profit ratat. WarmupRejects include și lipsa istoricului ATR. În C3·25, cele 1.931 emiteri fără pauză corespund aritmetic la 890 emiteri și 1.041 suprimări cu pauză. În C3·17 sunt 1.509 față de 665 și 844. Perechile au aceleași valori finale ale maselor ponderate și același număr de actualizări RLS, inclusiv 168.489 la 25 instrumente. Nu se deduce identitatea fiecărui eveniment.
+
+**E28 · P1 · Memoria depinde de numărul actualizărilor comune.** În C3 cheia este clasa de active, orizontul și regimul. Un instrument care nu este finanțabil poate contribui la model înaintea selecției monetare. Înjumătățirea ponderii istorice se produce după aproximativ 277 de actualizări reușite ale aceleiași chei. Dacă exact un simbol aduce o actualizare la fiecare M15, aceasta înseamnă circa 69,3 ore active. La nouă simboluri simultane cu aceeași cheie înseamnă 7,7 ore. Exemplu idealizat, fără date lipsă. Diversificarea poate schimba și memoria pe oră. În C1 Macro, EWLS aplică deprecierea o dată pe clasă activă și moment, cu parametru implicit 1.500. Rezultatul H8 nu se transferă automat la C1.
+
+Această recurență N este crescătoare de la zero pentru fiecare cheie fixă. Odată depășit pragul, aceeași cheie nu poate reveni sub 20 numai prin această formulă. H8 este blocat de la început. Constatarea nu explică singură scăderea de la începutul la sfârșitul perioadei observată în E22. Rămân de verificat schimbările de regim, de compoziție, de prognoză și de cost.
+
+**E29 · P1 · Protecția statistică poate înceta fără o tranzacție câștigătoare.** În [alocator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L93) sunt luate în calcul ultimele 56 de zile, cu limita din stânga exclusă. Sub opt închideri, Tripped este fals. Prin urmare, o oprire permanentă cauzată exclusiv de această statistică după încetarea închiderilor este incompatibilă cu formula curentă. Bugetul rămas față de maximul equity se calculează separat. Lista closedIr din evaluator este comună. Ultimul fragment al poziției intră cu NET raportat la sigma rămasă, chiar dacă pentru raportarea finală au fost consolidate reducerile. R04 rămâne deschis.
+
+Test sintetic al formulei cu lag 4 și multiplicator 1,645. Opt rezultate normalizate cu patru valori +0,10 și patru −0,05 dau media +0,025. Alternanța dă limita inferioară +0,00549, gruparea celor pozitive urmată de cele negative dă −0,03669. Doar a doua activează pragul −0,02. Sensibilitatea la dependență este intenționată. Pentru închideri simultane trebuie verificat dacă ordinea tehnică poate schimba decizia fără schimbare economică.
+
+### Experimente prioritare
+
+1. Cost redus. Test de configurare pentru fiecare combinație. Dacă plafonul este cel mult pragul, se marchează explicit inaccesibilă. Nu se reduce automat pragul. Se consemnează separat istoricul ATR insuficient, masa insuficientă și configurația imposibilă.
+2. Cost redus. Control de identitate M15 actual față de H4 cu H8 exclus numai din emitere, păstrând toate actualizările. Se cer aceleași decizii și rezultate. O emisie H8 autentică pe configurația inspectată ar infirma diagnosticul și ar impune verificarea versiunii rulate.
+3. Cost mediu. Compararea M15 și M30 pe H4 comun, apoi H8 numai ca observator cu uitare definită în timp activ. Pentru un lot simultan de actualizări se aplică o singură depreciere temporală, cu ponderi pentru dependența dintre simboluri. Se verifică inclusiv duplicarea unui flux și permutarea simbolurilor. Masa ponderilor nu certifică singură precizia. Costul este calcul local și stare limitată pe cheie. Trebuie demonstrată reconstrucția deterministă în cBot.
+4. Cost mediu. Model adaptiv și copie înghețată prospectiv pe aceleași date, contabilitate pe săptămână înainte și după fiecare filtru. Pentru protecție se compară rezultatul consolidat pe poziție și riscul inițial cu formula veche în mod observator. Se păstrează protecția globală. Promovarea cere îmbunătățire NET independentă, recurență, HARD21, DD strict sub 30% și minimum 12 luni efective.
+
+**Verificări.** Cele 38 de teste Python Track C au trecut prin unittest în structura research. Recurența și statistica protecției au fost verificate separat în Python. Fără recompilare .NET, fără registre individuale sigilate, fără execuții externe sau modificări în GitHub. Edițiile precedente sunt păstrate mai jos.
+
+## Ediția 4 · Activitatea scade în toate seriile analizate
+
+**E22 · P0 · Persistența ciclurilor.** Am recitit 28 de perechi de rapoarte native și de custodie. Fiecare raportează acoperire completă conform propriei reguli. Suma săptămânală a ciclurilor eligibile inclusiv săptămânile parțiale coincide cu totalul nativ. Au rămas 24 de amprente distincte equity_daily.csv. Am verificat că seriile cu aceeași amprentă au aceleași valori săptămânale de BRUT, NET și cicluri în cele 47 de săptămâni eligibile comune. Datele sunt din aceeași perioadă și împart componente de cod. Nu sunt 24 de replicări independente.
+
+Compararea primelor cu ultimele 12 săptămâni eligibile, 2024-W45–2025-W04 și 2025-W28–W39, indică mai puține cicluri în fiecare serie. Am repetat comparația pentru mai multe lungimi. Sumele descriu activitatea simulărilor separate, fără a însuma capitaluri.
+
+| Săptămâni la fiecare capăt | Primele | Ultimele | Serii în scădere |
+|---|---:|---:|---:|
+| 4 | 2.218 | 44 | 24/24 |
+| 8 | 3.710 | 109 | 24/24 |
+| 12 | 4.870 | 182 | 24/24 |
+| 16 | 5.630 | 334 | 24/24 |
+| 20 | 6.221 | 483 | 24/24 |
+| 23 | 6.673 | 713 | 24/24 |
+
+| Exemplu | Primele 12 | Ultimele 12 | DD maxim raportat |
+|---|---:|---:|---:|
+| Val 6 | 2.602 | 0 | 27,38% |
+| Val 7 | 1.134 | 0 | 26,94% |
+| C1 Macro | 35 | 10 | 5,85% |
+| C2 braț 3 | 201 | 21 | 10,69% |
+| C3·25 M15 | 37 | 17 | 9,21% |
+| C3·25 M15 cu pauză | 35 | 12 | 8,25% |
+
+Val 6 și 7 domină suma inițială. Eliminându-le, rămân 1.134 față de 182. Ultimele lor cicluri eligibile apar în 2025-W14 și W19. Ca sensibilitate, folosirea pragului curent de 72% din maximul raportat lasă doar 1,98 și 3,33 EUR între soldul final și acest prag. Este o aproximație, fără atribuirea regulii actuale fiecărei versiuni vechi. C1 Macro și C3·25 cu pauză păstrează în aceeași aproximație circa 69,50 și 67,89 EUR. Apropierea de prag nu explică singură fenomenul. Posibile cauze sunt schimbarea pieței, datele lipsă la momente decisive, degradarea predictorului, selecția, restricțiile monetare și acumularea de stare. Nu este demonstrată o scădere monotonă sau o cauză comună.
+
+**E23 · P0 · Limita mecanică HARD21.** 47 × 21 = 987 cicluri este condiție necesară. Pentru fiecare săptămână am luat separat maximul numărului de cicluri din cele 24 de traiectorii deja calculate. În 26 de săptămâni există cel puțin o traiectorie cu 21 cicluri, în 19 există una cu 21 și BRUT pozitiv, în 14 una cu 21 și NET pozitiv. Suma deficitelor rămâne 299 chiar la alegerea maximului săptămânal. În 12 săptămâni nici suma tuturor ciclurilor, inclusiv suprapuneri, nu ajunge la 21. În 2025-W35 sunt două în total. Acesta este un diagnostic retrospectiv al rezultatelor închise. Nu limitează o politică nouă și nu măsoară oportunitățile neexecutate. NET pe fragmente închise nu este variația săptămânală de equity.
+
+**E24 · P0 · Separarea ofertei de semnale de execuție.** În cele șase brațe Trend C3, numărul de semnale admise de autoritate în întregul interval este mai mic decât necesarul de 987. Sub ipoteza cel mult unui ciclu per semnal, fără poziții inițiale, chiar conversia integrală a listei fixe ar lăsa deficitul de mai jos. Un replay diferit poate genera o altă listă prin expuneri, equity sau filtrare. Semnalele nu sunt datate săptămânal în rezumatele analizate.
+
+| Braț | Semnale admise | Deficit minim față de 987 | Cicluri în săptămâni eligibile | Săptămâni fără cicluri |
+|---|---:|---:|---:|---:|
+| 17 M30 | 408 | 579 | 160 | 11 |
+| 17 M15 | 226 | 761 | 142 | 15 |
+| 17 M15 cu pauză | 190 | 797 | 122 | 16 |
+| 25 M30 | 656 | 331 | 188 | 9 |
+| 25 M15 | 418 | 569 | 186 | 12 |
+| 25 M15 cu pauză | 357 | 630 | 154 | 15 |
+
+C1 Macro are în schimb 14.522 semnale admise, 70 cicluri eligibile și 32 săptămâni fără cicluri. Numărul brut de semnale nu stabilește singur remediul.
+
+**E25 · P1 · Amplitudine la lotul minim.** La 300 EUR, reperul de 14% înseamnă 42 EUR. Pentru exact 21, 42 sau 84 cicluri, cu variație nulă a rezultatului flotant și fără alte rezultate, media NET cerută este 2, 1 sau 0,50 EUR. Pentru 21 cicluri la 20% și 30% ar fi 2,86 și 4,29 EUR. Scenariile nu sunt obiective aprobate sau proiecții. În C3·25 M15 cu pauză, la aceeași rată de câștig 55/154 și pierdere medie 0,4947 EUR, o medie de 2 EUR ar necesita câștig mediu de 6,49 EUR, față de 0,6234 EUR. Este o egalitate de medii, nu o predicție.
+
+Instantaneu atTradeStart din C3·25 M15 cu pauză. Pentru noționalul minim N și costul indicat c în bps, amplitudinea brută orientativă necesară pentru NET x este 10.000 × x/N + c. Aproximația presupune instrument liniar, curs fix și costul instantaneului. Nu este un prag de tranzacționare.
+
+| Simbol | N EUR | Mișcare pentru +2 EUR | Pentru +0,50 EUR | Numai 5% × N în EUR |
+|---|---:|---:|---:|---:|
+| ETHUSD | 24,48 | 8,309% | 2,182% | 1,22 |
+| SpotCrude | 63,86 | 3,230% | 0,881% | 3,19 |
+| JPN225-F | 235,61 | 0,895% | 0,258% | 11,78 |
+| EURUSD | 1.000,00 | 0,211% | 0,061% | 50,00 |
+| BTCUSD | 666,03 | 0,371% | 0,146% | 33,30 |
+
+La 300 EUR plafonul de 4,5% este 13,50 EUR. În filtrul C3 de 5%, EURUSD și BTCUSD îl depășesc deja înainte de gap și costuri. BTCUSD depășește și limita de marjă de 105 EUR. Aceste calcule aproximează filtrul folosind valorile din instantaneu. Celelalte trei nu sunt automat admisibile. Clasificarea din dynamicUniverse și selecția autorității sunt etape diferite. Sursa tehnică este [NativeExecutiveAuthority](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeExecutiveAuthority.cs#L60).
+
+### Experiment de separare a cauzelor
+
+1. Cost redus. Contoare săptămânale pe instrument, familie și orizont pentru bare așteptate și valide, evaluări, predicții, semnale înainte de pauză, eligibilitate monetară, încadrare în risc, intrări, ieșiri, timp blocat și motiv. Se verifică identitatea controlului. Prima pierdere persistentă de volum localizează etapa. Fără resetarea capitalului.
+2. Cost mediu. Recalculare exclusiv observator la fiecare moment, cu aceleași cotații și parametri. Se separă efectul equity și al expunerii de cel al prognozei prin reevaluarea restricțiilor cu buget de referință constant, fără a deschide poziții și fără a include acest diagnostic în calificare. Dacă scăderea apare înaintea testului de finanțare, ipoteza exclusiv monetară cade.
+3. Cost mediu. Se compară la aceleași momente modelul adaptiv cu o copie înghețată prospectiv, pe aceleași date cauzale. Se măsoară rata predicțiilor și NET executabil la orizonturi predefinite, grupând semnalele suprapuse. Dacă și copia înghețată se rarefiază similar, se investighează prioritar distribuția intrărilor, sesiunile și calitatea datelor. Se păstrează testul final separat.
+4. Pentru lot indivizibil se estimează valoarea incrementală HOLD față de CLOSE, inclusiv persistența prognozei și costul oportunității eliberate. Punct de plecare teoretic, [Gârleanu și Pedersen, Dynamic Trading with Predictable Returns and Transaction Costs](https://www.nber.org/papers/w15205). Portofoliul continuu din studiu nu validează loturi discrete MXM. Se respinge schimbarea dacă diferența NET nu persistă după costuri și risc. Calificarea rămâne comună, cu toate constrângerile OWNER.
+
+Registrul păstrează edițiile precedente. Analiza folosește artefactele existente, fără rulări noi în GitHub, fără registre individuale sigilate și fără recompilare .NET.
+
+## Ediția 3 · Ce se poate încasa dintr-o poziție
+
+Continuarea XIX-A, R03 și E14–E17. Calcule din brațele 1–3 ale [C3 cu 17 instrumente](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [C3 cu 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), pe aceleași perioade. Totalurile sunt verificări aritmetice între simulări alternative. Nu reprezintă un portofoliu cumulat sau probe independente. M15-P desemnează pauza după emiterea semnalului.
+
+**E18 · P0 · Limita efectivă a reducerilor parțiale.** Am verificat pentru fiecare braț egalitatea ADMIT + ADMIT_BREAKER_MIN_VOLUME = intrări. [Alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L661) fixează volumul la minim când protecția este activă. [Managerul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L280) cere minimum contractual atât pentru partea închisă, cât și pentru rest. Pentru fiecare braț, pozițiile distincte reduse sunt cel mult minimul dintre admiterile obișnuite și evenimentele de reducere.
+
+| Univers și braț | Intrări | Minim impus | Reduceri | Cel mult poziții reduse | NET reduceri € | NET total € |
+|---|---:|---:|---:|---:|---:|---:|
+| 17 M30 | 160 | 132 | 35 | 28 | 20,802 | −9,116 |
+| 17 M15 | 142 | 133 | 10 | 9 | 10,273 | −11,408 |
+| 17 M15-P | 122 | 110 | 15 | 12 | 14,034 | −6,382 |
+| 25 M30 | 188 | 179 | 4 | 4 | 1,033 | −29,442 |
+| 25 M15 | 186 | 177 | 8 | 8 | 6,451 | −25,066 |
+| 25 M15-P | 154 | 141 | 16 | 13 | 13,417 | −14,683 |
+
+Cel mult 74 din 952 au fost reduse. Cel puțin 878 (92,23%) nu au avut nicio reducere. Minimum 14 dintre cele 88 de evenimente sunt reduceri suplimentare ale unor poziții deja reduse. Dintre cele 88, 65 revin ETHUSD, 9 SpotBrent, 8 SpotCrude, 6 AMD.US, deduse prin cycles minus hard21EligibleCycles pe simbol, fără poziții terminale la sfârșitul perioadei. Suma a fost reconciliată pe fiecare braț. Cei +66,0083 EUR ai fragmentelor reduse și −162,1046 EUR ai celorlalte închideri nu permit atribuirea efectului reducerii. A doua categorie include și pozițiile niciodată reduse.
+
+**E19 · P0 · Capturarea avantajului și restituirea profitului.** În Program.cs 2848–2849, maximul este actualizat la evaluările H1 valide și redimensionat după reducere. În apm.cs, BestUnrealizedNetEur și RealizedSoFarEur sunt câmpuri ale datelor primite, fără utilizare în formula de capturare sau în decizia managerului inspectat. Pentru avantaj inițial pozitiv, fracția este profitul lichidabil curent împărțit la avantajul inițial al volumului rămas, limitată la [0,1]. Pragurile sunt 65% și minimum 0,25 EUR. La 1 EUR avantaj inițial și +0,50 EUR curent, maximul anterior de +0,50 sau +3 EUR conduce la aceeași fracție de 50%. Acesta este un exemplu logic. Restituirea reală pe poziție nu poate fi măsurată din rezumate.
+
+Când reducerea este cerută și imposibilă, managerul întoarce HOLD în configurația obișnuită, cu excepția volatilității de urgență de cel puțin 3×, după regulile prioritare. Nu cunoaștem numărul de activări blocate. Nu rezultă că orice blocare trebuia convertită în CLOSE.
+
+**E20 · P0 · Câștig și pierdere efectivă după costuri.** În aceste șase brațe nu există poziții terminale de final și numărul câștigătorilor plus cel al pierzătorilor coincide cu intrările. [Evaluatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L260) însumează fragmentele pe identificator. Pentru NET N și factor de profit F, pierderile absolute însumate sunt N/(F−1), iar câștigurile sunt F ori acea sumă. Raportul realizat nu măsoară riscul planificat la intrare.
+
+| Braț | Câștiguri/pierderi | Câștig mediu € | Pierdere medie € în modul | Raport realizat | Raport la echilibru cu același număr de câștiguri | NET/poziție € |
+|---|---:|---:|---:|---:|---:|---:|
+| 17 M30 | 77/83 | 0,8140 | 0,8650 | 0,941 | 1,078 | −0,0570 |
+| 17 M15 | 52/90 | 0,6505 | 0,5026 | 1,294 | 1,731 | −0,0803 |
+| 17 M15-P | 45/77 | 0,7663 | 0,5307 | 1,444 | 1,711 | −0,0523 |
+| 25 M30 | 80/108 | 0,4821 | 0,6297 | 0,766 | 1,350 | −0,1566 |
+| 25 M15 | 65/121 | 0,4848 | 0,4676 | 1,037 | 1,862 | −0,1348 |
+| 25 M15-P | 55/99 | 0,6234 | 0,4947 | 1,260 | 1,800 | −0,0953 |
+
+BRUT −53,9695 EUR, spread 34,7075, comisioane 4,9773, slippage 7,3277, swap +4,8858, NET −96,0963. Toate șase sunt negative BRUT. La aceleași intrări și ieșiri, eliminarea contabilă a spreadului, comisioanelor și slippage-ului, cu păstrarea swapului, lasă cinci brațe negative. Singura excepție este 17 M30 la +2,0818 EUR. Această operație nu resimulează selecția.
+
+**E21 · P1 · Contribuția petrolului.** SpotBrent plus SpotCrude dau NET +2,48 și +2,94 EUR pe M30, −19,47 și −19,47 pe M15, −19,32 și −19,47 pe M15-P, în ordinea 17/25. În M15-P la 25, celelalte simboluri însumează +4,79 EUR. ETHUSD aduce +9,69 EUR, deci restul fără cele trei este negativ. Diferența între M30 și M15 poate include orizonturi H8 față de H4, selecție și concurență pentru capital. Interdicția retrospectivă a petrolului nu este justificată.
+
+### Experimente ordonate după informația obținută
+
+1. Cost mic. Înregistrarea motivelor HOLD și a volumului posibil înainte de protecție, fără relaxarea limitelor. Reconcilierea pe ID a fiecărei reduceri. Separarea reducerilor pentru volatilitate de cele pentru profit. Control identic înainte și după instrumentare.
+2. Cost mediu. La fiecare punct cauzal M5 valid se calculează valoarea totală a poziției ca NET deja realizat plus NET de lichidare al restului. Maximul anterior minus valoarea curentă măsoară restituirea la acele momente. Se păstrează separat maximul pe întreaga viață și cel al volumului rămas. Se raportează costurile o singură dată, timpul, riscul inițial, equity la intrare și marja integrată în ore. Datele lipsă rămân necunoscute. Un maxim ulterior nu poate servi drept semnal anticipat.
+3. Cost mediu. Pentru volumul minim se compară HOLD și CLOSE pe prima cotație legal executabilă, inițial doar pentru blocări motivate de profit. Pentru pozițiile divizibile se compară și REDUCE. Protecțiile obligatorii rămân active. Se respinge schimbarea dacă diferența NET după costuri nu persistă pe perioade independente sau dacă rezultatul depinde de câteva episoade ETHUSD.
+4. Cost mai mare. Test pereche M15/M30 cu H4 comun și aceeași politică de pauză, apoi H8 separat. Se măsoară contribuția incrementală a fiecărui instrument la capitalul comun, inclusiv ce oportunități a înlocuit. Se repetă în portofoliul unic de 300 EUR, cu verificarea HARD21, DD și a celor 12 luni efective. Niciuna dintre comparațiile descriptive actuale nu califică produsul.
+
+Ediția 3 păstrează integral analiza anterioară. Nu a fost recompilat .NET, nu au fost deschise registrele sigilate și nu s-a modificat GitHub.
+
+## Investigația din ediția 2 · Ce poate vedea managerul unei poziții
+
+
+
+**E14 · P0 · Informație eliminată înainte de management.** La evaluarea executivă, lista de poziții deschise conține perechi instrument–orizont. Dacă perechea există, autoritatea respinge semnalul indiferent de sens. Managerul caută apoi semnalul cu scor maxim pentru instrument numai în lista admisă pentru intrare, fără egalitate de orizont. Când nu găsește nimic, păstrează direcția poziției, încredere zero și avantajul inițial redus proporțional cu timpul rămas. Acesta nu este un vot nou în favoarea poziției. Eligibilitatea de a deschide încă o poziție condiționează astfel informația folosită pentru a o închide pe prima.
+
+Exemplu sintetic la a doua bară, cotație validă, fără scadență, simbol eligibil, un singur semnal opus cu scor 2, avantaj inferior pozitiv. Pentru LONG H4, SHORT H4 dispare. SHORT H8 poate ajunge la manager și genera CLOSE la 2/3. Dacă H4 și H8 sunt ambele ocupate, niciunul nu trece. Cele șase verificări simetrice LONG/SHORT au trecut în modelul logic. Alte cauze de închidere rămân posibile. Un H4 nou are alt moment final decât timpul rămas al poziției H4. Vizibilitatea lui nu justifică automat ieșirea.
+
+| Rulare și braț | Emise | Rest după admise și neexecutabile | Evaluări manager | CLOSE executate | Reduceri |
+|---|---:|---:|---:|---:|---:|
+| 50694503740 Macro | 37.995 | 1.541 | 1.608 | 10 | 6 |
+| 50709525432 Breakout | 1.173 | 15 | 153 | 0 | 35 |
+| 50721079468 M30 | 1.560 | 157 | 637 | 0 | 35 |
+| 50721079468 M15 | 1.509 | 238 | 419 | 0 | 10 |
+| 50721079468 M15 cooldown | 665 | 21 | 360 | 0 | 15 |
+| 50725210267 M30 | 1.987 | 208 | 752 | 1 | 4 |
+| 50725210267 M15 | 1.931 | 320 | 541 | 0 | 8 |
+| 50725210267 M15 cooldown | 890 | 26 | 452 | 0 | 16 |
+| Total Trend C3 | 8.542 | 970 | 3.161 | 1 | 88 |
+
+Restul se calculează prin EmittedCandidates − admittedSignals − notExecutableUniverseRejects. În C1 Macro, 37.995 − 14.522 − 21.932 = 1.541. În cele două versiuni de autoritate C1 și main inspectate, a treia ramură este SKIP_ALREADY_OPEN_SYMBOL_HORIZON. Pentru C2 păstrez restul ca diferență aritmetică. Aceste contoare includ ambele sensuri și, când există, momente suborare. Ele nu numără inversări pierdute. Brațele refolosesc piețe și intervale. Numărul de observații independente este necunoscut.
+
+**E15 · P0 · Ramură inaccesibilă în configurația executivă analizată.** La intrare avantajul inițial în EUR este limitat inferior la zero. Reducerea proporțională păstrează semnul. Fără semnal, cu unul aliniat sau cu o opoziție slabă, avantajul rezidual rămâne nenegativ. Un reziduu negativ cere semnal opus cu încredere de minimum 0,55. ACTIVE_EDGE_DEGRADATION cere minimum două bare și reziduu sub −1,5 × costul nenegativ de închidere. Orice asemenea caz îndeplinește deja condițiile ACTIVE_SIGNAL_REVERSAL, care returnează prima. Concluzia privește date valide, traseul executiv și configurația Wave2AntiChurnApmConfig. Nu exclude stopurile, rotația sau alte cauze de CLOSE.
+
+Testul W6_SEM_M1_CLOSE_ON_EDGE_DEGRADATION injectează direct +0,05 EUR cu cost 0,10 EUR și configurația implicită, unde RequireNegativeResidualForEdgeClose este fals. În execuția studiată este adevărat. Testul verifică o funcție izolată. Pentru acoperirea reală trebuie urmărit un caz de la semnal până la motivul final.
+
+Reproducere Python a celor două predicate, fără compilare .NET. Produs cartezian cu poziție ±1, direcție −1/0/+1, încredere 0/0,30/0,549/0,55/0,79/0,80/0,99, bare 1–7, bază 0/0,01/1 EUR, magnitudine nouă 0,01/0,5/2 EUR, cost 0/0,01/0,5 EUR. Reziduu egal cu baza la absență, magnitudine pozitivă la aliniere, minus magnitudine la opoziție puternică, altfel bază × (1 − încredere). Din 7.938 combinații sintetice, 864 satisfac degradarea înainte de prioritate, zero după inversare. Sunt cazuri logice, inclusiv unele redundante, fără interpretare statistică. Un traseu nativ valid cu aceeași configurație care produce acest motiv ar infirma concluzia.
+
+**E16 · P1 · Același prag are sens diferit.** Încrederea s/(1+s) cere s ≥ 11/9 după două bare sau s ≥ 4 pentru derogarea timpurie. C1 Macro folosește în numărător predicția brută minus cost, după filtrul de incertitudine. C3 scade și penalizarea de incertitudine în scor. Numitorul este maximul dintre costul în bps și 1 bps. La brut 6, cost 2 și penalizare 2 bps, C1 produce scor 2, C3 scor 1. Același caz opus trece pragul obișnuit numai în C1, dacă este vizibil. Valorile nu sunt probabilități calibrate.
+
+În C3 se pot decide intrări M15/M30 fără apel echivalent al managerului la acel pas. Reevaluarea H1 cere bară validă și conversie. Scadența precedă managementul. Pentru H4 rămân cel mult trei asemenea ocazii înainte de scadență, dintre care prima cere derogarea pentru inversare. Protecțiile M5 rămân distincte. Selecția celui mai bun orizont și pauza după emitere pot elimina informația chiar înainte de autoritate.
+
+**E17 · P0 · Limita inferenței Shadow.** Proporția pozitivă × 14.412 dă 7.525 pozitive și 6.887 nepozitive. Chiar presupunând că toate cele 72 de intrări au maturizat, media și proporția singure permit ca toate cele 72 să fie în oricare dintre grupuri. Exemplu artificial cu aceleași două statistici, 7.525 valori de +100 bps și 6.887 de −66,676337 bps. Alegerea celor 72 schimbă semnul fără să modifice media globală. Acest exemplu nu reconstruiește distribuția observată. Nu putem atribui pierderea managementului sau filtrării din medii.
+
+### Proba decisivă propusă pentru E14–E17 și XIX-A
+
+1. Cost mic. Într-un replay izolat, păstrarea observației înaintea filtrelor de intrare și a pauzei, cu marcaj UTC, sens, orizont, scor, motiv de refuz, poziție, timp rămas și acțiune ipotetică. Fără ordine suplimentare. Verificarea identității rezultatului controlului după instrumentare. Separat, asocierea tuturor celor 72 cu Shadow maturat, în așteptare sau lipsă și cu prețul executabil pentru același moment final.
+2. Cost mediu. Pe aceleași intrări, compararea vizibilității curente cu observația de același orizont la H1, apoi separat cu reevaluarea la cadența nativă. Păstrarea acelorași protecții și costuri. Pentru fiecare poziție se consolidează toate reducerile. Se măsoară diferența NET în EUR, ca procent din equity la intrare și în multipli ai riscului inițial, plus câștig mediu, pierdere medie, cost și marjă-ore. La risc lipsă se marchează necunoscut. Se evită dubla taxare a spreadului.
+3. Cost mai mare. Estimarea valorii continuării față de lichidarea imediată pe durata rămasă, inclusiv finanțare și costuri incrementale, fără condiția unei inversări. Predicția trebuie testată cronologic. Simplul schimb de prioritate între reguli ar putea schimba doar motivul raportat.
+4. Respingere și validare. Dacă nu apar opoziții relevante sau nu se îmbunătățește NET după costuri, se respinge explicația economică pentru acel eșantion. Se repetă cu portofoliu comun de 300 EUR, marjă eliberată și intrări concurente, pe săptămâni pereche și blocuri temporale, cu perioadă independentă și tarife verificate. Se păstrează HARD21, DD strict sub 30% și minimum 12 luni efective. Un spor de profit în simularea cu intrări fixe nu califică produsul.
+
+**Organizare propusă.** Autorul raportează traseul complet al regulii, auditorul încearcă să producă un contraexemplu, directorul decide pe baza diferenței economice față de control. Această probă poate fi cerută rolurilor existente. Nu există încă dovadă că numărul agenților explică blocajul.
+
+**Surse de cod** · [Evaluator C1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/9ad867441be85f19b0d5c82d0a282faa5d4ae83e/research/wave2eval/Program.cs#L2140) · [Autoritate](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeExecutiveAuthority.cs#L303) · [Selecție H1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2861) · [Configurație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L523) · [Manager](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CleanSlateActivePositionManager.cs#L140).
+
+## Anexa A · 28 de rapoarte native
+
+Numerele 0–3 sunt brațele în ordinea experimentului. C1 folosește control, Macro, RV și combinat. C2 folosește control, Breakout, schimbare de regim și cadență suborară. C3 folosește control, M30, M15 și M15 cu pauză. Valorile sunt în EUR. Costul direct însumează spreadul, comisionul și slippage-ul. Swapul are semn. NET pe intrare include eventualele închideri terminale. H21 indică săptămânile conforme din 47. Amprenta zilnică este prefixul digestului raportat pentru equity_daily.csv.
+
+| Rulare | Intrări | Cicluri | BRUT | Cost direct | Swap | NET | NET/intrare | H21 | Amprentă |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| [V5](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50519159040) | 44 | 44 | -41,99 | 4,35 | 2,49 | -43,85 | -0,9966 | 0 | 636ab7b0db |
+| [V6](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50522894516) | 3057 | 3057 | 54,13 | 128,64 | 5,50 | -69,02 | -0,0226 | 15 | 5a5900ad6d |
+| [V7](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50530670603) | 1908 | 1908 | 12,18 | 95,53 | 13,62 | -69,73 | -0,0365 | 24 | c61620bda5 |
+| [V8](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50548972019) | 179 | 177 | -27,33 | 5,94 | 4,94 | -28,32 | -0,1582 | 0 | f74b343c59 |
+| [V9](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50556317382) | 204 | 204 | -50,40 | 10,73 | 0,46 | -60,67 | -0,2974 | 2 | 95ef936c76 |
+| [V10A](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50564973621) | 204 | 204 | -50,40 | 10,73 | 0,46 | -60,67 | -0,2974 | 2 | 95ef936c76 |
+| [V10B](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50574431789) | 56 | 56 | -12,26 | 3,95 | 1,68 | -14,53 | -0,2594 | 0 | c756a18e8f |
+| [V11](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50580988887) | 117 | 117 | 7,56 | 9,60 | 3,96 | 1,92 | 0,0164 | 0 | 55a4890ebf |
+| [V12](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50590222127) | 115 | 115 | -13,92 | 9,52 | 0,83 | -22,60 | -0,1966 | 2 | 3a80d0ac62 |
+| [V13](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50599878053) | 108 | 108 | -39,02 | 6,90 | 0,40 | -45,52 | -0,4215 | 1 | 1755cfddfc |
+| [B ctrl](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50669438984) | 86 | 86 | 2,29 | 3,80 | 1,72 | 0,21 | 0,0024 | 0 | fbdc090b67 |
+| [B3 ctrl](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50678831562) | 86 | 86 | 2,29 | 3,80 | 1,72 | 0,21 | 0,0024 | 0 | fbdc090b67 |
+| [C1·0](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) | 86 | 86 | 2,29 | 3,80 | 1,72 | 0,21 | 0,0024 | 0 | fbdc090b67 |
+| [C1·1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) | 72 | 70 | -10,68 | 2,46 | 6,47 | -6,66 | -0,0925 | 0 | 3540ca9a06 |
+| [C1·2](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) | 4 | 4 | -0,31 | 0,16 | -0,01 | -0,47 | -0,1185 | 0 | ab323f0e35 |
+| [C1·3](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740) | 35 | 34 | -5,58 | 1,24 | 2,02 | -4,80 | -0,1371 | 0 | 3e83af4c33 |
+| [C2·0](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50709525432) | 72 | 72 | 5,35 | 4,75 | 0,36 | 0,96 | 0,0133 | 1 | 7a2ae4260b |
+| [C2·1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50709525432) | 46 | 46 | 14,04 | 6,89 | 0,61 | 7,76 | 0,1686 | 0 | 23771a266e |
+| [C2·2](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50709525432) | 72 | 72 | 3,10 | 5,76 | 1,67 | -1,00 | -0,0139 | 0 | b23c80a2e7 |
+| [C2·3](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50709525432) | 555 | 555 | -8,23 | 18,91 | 4,76 | -22,38 | -0,0403 | 9 | f17d8c4acd |
+| [C3·17·0](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) | 72 | 72 | 5,35 | 4,75 | 0,36 | 0,96 | 0,0133 | 1 | 7a2ae4260b |
+| [C3·17·1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) | 160 | 160 | -1,79 | 11,20 | 3,87 | -9,12 | -0,0570 | 0 | a643afb313 |
+| [C3·17·2](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) | 142 | 142 | -5,41 | 6,10 | 0,11 | -11,41 | -0,0803 | 0 | b176f2bc79 |
+| [C3·17·3](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) | 122 | 122 | -0,17 | 6,32 | 0,11 | -6,38 | -0,0523 | 0 | b26119b7ac |
+| [C3·25·0](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) | 84 | 84 | -34,29 | 4,71 | 0,16 | -38,85 | -0,4625 | 1 | 6ac26a2007 |
+| [C3·25·1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) | 188 | 188 | -21,71 | 8,33 | 0,59 | -29,44 | -0,1566 | 0 | db9999b272 |
+| [C3·25·2](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) | 186 | 186 | -17,50 | 7,66 | 0,10 | -25,07 | -0,1348 | 1 | 4015764fce |
+| [C3·25·3](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267) | 154 | 154 | -7,38 | 7,40 | 0,10 | -14,68 | -0,0953 | 1 | 4a198a6af9 |
+
+**Controlul repetărilor.** V9 și V10A coincid pe ambele amprente. B ctrl, B3 ctrl și C1·0 coincid între ele. C2·0 și C3·17·0 coincid la equity zilnică, dar au digest diferit pentru cycles.csv. În total sunt 25 de amprente de cicluri și 24 de amprente de equity zilnică. Aceleași 24 de grupuri se obțin după perechile săptămânale de NET și număr de cicluri. Amprentele provin din rapoartele privateLedgers, fără decriptarea registrelor. O traiectorie distinctă poate fi corelată cu celelalte.
+
+**Cu toate controalele** sunt 60 combinații cu HARD21 din 1.316, dintre care 18 cu NET realizat pozitiv. **O singură dată pe amprentă zilnică** sunt 57 din 1.128, dintre care 17 pozitive. Numai 14 dintre cele 47 de săptămâni au măcar o variantă cu ambele rezultate. Cele patru traiectorii pozitive ating HARD21 în 0, 0, 1 și 0 săptămâni. V7 atinge 24/47, cu −69,73 EUR total. Nicio alegere retrospectivă nu este o politică executabilă.
+
+## Anexa B · Responsabilități și probe
+
+Descrierile scurte provin din registrul istoric. Trimiterile arată unde se află verificarea actuală sau condiția de închidere. Nu se extinde automat o închidere locală asupra produsului complet.
+
+| ID | Obiectiv de verificat | Fișe |
+|---|---|---|
+| CUST-01 | custodie durabilă și restaurare exactă a patrimoniului relevant | G04 G05 |
+| MATH-01 | contabilitate completă pe toate căile și impact autentic | R01 R07 E04 |
+| MATH-02 | conserva formulele și regresiile, extinderi numai dacă justificat | R02 R03 |
+| MATH-03 | atribuire istorică și costuri de conversie | R05 E12 |
+| FUND-01 | finanțare pe întreg ciclul, REDUCE, ceasuri, tarif istoric | R05 E12 |
+| FUND-02 | termeni contractuali cauzali, admitere/fill/held/close | R02 R05 |
+| RISK-01 | risc și rezervă, atribuire pierderi și DD global | R01 R04 R06 |
+| EQ-01 | mark lichidabil, FX, funding, peak, DD continuu | R06 E11 E12 |
+| LEARN-01 | învățare economică end-to-end autentică | E01 E03 |
+| LEARN-02 | transfer decizie/fill, volum, contribuție marginală | E03 E07 |
+| LEARN-03 | etichete MANAGEMENT corecte și mature | E04 E06 |
+| ID-01 | identități fizice, fără multiplicarea suportului | E01 E03 E04 |
+| PRED-01 | avantaj informațional autentic față de comparatori | E01 E05 |
+| PRED-02 | suport, componente și distribuții predictive | E02 E03 |
+| PRED-03 | relații intermarket cu valoare economică | E09 E10 |
+| PARAM-01 | parametri cauzali, suport și generalizare | E03 E11 |
+| ECON-01 | BRUT/NET robust cu costuri și protecții | E08 E11 |
+| ECON-02 | oportunități omise, selecție și captare | E01 E09 |
+| ECON-03 | HOLD/REDUCE/CLOSE, SL/TP/durată adaptivă | E02 E06 |
+| ECON-04 | capital comun, volum, complementaritate și alocare | R03 E09 |
+| OPT-01 | optimizare nativă, validare anuală și generalizare | E11 E13 |
+| AUTO-01 | stateless, OAuth securizat, paritate | R06 E13 |
+| CLI-01 | worker oficial, OnStart, backtest, Grid/Genetic/GetFitness | E13 |
+| ESTATE-01 | reuniune fizică, acoperire, utilizare completă | E10 E12 |
+| CI-01 | eficiență măsurată, eliminare redundanțe fără reducere protecții | G01 G02 G05 R08 |
+| PRODUCT-01 | un cBot/.algo, evaluare anuală integrată, paritate și audit | E11 E13 |
+| XIX-A | Viabilitate și productivitate NET per poziție, capital, risc și timp | E08 R03 E04 |
+
+**Obligații transversale.** Inițiativă și verificare a ipotezelor contrare, gestionarea tuturor problemelor deschise, conservarea datelor, contribuție marginală a informației, fără abandon prin schimbarea arhitecturii. LONG/SHORT/WAIT și HOLD/REDUCE/CLOSE trebuie legate de aceeași autoritate economică.
