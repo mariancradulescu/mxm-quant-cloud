@@ -1,10 +1,79 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 37 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 38 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E186–E190. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E191–E193. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+
+## Ediția 38 · E191–E193 · Amplitudinea monetară, geometria riscului și momentul închiderii
+
+22 decembrie 2026. Continuare E190, fără reluarea cercetării de la zero. Grok rămâne suspendat, audit extern punctual la cererea OWNER. Nicio nouă rulare economică, nicio schimbare de cod sau main, nicio operațiune LIVE/DEMO.
+
+**Custodie.** [Arhiva imutabilă 030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Reutilizate cele 42 lanțuri E187 și ciclurile E97/E190, recuperate încă 16 fragmente money, toate cele 408 fragmente (52.224 rânduri) au SHA-256 și număr de rânduri identice cu indexurile arhivei; cele trei fișiere closed au Git SHA-1 recalculate identice cu 82615127cca931a05c1a03b4ce96602d617c864d / e949633f16a17a9fe19aebacc10918888c444b12 / ac4479dc20cbe76891afcdf9b7863d3f9555863a. Intervalul fiecărei poziții țintă OPEN_FILL→CLOSE_FILL terminal este acoperit de fragmente consecutive ale fluxului. Nu este descărcată întreaga telemetrie anuală, ci populația integrală E187. Ciclurile distincte ale celor trei variante nu reprezintă observații independente.
+
+**E191 · P0 · Traiectoria monetară observată după intrare.** Pentru fiecare dintre cele 42 ținte calculez seria valoare-NET-la-marcă = CashDelta cumulată a intrării și eventualelor ieșiri parțiale + FloatingLiquidationEur al unităților încă deținute. La terminal valoarea este NET-ul ciclului complet; reconcilierea cu suma fragmentelor închise și CashDelta terminală are toleranță 1e−18 EUR. Finanțarea raportată este zero în toate cele 42. În prezența unui marcaj necunoscut îl omit, nu îl înlocuiesc cu zero. Toate minutele UTC interioare au marcă disponibilă, cu o singură excepție Calibrated; 4/14 marcaje de eveniment necunoscute în Search/Calibrated. Max/min observat include marca de intrare și NET terminal, nu MFE/MAE tick-by-tick, nu o garanție de fill, nu un contrafactual închidere la maxim. Sumele maximelor/minimelor sunt statistici descriptive din momente diferite, nu equity simultană sau profit capturabil. Riscul folosit este riscul inițial al ciclului, nu riscul actualizat din fiecare minut.
+
+| Indicator, toate țintele | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 13 | 27 |
+| BRUT EUR | 2,267991 | 2,239652 | 5,567834 |
+| Cost total EUR | 0,442810 | 1,759848 | 3,178480 |
+| NET EUR | 1,825181 | 0,479804 | 2,389354 |
+| Sumă maxime observate EUR | 1,917398 | 13,659780 | 20,270249 |
+| Sumă minime observate EUR | −5,737283 | −17,108711 | −18,452645 |
+| Maxim observat ≥ 0,10R | 0 | 2 | 5 |
+| NET terminal ≥ 0,10R | 0 | 2 | 4 |
+
+| Aceeași dimensionare ipotetică/reală | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 12 | 27 |
+| BRUT EUR | 2,267991 | −2,675076 | 5,567834 |
+| Spread EUR | 0,212261 | 0,422928 | 0,795921 |
+| Comision EUR | 0,230531 | 1,171073 | 2,382415 |
+| Conversie EUR | 0,000018 | 0,000046 | 0,000144 |
+| Cost total EUR | 0,442810 | 1,594047 | 3,178480 |
+| NET EUR | 1,825181 | −4,269124 | 2,389354 |
+| Sumă maxime observate EUR | 1,917398 | 8,828156 | 20,270249 |
+| Sumă minime observate EUR | −5,737283 | −15,503925 | −18,452645 |
+| Sumă maxime / sumă risc inițial | 0,040880 | 0,043214 | 0,056036 |
+| Maxim observat pozitiv | 2 | 11 | 25 |
+| Maxim pozitiv, NET negativ | 0 | 5 | 10 |
+| Maxim ≥ scorul AlternativeLowerEur inițial | 1 | 9 | 19 |
+| Maxim ≥ scor, NET final sub scor | 0 | 4 | 7 |
+| Maxim observat ≥ 0,10R | 0 | 1 | 5 |
+| NET final ≥ 0,10R | 0 | 1 | 4 |
+
+Din 41 lanțuri cu dimensionare identică, în 35 nu se observă niciun maxim de minimum 0,10R. 15 cicluri au maxim pozitiv și NET final negativ, iar 11 ating în eșantionul monetar scorul inițial, dar termină sub acesta. Aceste constatări coexistă: lipsa amplitudinii observate și degradarea captării în cursul ciclului. 0,10R este reper diagnostic (OWNER a semnalat productivitatea insuficientă), nu garda de admitere nouă. Nu reetichetăm un scor economic LowerMeanEur drept TP. Nu excludem din evaluarea reală Search cazul redimensionat profitabil; subpopulația identică este numai un control descriptiv.
+
+**E192 · P0 · Separarea traseului anterior cererii de decontarea terminală.** Dintre cele 42 ținte, una are două fragmente de lichidare și este analizată separat în E193. Pentru celelalte 41 verific un OPEN_FILL, o cerere REQUEST_CLOSE integrală, un CLOSE_FILL terminal cu același volum. Marca la cererea de închidere = CashDelta la intrare + FloatingLiquidationEur la cerere. Diferența până la NET terminal include prețul de decontare și variația costurilor, fără a o numi slippage pur. Opt cereri (2 Search, 6 Calibrated) au marcă necunoscută; toate au eticheta CURRENT_MONETARY_SOURCE_UNKNOWN. Nu le imputez valori. Din populația cu volum identic am 32 de cereri integrale cu marcă cunoscută.
+
+| EUR, cazuri cu volum identic, cerere terminală integrală și marcă cunoscută | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 9 | 21 |
+| NET la marca cererii | 1,843497 | −3,794643 | 3,511498 |
+| NET terminal | 1,825181 | −3,706060 | 3,577151 |
+| Variație observată cerere→fill | −0,018316 | +0,088583 | +0,065653 |
+| Sumă (maxim observat până la ceasul cererii − marca cererii) | 0,073901 | 10,124628 | 15,396465 |
+| Marcă pozitivă la cerere, NET terminal negativ | 0 | 0 | 0 |
+
+În aceste cazuri, diferența dintre maximul observat anterior cererii și marca la cerere este mult mai mare decât variația NET agregată la decontare. Evidența nu susține decontarea terminală drept explicație dominantă în subpopulația cu marcă cunoscută. Suma decalajelor față de maxime nu este profit pierdut demonstrat sau propunere de ieșire retrospectivă. Nu recomand eliminarea niciunei protecții; ieșirile de protecție globală apar în 1 Search și 5 Calibrated, cu NET −1,908723 / −7,874947 EUR în respectivele portofolii. Legătura cauzală cu deciziile altor poziții trebuie studiată prin starea comună.
+
+**E193 · P0 · Scor foarte mic raportat la riscul rezervat și interpretarea țintei.** Pe aceleași 41 ținte cu volum identic:
+
+| Indicator | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Sumă scor inițial al alternativei / sumă risc inițial actual | 0,053269R | 0,019700R | 0,027302R |
+| Maxim individual al acestui raport | 0,068393R | 0,042631R | 0,078762R |
+| Scor inițial ≥ 0,10 × risc efectiv inițial | 0/2 | 0/12 | 0/27 |
+| Magnitudine adversă observată maximă / R, maxim individual | 0,132278 | 0,350332 | 0,232643 |
+| Magnitudine adversă observată ≥ 0,50R | 0 | 0 | 0 |
+
+Comparația folosește un scor condițional anterior eliberării și riscul actual după fill; nu este raport ex ante reconstruit perfect, nici TP/SL. Acest dezechilibru descriptiv susține investigarea productivității economice pe unitate de risc: toate cele 41 scoruri originale sunt sub 0,10 din riscul inițial efectiv, iar excursia adversă eșantionată nu depășește 0,5R în niciunul. Aceasta nu demonstrează stop prea larg (extremele nevăzute, coada distribuției și stopul de rezervă pot fi economic justificate). Niciun motiv terminal nu este stop explicit în această populație; nu echivalez lipsa stopului atins cu inutilitatea stopului.
+
+Caz Search cu reducere parțială: o țintă de 3.000 unități GBPUSD are maxim observat +1,524220 EUR, apoi 1.000 unități lichidate prin REDUCE economic cu NET −0,314346 EUR; celelalte 2.000 au închidere terminală FORECAST_MONETARY_TARGET_REACHED cu NET +0,036949 EUR. NET ciclu întreg −0,277397 EUR. Motivul de atingere țintă se aplică reziduului, nu certifică profitul total al ciclului. [Program.cs 703–715](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L703-L715) verifică atingerea prețului și, în politica robustă, pozitivitatea lichidării reziduale ajustate pentru finanțare și comision de intrare rămas. Nu este un defect demonstrat în trigger-ul de protecție; este o distincție critică pentru interpretarea telemetriei și calificarea strategiei. În Calibrated un singur caz exact cu maxim ≥0,10R termină sub prag (+0,133604R → +0,095430R). Nu se optimizează un prag pe aceste observații.
+
+**E194, următoarea probă.** Recuperare selectivă a telemetriei JOINT_REQUEST_OPEN / JOINT_PATH_REQUEST / ROBUST_FILL_DISTRIBUTION_REVALIDATION / JOINT_PATH_FILL_REVALIDATION cu ID și ceas exacte. [JointCycleCapital.cs 227–244](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L227-L244) consemnează scor și risc recalculate la cererea țintei după fill-ul sursei; [Program.cs 640–693](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L640-L693) recalculează distribuția și riscul la fill-ul intrării. Trebuie comparate scorurile înainte de eliberare, la revalidare, la fill și pe orizontul inițial, separat de traiectoria terminală și dimensiunea TP/SL efectivă dacă operanzii o permit. Nu presupun că toți acești operanzi există pentru toate țintele; E191–E193 nu restabilesc prețurile exacte ale barierelor. Ulterior, test nativ pereche cu geometrie separată stop structural/rezervă, distribuție calibrată pe risc și pe traseu, păstrând toate protecțiile și comparând rezultat NET, DD, HARD21, 12 luni și set neatins. Verdictul rămâne UNDEMONSTRATED / NO-GO.
 
 ## Ediția 37 · E186–E190 · Continuitate recuperată și eficiența economică a realocării
 
