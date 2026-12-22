@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 32 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 33 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E163–E168. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E169–E173. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -957,6 +957,35 @@ Am extins exact aceeași cheie la ciclurile cu un singur fragment, corespondenț
 
 **Transfer către C3.** [Bucla suborară](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2244) ordonează după ScoreLowerBound. Donor testează alte criterii. Pentru o comparație C3 se separă ordinea inițială, admisibilitatea fiecărui candidat pe aceeași stare înainte de rezervări, ordinea după costuri și volumul realizabil, apoi efectul rezervărilor precedente. Rezultatele istorice E163–E167 nu dovedesc o pierdere cauzată de ordonarea C3. Calificare UNDEMONSTRATED.
 
+## Ediția 33 · Reconstrucția alegerii țintei EURJPY
+
+**E169 · P0 · Corecție și delimitare pentru E168.** Același motiv FORECAST_MONETARY_TARGET_REACHED nu dovedește atingerea aceleiași ținte sau chiar a țintei inițiale. În [evaluarea istorică](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/NativeComplementaryEconomic.cs#L223) Donor primește prognozele transformate prin transfer, Search și Calibrated pe cele originale, cu modurile de traseu 2 și 3. [Construcția](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/RobustDistribution.cs#L78) poate schimba și suportul istoric. Volumul nu este singura diferență.
+
+În 84 de comparații E168 cu volume diferite și câte un singur fragment pe poziție, am găsit 27 cu același motiv de țintă și momente de închidere diferite. Față de ora originii plus orizont, în 20 dintre ele o ieșire e înainte și cealaltă după termen, iar în șapte ambele sunt anterioare. Pentru 44/84 am avut valori de lichidare comune în fragmentele disponibile. În toate cele 1.914 comparații poziție–moment, valoarea după comisionul de intrare se scalează cu volumul la toleranță absolută 10⁻¹² EUR. Momentele includ deschideri. Nu este dovadă de echivalență între marcaje sau după ieșirea primei poziții.
+
+**E170 · P0 · Identificarea țintei inițiale.** [Date 49748176630](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation), fragmente admissions 00140–00142 Search și 00127–00129 Calibrated, SHA-256 și număr de rânduri verificate față de indexuri. EURJPY SHORT, 18 octombrie 2024, ora 00:00:15 UTC. [Generatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointPathOpportunity.cs#L66) încearcă ținta ofertei, apoi cuantilele ponderate 35%, 50%, 75% ale extremelor favorabile M15 proiectate, ajustate cu spread la SHORT. Elimină valorile nefavorabile și duplicatele. În această secvență apar toate patru la 5.000 unități. Pentru fiecare, același risc 27,95456 EUR și aceleași 183 de origini, ponderi și zile. Zero scenarii de stop în aceste evaluări, fără garanții asupra riscului viitor.
+
+| Opțiune | Scenarii de țintă | Medie NET Search EUR | Medie NET Calibrated EUR | LowerExpectedLog Search / Calibrated |
+|---|---:|---:|---:|---:|
+| 0 · oferta | 138 | 1,26527 | 0,96934 | 0,003355 / 0,002440 |
+| 1 · Q35 | 110 | 1,84163 | 1,81634 | 0,005071 / 0,005148 |
+| 2 · Q50 | 101 | 1,83539 | 1,83539 | 0,005036 / 0,005198 |
+| 3 · Q75 | 49 | 2,03070 | 1,88192 | 0,005719 / 0,005390 |
+
+Am legat opțiunea 3 de cererile P25455 și P25529 prin scor, LowerMeanEur și egalitatea structurii Operands. Cele 49 rezultate maxime din Search reprezintă 25,145% din masa ponderată. Nu este probabilitatea certificată de atingere. La Calibrated apare încă un TargetChoice=0 după cele patru. Are aceiași operanzi și scor ca opțiunea 3. [La reverificarea unui volum exact](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L182) lista poate conține numai ținta deja selectată. Indicele local zero nu dovedește revenirea la ținta de bază. Prețurile absolute ale țintelor și stopurilor nu au fost recuperate din aceste rânduri.
+
+**E171 · P0 · Stabilitate și contraexperiment.** Am reprodus [scorul conservator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeRobustEconomicUtility.cs#L12) prin log1p(NET/equity) și forma pătratică a covarianței Bartlett pe distanțe calendaristice, abatere absolută sub 10⁻¹² față de scorurile publicate. Am eliminat succesiv fiecare dintre cele nouă zile de scenarii, renormalizând ponderile și recalculând scorul la volum constant. Q75 rămâne prima în 8/9 Search și 5/9 Calibrated. La eliminarea zilei 14 octombrie 2024, ambele preferă Q35. Q75 are medie peste Q50 cu 0,195315 EUR în Search și 0,046534 EUR în Calibrated. În Calibrated Q75 este sub Q50 pe 64,566% din masa ponderată, deși media și scorul agregat sunt superioare.
+
+Am verificat că diferențele între băncile de scenarii sunt deplasări constante în interiorul fiecărei opțiuni, diferite între opțiuni. Corecția Q75 la cerere este −0,148781 EUR, Q50 zero. Evaluarea ambelor bănci la fiecare dintre cele două equity, 297,86520 și 288,44135 EUR, păstrează frecvențele 8/9 și 5/9. Sensibilitatea suplimentară rezultă aici din corecțiile aplicate, fără a fi explicată de diferența de capital. Este un test local cu țintele, prognozele și corecțiile înghețate, fără reantrenare, fără recalcularea universului de volume și fără statut OOS. Nu demonstrează inferioritatea calibrării în general.
+
+**E172 · P0 · Cum a ajuns poziția dincolo de orizont.** Execuții modelate la 00:00:15,065 UTC. Donor P25499, 1.000 unități, NET la solicitarea închiderii +0,332349 EUR, final +0,313878 la 00:04:24,328. Cinci marcaje comune cu fiecare alternativă, inclusiv deschiderea, proporționale până înainte de cererea Donor. Nu există un marcaj simultan alternativ la secunda exactă a solicitării Donor. La 5.000 unități, ambele alternative au +4,279907 EUR la 00:31, apoi +1,969614 la 01:00:15. Estimările medii la revalidarea inițială erau +2,122944 Search și +1,932071 Calibrated. O singură realizare nu validează calibrarea.
+
+La 01:00:15 [managerul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L471) consemnează aceeași valoare conservatoare de continuare, +1,518703 EUR. HOLD împreună cu alternativa deja finanțabilă valorează 1,663319 față de maximum 1,359579 EUR în patru comparații de eliberare Search. În Calibrated valorile sunt 1,782550 față de 1,478809 în șapte comparații. Nicio propunere raportată nu depășește păstrarea. Aceste valori sunt estimări incrementale, nu numerar realizat.
+
+[Program.cs 530](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L530) preia oferta succesoare dacă aceasta există și nu este o închidere în așteptare. La SHORT păstrează minimul celor două stopuri și maximul riscurilor pe unitate, iar ținta vine din oferta succesoare. [Declanșatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L711) consultă ținta sursei curente. Ambele alternative cer închiderea la 01:15:29,219 cu +4,896397 EUR condiționat și închid la 01:15:29,494 cu +4,834746. Față de marcajul de la termen, diferența este +2,865132 EUR fiecare. Aceeași traiectorie observată de două ori. Nu se dovedește că prețul Q75 inițial a fost atins și nici că lichidarea exact la termen ar fi obținut marcajul.
+
+**E173 · Proba de transfer.** Înainte de atribuirea rezultatului unei ținte, păstrarea la fiecare reînnoire a valorilor inițiale și curente pentru țintă, stop declanșator, rezervă, costuri, termen, sursă și volum. Un identificator stabil al țintei trebuie să supraviețuiască reverificării listei cu un singur element. Pentru C3 se verifică separat scadența și managerul E31, fără a presupune că folosesc mecanismul de succesiune Donor. În replay izolat se compară cu aceleași intrări ținta înghețată, succesiunea reală și marcajul la termen, respectând toate protecțiile. Se evaluează NET, DD, oportunitățile pierdute prin capital indisponibil și HARD21. Nu se propune activarea unui TP sau a unei prelungiri universale.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -989,6 +1018,7 @@ Am extins exact aceeași cheie la ciclurile cu un singur fragment, corespondenț
 | 30 | E152–E157 | Volum, marjă și statistici pe ciclu | Verificare pe poziție și convergența costurilor |
 | 31 | E158–E162 | Reverificare, amplitudine și clasamentul Donor | Test comparativ pe candidați C3 |
 | 32 | E163–E168 | Ordine la cerere și 100 de comparații de volum | Reconstrucția țintelor și a rezervelor la intrări comune |
+| 33 | E169–E173 | Ținta EURJPY și reînnoirea prognozei | Separarea efectului țintei de cel al continuării |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
