@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 30 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 31 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E152–E157. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E158–E162. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -876,6 +876,43 @@ O singură inversare strictă a ordinii după media NET în comparațiile între
 
 Se recomandă două agregări explicit separate în evaluator, pe execuție și pe identificator de poziție, cu recunoașterea ciclului la închiderea integrală și păstrarea fluxurilor la datele lor. Test de invariabilitate la împărțirea aceleiași ieșiri cu totaluri economice neschimbate. Media, rata și IR pe ciclu trebuie să rămână identice. Cost liniar în fragmente, stare proporțională cu pozițiile deschise în flux ordonat. Pentru alocare, compararea în paralel a marjei unice și a tarifării la volumul ales, cu toate limitele de stop, stres, DD și marjă reverificate. Fără schimbări de cod sau activare. Efectul asupra profitabilității rămâne nedemonstrat.
 
+## Ediția 31 · Reverificarea probelor și amplitudinea economică
+
+**E158 · Controlul afirmațiilor E146–E157.** Pe main 0e85f67 am comparat din nou obiectele Git pentru [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2233), [alocator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L624), [motorul intraday](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L157) și [agregare](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/mxm_wave2_custody_eval.py#L2632). Reluările scripturilor edițiilor 29 și 30 reproduc ieșirile salvate. Repetarea aceluiași calcul verifică reproducibilitatea, dar poate păstra aceeași greșeală. Am adăugat două controale diferite.
+
+1. E154. Pentru fiecare disponibil F, rezervare P și marjă pe pas m, am numărat direct câte valori j din 1…10 satisfac F ≥ kP + jm, cu k=1 sau 2. Aceeași distribuție în 56.625 cazuri, inclusiv 2.206 treceri de la cel puțin două unități la una singură. În cod, după prima admitere suborară, aceeași marjă apare în subUsedMargin și în expunerea Pending. Contractul Evaluate definește usedMarginEur pentru Held. Discrepanță de implementare verificată static și aritmetic. Nu am rulat binarul .NET. Pentru confirmarea efectului local se caută un al doilea candidat care ajunge la Evaluate în aceeași serie și pentru care limita de marjă schimbă efectiv rezultatul. Dacă o altă limită este deja mai restrictivă sau nu există al doilea candidat, diferența poate fi zero.
+2. E156. În [50721079468](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [50725210267](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), pentru fiecare braț am pornit separat de la admittedEntries, executedPartialReductions, terminalEndOfWindowPositions și totalReconciledCycles native. Zero poziții lichidate la limita finală. Totalurile se reconciliază cu 1.108 admiteri, 128 reduceri, 1.236 fragmente. În 21/61 combinații active simbol–braț numitorii diferă. Media raportată × numărul fragmentelor reproduce NET la mai puțin de 10⁻⁸ EUR în toate cele 61. Precizare importantă pentru contestare. În Python, closed și hard21EligibleClosed sunt același contor hard21_total, deci egalitatea lor singură nu este probă independentă. Pentru reporting, defectul este interpretarea unor indicatori pe fragmente drept indicatori pe poziție. Nu am demonstrat folosirea lor la execuție.
+
+**E159 · Limitele probelor și corecții de formulare.** În E31 cele 89 de ieșiri din familia STOP se descompun în 87 STOP și 2 STOP_GAP. În E147 inversarea semnului este agregată pe braț. Nu identifică individual o poziție C3 câștigătoare cu ultimul fragment negativ. În E152 identificarea ETHUSD este susținută în brațele restrânse. Comparația 17/25 nu identifică aceeași intrare. În E154 numărul 2.206 provine dintr-o grilă sintetică, fără estimare de prevalență. În E155 exemplul cu cinci unități compară tarife ipotetice, fără a demonstra că alocatorul ar fi ajuns la acel volum. E148–149 folosesc risc istoric în locul sigma și nu măsoară activări efective C3. Acest control este punctual, fără certificarea exhaustivă a edițiilor precedente.
+
+**E160 · P0 · Ce limitează de fapt semnalul Trend.** Configurațiile M30, M15 și M15 cu pauză suprascriu la 8 raportul minim ATR/cost, față de valoarea implicită 6. [La emitere](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L635), ATR_H ≥ 8 × max(cost,1 bp), iar BRUT anticipat − 0,5 × eroare standard − cost trebuie să fie pozitiv. Scorul împarte această diferență la max(cost,1 bp). Distanța de stop în bps la MID de decizie este min(500,max(15,2 × sigma_H)). La execuție distanța absolută se aplică prețului de umplere. ATR nu estimează direcția, iar scorul nu împarte avantajul la distanța de stop. La intrare costul se recalculează. Filtrul NET/WCL din E30 rămâne separat.
+
+Test de formule cu ATR_H 40, cost identic la cele două filtre 5, BRUT 15, eroare standard 4, WCL echivalent 600 bps, fără supliment DD. Avantajul NET este 10 bps, limita inferioară 8 bps, NET/WCL 1,667%. Aceste inegalități sunt satisfăcute inclusiv la pragurile protejate.
+
+| Sigma H în bps | Stop în bps | NET estimat / distanță stop | Volum teoretic din termenul cu sigma față de primul caz |
+|---:|---:|---:|---:|
+| 25 | 50 | 20% | 100% |
+| 50 | 100 | 10% | 25% |
+| 100 | 200 | 5% | 6,25% |
+| 250 | 500 | 2% | 1% |
+| 350 | 500 | 2% | 0,51% |
+
+La plafonul de stop, sigma poate continua să micșoreze volumul calculat. Exemplu condiționat cu ceilalți operanzi fixați. Nu presupune că modelul generează simultan aceste valori, că toate limitele permit volumul sau că raportul reprezintă un TP. În plus, testul nu justifică un prag universal de 0,10R. Pentru măsurarea frecvenței reale trebuie recuperate la fiecare decizie comună estimarea, eroarea, costurile, sigma, stopul, WCL, plafoanele și volumul executat.
+
+**E161 · P0 · Test pe intrări istorice comparabile.** Pe [Donor](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation) am separat cele 158 de estimări FROZEN la termen E117. Cheia este perechea RequestedAt și AuthorityEnd. Pentru P24429 și P25095 cererea urmează originii semnalului cu 513 și 45 ms. Ambele rămân în afara perechilor. Rezultă 102 cazuri singulare, 25 de perechi și două grupuri de trei. În fiecare grup multiplu am luat doar extremele MeanEur / InitialRiskEur. În total 27 comparații în opt zile UTC. Estimările la revalidarea umplerii pot fi disponibile la milisecunde diferite. Aceasta este o verificare retrospectivă între intrări deja admise, fără posibilitatea demonstrată de a alege anticipat una dintre ele.
+
+| Indicator | Raport estimat mai mare | Raport estimat mai mic |
+|---|---:|---:|
+| Suma MeanEur | +81,59324 EUR | +17,54108 EUR |
+| NET final cumulat | −10,58504 EUR | +1,66929 EUR |
+| Suma NET final / risc inițial individual | −0,81320 | −0,46987 |
+| Comparații câștigate în EUR | 13 | 14 |
+| Comparații câștigate după normalizarea la risc | 14 | 13 |
+
+Pentru comparația intermediară folosim NET final dacă poziția era închisă, altfel FloatingLiquidationEur minus comisionul de intrare. Fără reduceri până la termen. Pentru 5, 15, 30 minute am folosit minutul întreg anterior reperului, cu 15 secunde înainte. Grupul superior câștigă 10/27 la fiecare reper. Pe minutul întreg următor, cu 45 secunde după reper, rezultă 10, 10 și 9. La termen exact de o oră, 13/27, sume −13,87499 și −0,70669 EUR. Numai șapte comparații au ambele poziții încă observabile prin marcaj la termen. Valorile mixte măsoară traseul gestionat, fără reconstrucția prețului după închidere.
+
+**E162 · P0 · Infirmarea concluziei că ordinea trebuie inversată.** Diferența finală în EUR între extremele E161 este −12,25433. Dacă eliminăm pe rând fiecare zi, rămâne între −17,15240 și −0,32100. Dacă eliminăm perechile cu EURUSD, cele zece rămase dau +0,84169 EUR. La ordonare după MeanEur direct, suma NET este −5,06058 față de −5,72498 EUR. Chiar și semnul depinde de criteriu și instrumente. Nu se poate susține superioritatea generală a semnalelor cu scor mic. Pozițiile se suprapun, piețele sunt corelate, iar comparația nu controlează toate diferențele de cost, risc sau volum. Donor nu validează și nu infirmă direct motorul C3. Prioritate pentru verificarea pe candidați concurenți cu același timp de decizie, marcaje la orizont inclusiv după ieșire și evaluare pe perioade nefolosite la selecție. Nicio modificare a protecțiilor.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -906,6 +943,7 @@ Se recomandă două agregări explicit separate în evaluator, pe execuție și 
 | 28 | E139–E145 | Divergențe C3 și limitele reducerilor | Compararea deciziilor ETHUSD înainte și după alocare |
 | 29 | E146–E151 | Rezultatul terminal, ciclul complet și pragurile protejate | Separarea efectelor de scor, volum și eligibilitate |
 | 30 | E152–E157 | Volum, marjă și statistici pe ciclu | Verificare pe poziție și convergența costurilor |
+| 31 | E158–E162 | Reverificare, amplitudine și clasamentul Donor | Test comparativ pe candidați C3 |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
