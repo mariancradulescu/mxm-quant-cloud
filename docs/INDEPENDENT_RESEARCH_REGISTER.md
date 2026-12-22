@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 31 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 32 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E158–E162. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E163–E168. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -913,6 +913,50 @@ Pentru comparația intermediară folosim NET final dacă poziția era închisă,
 
 **E162 · P0 · Infirmarea concluziei că ordinea trebuie inversată.** Diferența finală în EUR între extremele E161 este −12,25433. Dacă eliminăm pe rând fiecare zi, rămâne între −17,15240 și −0,32100. Dacă eliminăm perechile cu EURUSD, cele zece rămase dau +0,84169 EUR. La ordonare după MeanEur direct, suma NET este −5,06058 față de −5,72498 EUR. Chiar și semnul depinde de criteriu și instrumente. Nu se poate susține superioritatea generală a semnalelor cu scor mic. Pozițiile se suprapun, piețele sunt corelate, iar comparația nu controlează toate diferențele de cost, risc sau volum. Donor nu validează și nu infirmă direct motorul C3. Prioritate pentru verificarea pe candidați concurenți cu același timp de decizie, marcaje la orizont inclusiv după ieșire și evaluare pe perioade nefolosite la selecție. Nicio modificare a protecțiilor.
 
+## Ediția 32 · Ordinea la cerere, riscul și momentul pierderii
+
+**E163 · P0 · Control temporal pentru E161.** Pe [arhiva anuală Donor](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation), aceleași 27 grupuri multiple în opt zile UTC. Am repetat ordonarea folosind exclusiv câmpurile JOINT_REQUEST_OPEN disponibile la cerere. Am verificat timpul cererii, originea prognozei cel târziu la cerere, simbolul, sensul și volumul. Comparație retrospectivă a extremelor între poziții admise, fără a presupune că algoritmul alegea una singură. Diferențe superior minus inferior, în EUR. La termen folosesc rezultatul deja închis sau valoarea de lichidare după comisionul de intrare, ca în E161.
+
+| Criteriu | Victorii finale în EUR | Diferență la o oră | Diferență finală |
+|---|---:|---:|---:|
+| MeanEur / InitialRiskEur la umplere, E161 | 13/27 | −13,16830 | −12,25433 |
+| LowerMeanEur / RiskEur la cerere | 13/27 | −13,88666 | −13,94001 |
+| LowerLog la cerere | 14/27 | −15,05591 | +0,66440 |
+| LowerMeanEur în EUR la cerere | 14/27 | −15,05591 | +0,66440 |
+
+În aceste grupuri ultimele două criterii dau exact aceleași extreme. La trecerea de la E161 la raportul disponibil la cerere se schimbă două comparații. Trecerea de la acest raport la LowerLog inversează trei perechi. Diferența dintre rezultatele celor două clasamente este +14,60441 EUR, dintre care +13,27533 provin din inversarea P30944/P30942. Schimbarea semnului unei comparații dublează diferența dintre cele două poziții. Nu este profit recuperabil. Niciuna dintre ordonări nu este validată pentru implementare.
+
+**E164 · P0 · Separări contabile independente, fără a aduna efectele între ele.** Pentru LowerMeanEur / RiskEur la cerere, grupul superior are BRUT −3,67803, costuri 8,68475 și NET −12,36278 EUR. Grupul inferior are +4,54451, 2,96728 și +1,57723 EUR. Din diferența NET de −13,94001, contribuția BRUT este −8,22254 și costurile suplimentare −5,71747. Grupul superior depășește cel inferior de 15 ori la BRUT și de 13 ori la NET. Costurile schimbă câștigătorul în patru comparații, trei într-un sens și una invers. La termen diferența era deja −13,88666. Variația relativă ulterioară este −0,05335 EUR, deși contribuțiile individuale pot fi mari și opuse.
+
+Pentru aceeași ordonare, mediana InitialRiskEur la umplere este 25,80501 față de 6,39489 EUR. Definim r = risc inițial și z = NET final / r. Pentru fiecare pereche A, B verificăm identitatea NET_A − NET_B = (r_A+r_B)(z_A−z_B)/2 + (r_A−r_B)(z_A+z_B)/2. Sumele sunt −8,84205 EUR pentru diferențele de rezultat pe unitate de risc ponderate cu riscul mediu și −5,09796 EUR pentru diferența de risc ponderată cu randamentul mediu în R. Reziduu pe pereche sub 10⁻¹⁸ EUR. Aceste componente nu sunt estimări cauzale. R diferă și în funcție de instrument și stop. Înlocuind ponderile comune cu minimul sau maximul riscurilor din fiecare pereche, diferența ponderată rămâne negativă, −3,98323 sau −13,70086 EUR. Nu s-au construit ordine la volume fracționare.
+
+**E165 · P0 · Încercare de infirmare.** Pentru clasamentul la cerere după raport, eliminarea oricărei singure comparații lasă diferența NET între −18,73308 și −5,81510 EUR. Eliminarea simultană a celor mai negative două perechi, P25943/P25945 și P22265/P22267, o mută la +1,45344 EUR. Alegerea lor este retrospectivă și măsoară concentrarea. Eliminarea EURUSD lasă +0,84169 EUR. Pentru componenta de risc E164 eliminarea unei zile poate muta semnul până la +0,64983 EUR. Nici rezultatul pozitiv LowerLog nu rezistă tuturor excluderilor de simbol. Opt zile, poziții corelate, comparații selectate numai dintre admise. Datele nu susțin inversarea automată a clasamentului.
+
+**E166 · P0 · Revenire la CURRENT_MONETARY_SOURCE_UNKNOWN.** 21 octombrie 2024, cerere comună 13:00:15 UTC. Fără reduceri în cele două cicluri. Valori în EUR.
+
+| Poziție | La termen 14:00:15 | 15:00:15 | 16:00:15 | NET final |
+|---|---:|---:|---:|---:|
+| P30944 GBPUSD LONG 1.000 | −0,580761 | −2,611875 | −4,500748 | −3,863548 |
+| P30942 EURJPY LONG 4.000 | +1,228057 | −0,245857 | +0,638400 | +2,774117 |
+
+P30944 primește cererea de închidere la 16:59:44,792 UTC. BID necesar cunoscut, vechi de 4,067 s. ASK opus expirat, DIRECT_ASK_STALE, StopObserved fals. FullEquityCertified, FillCertified și AdmissionAuthority false. Marcaj condiționat −3,854376 după comisionul de intrare, închidere după 10,462 s, diferență −0,009172. Pierderea era aproape integral vizibilă la cerere. Din deteriorarea față de termen nu se poate deduce că lipsa ASK a cauzat pierderea sau că prelungirea ar fi ajutat. P30942 atinge ținta la ieșirea de la 17:05:04,582. Diferența perechii se adâncește de la −1,80882 la −6,63767 EUR. Compararea la termen nu garantează prețuri realizabile. Nicio recomandare de ieșire universală la o oră.
+
+**E167 · P0 · Verificare în variante istorice distincte.** Search P30872 corespunde Donor P30944 la simbol, sens, orizont, origine, deschidere și închidere la milisecundă, motiv terminal și absența reducerilor. La 3.000 unități în loc de 1.000, NET −11,590645 față de −3,863548 EUR. Riscul inițial este 22,793709 EUR, cu 0,078429 sub triplul riscului Donor.
+
+Am extins exact aceeași cheie la ciclurile cu un singur fragment, corespondență unică în fiecare variantă și volum diferit. Am găsit 19 comparații Donor–Search și 16 Donor–Calibrated, cu 21 poziții Donor distincte. Dintre comparații 13 și respectiv 12 au motiv CURRENT_MONETARY_SOURCE_UNKNOWN. Pentru q = volum alternativ / volum Donor, BRUT, comisioanele și NET alternative sunt egale cu q × valoarea Donor la toleranță absolută 10⁻¹² EUR în toate cele 35. Pentru InitialRiskEur egalitatea ține în 15/35, cu 15 abateri negative și cinci pozitive. Abaterea relativă maximă este 0,343%. Aceleași momente și același motiv nu garantează același stop sau aceeași rezervă. Se impune compararea separată a componentelor riscului la revalidare, înainte de atribuirea diferenței unui defect. Selectarea ieșirilor identice exclude tocmai cazurile în care schimbarea volumului a modificat traseul. Acestea trebuie analizate separat pe cheie comună de intrare.
+
+**E168 · P0 · Eliminarea condiției de ieșire comună.** Am reconstruit independent potrivirile folosind numai simbol, sens, orizont, origine și deschidere la milisecundă, cerând unicitate, volum diferit și incluzând reducerile. Sunt 100 comparații pe 65 de poziții Donor distincte. Reziduul este NET alternativ minus q × NET Donor.
+
+| Traseu | Search | Calibrated | Reziduuri cu modul peste 10⁻¹² EUR |
+|---|---:|---:|---:|
+| Un fragment fiecare, același moment și motiv terminal | 19 | 16 | 0/35 |
+| Un fragment fiecare, alt moment sau motiv terminal | 24 | 25 | 49/49 |
+| Cel puțin o poziție cu reduceri | 7 | 9 | 16/16 |
+
+În cele 49 diferă motivul terminal în 21 de cazuri. EURJPY P25499 Donor, 1.000 unități, NET +0,313878 EUR. P25455 Search și P25529 Calibrated, 5.000 unități, fiecare +4,834746 EUR. Toate închid la ținta monetară, dar alternativele cu 4.265,166 secunde mai târziu. Reziduu +3,265354 EUR pentru fiecare alternativă, aceeași evoluție observată de două ori. Există și sensul opus, precum Donor P25874 față de Search P25812, reziduu −2,834648 EUR. Diferențele dintre politici, portofolii și volume sunt simultane. Pentru izolarea efectului volumului ar trebui menținută aceeași politică, inclusiv regulile de recalculare a țintei, iar apoi separate diferențele de cost, de admisibilitate și de moment al ieșirii.
+
+**Transfer către C3.** [Bucla suborară](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L2244) ordonează după ScoreLowerBound. Donor testează alte criterii. Pentru o comparație C3 se separă ordinea inițială, admisibilitatea fiecărui candidat pe aceeași stare înainte de rezervări, ordinea după costuri și volumul realizabil, apoi efectul rezervărilor precedente. Rezultatele istorice E163–E167 nu dovedesc o pierdere cauzată de ordonarea C3. Calificare UNDEMONSTRATED.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -944,6 +988,7 @@ Pentru comparația intermediară folosim NET final dacă poziția era închisă,
 | 29 | E146–E151 | Rezultatul terminal, ciclul complet și pragurile protejate | Separarea efectelor de scor, volum și eligibilitate |
 | 30 | E152–E157 | Volum, marjă și statistici pe ciclu | Verificare pe poziție și convergența costurilor |
 | 31 | E158–E162 | Reverificare, amplitudine și clasamentul Donor | Test comparativ pe candidați C3 |
+| 32 | E163–E168 | Ordine la cerere și 100 de comparații de volum | Reconstrucția țintelor și a rezervelor la intrări comune |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
