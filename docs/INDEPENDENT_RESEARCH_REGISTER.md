@@ -1,10 +1,77 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 36 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 37 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E182–E185. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E186–E190. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+
+## Ediția 37 · E186–E190 · Continuitate recuperată și eficiența economică a realocării
+
+22 decembrie 2026. Mandatul OWNER din Ediția 36 rămâne prioritar: Grok este executant autonom după autorizarea separată a reluării; auditorul intervine numai punctual la solicitarea OWNER. Suspendarea nu este anulată. Nicio modificare de cod, nicio execuție economică nouă, nicio operațiune LIVE/DEMO.
+
+**Custodie.** Conversația anterioară s-a întrerupt înaintea raportării E186. Am recuperat scripturile E186–E189 și rezultatele lor din spațiul de lucru anterior, le-am reexecutat în directorul curent și am verificat egalitatea textuală a celor patru rezultate. Referință documentară precedentă: E36, blob 66e4746d08ff1fb2e4a9a4d68056a77a3bd62ccf. Sursa imutabilă: [030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Am recitit direct cele șase indexuri money/management și cele trei bloburi complete-cycle-feedback: toate cele 392 fragmente money și 21 fragmente management disponibile local au SHA-256 și număr de rânduri identice cu indexurile, total 52.640 rânduri, iar cele trei fișiere ale celor 978 cicluri complete au Git SHA-1 identic cu bloburile sursă. Nu pretind recuperarea tuturor fragmentelor money din an; selecția acoperă evenimentele necesare verificărilor de mai jos. E190 este un calcul nou, pe aceleași date autentificate.
+
+**E186 · P0 · Reconciliere anuală a deciziilor și identității țintelor.** Din populația celor 102 comparații strict superioare HOLD, asociate cererilor efective de eliberare, 54 au refuz explicit, 6 eșec de revalidare, iar 42 nu au aceste etichete. Cererile/managementul și ciclurile complete sunt reconciliate prin ID poziție-sursă și ceas, țintă (simbol, origine, sens, orizont), apoi prin evenimente fizice în E187–E189. Nu echivalez lipsa etichetei de refuz cu succesul înaintea verificării evenimentelor.
+
+| Indicator | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Cereri de eliberare | 17 | 40 | 45 |
+| Refuz explicit | 14 | 25 | 15 |
+| Revalidare eșuată | 1 | 2 | 3 |
+| Rest (lanț confirmat în E187) | 2 | 13 | 27 |
+| Ținte distincte ale refuzurilor | 13 | 23 | 14 |
+| NET al țintelor distincte ale refuzurilor, EUR | +10,212288 | −5,793725 | +2,150619 |
+| Ținte comune cohortelor refuz și revalidare reușită | 0 | 2 | 3 |
+
+Aceste ținte ale refuzurilor există efectiv, dar nu ca realocarea ipotetică respectivă; nu reprezintă profit pierdut. O țintă poate justifica mai multe eliberări. Țintele din cohorte se pot intersecta, deci nu se adună NET fără deduplicare. Cele trei portofolii alternative nu se combină economic. ExtraSplitFeeEur total raportat zero în această populație nu înseamnă comisioane efective zero.
+
+**E187 · P0 · Lanțurile complete ale realocărilor fără refuz raportat.** Pentru toate cele 42: REQUEST_CLOSE cu volumul evaluat, CLOSE_FILL cu același volum, REQUEST_OPEN imediat următor în flux și la același ceas cu fill-ul eliberării, apoi OPEN_FILL al țintei la volumul cerut și cu autoritate de finanțare cunoscută la eliberare. 41 au volumul ipotetic identic cu volumul realizat; o realocare Search este redimensionată de la 2.000 la 3.000 unități. Codul istoric [Program.cs 616–633](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L616-L633) și [JointCycleCapital.cs 525–532](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L525-L532) explică ordinea: decontarea eliberării, revalidarea pe registrul curent, abia apoi cererea țintei.
+
+| Indicator EUR dacă nu se precizează altfel | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Lanțuri confirmate | 2 | 13 | 27 |
+| AlternativeLowerEur la decizie, sumă | 2,498490 | 4,775683 | 9,875914 |
+| NET final al țintelor | 1,825181 | 0,479804 | 2,389354 |
+| NET minus scorul inițial al țintei | −0,673309 | −4,295879 | −7,486560 |
+| NET individual ≥ scorul inițial | 1/2 | 6/13 | 12/27 |
+| Aceeași dimensionare: n | 2 | 12 | 27 |
+| Aceeași dimensionare: NET | 1,825181 | −4,269124 | 2,389354 |
+| Aceeași dimensionare: scor inițial | 2,498490 | 4,024584 | 9,875914 |
+| Aceeași dimensionare: NET minus scor | −0,673309 | −8,293708 | −7,486560 |
+| Comision contabilizat la fill eliberare | 0,115381 | 0,553100 | 1,080439 |
+| Comision contabilizat la fill intrare țintă | 0,115248 | 0,668547 | 1,191231 |
+
+Timpul confirmare eliberare → confirmare intrare: 381–2.462 / 78–3.419 / 13–3.408 ms. Scorul este o limită inferioară a mediei estimate condițional, nu promisiune pe tranzacție, nu estimare a profitului incremental față de HOLD și nu predicție garantată pentru ciclul efectiv (politica de ieșire poate schimba orizontul). Acest deficit este o discrepanță descriptivă, nu dovadă statistică de necalibrare și nici pierdere contrafactuală. Ciclurile-sursă și țintă se suprapun în 0/3/4 cazuri; NET al reuniunii de cicluri distincte este −8,527009 / −13,655643 / −4,315144 EUR, dar include P&L de dinaintea deciziei și nu măsoară beneficiul realocării. Comisioanele observate nu sunt neapărat costuri incrementale față de alternativa HOLD.
+
+**E188 · P0 · Separarea decontării de performanța ulterioară.** Pentru toate cele 102 eliberări am găsit cererea și confirmarea cu volumul exact și marca monetară cunoscută. Calculez variația specifică sursei între decizie și decontare: CashDelta la fill + marca de lichidare a sursei păstrate după fill − marca de lichidare la cerere. Este o variație observată care combină mișcarea pieței și decontarea, nu o măsură pură de slippage și nu diferența față de menținerea poziției pe un traseu alternativ.
+
+| Variație EUR | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Sursă, refuz | +0,168733 | +0,018686 | +0,012415 |
+| Sursă, eșec revalidare | −0,027653 | −0,052161 | −0,058382 |
+| Sursă, lanț confirmat | +0,046138 | +0,042431 | +0,166335 |
+| Țintă, marca NET la intrare (CashDelta + floating liquidation) | −0,405858 | −1,793658 | −3,263884 |
+
+Toate cele 42 intrări ale țintelor au marcă NET inițială negativă. Pentru subpopulația terminală și volum identic (2/11/25 cazuri), variația sursei plus NET țintă este +1,871319 / −5,864187 / +1,960745 EUR; diferența descriptivă față de scorul țintei este −0,627172 / −9,209250 / −7,007694 EUR. Nu se extinde la REDUCE fără evoluția reziduului și nu este un contrafactual HOLD; nici nu înseamnă că diferența dintre scor și rezultat provine integral din execuție. Observație: variația imediată a sursei este mică în aceste variante, în raport cu discrepanța ulterioară a țintelor.
+
+**E189 · P0 · Confirmare anuală a ocupării concurente.** Toate cele 54 refuzuri au ținta ocupată HELD sau PENDING la fill-ul eliberării (8/6; 13/12; 6/9). La 14/23/12, total 49, cererea țintei are exact ceasul deciziei-sursă și volum strict mai mic decât cel ipotetic; celelalte 5 cereri apar după decizie, dar înaintea confirmării sursei respective, și sunt ținte ale altor realocări confirmate. Rezultatul extinde E183 la toată populația anuală raportată; nu o rată estimată prin extrapolarea ferestrei. Refuzul de dublare trebuie păstrat; incoerența se află în planul comun anterior execuției, nu în protecția refuzului. Ocuparea este demonstrată la fill, nu se afirmă că aceasta este unicul test de refuz care ar fi putut eșua.
+
+**E190 · P0 · Productivitatea NET pe unitate de risc inițial, nouă recalculare.** Folosesc riscul inițial raportat per ciclu țintă (strict pozitiv) și NET terminal autentic. Nu confund suma riscurilor inițiale (expuneri succesive) cu riscul simultan de portofoliu, drawdown sau capital suplimentar. Valorile ponderate sunt sumă NET / sumă risc; media este aritmetică a rapoartelor individuale.
+
+| Lanțuri confirmate, toate | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 13 | 27 |
+| Sumă riscuri EUR | 46,903533 | 226,729487 | 361,734401 |
+| NET/R ponderat | 0,038914 | 0,002116 | 0,006605 |
+| Media NET/R individual | 0,038996 | −0,000285 | 0,010140 |
+| NET/R ≥ 0,10 | 0 | 2 | 4 |
+| NET/R ≤ −0,10 | 0 | 2 | 3 |
+| Volum identic: NET/R ponderat | 0,038914 | −0,020897 | 0,006605 |
+
+Doar 6/42 ținte ating 0,10R ex post, pe trei portofolii alternative (nu eșantion independent). Acesta este un indicator diagnostic, nu prag OWNER nou și nu criteriu suficient de calificare. Subpopulația Search la volum identic are NET negativ; nu se exclude ex post tranzacția redimensionată pentru a optimiza strategia. Descriptiv, un lanț funcțional de realocare nu garantează productivitate economică. Nu se poate atribui cauza exactă geometriei SL/TP fără test de traseu potrivit.
+
+**Următorul pas E191.** Pentru țintele cu volum identic, separă costurile de intrare și ieșire, realizarea BRUT și pierderea/realizarea din traiectorie (MFE, MAE în EUR și R după intrare) cu marcaje adecvate și maturitate; verifică ținta prognozată, stopul și orizontul efectiv, fără a converti potențialul maxim retrospectiv în profit posibil garantat. Pentru demonstrarea beneficiului portofoliului sunt necesare rulări native pereche cu planificare comună versus baseline și control fără componenta de realocare (nu fără protecții), pe aceeași bază. Nicio astfel de rulare autorizată sau efectuată aici. Verdict UNDEMONSTRATED, NO-GO neschimbat.
 
 ## Cum se reconciliază o schimbare
 
