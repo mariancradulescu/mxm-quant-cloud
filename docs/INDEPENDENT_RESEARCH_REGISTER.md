@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 26 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 27 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E129–E132. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E133–E138. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -733,6 +733,46 @@ La D = 5 și spread mic, chiar un avans pozitiv foarte mic poate conta. Nu gener
 
 Ediția 26 păstrează verdictul UNDEMONSTRATED. Un singur registru independent activ în GitHub. Edițiile private cumulative documentează reproducerea.
 
+## Ediția 27 · Ce explică diferențele observate între configurații
+
+**E133 · P0 · Verificarea E127–E129 în rapoartele disponibile.** Recitire independentă a 16 perechi native_summary.json și wave2_custody_evaluation.json din [C1](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50694503740), [C2](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50709525432), [C3 cu 17](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [C3 cu 25](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267). Toate patru arhivele corespund SHA-256 din metadatele GitHub. Am verificat sursele wave2eval la reviziile 9ad8674, ac240a1 și 0e85f67. Nu am deschis registrele sigilate.
+
+Toate cele 16 rapoarte au failClosedRejections zero. Cele patru închideri FloorGuard provin exclusiv din C3 cu 25 de simboluri, 1 / 2 / 1 în M30 / M15 / M15 cu pauză. Nicio amânare FloorGuard raportată. Pentru E127, cel mult patru închideri directe prin acel mecanism pot fi investigate în aceste rapoarte, dintre care niciuna în C1 Macro. Cauza celor patru rămâne neidentificată. Nu este o limită asupra efectelor indirecte în EUR. În fiecare raport pendingCloseRegistered = pendingCloseExecuted, 270 în total incluzând controalele repetate. Niciun SKIP_UNEXECUTED_ACTIVE_CLOSE raportat. Acești indicatori privesc ieșirile. Nu acoperă momentul deciziei față de prima cotație pentru intrări. E129 demonstrează posibilitatea aritmetică, fără frecvență istorică măsurată. Cele 100/501 cazuri ale grilei nu reprezintă un procent de tranzacții afectate.
+
+**E134 · P0 · Normalizare monetară C1.** În cele trei revizii, la 0,5 bps pe sens, baza echivalentă U este jumătatea sumei noționalelor intrărilor și ieșirilor convertite cu ratele folosite pentru slippage. U = 10.000 × slippage în EUR. La reducere se alocă proporțional slippage de intrare și se păstrează restul. Am reconciliat U din agregatele pe simbol cu totalul fiecărui raport la mai puțin de 0,001 EUR și NET la mai puțin de 0,00001 EUR. Raportul în bps = 10.000 × NET/U. Este ponderat cu expunerea executată în model. Nu reprezintă randamentul capitalului sau media simplă per semnal.
+
+| C1 Macro | U EUR | BRUT EUR | Swap EUR | NET EUR | NET bps | NET fără swap bps |
+|---|---:|---:|---:|---:|---:|---:|
+| ETHUSD | 1.211,40 | −3,27 | −0,19 | −4,71 | −38,91 | −37,36 |
+| SpotBrent | 1.581,85 | −1,26 | +5,86 | +3,87 | +24,48 | −12,58 |
+| SpotCrude | 828,16 | −6,15 | +0,80 | −5,82 | −70,30 | −79,96 |
+| Total | 3.621,40 | −10,68 | +6,47 | −6,66 | −18,40 | −36,28 |
+
+BRUT total −29,49 bps înainte de costuri. Nicio reponderare strict pozitivă a celor trei rezultate BRUT pe simbol, păstrând traseele interne, nu poate inversa semnul. La SpotBrent rezultatul pozitiv depinde de swap în acest calcul. Shadow +20,3511 bps este media altei populații și altei metode de evaluare. Nu scădem direct mediile pentru a pretinde o eroare predictivă. Proba necesară urmărește aceleași semnale, ponderi, cotații, termene și costuri prin selecție, refuz și execuție.
+
+**E135 · P0 · Ce schimbă pauza în C3.** În fiecare pereche M15, listele și digesturile provenance.inputs coincid între configurația fără pauză și cea cu 120 de minute. 15 intrări de proveniență la 17 instrumente, 41 la 25. În [configurații](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalIntradayStructureSignalEngine.cs#L167) orizonturile și pragurile afișate sunt comune, iar identitatea familiei și pauza diferă. Rapoartele nu stabilesc identitatea pozițiilor.
+
+| Diferență cu pauză minus fără pauză | 17 simboluri | 25 simboluri |
+|---|---:|---:|
+| ΔNET portofoliu EUR | +5,02632 | +10,38293 |
+| ΔNET ETHUSD EUR | +4,87536 | +8,08087 |
+| Contribuția ETHUSD | 97,0% | 77,8% |
+| ΔNET rest EUR | +0,15095 | +2,30206 |
+| ΔNET SpotBrent și SpotCrude EUR | +0,15095 | +0,00340 |
+| NET portofoliu cu pauză EUR | −6,3817 | −14,6826 |
+
+În ambele universuri, ETHUSD trece de la 29 la 26 cicluri eligibile. U per ciclu urcă de la 74,11 la 101,72 EUR și respectiv de la 53,09 la 84,94 EUR. NET normalizat ETHUSD crește de la 37,50 la 48,91 bps și de la 10,44 la 43,87 bps. Pentru N = U × r, r = NET/U, descompunerea exactă ΔN = ΔU × media(r) + media(U) × Δr dă +2,14 și +2,74 EUR la 17, respectiv +1,82 și +6,26 EUR la 25 pe ETHUSD. Termenul U combină frecvență, volum, preț și conversie. Termenul r cuprinde și selecția momentelor. Este o identitate contabilă. Nu atribuie cauzal profitul pauzei. Cifrele ex-ETHUSD sunt diferențe contabile, fără realocare. Cele două campanii au aceeași fereastră, deci nu constituie confirmări independente.
+
+**E136 · P0 · Extinderea afectează puternic și simbolurile comune.** În M30, schimbarea 17 → 25 aduce −20,32565 EUR. ETHUSD singur trece de la −4,64560 la −23,08242 EUR, adică −18,43682 EUR sau 90,7% din scăderea netă. Cele șase simboluri executate exclusiv în varianta extinsă contribuie −8,77682 EUR, iar celelalte simboluri comune în afara ETHUSD compensează circa +6,89 EUR. Pentru ETHUSD, U scade de la 4.594,53 la 2.235,80 EUR, BRUT de la +1,06 la −20,08 EUR, NET de la −10,11 la −103,24 bps. Rulajul mai mic a atenuat contabil pierderea. Volumul individual nu poate fi dedus din U. Diferența privește și selecția sau traseul pozițiilor. În provenance.inputs, 14 din cele 15 fișiere inițiale își păstrează digestul, inclusiv annual-ticks.bin.gz. Manifestul suplimentar diferă. Egalitatea integrală a tarifelor pe simbol rămâne neverificată.
+
+Prioritate pentru prima divergență ETHUSD în M30 și primul semnal suprimat în M15. Pe intrări sincronizate se compară starea predictorului și suportul pe clasă, costurile, candidații, scorurile, filtrele, marja, volumul și ieșirea. Se separă extinderea informațională de cea monetară și pauza după emitere de pauza după execuție. Se respinge explicația prin volum dacă divergența apare înaintea dimensionării. Cost mic pentru compararea identificatorilor, mediu pentru observator în memorie, ridicat pentru replay pereche. Fără eliminarea retrospectivă a simbolurilor sau relaxarea protecțiilor.
+
+**E137 · P1 · Metadate contradictorii despre vârful equity.** În toate cele 16, activeDecisionGates.observeIntrabarFloatingPeak și textul MFE_INTRABAR_PEAK indică true, iar intrabarMfePeakObserved indică false. În [MarkEquity](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1711) vârful folosește seria simultană la închidere M5. Favorabilul este urmărit separat și valoarea adversă intră în evaluarea conservatoare. Cele trei revizii apelează dualDd.Observe(close, adverse). În 16/16, ddPeakOnExactPathEur coincide cu maxCloseEquityEur la 0,000001 EUR, iar maxFavorableEquityEur diferă. Defect de raportare confirmat, fără dovadă că extrema favorabilă a fost folosită eronat la DD. Raportarea trebuie derivată din politica executată și verificată cu o bară având extremă favorabilă diferită de închidere.
+
+**E138 · P1 · Control pe aceleași poziții pentru E132.** Donor, pierdere 0,10R în primele 15 minute. Din +8,63792 EUR la cadență minut și evaluare după un minut, +5,27682 aparțin celor cinci cazuri absente pe grila de cinci minute. Cele șase comune trec de la +3,36109 la +1,81665 EUR, din care fără GBPUSD rămân −5,11942 EUR pe grila rară. La întârziere de două minute, cele șase comune dau +2,26494 și +2,22885 EUR. Marcaje condiționate, fără execuții noi. Compoziția eșantionului contează. Nu se validează o regulă generală de închidere rapidă.
+
+Verdict UNDEMONSTRATED. Fără compilare .NET, modificare de motor sau activare operațională.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -759,6 +799,7 @@ Ediția 26 păstrează verdictul UNDEMONSTRATED. Un singur registru independent 
 | 24 | E117–E122 | Marcaje după ieșire, volum și inversări de rang | Bariera executabilă și efectul în portofoliu |
 | 25 | E123–E128 | Ieșiri, rezerve și intrări decalate | Test nativ de cauzalitate și fluxuri de risc |
 | 26 | E129–E132 | Admitere, rezerve și concentrare | Probe native pe prefix identic și validare separată |
+| 27 | E133–E138 | C1–C3, expunere, concentrare, vârf equity | Prima divergență pe ETHUSD |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
