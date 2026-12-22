@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 35 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 36 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E179–E181. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E182–E185. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -1021,6 +1021,7 @@ La 01:00:15 [managerul](https://github.com/mariancradulescu/mxm-quant-cloud/blob
 | 33 | E169–E173 | Ținta EURJPY și reînnoirea prognozei | Separarea efectului țintei de cel al continuării |
 | 34 | E174–E178 | HOLD, realizare incrementală și separare calibrare | Proba end-to-end și falsificare economică |
 | 35 | E179–E181 | Discriminare HOLD și blocarea informației la pragul equity | Fișa de reluare și testele cu valoare informațională |
+| 36 | E182–E185 | Coerența planului de eliberare / realocare; ținte ocupate și reutilizate | Test comun nativ, apoi valoare economică incrementală |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
@@ -1092,6 +1093,47 @@ Ordinea nu anulează responsabilitățile din afara grupului curent. A se verifi
 Criterii de închidere distincte: (a) constatarea confirmată sau infirmată cu probă; (b) remediere tehnică reproducibilă; (c) efect economic incremental măsurat chiar dacă negativ; (d) dacă este acceptată, integrarea și evaluarea impactului asupra tuturor responsabilităților; (e) calificare numai pe rezultat autentic complet. Raport scurt prin excepții: ce s-a demonstrat, ce s-a infirmat, ce s-a schimbat, cost/NET/DD/HARD21, ce a rămas nedemonstrat, mandatul următor. Directorul poate organiza resursele proprii; fără necesitatea unui agent AI extern permanent suplimentar. Auditorul independent verifică checkpointuri și probleme decisive la solicitarea OWNER, nu reproduce cu cost toate acțiunile Grok. Criteriul eficienței este valoarea informațională și progresul verificat, nu numărul PR-urilor sau volumul raportului.
 
 Limite: E179–E180 sunt recalculare pe cohortă istorică scurtă și analiză statică/contraexemple logice ale codului actual inspectat. Nicio compilare C#, nouă evaluare anuală ori atribuire monetară integrată. Nicio activare Grok, modificare main sau lansare de workflow. **UNDEMONSTRATED / NO-GO.**
+
+## Ediția 36 · E182–E185 · Coerența dintre eliberarea capitalului și realizarea alternativei
+
+**Mandat OWNER, 22.12.2026.** Grok trebuie să devină executant autonom și eficient. După reluarea autorizată separat, intervenția auditorului extern se face exclusiv la cererea punctuală a OWNER, atunci când acesta consideră necesară o verificare (de exemplu stagnare sau lipsa rezultatelor). Nu există obligație de aprobare externă periodică, nici dependență de auditor pentru continuarea dezvoltării. E181 rămâne fișa de preluare, cu această clarificare prioritară. În prezent suspendarea persistă; prezenta cercetare nu reactivează agentul, nu modifică main și nu autorizează execuții.
+
+**E182 · P0 · Reconcilierea integrală a deciziilor de eliberare.** Sursa înghețată: [evidence anual](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Aceleași 21 fișiere management (2.464 rânduri: 524/964/976), verificate anterior la SHA, și registrul celor 978 cicluri complete. Pentru fiecare pereche ID poziție, ceas cu JOINT_HOLD_REDUCE_CLOSE_COMPARISON aleg maximul CombinedConditionalValueEur; păstrez numai maximul strict superior lui HoldWithAvailableCapitalLowerEur. Mulțimea coincide exact cu cererile REDUCE/CLOSE cu CompetingSource nenul; RequestedUnits și structura completă a ofertei coincid. Cele trei portofolii alternative se evaluează separat.
+
+| Indicator anual | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Comparații grupate poziție+ceas | 80 | 182 | 152 |
+| Maxim strict superior HOLD | 17 | 40 | 45 |
+| REDUCE | 10 | 15 | 10 |
+| CLOSE | 7 | 25 | 35 |
+| REALLOCATION_REFUSED_AFTER_CLOSE_FILL | 14 | 25 | 15 |
+| ALTERNATIVE_REVALIDATION_FAILED_AFTER_CONFIRMED_FILL | 1 | 2 | 3 |
+| Rest fără aceste două stări explicite | 2 | 13 | 27 |
+
+Total descriptiv: 60/102 cereri urmate de una dintre cele două stări de neexecutare a alternativei (54 refuzuri, 6 eșecuri de revalidare). Nu presupun succesul celorlalte 42 fără legarea execuțiilor. Sumele primelor incrementale estimate sunt 6,112402 / 9,629047 / 11,905651 EUR pe variantă. Sunt scoruri condiționale, inclusiv posibile alternative reutilizate; NU profit pierdut, NU valoare realizată, NU sumă de oportunități independente. Comparația este locală, nu o optimizare certificată de portofoliu.
+
+**E183 · P0 · Reconciliere exactă cerere → execuție → stare alternativă.** În cele 348 fișiere money deja verificate (116/variantă, index 151–266, 14–23 octombrie 2024, început 04:51 UTC cu Held=Pending=0, capete diferite în 23 octombrie), reconstruiesc dicționarul pending din REQUEST_OPEN, REQUEST_CLOSE, OPEN_FILL, CLOSE_FILL și MODEL_OPEN_INTENT_EXPIRED. La fiecare eveniment verific egalitatea numărului de intenții și a numărului de poziții cu telemetria și HeldOperands. Pentru fiecare eliberare asociată unei comparații strict superioare verific instrumentul disponibil la cerere și volumul efectiv al eliberării. Toate 51 cereri au fill în această fereastră. Stările sunt măsurate la fill-ul eliberării.
+
+| Stare țintă la fill | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Refuzată: HELD | 8 | 7 | 6 |
+| Refuzată: PENDING | 6 | 3 | 6 |
+| Liberă, revalidare eșuată | 1 | 2 | 3 |
+| Cerere țintă imediat după fill | 2 | 2 | 5 |
+| Total | 17 | 14 | 20 |
+
+36/51 (70,59%) refuzuri din fereastra delimitată, toate cu simbol țintă ocupat sau pending, insuficientă disponibilitatea exclusivă chiar dacă autoritatea de finanțare este cunoscută la toate cele 51 fill-uri. Cunoscut nu înseamnă neapărat FundingAllowsOpen. La 33 dintre aceste 36 (14/9/10), cererea reală a țintei are exact ceasul deciziei de eliberare; sensul și originea prognozei coincid, confirmarea eliberării vine ulterior. Toate cele 33 cereri normale au volum strict inferior celui ipotetic care motivase eliberarea. Celelalte trei cereri de țintă urmează fill-ului altei eliberări. Toate țintele asociate refuzurilor au fill, iar cele nouă cereri imediat ulterioare fill-ului au de asemenea fill. Se numără decizii-sursă, nu ținte distincte. Fapt demonstrat: alternativa condiționată de eliberarea respectivă, în volumul evaluat, nu este executată ca atare în aceste 33 de cazuri. Nu rezultă automat că eliberarea a fost inutilă, că intrarea normală ar fi existat fără oricare alte acțiuni la acel ceas, nici cuantumul diferenței NET. Fereastra nu este eșantion aleatoriu; nu generalizez rata la anul întreg/current Grok.
+
+**E184 · P0 · Reutilizarea aceleiași alternative în decizii simultane.** Grupând câștigătorii strict superiori HOLD pe ceas+simbol alternativ, obțin 16/36/41 grupuri pentru cele 17/40/45 decizii. Există 1/4/4 grupuri multiple (2/8/8 decizii-sursă implicate), toate cu același sens în interior. Astfel aceeași țintă poate justifica două eliberări distincte la același ceas în fiecare variantă. Caz reprodus Donor: două eliberări simultane valorate contra HOLD cu prime incrementale de 1,173518 și 0,504592 EUR, volume țintă de 3.000 și 2.000 GBPUSD. O singură cerere normală pentru 1.000 unități GBPUSD, același sens și origine, se execută la +301 ms, înaintea ambelor fill-uri ale eliberării (+2.376 și +4.131 ms). Ambele realocări sunt refuzate. Nu adun volumele ipotetice sau primele pentru a deduce pierderea. Identificatorii individuali și reproducerea completă sunt păstrate numai în copia privată.
+
+Mecanismul cauzal este vizibil în baza istorică [JointCycleCapital.cs 485–532](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L485-L532). Managerul compară HOLD plus cea mai bună alternativă finanțabilă cu eliberarea parțială/totală plus o alternativă ipotetic redimensionată. La 517–522 înregistrează oferta sub cheia ID poziției-sursă, nu o alocare exclusivă pe țintă. [Program.cs 386–423](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L386-L423) exclude simbolul deja deținut/pending și nu eliberează capital la cerere. [Program.cs 491–540](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L491-L540) gestionează pozițiile, apoi cheamă AllocateJoint la același ceas; [AllocateJoint 253–267](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L253-L267) recalculează după fiecare intrare normală, dar nu rezervă ținta pentru o realocare contingentă. [Program.cs 616–633](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L616-L633) decontează fill-ul înaintea RevalidateReleasedOpportunity; aceasta refuză dacă ținta nu mai este liberă. Filtrul este corect ca protecție anti-duplicare. Defectul demonstrat este incoerența planificării comune între management și deschidere; nu este o justificare pentru eliminarea filtrului sau eliberarea prematură a capitalului. Chiar comparația istorică declară CommonCorrelationBoundCertified=false. 
+
+**E185 · P0 · Transfer verificabil și falsificabil, nu transplant.** În baza Grok 0e85f67, E57–E59 au constatat zero rotații în C1–C3, lipsa identității țintei în ordinul de închidere al evaluatorului, bugete eterogene și diferențe de cost între manager și alocator. Nu afirm că aceeași incidență numerică sau exact același defect este demonstrat în Grok; baza istorică identifică un scenariu concret pe care arhitectura curentă trebuie să îl poată falsifica. Ipoteză: o autoritate economică unică trebuie să compare PLANURI comune fezabile, HOLD + intrarea normală vs REDUCE/CLOSE contingent + intrarea redimensionată, inclusiv costuri, incertitudinea fill-ului, soldul, marja, riscul, dependența între instrumente și oportunitatea deja alocată. Nu dubla aceeași alternativă. Rezervarea identității unei oportunități nu este rezervare fictivă a capitalului. Nicio intrare pe capital neconfirmat; la fill reevaluare pe portofoliul curent și la dispariție abandon motivat, fără ordine forțate. O eliberare poate rămâne justificată independent (de exemplu protecție); nu se anulează protecțiile.
+
+Test nativ prioritar: două surse, o țintă, volum q0 deja finanțabil și q1/q2 condiționate de eliberare. Controlează ordinea cererilor/fill-urilor, dispariția țintei, fill parțial/întârziat, alternativa mai bună apărută între timp, bugetul și riscul comun. Compară baseline imutabil, planificare comună, și control fără componenta de realocare (nu fără protecții). Verifică determinismul, unicitatea identității/volumului și contabilitatea netă, cereri vs fill vs realocare completă, eșecuri și beneficiu incremental realizat la nivel de portofoliu. Abia apoi evaluare 12 luni consecutive și set neatins pe același capital unic, fără relaxări HARD21/DD, cu paritate Core–Replay–Cloud, fără LIVE/DEMO. Infirmare: absența beneficiului marginal robust după costuri ori apariția unei degradări a siguranței; testele funcționale singure nu califică profitabilitatea. Prioritatea exactă față de E181 se decide după reproducerea defectului în baza actuală, nu după mărimea frecvenței istorice.
+
+Următorul pas E186: extinderea legării acțiunilor la economie realizată în restul anului dacă datele o permit și separarea efectelor dimensionării reale, pierderilor de oportunitate și costurilor suplimentare, fără a interpreta scorurile contrafactuale ca profit. Nicio rulare economică nouă, numai recalculări și inspecție. Verdict UNDEMONSTRATED neschimbat.
+
 
 ## Anexă istorică · Detaliile edițiilor 1–5
 
