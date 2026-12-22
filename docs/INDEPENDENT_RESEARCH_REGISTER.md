@@ -1,10 +1,10 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 28 · Calificare economică UNDEMONSTRATED**
+**22 decembrie 2026 · Ediția 29 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E139–E145. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E146–E151. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
 ## Cum se reconciliază o schimbare
 
@@ -812,6 +812,39 @@ La M30 extins rămâne cel mult o admitere după primele opt care ar fi putut av
 
 Ediția 28 reprezintă analiză de rapoarte, cod și recalculări locale. Fără desigilare, compilare .NET sau execuții operaționale. Verdict UNDEMONSTRATED.
 
+## Ediția 29 · Ce învață sistemul după reducerea unei poziții
+
+**E146 · P0 · Verificarea R04 după #1275.** În [evaluator](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L1763), închiderea adaugă la closedIr numai NET terminal împărțit la sigma rămasă, cu zero dacă sigma nu este pozitivă. Reducerea contabilizează deja suma în numerar, mărește RealizedSoFarEur și [redimensionează sigma](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/research/wave2eval/Program.cs#L572). Aceeași listă deservește deciziile suborare și orare. La ieșiri eligibile cu noțional pozitiv, calibratorul primește BRUT terminal, iar adaptorul NET și BRUT terminale în puncte de bază, raportate la unitățile rămase. Pentru fracția finală f și sigma inițială S pozitivă, IR ciclu = f × IR terminal + NET parțial cumulat / S. Adăugarea NET parțial peste sigma rămasă ar umfla modulul rezultatului complet cu factorul 1/f. Statisticile răspund unor întrebări diferite. Trebuie precizat dacă se estimează rezultatul unei poziții gestionate sau al unităților ținute până la final.
+
+**E147 · P0 · Reconciliere în EUR.** Recalcul din native_summary.json, [C3 restrâns](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50721079468) și [extins](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/50725210267), revizia 0e85f67. În toate cele opt cazuri fullExitOnlyNetEur + partialReductionNetEur reproduce netEur cu eroare sub 10⁻¹⁸ EUR înainte de rotunjire.
+
+| Configurație | Terminal 17 → 25 | Reduceri 17 → 25 | NET total 17 → 25 |
+|---|---:|---:|---:|
+| Control | −9,577 → −42,638 | +10,537 → +3,791 | +0,961 → −38,847 |
+| M30 | −29,918 → −30,475 | +20,802 → +1,033 | −9,116 → −29,442 |
+| M15 | −21,681 → −31,516 | +10,273 → +6,451 | −11,408 → −25,066 |
+| M15 cu pauză | −20,415 → −28,099 | +14,034 → +13,417 | −6,382 → −14,683 |
+
+M30 pierde 19,76927 EUR în componenta parțială și 0,55638 EUR în cea terminală. Prima reprezintă 97,26% din deteriorare. Pentru M15 cu pauză contribuția parțială este doar 0,61690 EUR din 8,30092. Ipoteza unei cauze contabile dominante comune tuturor brațelor nu rezistă. La control 17 semnul agregat se inversează. Sumele EUR nu dau semnul statisticii normalizate. Eliminarea reducerilor ar schimba volumul la ieșire și traseul ulterior. Niciuna dintre diferențe nu este profit recuperabil demonstrat.
+
+**E148 · P0 · Test istoric separat.** Am reconciliat din nou 978 de cicluri cu 1.013 fragmente E107. Pentru fiecare dintre cele trei istorii separat, transcriere Python a [formulei HAC](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L106), fereastră 56 zile, minimum opt, Bartlett cu patru decalaje, limita inferioară sub −0,02. La fiecare OriginAt distinct din intrările observate am inclus doar rezultate disponibile strict anterior, excluzând și limita inferioară a ferestrei. În lipsa sigma C3 am folosit InitialRiskEur drept substitut R. A = NET ciclu / R, B = NET final / R, C = NET final / (f × R). Este un test de sensibilitate cu traseul fix, fără recompunerea ordinelor. Nu reproduce stările reale C3.
+
+| Istorie | Momente evaluabile | Activ doar în A față de C | Activ doar în C față de A |
+|---|---:|---:|---:|
+| Donor | 157 | 5 | 1 |
+| Search | 283 | 0 | 1 |
+| Calibrated | 322 | 0 | 4 |
+
+La Donor P20505 limitele A, B, C sunt −0,0199564, −0,0176363 și −0,0213246. Aici trecerea pragului apare la redimensionarea numitorului. Pe toate rândurile eligibile, cu intrări simultane numărate separat, A și C diferă la 15/925 origini și 13/925 deschideri efective. Includerea rezultatelor disponibile exact la momentul evaluării păstrează aceste numărători.
+
+**E149 · P0 · Încercare de infirmare.** Cele 11 diferențe din 762 de perechi istorie–moment se concentrează în octombrie 2024. Ferestrele se suprapun și istoriile reutilizează piața. Inversarea ordinii la egalitate de timp păstrează numărătorile. Înlocuind R cu 0,5R sau 2R în ambele formule la prag fix, rămân patru, respectiv o diferență. Aceste scări sunt teste de stres, fără calibrare. Efectul poate opera în ambele direcții. Frecvența și beneficiul economic în C3 rămân necunoscute.
+
+**E150 · P0 · Corecție de interpretare pentru E145.** Un minim natural identic elimină doar diferența de volum. [Filtrul XIX-A](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/src/Mxm.Core/CleanSlate/CausalUnitEconomicsGovernance.cs#L391) primește starea protecției chiar dacă volumul coincide. Fără supliment DD, la cost c în puncte de bază, pragul BRUT este max(1,6c, c+2) normal și max(2c, c+3,5) protejat. Se verifică și valorile EUR și NET per lot minim / pierdere maximă estimată ≥ 0,015. Cu noțional minim 10.000 EUR, risc WCL 100 EUR, cost 3 și BRUT 6 puncte de bază, raportul este 0,03. Testul normal trece, cel protejat respinge pentru NET 3 sub 3,5. Cu BRUT 7 trec ambele. Test izolat al filtrului, fără ordin.
+
+În M30 17 → 25 am numărat 132 → 179 admiteri protejate la minim, 6 → 13 respingeri de scor și 49 → 85 respingeri la pragul economic protejat. Zero pași ddThrottleActiveSteps raportați. Cele 85 includ și posibile eșecuri la pragul obișnuit. Rapoartele nu dau limitele brute per candidat necesare pentru identificarea minimului natural.
+
+**E151 · P0 · Proba următoare.** Înainte de a modifica dimensionarea trebuie separate efectele asupra scorului, volumului și eligibilității economice. Pe aceeași stare se compară decizia reală cu pragul normal la același volum și cu volumul natural calculat din limitele E145, exclusiv ca diagnostic. Se păstrează distinct IR terminal și IR complet cu sigma inițială, BRUT și NET cumulate, conversiile și noționalul inițial. Un singur eveniment matur la închiderea integrală, fără a recredita numerarul sau HARD21. Cost constant de agregare pe poziție, cu reconstrucție după restart de demonstrat în Cloud. Teste obligatorii pentru zero, una și mai multe reduceri, reversări de semn, rest minim, costuri, închideri simultane și paritate. Dacă lipsesc diferențele de decizie înaintea primei divergențe, această explicație se elimină local. Se păstrează toate protecțiile și verdictul UNDEMONSTRATED.
+
 ## Jurnal de reconciliere
 
 | Ediție | Obiect | Rezultat | Pas rămas |
@@ -840,6 +873,7 @@ Ediția 28 reprezintă analiză de rapoarte, cod și recalculări locale. Fără
 | 26 | E129–E132 | Admitere, rezerve și concentrare | Probe native pe prefix identic și validare separată |
 | 27 | E133–E138 | C1–C3, expunere, concentrare, vârf equity | Prima divergență pe ETHUSD |
 | 28 | E139–E145 | Divergențe C3 și limitele reducerilor | Compararea deciziilor ETHUSD înainte și după alocare |
+| 29 | E146–E151 | Rezultatul terminal, ciclul complet și pragurile protejate | Separarea efectelor de scor, volum și eligibilitate |
 
 În ediția 23 am recalculat local date istorice. Fără recompilare .NET, retestare Track C sau desigilarea registrelor C1–C3.
 
