@@ -1,10 +1,77 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**22 decembrie 2026 · Ediția 38 · Calificare economică UNDEMONSTRATED**
+**23 decembrie 2026 · Ediția 39 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E191–E193. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E194–E197. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+
+## Ediția 39 · E194–E197 · Scorul efectiv la intrare, distribuția pe risc, calibrarea și orizontul
+
+23 decembrie 2026. Continuare E191–E193, mandat OWNER neschimbat. Grok rămâne suspendat până la comanda explicită OWNER; auditorul independent intervine punctual. Nicio nouă rulare nativă, nicio modificare de cod ori main, nicio activare LIVE/DEMO.
+
+**Custodie.** [Arhiva imutabilă 030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Cele trei indexuri admissions: e63861870ca4154be287a4f0c4e1bd433bfffdc7 / cd2f505e1ba5f80c0b621729882ac6ccfe864d3c / a5955650676808c5f05bb16e7b3e6b88e42c5255. Căutare selectivă după ceasurile confirmate E187, în fragmente cu At crescător; 126 fragmente autentificate prin SHA-256 și număr de rânduri din index (7/49/70, 16.128 rânduri). Au fost găsite 246 înregistrări ale celor 42 ținte, în 41 fragmente distincte (2/12/27). Pentru ultimul caz Calibrated au existat erori de transport pe fragmente vecine, dar toate cele șase înregistrări necesare s-au recuperat din fragmentul 00760 autentificat, cu ceasuri strict interioare intervalului acestuia. Datele extrase păstrează textul numeric exact, numele sursă, ordinalul zero-based și SHA-256. Nu pretind citirea întregii arhive admissions. Folosesc în continuare cele 408 fragmente money autentificate E191. Cele trei portofolii alternative sunt distincte, cu observații repetate între variante.
+
+**E194 · P0 · Reconcilierea la trei momente distincte.** [JointCycleCapital.cs 227–244](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L227-L244) consemnează JOINT_REQUEST_OPEN după eliberarea sursei, iar [Program.cs 640–693](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L640-L693) confirmă recalcularea distribuției și riscului la fill. Am reconciliat exact pentru toate cele 42: identitate, motiv ALTERNATIVE_REVALIDATED_ONLY_AFTER_CONFIRMED_CLOSE_FILL, At, RequestedAt, origine, orizont, instrument, sens și unități. Riscul de la gate NewRiskEur coincide cu InitialRiskEur al ciclului la toleranță 1e−23 EUR; rezervarea cererii se reconciliază cu OwnPreviouslyReservedRiskEur la 1e−22 EUR. Toate fill-urile sunt admise. 41 sunt la același volum cu alternativa estimată înaintea eliberării.
+
+| Indicator EUR, 41 la același volum | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 12 | 27 |
+| Scor inițial | 2,498490 | 4,024584 | 9,875914 |
+| Scor cerere țintă | 2,443213 | 4,058890 | 9,893598 |
+| Scor fill țintă | 2,655612 | 4,077809 | 10,027246 |
+| Media monetară estimată la fill | 3,182492 | 6,155287 | 14,077360 |
+| Variație scor fill − inițial | +0,157121 | +0,053225 | +0,151332 |
+| NET terminal | +1,825181 | −4,269124 | +2,389354 |
+| NET terminal minus scor fill | −0,830431 | −8,346933 | −7,637892 |
+| Sumă riscuri la cerere | 46,903318 | 204,097025 | 361,377768 |
+| Sumă riscuri la fill | 46,903533 | 204,290491 | 361,734401 |
+| Scor cerere / risc cerere, ponderat | 0,052090R | 0,019887R | 0,027377R |
+| Scor fill / risc fill, ponderat | 0,056619R | 0,019961R | 0,027720R |
+| MeanEur fill / risc fill, ponderat | 0,067852R | 0,030130R | 0,038916R |
+
+Pe toate cele 42 inclusiv redimensionarea Search: scorul Search este 4,775683 → 5,295253 → 5,258844 EUR; NET +0,479804 EUR. Niciuna dintre cele 42 nu are scorul conservator ≥ 0,10R nici la cerere, nici la fill (riscul corespunzător aceluiași moment); doar o țintă Calibrated are MeanEur (media nepenalizată) ≥ 0,10R la fill. Raportul maxim individual LowerMeanEur/NewRiskEur este 0,067212 / 0,052633 / 0,079439. Nu este prag de admisie OWNER nou; 0,10R este reper diagnostic. Diferența agregată între scorul inițial și scorul la fill este pozitivă în toate cele trei variante, inclusiv în controlul volumului identic. Riscul recalculat crește modest: +0,000216 / +0,193466 / +0,356633 EUR în controlul volum identic; există variații individuale. Așadar deficitul de productivitate observat NU provine dominant, în agregatul acestei cohorte, din prăbușirea valorii anticipate la revalidare/fill sau din creșterea riscului exact la fill. Este prezent și în decizia efectivă confirmată. Nu este o concluzie despre toate tranzacțiile sau baza Grok actuală. LowerMeanEur este o limită euristică a mediei, nu TP, probabilitate de succes sau garanție individuală.
+
+**E195 · P0 · Distribuția anticipată confirmă asimetria productivității, dar limitează ipoteza stopurilor prea largi.** Am verificat lungimile listelor ScenarioNetEur, ScenarioWeights, ScenarioDays, ScenarioOrigins și ponderile pozitive; media ponderată reprodusă la toleranță 1e−22 EUR. Pentru fiecare poziție calculez masa ponderată a scenariilor la fill care ating ≥0,10R, precum și masa scenariilor ≤−0,10R/−0,50R. R este NewRiskEur efectiv. Mediile maselor sunt aritmetice per poziție; scenariile nu sunt observații independente, nu reprezintă probabilități OOS. În PathMode, [JointPathOpportunity.cs 90–188](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointPathOpportunity.cs#L90-L188) proiectează trasee condiționate de termeni curenți, nu certifică execuția istorică exactă.
+
+| Indicator, toate 42 | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Număr de scenarii în distribuții | 264 | 4.709 | 12.131 |
+| Masa medie NET pozitiv | 75,8324% | 67,7570% | 67,6220% |
+| Masa medie NET ≥ 0,10R | 32,6866% | 22,6248% | 29,2705% |
+| Masa medie NET ≤ −0,10R | 10,0960% | 7,8607% | 9,7114% |
+| Cicluri având cel puțin un scenariu ≥0,10R | 2/2 | 9/13 | 19/27 |
+| Cicluri având cel puțin un scenariu ≤−0,50R, cu corecție | 1/2 | 5/13 | 15/27 |
+| Cel mai negativ payoff modelat/R, fără corecție | −0,550746 | −1,000000 | −1,000000 |
+
+În Search sunt 4 StopScenarios, 1.228 TargetScenarios, 3.477 TerminalScenarios și zero ambigue raportate; Calibrated 9 / 3.882 / 8.240 / zero. Acestea sunt numere brute de scenarii, nu probabilități ponderate, și nu certifică ordinea intrabar. În 9/27 Calibrated și 4/13 Search există cel puțin un scenariu de stop. Distribuțiile includ cozi adverse până la aproximativ −1R, chiar dacă E193 nu a observat o excursie adversă efectivă ≥0,5R pe cohorta realizată. Acest fapt infirmă inferența simplistă „niciun stop observat, deci stopul este inutil”. Nu validează geometria exactă sau calibrarea cozii. Telemetria JOINT_PATH_REQUEST/FILL păstrează numerele de scenarii, corecția și diagnostic de traseu, nu prețurile exacte ale stopului/stopului de rezervă/TP în acești operanzi; nu inventez distanțe.
+
+**E196 · P0 · Dependența directă de corecția calibratorului la fill.** Codul adaugă aceeași CalibrationCorrectionEur fiecărui scenariu NET al distribuției deschiderii (numai PathMode==3). În Calibrated corecția este nenulă în 16/27, pozitivă în 15, negativă în 1. Media agregată înainte de corecție este 9,059908 EUR, după corecție 14,077360 EUR (diferență +5,017452 EUR, circa 35,64% din media corectată). Masa medie ≥0,10R este 21,1346% înainte și 29,2705% după corecție. Reproduc [NativeRobustEconomicUtility.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeRobustEconomicUtility.cs) (mean, LowerMeanEur, log inferior calendar-HAC cu lag max 7); eroarea maximă absolută 7,22e−16 Search și 5,00e−16 Calibrated față de valorile publicate. Elimin doar deplasarea uniformă din fiecare scenariu, menținând aceeași stare, equity, volum, suport, ponderi și zile. Recalculez AMBELE praguri >0.
+
+| Test local la fill, fără corecție | Search | Calibrated |
+|---|---:|---:|
+| Trec ambele praguri | 13/13 | 21/27 |
+| Eșuează ambele praguri | 0 | 6 |
+| NET final autentic al celor 6 devenite neeligibile | — | −1,447681 EUR |
+| NET final autentic al celor 21 rămase eligibile | — | +3,837035 EUR |
+
+Cinci din șase au chiar media necorectată ≤0, al șaselea are media pozitivă dar scor inferior negativ. Cele șase conțin 3 câștiguri și 3 pierderi. Fapt demonstrat: la aceste șase fill-uri corecția este necesară pentru trecerea celor două praguri economice ale distribuției fixe. Nu rezultă automat că eliminarea calibratorului ar aduce +1,447681 EUR în portofoliu, deoarece ar schimba cererile, volumele, suportul matur, traseul capitalului și oportunitățile concurente. Nu selectez ex post tranzacțiile pe rezultat. Aceasta este o ablație punctuală condiționată pe deciziile observate, nu un replay contrafactual sau o dovadă că întreg calibratorul distruge valoare. Prioritate E198: investigarea transferabilității corecției de la cicluri gestionate la payoff-ul de deschidere, suportul cauzal, diferențele de orizont, disponibilitate, cost și risc; test nativ pereche cu stare comună și ablație completă numai după mandat executiv.
+
+**E197 · P0 · Comparație la termenul original al prognozei, independent de NET terminal după reînnoire.** Pentru toate 42, H=1. Dacă ciclul s-a închis până la OriginAt+H folosesc NET terminal; altfel folosesc primul MARK exact la AuthorityEnd, CashDelta cumulată a intrării și eventualelor lichidări anterioare plus marca monetară a reziduului. Toate cele 42 au valoare cunoscută la termen sau NET terminal anterior. Nu simulez închiderea la acel ceas, nu atribui mark-ului autoritate de fill; această etichetă reflectă politica deja efectuată, nu traseul contrafactual al poziției inițiale ignorând celelalte decizii.
+
+| Indicator EUR, toate 42 | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| n | 2 | 13 | 27 |
+| Încă deținute la termen | 1 | 8 | 12 |
+| Scor fill | 2,655612 | 5,258844 | 10,027246 |
+| NET terminal sau marcă la termen | −0,743045 | −0,909267 | +2,302744 |
+| Rezultat la termen minus scor | −3,398657 | −6,168111 | −7,724502 |
+| NET terminal efectiv | +1,825181 | +0,479804 | +2,389354 |
+| NET terminal minus rezultat la termen | +2,568226 | +1,389071 | +0,086610 |
+
+În subpopulația Search cu volum identic, rezultatul la termen este −5,658195 EUR vs scor fill +4,077809; NET terminal −4,269124. Diferența negativă dintre valoarea la termen și scor era prezentă deja la orizontul prognozei. Menținerea după termen a contribuit pozitiv în agregat în fiecare variantă, în politica efectivă observată, fără a însemna că fiecare HOLD a fost optim sau că o ieșire universală la orizont este soluția. Aceasta susține păstrarea managementului adaptiv și interdicția time-exit universal; nu demonstrează beneficiul cauzal al menținerii față de un replay cu alte intrări. Cohorta nu este eșantion independent OOS și nu califică profitabilitatea anuală.
+
+**Convergență:** E194 arată că productivitatea conservatoare mică există în distribuția efectivă de admitere, E195 cuantifică structura payoff-urilor și necesitatea de a evalua coada adversă, E196 izolează condițional dependența de calibrare, E197 separă orizontul prognozat de ciclul gestionat. Din datele curente, o simplă modificare de SL/TP sau un prag 0,10R forțat nu este soluție demonstrată. Cercetare ulterioară: E198, corecția calibratorului și stabilitatea suportului; E199, geometrie structurală vs rezervă și reproiectare testabilă a utilității NET pe risc/timp/capital cu protecții intacte. Rămâne UNDEMONSTRATED / NO-GO.
 
 ## Ediția 38 · E191–E193 · Amplitudinea monetară, geometria riscului și momentul închiderii
 
