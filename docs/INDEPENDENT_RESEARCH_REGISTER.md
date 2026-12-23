@@ -1,10 +1,73 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**23 decembrie 2026 · Ediția 39 · Calificare economică UNDEMONSTRATED**
+**23 decembrie 2026 · Ediția 40 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E194–E197. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E198–E200. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+
+## Ediția 40 · E198–E200 · Transferul corecției monetare între politici și orizonturi, stabilitate și precizie
+
+23 decembrie 2026. Continuare E194–E197; mandat OWNER neschimbat, auditor independent, Grok suspendat până la comanda explicită OWNER. Nicio nouă rulare nativă, nicio modificare de cod ori main, nicio activare LIVE/DEMO.
+
+**E198 · P0 · Proveniența și transferabilitatea suportului calibratorului.** Am recuperat [banca de referință imutabilă](https://github.com/mariancradulescu/mxm-quant-cloud/blob/db2cdaa123a913c2fe0c3eb892513fb44c245ab1/evidence/complete-cycle-joint-capital/reference-complete-cycles.json), blob 8c0b52fef48d1bd049e1f4babf655b292c60fe23; SHA-256 8e4e6efd10214f0f421de6bdd03dc3889e59e3e9a639dc3579b57459a693acef, exact hash-ul impus de [registrarea și restaurarea anuală](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/owner_annual_native_joint_allocation.py#L46-L49) și [L78–83](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/owner_annual_native_joint_allocation.py#L78-L83). 541 cicluri complete de referință (IMMUTABLE_ROBUST_GRAPH_V1, CurrentPolicy=false). În completare, ciclurile native Calibrated și cele 27 distribuții de fill deja reconciliate E194.
+
+Mecanism verificat în [JointPathOpportunity.cs L149–185](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointPathOpportunity.cs#L149-L185): la PathMode==3, doar pentru deschidere, asociază originea istorică (−15 secunde) cu un scenariu proiectat curent; repricing-ul ciclului complet gestionat folosește BRUT normalizat la risc, cost curent și finanțare proiectată până la durata reală a ciclului-sursă ([RepriceCompleteCycleNet L142–154](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeCausalMonetaryCalibration.CompleteCycles.cs#L142-L154)). Diferența față de scenariul proiectat intră în media pereche. Corecția C=(min(0,media)+max(0,limita inferioară a mediei))×D_eff/(D_eff+5), D_eff=1/suma pătratelor maselor pe zi de origine, minim 2 zile distincte ([Calibrate L161–177](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeJointPathOpportunity.cs#L161-L177)); C se adaugă identic fiecărui scenariu, nu modifică ordinea, dispersia sau barierele fizice ale scenariilor. Codul precizează explicit HistoricalManagedPolicyTransferCertified=false. Este o ipoteză de transfer, nu o reconstrucție a fill-ului.
+
+Reconciliere: 1.093 apariții de surse în 27 calibrări la fill, 345 identități unice (261 politica proprie, 84 referință). Identități monetare și ordinea temporală verificate în ambele bănci; fiecare sursă folosită are același instrument, sens, H, domeniu declarat; origine strict anterioară originii țintei, AvailableAt strict anterior fill-ului, LatestAvailableAt reprodus exact; origini unice per țintă, toate ponderile pozitive. Reproducerea D_eff și a mediei pereche a concordat la 1e−21/1e−22. Nu s-a identificat acces la viitor în aceste surse observate. 460 apariții se închid după OriginAt+H al sursei, 356 au durata efectivă OpenedAt→ClosedAt >H, 170 provin din referință. Aparițiile nu sunt observații independente.
+
+| Suport, media ponderii pe țintă (nu frecvență brută) | Toate 27 | 15 C pozitivă | 6 dependente de C |
+|---|---:|---:|---:|
+| Închidere după termenul original | 41,010% | 44,608% | 45,111% |
+| Durată efectivă >H | 32,362% | 35,597% | 38,012% |
+| Politică de referință | 24,621% | 23,372% | 30,423% |
+
+Toate 27 conțin cel puțin o sursă închisă după termen. D_eff între 1,960273 și 13,842373, mediană 8,519656; 3/27 sub 5 zile efective. Concentrația maximă pe o zi 57,118%. Descompunerea exactă a sumei mediilor diferențelor pereche, înainte de HAC/shrinkage:
+
+| Proveniență și închidere | Apariții | Masă medie / țintă | Contribuție EUR |
+|---|---:|---:|---:|
+| Referință, până la termen | 143 | 20,760604% | +5,186281 |
+| Referință, după termen | 27 | 3,859905% | +2,603038 |
+| Proprie, până la termen | 490 | 38,229873% | +3,886537 |
+| Proprie, după termen | 433 | 37,149618% | +10,402642 |
+| Total | 1093 | 100% | +22,078498 |
+
+Contribuțiile din închideri după termen însumează +13,005680 EUR (58,91% din suma mediilor pereche; NU din corecția după HAC/shrinkage). Majoritatea acestei contribuții provine din politica proprie, nu doar din banca externă. Eticheta H comună nu garantează aceeași variabilă economică de răspuns, dat fiind managementul/continuarea și durata de finanțare. Nu este demonstrat că toate aceste surse sunt nevalide; nu este demonstrat nici că efectul lor este transferabil la toate căile de intrare și mai ales la payoff-ul de stop. Nu reconstruiesc exact repricing-ul istoric din riscul rezervat la fill, deoarece acesta poate fi maximul dintre rezervarea anterioară și riscul recalculat, nu obligatoriu operanzii CompleteEntryRisk din calibrator.
+
+**E199 · P0 · Sensibilitate la suport: ablație punctuală condiționată.** Am reprodus mediile, limitele inferioare și C în toate 27, apoi am reprodus ambele praguri la fill (LowerMeanEur>0 și LowerExpectedLog>0) la toleranță absolută 1e−11. Mențin starea reală, equity, riscul, unitățile, toate scenariile inițiale (fără C), ponderile și zilele distribuției de intrare. Recalculez exclusiv C după eliminarea selectivă a unor surse deja disponibile; ponderile păstrate sunt renormalizate prin estimator, nu refac selecția/contextualizarea. Fără două zile de origine, C=0 conform fallback local. Nu este replay de portofoliu.
+
+| Ablație a suportului C | Trec ambele gate-uri, 27 | Trec, cele 6 dependente E196 | Suma C, 27 EUR |
+|---|---:|---:|---:|
+| Original | 27 | 6 | +5,017452 |
+| Exclud sursele închise după termenul original | 26 | 5 | +2,096644 |
+| Exclud durata efectivă >H | 24 | 3 | +2,811451 |
+| Numai politica proprie | 26 | 5 | +3,541945 |
+| Numai referința | 23 | 2 | +1,589480 |
+| Numai proprie, închisă până la termen | 24 | 4 | +1,563254 |
+| Elimin ziua cu masa maximă | 26 | 5 | +3,619416 |
+| Elimin originea cu masa maximă | 26 | 5 | +2,433636 |
+
+Toate eliminările individuale de zi: 240 probe, 4 eșecuri de gate, afectând 3/27 (toate în cele 6 dependente). Eliminările individuale de origine: 1.093 probe, 2 eșecuri, ambele la P24545 (1/27). Acest caz are 3 surse în 2 zile, D_eff=1,960273, masa maximă/zi 57,118%, referință 67,654%, după termen 57,118%, C=+0,240265 EUR. Eliminarea oricărei zile face C=0, pierzând eligibilitatea; rezultatul lui efectiv a fost totuși pozitiv +0,441760 EUR. Cele trei ținte care nu mai trec dacă exclud duratele >H au NET autentic agregat +1,268128 EUR. Prin urmare, fragilitatea statistică nu este echivalentă cu pierdere realizată și nu justifică o excludere mecanică. Sensibilitatea la tipul sursei este vizibilă, dar direcția impactului economic în replay rămâne necunoscută.
+
+**E200 · P0 · Validitatea descriptivă a corecției față de marca monetară la termen.** Reconciliere exactă a identităților, NET terminal și riscului la fill pentru cele 27 ținte; folosesc eticheta E197 (NET dacă închis până la termen, altfel marca nativă a poziției rămase plus cash-delta anterioară). Compar media prognozată, nu limita inferioară (=scor), înainte/după C, cu aceleași etichete. Nu tratez marca ca fill contrafactual. Erorile sunt descriptive, nu test de semnificație independent, nici corectare de selecție.
+
+| Indicator, toate 27 | Fără C (distribuție fixă) | Cu C (admiterea efectivă) |
+|---|---:|---:|
+| Suma mediilor prognozate EUR | +9,059908 | +14,077360 |
+| Suma realizată/marcată la termen EUR | +2,302744 | +2,302744 |
+| Bias agregat (prognoză−rezultat la termen) EUR | +6,757165 | +11,774616 |
+| MAE la termen EUR | 0,849004 | 0,922781 |
+| RMSE la termen EUR | 1,253857 | 1,301774 |
+| MAE la termen în R | 0,064217 | 0,067841 |
+| RMSE la termen în R | 0,091106 | 0,093203 |
+| MAE față de NET terminal EUR | 0,849283 | 0,920299 |
+| RMSE față de NET terminal EUR | 1,252725 | 1,301626 |
+
+La 16 cazuri cu C nenulă, 8 reduc și 8 sporesc eroarea absolută la termen; MAE crește 0,646025→0,770525 EUR și RMSE 0,787409→0,909210 EUR. Cele 6 admiteri dependente: suma mediilor −0,643060→+2,597578 EUR, rezultat marcat la termen −1,447447 EUR, terminal −1,447681 EUR; MAE la termen 0,593500→0,869904 EUR și RMSE 0,725518→1,102188 EUR. La 3/6 eroarea individuală se reduce, la 3/6 crește. Constatare limitată, dar nouă: C nu îmbunătățește precizia agregată a mediei prognozate pe cohorta efectiv admisă. Discrepanța exista deja la orizont, nu poate fi atribuită exclusiv managementului ulterior. Selecția condiționată pe gate, cohorta mică, repetarea surselor și eticheta gestionată împiedică inferență OOS sau extrapolare la toate oportunitățile. Analiza nu estimează economia unui portofoliu fără C.
+
+**Soluție propusă, nu autorizată/validată.** Prioritate P0: definiție comună a variabilei țintă înainte de estimare: (a) payoff executabil la H al aceleiași politici de intrare/SL/TP, (b) payoff al managementului condiționat pe stare și durata efectivă, evaluate separat; fără transfer automat al profitului după H către scenariile de intrare. Păstrarea managementului adaptiv, nu time-exit universal. Dacă se dorește o corecție pentru politica gestionată, construiți distribuția condiționată pe stări/path și bariere, reevaluați costurile și finanțarea pe durata congruentă, păstrați stop-ul și riscul fizic. Separarea surselor după politică, orizont și vechime și verificarea pozitivului cu leave-one-day/source-policy; raportare D_eff, masă pe zi, contribuție pe grup și origine. Nu impun prag arbitrar de D_eff, nu suprim selectiv surse pierzătoare, nu relaxez gate-uri. Un test local fără C și un test cu corecție aliniată H/politicii pot deveni brațe preînregistrate (baseline, ablație, estimare congruentă) într-un replay nativ cronologic unitar cu aceleași date, 300 EUR, marjă/contracte/costuri identice, DD <30%, HARD21, Core–Replay–Cloud, fără live. Validați predicția pe eligibile și respinse cu etichete shadow cauzale, separați observațiile după zi și suprapunere, apoi comparați NET, DD, frecvență, stabilitate calendaristică și supraviețuirea capacității. Infirmare: corecția originală îmbunătățește reproductibil precizia economică congruentă și rezultatul nativ net/risc față de controale, în date realmente independente; sau corecția aliniată nu îmbunătățește rezultatele. Cost scăzut pentru testul diagnostic, ridicat pentru replay complet; nu îl lansez. Nicio concluzie de calificare. UNDEMONSTRATED / NO-GO.
+
+Următoarea prioritate: E201, separarea structurală a contribuției geometriei SL/TP de rezervarea capitalului și de transferul experienței; test matematic al utilității NET pe unitate de risc/timp/capital, fără constrângeri artificiale și fără transformarea 0,10R în prag universal.
 
 ## Ediția 39 · E194–E197 · Scorul efectiv la intrare, distribuția pe risc, calibrarea și orizontul
 
