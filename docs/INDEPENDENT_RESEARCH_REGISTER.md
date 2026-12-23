@@ -1,11 +1,88 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**23 decembrie 2026 · Ediția 54 · Calificare economică UNDEMONSTRATED**
+**23 decembrie 2026 · Ediția 55 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E240–E242. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E243–E245. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
 
+
+## Ediția 55 · E243–E245 · Extensia suportului de barieră, geometria monetară condiționată și recensământul ieșirilor concurente
+
+**Custodie și continuitate.** Transfer E242→E243 recuperat din Library; anexa v54 1.043.837 octeți, SHA256 1786768b126e66bd8fe3c75e97b87e560b490e80890afe39226c6d9494bd21a9, verificată byte-identic; indexare integrală automată a celor 8.283 linii, consultare aprofundată a secțiunilor relevante (nu echivalează cu o nouă reverificare semantică a fiecărui experiment istoric). Main 0e85f67dcac2513d96cd452a557066eab8f87c34 și registrul comun 0afa5ca64775567422dcd456a9935387fd4f916d, blob 644a796d267ae2b78cc954bc427a74537fe4e564, confruntate direct înainte de lucru. Probe E237–239 și E240–242 verificate conform SHA256SUMS și SHA256 arhive din transfer. Sursă istorică imutabilă [030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Scripturi standard library Decimal 60; niciun replay nou, ordin, schimbare a codului, gărzii sau mandatului; Grok suspendat.
+
+**E243 · P0 · Extindere după disponibilitatea probei, nu selecție pe NET sau motiv.** Înainte de extragerea noilor distribuții s-a fixat recensământul tuturor ciclurilor complete Calibrated H1 ale căror fill-uri și întreg intervalul de viață se află strict între marginile unui grup contiguu al celor 59 fragmente money E237 (7.552 rânduri autentificate). Rezultă exact 85/392: toate 55 anterioare și 30 noi. Criteriul implică acoperire retrospectivă, durată și eșantionare preferențială lângă garduri; NU este un eșantion aleator/OOS, nici independent de E201/E224. Feedback 392 (blob 12d6725dead5caa9aee1235d9c1afd39e7be5eb3), 402 fragmente close (blob ac4479dc20cbe76891afcdf9b7863d3f9555863a), 8 fragmente management autentificate index eacb28c607b08d45fa681d443a9a6de154f573d4; toate cererile REDUCE/CLOSE corelate după ID, volum, timp, 392 cicluri monetar complete. La cele 85, 87 cereri și fill-uri de ieșire, două reduceri, cash + valoarea de lichidare per ID, sumă cash per ciclu egală cu NET în toleranță 1e−22; 4.680 valori observate cunoscute/34 necunoscute. Recalculul celor 55 reproduce maximele și la cerere E237 și 53 valori T/p E240.
+
+53 fragmente admissions autentificate (6.784 rânduri; index blob a5955650676808c5f05bb16e7b3e6b88e42c5255), 58 rânduri ROBUST_FILL_DISTRIBUTION_REVALIDATION + JOINT_PATH_FILL_REVALIDATION pentru 29/30 noi, 26 fragmente conțin extrageri. Lexeme numerice, ordinal zero-based, blob/SHA256 și surse păstrate. Fragmentul 00747 nu a putut fi recuperat prin connector; nu imputăm P535435 ETHUSD (NET −0,558519 EUR, traseu observat complet); P534399/P536719 lipsă conform E240. Total 82/85 distribuții cunoscute, 3 lipsă toate ETHUSD, NET lipsă −0,793786 EUR. În toate 82, DistributionAuthority=MATCHED_M15_PATH_CURRENT_TERMS, T=max(ScenarioNetEur−C)>0 are multiplicitate exactă egală TargetScenarios, unică între valori pozitive cu multiplicitate cel puțin K; suma Stop+Target+Terminal și media ponderată cu C se reconciliază. Suportul M15 efectiv ponderat diagnostic ESS=(Σw)^2/Σw² (nu număr de observații independente, nu interval de încredere). Nu estimăm masă STOP din simplele cardinalități sau minimul vectorului.
+
+| Indicator | 55 anterior | 30 suplimentar | 85 total |
+|---|---:|---:|---:|
+| BRUT EUR | −4,236994 | −12,080478 | −16,317472 |
+| Cost net raportat BRUT−NET EUR | 7,021651 | 4,249695 | 11,271346 |
+| NET EUR | −11,258645 | −16,330173 | −27,588818 |
+| Cicluri pozitive | 26 | 7 | 33 |
+| Durată mediană (min, fill→terminal) | 60,000 | 37,605 | 59,669 |
+| Distribuții la fill disponibile | 53 | 29 | 82 |
+| Masă TARGET medie | 34,049% | 33,596% | 33,889% |
+| Suport M15 median (scenarii) | 295 | 317 | 295 |
+| Zile distincte mediană / ESS median | 15 / 79,597 | 17 / 79,597 | 15 / 79,597 |
+| T_raw median EUR | 1,974317 | 2,238466 | 2,005242 |
+| Mediană T_raw/R | 0,169384 | 0,181270 | 0,177014 |
+| T_raw/R sub 0,25 | 44/53 | 23/29 | 67/82 |
+| T_raw/R sub 0,50 | 52/53 | 28/29 | 80/82 |
+| T_raw ≥1 EUR (model) | 41 | 22 | 63 |
+| Max observat ≥1 EUR în H înainte primei cereri, între modele disponibile | 13 | 1 | 14 |
+| Max observat ≥1 EUR înainte cererii terminale | 14 | 1 | 15 |
+| NET final ≥1 EUR între modele disponibile | 5 | 3 | 8 |
+| Cerere TARGET inițială înainte H (model disponibil) | 4 | 5 | 9 |
+
+63/82 au T_raw≥1 EUR; în această subpopulație 14/63 ating ≥1 EUR în marcaje strict pre-prima cerere în H, 15/63 pre-terminal, 7/63 terminal, NET −26,178157 EUR. Dintre cele 9 cereri TARGET inițiale cu model, 9/9 V la cerere≥T_raw; 7/9 NET terminal≥T_raw. Aceasta falsifică ipoteza simplistă că T_raw identificat nu ar avea legătură cu payoff la cererea inițială, nu certifică preț exact sau target contrafactual. 31.837 scenarii, 36 STOP, 32/82 cu stop, 0 AmbiguousScenarios raportate; modelul M15, selecția și ordinea intrabar necertificată persistă. Nicio cerere terminală STOP în 392; nu deducem subestimarea stopului din acest fapt. H=OriginAt+3600000, nu fill+1h.
+
+| Prima etapă de ieșire (model disponibil) | N | Σp_TARGET | Mediană T/R | NET EUR |
+|---|---:|---:|---:|---:|
+| TARGET înainte de H | 9 | 3,828092 | 0,089294 | +12,652462 |
+| Sursă necunoscută înainte H | 10 | 3,856665 | 0,115657 | +0,984763 |
+| Protecție globală înainte H | 22 | 6,931026 | 0,201456 | −27,421328 |
+| Cerere economică la H | 17 | 4,891679 | 0,181466 | −4,868559 |
+| REDUCE la H | 2 | 0,502132 | 0,242803 | +1,500976 |
+| Continuare fără cerere la H | 22 | 7,779246 | 0,169636 | −9,643347 |
+
+Σp_TARGET=27,788839, 9/82 incidente autentice ale cererii inițiale, nu 27,79 „câștiguri datorate”. Protecția/sursa și schimbarea autorității concurează cu atingerea barierei; evenimentele nu sunt independente. 16 cu p≥0,5: 4 target inițial, 3 protecție, 3 sursă, 1 economic la H, 5 continuare. Nicio extrapolare a traiectoriei după lichidare. Cele 22 cu prima cerere protecție au 19 ținte modelate ≥1 EUR, însă 0 maxime eșantionate ≥1 EUR până la cerere (23 cicluri incl. ETH cu NET −27,979847, toate nepozitive); rata de materializare este o observație de politică, nu eficiența contrafactuală a gărzii. Maximele pot rata extreme intraminut.
+
+**E244 · P0 · Probabilitate mare de target ≠ productivitate monetară și nici avantaj NET brut de corecție.** Pentru fiecare dintre 82, p normalizat, T_raw>0, m_o=(rawmean−pT)/(1−p) și m=pT+(1−p)m_o; când m_o<0, p_BE=−m_o/(T−m_o). Este identitate a distribuției condiționate originale, NU prag universal, estimare de probabilitate nouă sau regulă de tranzacționare. Comparație fixă p<0,5 vs ≥0,5:
+
+| Grup | N | Mediana T EUR | Mediana T/R | ΣpT EUR | Σ(1−p)m_o EUR | Σm EUR | NET final EUR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| p<0,5 | 66 | 2,268935 | 0,191118 | 53,734199 | +11,487461 | +65,221660 | −22,371276 |
+| p≥0,5 | 16 | 0,882144 | 0,056799 | 12,994923 | −7,095548 | +5,899375 | −4,423756 |
+
+În toate 16 de masă mare, m_o<0; 4/16 p<p_BE. Costul efectiv ex post / T modelat median 12,801% vs 5,194%; nu îl scădem din T încă o dată (T include costurile modelate). 21 cu T/R<0,1: mediană T 0,768021, mediană p 50,1179%, NET −2,933655. Cele 15 cu T/R≥0,25 au mediană T 5,671824, p 25,1561%, NET −1,496355; nu sunt strategii contrafactuale, nu constituie prag recomandat. IMPORTANT contraproba: pe 29 suplimentare, contribuția non-target este **pozitivă +8,597141** (vs −4,205228 în 53 inițiale), corecția agregată **negativă −5,196065 EUR** (vs +9,708259). Totuși NET al celor 29 −15,771653, media brută de corecție însumată +35,097712. Deci problema nu se explică exclusiv prin calibrarea pozitivă sau prin rezultate non-target negative agregate. 8/82 medii brute de corecție ≤0 devin pozitive după C, 2/82 C>T (cele două din vechea cohortă); 2/29 suplimentare depind de C pentru semnul mediei.
+
+Două noi martori contrastanți: P44346 EURJPY p=65,024%, T=0,316180 EUR, R=15,729663 EUR, T/R=0,020101, m_o=−0,902866 EUR, p_BE=74,063%, m=−0,110194, C=+0,310554, L=+0,138304, NET −0,562148 (protecție globală, max pre-cerere 0,028923). P41931 EURJPY p=50,175%, T=0,768021, T/R=0,047090, m_o=−0,860032, p_BE=52,826%, m=−0,043164, C=+0,442359, L=+0,300397, NET +0,778660 (TARGET inițial; V cerere +0,772616). Același defect potențial de interpretare a corecției nu implică inevitabil un rezultat negativ individual; nici profitul unui ciclu nu certifică edge. Nu recomandăm eliminarea C globală, forțarea unui R:R sau apropierea universală a stopului.
+
+**E245 · P0 · Recensământul cererilor concurente pentru toate cele 392 cicluri Calibrated, inclusiv 307 fără traseu complet recuperat.** Reclasificare după momentul primei cereri efective din management, nu doar reason terminal ori momentul fill. Toate 392: BRUT −2,799063, cost BRUT−NET 62,100731, NET −64,899795 EUR; 181 pozitive. 307 externe: BRUT +13,518409, cost 50,829385, NET −37,310977 EUR. Selecția de 85 supra-reprezintă protecțiile timpurii: 23/85 (27,06%) față de 25/307 (8,14%); 10/85 target inițial (11,76%) vs 59/307 (19,22%). Prin urmare nici observația de 9/82 vs Σp, nici geometria lotului nu se generalizează la 392 fără distribuții suplimentare. Nu tratăm cele 307 drept modele respinse sau absente în sursa originală.
+
+| Prima cerere, raportat la origin | N total | NET cicluri EUR | Mediană R EUR |
+|---|---:|---:|---:|
+| TARGET înainte H | 69 | +77,447423 | 10,795414 |
+| Sursă necunoscută înainte H | 90 | −16,939507 | 12,243453 |
+| Protecție globală înainte H | 48 | −49,921204 | 14,519408 |
+| Economic la H | 81 | −31,408744 | 12,943273 |
+| REDUCE la H | 7 | +8,835866 | 20,452683 |
+| Nicio cerere la/prior H, continuare | 97 | −52,913628 | 13,636122 |
+
+| Strict înainte de minute de la OriginAt | TARGET | Sursă necunoscută | Protecție globală | Fără primă cerere încă |
+|---|---:|---:|---:|---:|
+| 5 | 11 | 20 | 14 | 347 |
+| 15 | 30 | 55 | 30 | 277 |
+| 30 | 43 | 70 | 35 | 244 |
+| 60 (excl. H) | 69 | 90 | 48 | 185 |
+
+138/392 au o cerere concurentă sursă/protecție înainte H (35,20%), 69/392 target (17,60%); după H se schimbă autoritatea, deci nu clasificăm toate 124 cereri terminale TARGET ca bariere inițiale (124 terminal vs 69 prima cerere, nu simplă diferență cauzală). 97 continuări fără cerere la H au NET terminal −52,913628 EUR; acest lucru singur nu demonstrează că lichidarea la H ar fi mai bună și nu autorizează time-exit universal. Concentrare temporală deja cunoscută E213: 282 cicluri oct 2024 (68 acoperite), 85 nov 2024 (13 acoperite), 25 sep 2025 (4 acoperite); ACOPERIRE neuniformă. Praguri de timp fixate descriptiv, fără teste binomiale/survival cauzal, fără imputare a endpointurilor; 392 reprezintă feedback complet al acestei politici istorice, nu univers de semnale, nici experiențe independente.
+
+**Soluții/criterii pentru Grok (numai când OWNER decide; neimplementate):** (1) separă calibrarea masei barierei M15 și payoff-ului fizic raw de probabilitatea de ieșire efectivă sub politica comună (sursă/guard/management); loguri de risc concurent cu Source/target/stop/rezervă/origin/versiune, clock request vs fill; orice shadow de traiectorie ulterioară trebuie etichetat separat, disponibil numai la maturizare, fără respingerea gărzii. (2) Optimizează valoarea NET totală și incrementală condiționată de capital comun, granularitate, costuri, suport/uncertainty și oportunitate concurentă, nu p_TARGET izolat, nu un prag fix în EUR, și nu impune o anumită geometrie R:R ex post. M15 support ESS nu dovedește independență; evaluare temporală pe blocuri predefinite și separarea expunerilor. (3) Falsificare: comparație cronologică autorizată ulterioară pe aceleași intrări finite și surse, cu protecții intacte și apoi evaluare completă nativă 12 luni 300 EUR, DD sub 30%, HARD21, costuri, robustețe pe săptămâni și instrumente, paritate Core–Replay–Cloud. Respinge alternativa dacă plusul NET se pierde la costuri/indisponibilitate sau dacă degradează riscul/calitatea ori crește artificial ciclurile. Instrumentare pasivă propusă E205/E241 rămâne esențială. (4) E246 următoare: recuperează țintit distribuții de fill pentru o cohortă determinată de intervale calendaristice complete și critică acoperirea preferențială, în special cele 307 externe; investighează modelat vs executabil hazardul concurent, fără a repeta E243–245; dacă date târzii nu sunt recuperabile, delimitare explicită, nu completare inventată. Verdict economic UNDEMONSTRATED/NO-GO. ZERO LIVE/DEMO/Cloud/ordine reale, fără rulare nativă.
+
+**Probe conservate:** MXM_E243-245_probe_2026-12-23.zip, 13.395.524 octeți, SHA256 17bd4e2f943ce95a45ada684a0ac8697253d2d62ffb17aacfcce52b4ca0a47de. Arhivă integrală local verificată și salvată în Library OWNER, incluzând toate cele 53 fragmente admissions originale autentificate, 59 money, 8 management, feedback, scripturi și manifest; nu presupunem acces automat al Grok la Library, probele pot fi furnizate de OWNER la reluare. Rezultate recalculate identic, manifest verificat.
 
 ## Ediția 54 · E240–E242 · Ținta monetară necorectată, autoritatea țintei după reînnoire și ieșirile concurente în H inițială
 
