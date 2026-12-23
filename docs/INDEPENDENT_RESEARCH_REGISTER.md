@@ -1,10 +1,116 @@
 # MXM · Registrul independent de cercetare și verificare
 
-**23 decembrie 2026 · Ediția 44 · Calificare economică UNDEMONSTRATED**
+**23 decembrie 2026 · Ediția 45 · Calificare economică UNDEMONSTRATED**
 
 Ramură documentară `audit/independent-research`. Referință analizată [main 0e85f67](https://github.com/mariancradulescu/mxm-quant-cloud/tree/0e85f67dcac2513d96cd452a557066eab8f87c34). [Registrul istoric separat](https://github.com/mariancradulescu/mxm-quant-cloud/blob/64421d16f39ec78e3a6532be931debbf0c972212/AUDIT_REGISTER.md) rămâne nemodificat. [Specificație](https://github.com/mariancradulescu/mxm-quant-cloud/blob/0e85f67dcac2513d96cd452a557066eab8f87c34/docs/OWNER_SPEC.md). Acest document nu autorizează reluarea execuției, ordine, colectări sau activări. Conține numai o sinteză tehnică publicabilă.
 
-Ultima analiză este E210–E212. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+Ultima analiză este E213–E215. Clarificarea mandatului OWNER din Ediția 36 prevalează asupra oricărei interpretări de audit periodic. Pentru reluarea autorizată de OWNER, începe cu E181, Fișa de reluare; aceasta indexează probele și ordinea propusă, fără a înlocui responsabilitățile permanente. Anexa istorică de la final completează sinteza edițiilor 1–5 cu fișele G01–G05, R01–R08, E01–E29, cele 28 de rapoarte agregate și matricea responsabilităților. Corecțiile ulterioare au prioritate. La fiecare etapă verificată se actualizează acest document cu dovezi, incertitudini și criterii de infirmare. Datele protejate rămân separate. Nu se acordă autoritate de execuție.
+
+
+## Ediția 45 · E213–E215 · Stagnarea anuală fără poziții, frontiera monetară minimă și capacitatea de autorecuperare
+
+23 decembrie 2026. Continuare E210–E212, E191 și cercetarea autonomiei economice. Audit istoric, nu execuție nouă; fără modificări cod/main, fără restart capital, fără ordine reale, demo ori Cloud. Verdict economic UNDEMONSTRATED.
+
+**E213 · P0 · Recensământ anual al autorității și stagnării efective.** Sursa istorică imutabilă este [030ae7d / annual-donor-consolidation](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Contractul analizat este cel al replay-ului înghețat la 970d6477cee09a6c3076ec4e825cb99e7531f753. [AnnualFundedAuthority.cs L164–172](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/AnnualFundedAuthority.cs#L164-L172) înregistrează Offers după management; AdmissionAuthority înseamnă FundingAllowsOpen, equity și peak cunoscute, DD eșantionat sub 30%, pierdere plus risc rezervat sub 0,30P; nu certifică existența unui volum legal sau avantaj economic. [Program.cs L480–488 și L535–540](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L480-L540) construiește oferte și controlează trecerea către alocare. [AnnualCapitalFrontier.cs L25–38](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/AnnualCapitalFrontier.cs#L25-L38) și JointCycleCapital verifică suplimentar capacitatea monetară. [NativeComplementaryEconomic.cs L298–330](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/NativeComplementaryEconomic.cs#L298-L330) definește ceasul orar +15 s.
+
+Reconciliere exhaustivă a celor 26.280 rânduri din cele trei serii orare 01.10.2024–30.09.2025 cu rezumatele săptămânale și cele 978 cicluri complete anuale (212/374/392, NET reconciliat cu precizie decimală, diferență de acumulare <2,4e−26 EUR). Variantele sunt portofolii alternative, NU trei capitaluri simultane, nici observații independente. Nu se însumează capitalul sau oportunitățile ca portofoliu real.
+
+| Indicator anual | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Ceasuri orare | 8760 | 8760 | 8760 |
+| Ceasuri cu Offers>0 | 5036 | 5060 | 5060 |
+| Apariții oferte | 20477 | 46011 | 46011 |
+| FundingKnown=false | 0 | 0 | 0 |
+| Equity / continuous risk upper necunoscute | 1 | 1 | 1 |
+| AdmissionAuthority=false | 1 | 3 | 6 |
+| Offers>0 și AdmissionAuthority=false | 0 | 2 | 5 |
+| AdmissionAuthority=true | 8759 | 8757 | 8754 |
+
+Unicul ceas orar comun equity/upper necunoscut: 21 oct. 2024 21:00:15 UTC, Offers=0, Held=Pending=1 (legătură E211). Celelalte ceasuri de refuz general sunt cu equity/peak cunoscute și poziții existente. Acest recensământ orar nu neagă episoadele intraminut E210–E212. Search și Calibrated au exact același număr de oferte la fiecare ceas din an; nu implică identitatea tuturor ofertelor individuale.
+
+| Interval fără poziții / indicator | Donor | Search | Calibrated |
+|---|---|---|---|
+| Ultimul close înainte de septembrie (UTC) | 31.10.2024 08:00:16.011 | 13.11.2024 01:16:00.326 | 14.11.2024 05:14:01.398 |
+| Primul open ulterior (UTC) | 29.09.2025 02:00:15.108 | 28.09.2025 23:00:15.185 | 28.09.2025 22:00:15.240 |
+| Durată fără poziții, zile | 332,749990 | 319,905728 | 318,698771 |
+| Ceasuri în interval | 7986 | 7678 | 7649 |
+| Ceasuri cu oferte | 4707 | 4576 | 4548 |
+| Apariții oferte | 19065 | 41365 | 41091 |
+| Cicluri anterioare intervalului | 174 | 350 | 367 |
+| NET anterior intervalului EUR | −24,045181 | −65,254406 | −62,906077 |
+| Cicluri ulterioare | 38 | 24 | 25 |
+| NET ulterior EUR | +2,851875 | +0,851670 | −1,993718 |
+
+Toate ceasurile din cele trei intervale au Held=Pending=0, FundingKnown=true, ContinuousRiskUpperKnown=true, AdmissionAuthority=true. Inventarul ciclurilor demonstrează lipsa pozițiilor, nu lipsa cererilor neexecutate. Ofertele sunt precandidați, nu oportunități profitabile demonstrate. Absența ofertelor la alte ceasuri nu dovedește universal absența / prezența cotației monetare. Fapt nou: stagnarea anuală persistentă nu poate fi explicată prin simpla dezactivare a autorității globale de admitere la ceasurile observației, nici prin lipsa totală a ofertelor.
+
+**E214 · P0 · Diagnostic la frontiera volumului legal în cele nouă luni comune fără tranzacții.** Regula deterministă a eșantionului: prima oră comună cu Offers>0, AdmissionAuthority=true, Held=Pending=0 la/după ziua 15, ora 12 UTC, în fiecare lună dec. 2024–aug. 2025 inclusiv. Nu alegem ceasurile pe baza respingerilor. Ceasuri UTC: 17.12 00:00:15; 15.01 12:00:15; 18.02 00:00:15; 16.03 23:00:15; 15.04 12:00:15; 15.05 12:00:15; 15.06 23:00:15; 15.07 12:00:15; 15.08 12:00:15. Toate 27 combinațiile variantă–ceas sunt recitite din 29 fragmente (3712 rânduri), validate SHA256 și număr de rânduri din indexurile imutabile exhaustive. Pentru fiecare ceas, fiecare cheie (At,Symbol,H,Side) are exact un rând actual de tip JOINT_WAIT_NO_LEGAL_VOLUME sau JOINT_ACTUAL_LEGAL_VOLUME; suma reconciliază Offers. 18 rânduri shadow separate (9/9 Path). Fără extrapolare statistică: nu sunt toate respingerile anuale și nu este eșantion aleatoriu.
+
+[JointCycleCapital.cs L128–157](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L128-L157) verifică sursa, stop și costul fezabil, volum minim, limitele individuale și globale, marja și riscul monetar; NativeContractVolumeSearch.Maximum stabilește domeniul volumului. La volumul legal evaluat, [L180–202](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L180-L202) cere LowerMean>0 și LowerExpectedLog>0. Este o estimare de decizie, nu profit realizat sau demonstrație a calibrării statistice. Nu se pretinde enumerarea tuturor volumelor teoretice.
+
+| Diagnostic la cele 9 ceasuri per variantă | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Oferte | 35 | 74 | 74 |
+| Fără volum legal | 16 | 74 | 74 |
+| Volum legal evaluat | 19 | 0 | 0 |
+| Volum legal și fezabil economic conform estimatorului | 0 | 0 | 0 |
+| Mean>0 între cele evaluate legal | 1 | 0 | 0 |
+| LowerMean>0 între cele evaluate legal | 0 | 0 | 0 |
+| Refuz risc individual singur | 9 | 0 | 0 |
+| Refuz risc global singur | 0 | 30 | 30 |
+| Refuz individual + global | 3 | 34 | 34 |
+| Refuz individual + global + marjă | 4 | 10 | 10 |
+| Risc monetar necunoscut la refuz | 0 | 0 | 0 |
+
+În Donor maximul MeanEUR este +0,027715, dar maximul LowerMeanEUR este −0,654720. În cele două variante Path toate cele 74 oferte pereche au exact aceleași MinimumRiskEur, MinimumMarginEur și MinimumUnits; 30 sunt refuzate numai de capacitatea globală, 44 și de riscul individual, dintre acestea 10 și de marjă. Aceasta separă problema legalității volumului de estimarea avantajului economic: nu știm care dintre cele 74 ar fi avut avantaj NET pozitiv dacă ar fi fost legal executabile.
+
+| Instrument Path | Apariții în fiecare Path | Risc minim observat la volumul minim, EUR (min–max) |
+|---|---:|---:|
+| EURJPY | 18 | 16,058296–37,372237 |
+| EURUSD | 18 | 14,526302–26,511255 |
+| GBPUSD | 18 | 14,448094–22,654231 |
+| GER40-F | 10 | 533,253523–1946,488364 |
+| XAUUSD | 10 | 41,108001–121,489306 |
+
+Nu apare ETHUSD în aceste 9 ceasuri selectate; nu deduc absența sa în celelalte ceasuri. Donor 16 refuzuri cu risc minim 30,609708–1947,555525 EUR; 7 chiar peste G30 nebufferizat. Valorile de risc sunt cele ale estimatorului istoric la volum minim, nu pierderi realizate și nu încă dovadă că estimatorul este eronat.
+
+**E215 · P0 · Capacitate reziduală persistentă: efectul combinat al pierderii, peak-ului de underwriting și granularității.** Pentru toate cele nouă ceasuri din fiecare variantă, starea monetară este constantă, fără poziții, fără pending, FreeMargin=Equity și equity = 300 + NET anterior. Din [JointCycleCapital.cs L128–157](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L128-L157): I=0,10E; G=0,299P−(P−E)−ReservedRisk=E−0,701P−ReservedRisk; R=min(I,G); M=0,70F−PendingMargin. P este underwriting peak, nu neapărat peak-ul observat. În carte goală G=E−0,701P; comparăm strict analitic și G30=E−0,70P, fără propunerea relaxării vreunei protecții.
+
+| Stare EUR | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Equity E | 275,954819 | 234,745594 | 237,093923 |
+| Underwriting peak P | 318,308646 | 321,884311 | 325,183605 |
+| I | 27,595482 | 23,474559 | 23,709392 |
+| G | 52,820458 | 9,104692 | 9,140216 |
+| G30 (teoretic, nu autorizație) | 53,138767 | 9,426576 | 9,465400 |
+| R efectiv | 27,595482 | 9,104692 | 9,140216 |
+| M | 193,168374 | 164,321916 | 165,965746 |
+
+18 rânduri SHADOW_JOINT_RESIDUAL_STRESS confirmă Held=[], Pending=[], LegacyReservedRisk=0, HeldLoss=PendingLoss=0, StrictlyWithinLimit=true, CapitalReleased=0 și AdmissionAuthorityChanged=false. Headroom rezidual exact G30. Prin urmare aici nu este capital blocat de poziții, rezervă reziduală redundantă sau marjă ocupată. Nici tamponul de 0,001P nu explică refuzurile celor 74: toate depășesc chiar G30; cel mai mic risc depășește G cu 5,343402 EUR / 5,307877 EUR. Formula de descompunere în carte goală G=89,7+(E−300)−0,701(P−300) arată:
+
+| Contribuție EUR | Donor | Search | Calibrated |
+|---|---:|---:|---:|
+| Capacitate globală inițială teoretică la E=P=300 | 89,700000 | 89,700000 | 89,700000 |
+| Pierdere NET precedentă | −24,045181 | −65,254406 | −62,906077 |
+| Efect underwriting peak peste 300 | −12,834361 | −15,340902 | −17,653707 |
+| Capacitate globală rezultată | 52,820458 | 9,104692 | 9,140216 |
+
+Fapt matematic și economic în eșantion: după pierderi, portofoliile Path păstrează autoritate generală dar nu pot admite volumul minim al niciunei oferte recitite; selecția/optimizarea rangului între aceleași oferte nu rezolvă această infezabilitate. Este un lanț cauzal local demonstrat, nu o dovadă exhaustivă a cauzei tuturor celor 41 mii de apariții de oferte din perioada stagnantă. Nu este dovadă că protecția globală ar trebui slăbită sau că schimbarea peak ar fi legitimă. Rămâne de descompus riscul minim: distanța SL, gap stress, costuri, dimensiune contract/minim, conversie și proveniență a surselor.
+
+Observație distinctă: toate variantele reiau deschiderea după interval doar prin ETHUSD la primul fill, fără dovadă de recuperare susținută:
+| Primul ciclu | Donor P532737 | Search P533832 | Calibrated P533765 |
+|---|---:|---:|---:|
+| Sens / units | SHORT 0,11 | LONG 0,02 | SHORT 0,03 |
+| Risc inițial EUR | 27,092839 | 7,461615 | 7,073369 |
+| Raport risc / R din eșantionul plat anterior | 98,18% | 81,95% | 77,39% |
+| NET EUR | +0,564747 | −0,142165 | −2,200967 |
+| Offers la ceasul originar | 2 | 12 | 4 |
+| Fill după ceas (ms) | 108 | 185 | 240 |
+
+Ceasul originar are autoritate generală și Held=Pending=0. Raportul folosește R din eșantionul anterior, nu certifică operanzii contemporani la fill. Nu recomand ETHUSD, niciun instrument sau creșterea riscului; rezultatele târzii nu demonstrează recuperare sustenabilă.
+
+**Consecință strategică / cercetare falsificabilă E216+:** (1) decompoziție autentică și reconciliare CompleteEntryRisk / MinimumUnits pentru eșantion, mai ales extreme GER40-F, XAUUSD, FX, comparativ cu renașterea ETHUSD; (2) separarea inexistenței sursei, ofertei, volumului legal, estimatorului NET pozitiv conservator, selecției, cererii, fill-ului și ciclului complet; (3) test de liveness economică după pierdere, în același portofoliu cu același capital natural și peak păstrat, fără tranzacții artificiale și cu DD<30%. Nu se promite că există soluție profitabilă la capitalul/contractele respective. Testul trebuie să falsifice atât explicația exclusiv granularitate, cât și explicația exclusiv scor, și să cuantifice valoarea incrementală după costuri fără OOS contaminat. Nu lansăm nicio execuție în această intervenție.
+
+**Custodie și reproducere.** Bloburi brute authority rows Donor/Search/Calibrated: 0555a8b6566ed0d21c181532f0098ad9ea98447a / 23eba46597738cac060a7cf94056011f282ac291 / e83a32ef048f46ea89c50253464207b843c996a0; rezumate 85c9c86200bc9b1f9ed8c96095ec6dcd5de3c905 / 2e17abc91596c75459666984a6832b0b35973857 / 5977a01e8f4496707fb96e78782eec0a6834a250; indexuri admissions e63861870ca4154be287a4f0c4e1bd433bfffdc7 / cd2f505e1ba5f80c0b621729882ac6ccfe864d3c / a5955650676808c5f05bb16e7b3e6b88e42c5255, conțin 202/867/763 fragmente și 25842/110940/97638 rânduri (nu toate recitite). Scriptul verifică proveniența și calculează rezultatele, cu probele brute, ordinale și SHA-256 în pachetul MXM_E213-215_probe_2026-12-23.zip. 82 fragmente inspectate selectiv pentru localizare; 29 cu ceasuri țintă folosite în recalcul; nu este replay al tickurilor. Continuitatea cumulativă păstrează E1–E212.
 
 ## Ediția 44 · E210–E212 · Indisponibilitatea sursei monetare, ceasul de propagare și ciclul de viață al intenției de protecție
 
