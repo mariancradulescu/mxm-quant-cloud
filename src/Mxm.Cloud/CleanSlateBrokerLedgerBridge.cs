@@ -137,10 +137,12 @@ public sealed record CloudBarQuote(
     int? ValidHistoryBars = null,
     double M5ToH1RealizedVolRatio = double.NaN,
     CausalIntradayM5Snapshot? IntradayM5Snapshot = null,
-    // IA-CP-i2 (2026-12-24): true when High/Low are the observed range of the closed bar (Replay CleanSlateReplayBar semantics).
-    // A quote whose High/Low are only the current Ask/Bid (cBot live capture) must set false: it carries no intrabar range,
-    // so the adapter never derives an intrabar floating peak from it (no invented peak).
-    bool IntrabarRangeObserved = true);
+    // IA-CP-i2 (2026-12-24): true ONLY when High/Low are the real observed range of the closed bar (Replay CleanSlateReplayBar
+    // semantics, e.g. cBot MarketData.GetBars High/Low of the bar whose open time equals the step timestamp).
+    // IA-1285-m4 (TEAM_DIRECTION_2026-12-24_2337): default FALSE (fail-closed). A quote whose High/Low are only the current Ask/Bid
+    // (cBot live capture) or that does not declare the flag carries no intrabar range, so the adapter never derives an intrabar
+    // floating peak from it (no invented spread peak). Producers of real OHLC must opt in explicitly.
+    bool IntrabarRangeObserved = false);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,

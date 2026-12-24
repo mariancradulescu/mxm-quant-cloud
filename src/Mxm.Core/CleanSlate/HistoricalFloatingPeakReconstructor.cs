@@ -138,7 +138,11 @@ public sealed record HistoricalFloatingPeakInput(
     decimal CurrentEquityEur,
     IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null,
     IReadOnlyList<CashFlowExposureWindow>? ExposureWindows = null,
-    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null);
+    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null,
+    // IA-1285-M3 (TEAM_DIRECTION_2026-12-24_2337): optional bar period (e.g. H1 = 3_600_000 ms) of the Replay intrabar floating peak.
+    // When set, a second pass bounds every bar window by the SUM of each active position's per-bar floating maximum (Replay
+    // ObserveIntrabarFloatingPeak: Long at Bar.High, Short at the bar low), on top of the shared-minute pass. Null = unchanged behaviour.
+    long? IntrabarBarPeriodMs = null);
 
 public sealed record HistoricalFloatingPeakResult(
     bool IsValid,
@@ -681,6 +685,91 @@ public static class HistoricalFloatingPeakReconstructor
             return Fail("HISTORICAL_PEAK_ARITHMETIC_OVERFLOW");
         }
 
+        // 5. IA-1285-M3: bar-period intrabar pass (Replay ObserveIntrabarFloatingPeak semantics). For every bar window
+        //    [barStart, barStart + P) (epoch-aligned, P divides a day; sub-split only where a cash flow or a units-changing deal moves
+        //    the unit base), the equity upper bound is Balance(window start) + SUM over positions active in the window of each
+        //    position's OWN maximum floating upper bound inside the window (same per-minute bound as step 4: Bid-only M1 High for Long,
+        //    Low for Short, FX max/min, round-trip commission, positive swap only). Deals of positions closed inside the window are not
+        //    in the window-start balance (no double counting); their floating maximum is >= their realized result. This is the
+        //    sum-of-maxima Replay applies per bar, so restart is never looser than Replay's intrabar peak and live (restart-parity
+        //    shadow) reads exactly the same value from the same broker data.
+        if (input.IntrabarBarPeriodMs is long barPeriod)
+        {
+            if (barPeriod < MinuteMs || barPeriod % MinuteMs != 0L || 86_400_000L % barPeriod != 0L)
+                return Fail("HISTORICAL_PEAK_INTRABAR_BAR_PERIOD_UNSUPPORTED:" + barPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            try
+            {
+                var barStarts = new SortedSet<long>();
+                foreach (var bucket in bucketSet)
+                    barStarts.Add(bucket / barPeriod * barPeriod);
+                foreach (var barStart in barStarts)
+                {
+                    var barEnd = barStart + barPeriod;
+                    var cuts = new SortedSet<long> { barStart };
+                    for (var c = 0; c < checkpoints.Count; c++)
+                    {
+                        var cp = checkpoints[c];
+                        if (cp.TimestampUtcMs > barStart && cp.TimestampUtcMs < barEnd && (!cp.IsDeal || cp.UnitsAfter != cp.UnitsBefore))
+                            cuts.Add(cp.TimestampUtcMs);
+                    }
+                    var cutList = new List<long>(cuts);
+                    for (var w = 0; w < cutList.Count; w++)
+                    {
+                        var ws = cutList[w];
+                        var we = w + 1 < cutList.Count ? cutList[w + 1] : barEnd;
+                        decimal sumMaxFloatingEur = 0m;
+                        var active = 0;
+                        for (var i = 0; i < validatedPositions.Count; i++)
+                        {
+                            var (pos, _, _, cov, fxCov, fxLeg2Cov) = validatedPositions[i];
+                            var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
+                            var isActive = pos.EntryTimeUtcMs == posEnd
+                                ? (pos.EntryTimeUtcMs >= ws && pos.EntryTimeUtcMs < we)
+                                : (pos.EntryTimeUtcMs < we && posEnd > ws);
+                            if (!isActive)
+                                continue;
+                            var from = Math.Max(ws, pos.EntryTimeUtcMs);
+                            var to = Math.Max(from, Math.Min(we - 1L, posEnd));
+                            decimal? best = null;
+                            for (var b = FloorToMinute(from); b <= FloorToMinute(to); b += MinuteMs)
+                            {
+                                if (!barMapBySymbol[pos.Symbol].TryGetValue(b, out var m1))
+                                    continue;
+                                var f = FloatingUpperBoundEur(pos, cov, fxCov, fxLeg2Cov, m1, b, Math.Max(from, b), Math.Min(to, b + MinuteMs - 1L), barMapBySymbol);
+                                if (f is decimal fv && (best is null || fv > best.Value))
+                                    best = fv;
+                            }
+                            if (best is null)
+                                continue;
+                            active++;
+                            sumMaxFloatingEur = checked(sumMaxFloatingEur + best.Value);
+                        }
+                        if (active == 0)
+                            continue;
+                        var (balW, unitsW) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, ws, inclusive: true);
+                        if (unitsW <= 0m)
+                            continue;
+                        var equityUb = checked(balW + sumMaxFloatingEur);
+                        if (equityUb <= 0m)
+                            continue;
+                        var navUb = equityUb / unitsW;
+                        if (navUb > maxFloatingNav)
+                        {
+                            maxFloatingNav = navUb;
+                            maxFloatingEquity = equityUb;
+                            peakBucket = ws;
+                        }
+                        if (navUb > peakNav)
+                            peakNav = navUb;
+                    }
+                }
+            }
+            catch (OverflowException)
+            {
+                return Fail("HISTORICAL_PEAK_ARITHMETIC_OVERFLOW");
+            }
+        }
+
         return new HistoricalFloatingPeakResult(
             IsValid: true,
             HasCoverageGap: false,
@@ -696,6 +785,49 @@ public static class HistoricalFloatingPeakReconstructor
     }
 
     private static long FloorToMinute(long timestampUtcMs) => (timestampUtcMs / MinuteMs) * MinuteMs;
+
+    /// <summary>IA-1285-M3: the step-4 per-minute floating upper bound of one position (same formula), null if an FX bar is missing.</summary>
+    private static decimal? FloatingUpperBoundEur(
+        HistoricalPositionInterval pos,
+        HistoricalSymbolCoverage cov,
+        HistoricalSymbolCoverage? fxCov,
+        HistoricalSymbolCoverage? fxLeg2Cov,
+        HistoricalM1Bar bar,
+        long bucket,
+        long tickWinStart,
+        long tickWinEnd,
+        Dictionary<string, Dictionary<long, HistoricalM1Bar>> barMapBySymbol)
+    {
+        var peakPrice = TryGetTickPeakInWindow(cov.Ticks, tickWinStart, tickWinEnd, pos.Direction, out var tickPeak)
+            ? tickPeak
+            : (pos.Direction > 0 ? bar.High : bar.Low);
+        var grossQuote = checked(pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits);
+        decimal grossEur;
+        if (cov.IsQuoteEur)
+        {
+            grossEur = grossQuote;
+        }
+        else
+        {
+            if (fxCov is null || !barMapBySymbol.TryGetValue(fxCov.Symbol, out var fxMap) || !fxMap.TryGetValue(bucket, out var fxBar))
+                return null;
+            var fxMax = cov.FxInvert ? (1m / fxBar.Low) : fxBar.High;
+            var fxMin = cov.FxInvert ? (1m / fxBar.High) : fxBar.Low;
+            if (fxLeg2Cov is not null)
+            {
+                if (!barMapBySymbol.TryGetValue(fxLeg2Cov.Symbol, out var fx2Map) || !fx2Map.TryGetValue(bucket, out var fx2Bar))
+                    return null;
+                var fx2Max = cov.FxLeg2Invert ? (1m / fx2Bar.Low) : fx2Bar.High;
+                var fx2Min = cov.FxLeg2Invert ? (1m / fx2Bar.High) : fx2Bar.Low;
+                fxMax = checked(fxMax * fx2Max);
+                fxMin = checked(fxMin * fx2Min);
+            }
+            grossEur = checked(grossQuote >= 0m ? grossQuote * fxMax : grossQuote * fxMin);
+        }
+        var roundTripCommEur = pos.CommissionsEur < 0m ? pos.CommissionsEur : 0m;
+        var positiveSwapEur = pos.SwapEur > 0m ? pos.SwapEur : 0m;
+        return checked(grossEur + roundTripCommEur + positiveSwapEur);
+    }
 
     private static bool IsWeekendCloseMinute(long minuteUtcMs)
     {

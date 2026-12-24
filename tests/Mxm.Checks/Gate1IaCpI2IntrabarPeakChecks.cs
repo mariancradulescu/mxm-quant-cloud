@@ -39,7 +39,8 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         AdverseSlippagePrice: b.AdverseSlippagePrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
         MinVolumeUnits: b.MinVolumeUnits, VolumeStepUnits: b.VolumeStepUnits, MaxVolumeUnits: b.MaxVolumeUnits,
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
-        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
+        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open,
+        IntrabarRangeObserved: true); // IA-1285-m4: Replay bars carry the real observed High/Low of the bar (explicit opt-in)
 
     private sealed record PosView(string Id, string Symbol, string Factor, int Direction, int HorizonBars, decimal VolumeUnits,
         long EntryTimeUtcMs, decimal EntryPrice, decimal StopPrice, decimal MarginEur, int BarsHeld);
@@ -67,10 +68,15 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         decimal ReplayPeakAtF, decimal CloudPeakAtF, decimal ReplayDdAtF, decimal CloudDdAtF,
         string ReplayAdmittedAtF, string CloudAdmittedAtF, string ReplayDecisionsAtF, string CloudDecisionsAtF,
         int DecisionMismatches, string FirstDecisionMismatch, CleanSlateCloudStatelessAdapter Cloud, CleanSlateCoreSession Replay,
-        int CloudLooserCount, string FirstCloudLooser, IReadOnlySet<long> MismatchTs);
+        int CloudLooserCount, string FirstCloudLooser, IReadOnlySet<long> MismatchTs,
+        int CloudAboveReplayTs = 0, decimal CloudAboveReplayMax = 0m, int CloudBelowReplayTs = 0);
 
-    internal static Measure Run(bool replayIntrabar, Func<CleanSlateReplayBar, CloudBarQuote> toCloud, List<List<CleanSlateReplayBar>>? stream = null)
+    /// <param name="cloudKeep">IA-1285 W5: (stream index, bar) -> whether Cloud receives that bar (Replay always receives the full row).</param>
+    /// <param name="toRange">IA-1285 W6: observation-only real-OHLC bars passed as intrabarRangeBars (cBot MarketData.GetBars shape).</param>
+    internal static Measure Run(bool replayIntrabar, Func<CleanSlateReplayBar, CloudBarQuote> toCloud, List<List<CleanSlateReplayBar>>? stream = null,
+        Func<int, CleanSlateReplayBar, bool>? cloudKeep = null, Func<CleanSlateReplayBar, CloudBarQuote>? toRange = null)
     {
+        int cloudAbove = 0, cloudBelow = 0; decimal cloudAboveMax = 0m; var sIdx = -1;
         stream ??= Fixture();
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var rcfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "IA_CP_I2",
@@ -87,6 +93,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         var looser = 0; var firstLooser = ""; var misTs = new HashSet<long>();
         foreach (var row in stream)
         {
+            sIdx++;
             var ts = row[0].TimestampUtcMs;
             replay.StepTimestamp(ts, row);
             var eq = replay.ExecutiveDecisions[^1].Partition.EquityEur;
@@ -96,7 +103,9 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                 .Select(d =>
                 {
                     var c = res0.ClosedCycles.FirstOrDefault(x => x.DealId == d.DealId);
-                    return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
+                    // IA-1285-M2: Replay stamps a deal with the OPEN time of the bar whose close executed it; a broker stamps it at the
+                    // execution instant, i.e. the bar close (ts + 1 h). The mirrored broker History uses the broker convention.
+                    return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + HourMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
                         EntryTimeUtcMs: c?.EntryTimeUtcMs, EntryPrice: c?.EntryPrice, ClosingPrice: c?.ExitPrice, Direction: c?.Direction, VolumeUnits: c?.VolumeUnits);
                 }).ToList();
             var pos = ReplayBook(replay).Where(p => p.EntryTimeUtcMs < ts).Select(p =>
@@ -110,7 +119,10 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };
             var m = pos.Sum(p => p.MarginEur);
             var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(toCloud).ToList(), led);
+            var si = sIdx;
+            var cloudRow = row.Where(b => cloudKeep is null || cloudKeep(si, b)).ToList();
+            var res = cloud.EvaluateClosedBarTimestamp(ts, cloudRow.Select(toCloud).ToList(), led,
+                intrabarRangeBars: toRange is null ? null : cloudRow.Select(toRange).ToList());
             if (res.State != CloudStatelessOperationalState.Operational) halts++;
 
             var rDecs = res0.Decisions.Skip(replayDecCount).ToList();
@@ -155,10 +167,16 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                     cAdmF = string.Join(";", res.Decisions.Where(d => d.Admitted).Select(d => Sig(d.Symbol, d.HorizonBars, true, "", d.VolumeUnits)).OrderBy(x => x, StringComparer.Ordinal));
                 }
             }
-            _ = rPeak; _ = cPeak; _ = rEq;
+            if (res.State == CloudStatelessOperationalState.Operational)
+            {
+                if (cPeak > rPeak) { cloudAbove++; cloudAboveMax = Math.Max(cloudAboveMax, cPeak - rPeak); }
+                else if (cPeak < rPeak) cloudBelow++;
+            }
+            _ = rEq;
         }
         return new Measure(compared, eqDiff, peakDiff, firstPeakDiff, replay.PeakEngine.EffectivePeakEquityEur, cloud.PeakEngine!.EffectivePeakEquityEur,
-            maxGap, rMaxDd, cMaxDd, halts, rPeakF, cPeakF, rDdF, cDdF, rAdmF, cAdmF, rDecF, cDecF, decMis, firstDecMis, cloud, replay, looser, firstLooser, misTs);
+            maxGap, rMaxDd, cMaxDd, halts, rPeakF, cPeakF, rDdF, cDdF, rAdmF, cAdmF, rDecF, cDecF, decMis, firstDecMis, cloud, replay, looser, firstLooser, misTs,
+            cloudAbove, cloudAboveMax, cloudBelow);
     }
 
     internal static string Describe(string tag, Measure x) =>
@@ -214,6 +232,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
             "IA-CP-I2-5: control: Replay without intrabar == Cloud ledger-only; Replay intrabar peak/DD never lower than without (Replay observation not reduced)");
 
         CashFlowAndNoInventedPeak(check);
+        Gate1Ia1285WitnessChecks.Run(check);
     }
 
     // Deterministic single-position scenarios: no invented peak, cash-flow adjusted HWM preserved under intrabar observation.

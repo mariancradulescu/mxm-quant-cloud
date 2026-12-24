@@ -32,6 +32,83 @@ public partial class MxmCloud
     private long _lastCleanSlateClosedBarMs = long.MinValue;
     private string _lastCleanSlateStatus = "";
 
+    /// <summary>
+    /// IA-1285-M3 (TEAM_DIRECTION_2026-12-24_2337): every cBot adapter (START, START_MFE, RESYNC, HALT) uses the SAME config: chart
+    /// timeframe bar period and the restart-grade intrabar peak, so a continuous session and a restart observe the intrabar floating
+    /// peak through the same reconstruction over the same authentic broker M1 history (no live/restart divergence).
+    /// </summary>
+    private CleanSlateCloudConfig CreateCleanSlateLiveConfig(string provenance) =>
+        CleanSlateCloudConfig.CreateLiveOperational(provenance) with
+        {
+            BarPeriodMs = CleanSlateOrderLabel.ResolveCanonicalTimeFramePeriodMs(TimeFrame?.ToString()),
+            RestartGradeIntrabarPeak = true,
+        };
+
+    /// <summary>
+    /// IA-1285-M1: real closed-bar OHLC for every exposure/roster symbol at the evaluated closed bar. For each symbol (chart symbol,
+    /// open positions, deals closed in (open, close] of the bar, and every symbol whose contract terms were resolved in this capture),
+    /// reads the broker bar series of the chart timeframe (MarketData.GetBars) and takes the CLOSED bar whose open time equals
+    /// closedBarOpenMs exactly. Only then the quote carries the real High/Low with IntrabarRangeObserved = true; a symbol without that
+    /// exact closed bar gets no range quote (no invented range). Observation-only: never added to the evaluated universe.
+    /// </summary>
+    private List<CloudBarQuote> BuildCleanSlateIntrabarRangeBars(
+        long closedBarOpenMs,
+        long barPeriodMs,
+        Bars chartBars,
+        CloudBarQuote chartQuote,
+        IReadOnlyDictionary<string, CloudBarQuote> currentBars,
+        CloudBrokerLedgerSnapshot ledger)
+    {
+        var symbols = new SortedSet<string>(StringComparer.Ordinal) { chartQuote.Symbol };
+        foreach (var k in currentBars.Keys) symbols.Add(k);
+        if (ledger.OpenPositions is not null)
+            foreach (var p in ledger.OpenPositions)
+                if (p is not null && !string.IsNullOrWhiteSpace(p.Symbol)) symbols.Add(p.Symbol);
+        if (ledger.ClosedDeals is not null)
+            foreach (var d in ledger.ClosedDeals)
+                if (d is not null && !string.IsNullOrWhiteSpace(d.Symbol) && d.TimestampUtcMs > closedBarOpenMs && d.TimestampUtcMs <= closedBarOpenMs + barPeriodMs)
+                    symbols.Add(d.Symbol);
+
+        var result = new List<CloudBarQuote>(symbols.Count);
+        foreach (var s in symbols)
+        {
+            try
+            {
+                var baseQuote = string.Equals(s, chartQuote.Symbol, StringComparison.Ordinal)
+                    ? chartQuote
+                    : (currentBars.TryGetValue(s, out var cq) ? cq : null);
+                if (baseQuote is null) continue;
+                var series = string.Equals(s, SymbolName, StringComparison.Ordinal)
+                    ? chartBars
+                    : (Symbols.Exists(s) ? MarketData.GetBars(TimeFrame, s) : null);
+                if (series is null || series.Count < 2) continue;
+                for (var i = series.Count - 2; i >= 0; i--) // closed bars only (index Count - 1 is forming)
+                {
+                    var open = Stamp(series.OpenTimes[i]);
+                    if (open < closedBarOpenMs) break;
+                    if (open != closedBarOpenMs) continue;
+                    var hi = series.HighPrices[i];
+                    var lo = series.LowPrices[i];
+                    if (!double.IsFinite(hi) || !double.IsFinite(lo) || lo <= 0d || hi < lo) break;
+                    result.Add(baseQuote with
+                    {
+                        TimestampUtcMs = closedBarOpenMs,
+                        High = (decimal)hi,
+                        Low = (decimal)lo,
+                        Open = null,
+                        IntrabarRangeObserved = true,
+                    });
+                    break;
+                }
+            }
+            catch (Exception)
+            {
+                // unavailable series: no range quote for this symbol (no invented range; restart-grade reconstruction stays authoritative)
+            }
+        }
+        return result;
+    }
+
     private void StartCleanSlateStateless()
     {
         if (!EnableCleanSlateStatelessObservation)
@@ -40,7 +117,7 @@ public partial class MxmCloud
         try
         {
             _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
-                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+                CreateCleanSlateLiveConfig("CTRADER_CLOUD_STATELESS_ONSTART"));
             _cleanSlateHistoricalCoverage = null;
             _cleanSlatePreFlowEvidence = null;
             _cleanSlatePreFlowEvidenceCoverageEndUtcMs = long.MinValue;
@@ -100,7 +177,7 @@ public partial class MxmCloud
         {
             _cleanSlateHistoricalCoverage = coverage;
             _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
-                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+                CreateCleanSlateLiveConfig("CTRADER_CLOUD_STATELESS_ONSTART"));
 
             var (ledger, _, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
@@ -255,7 +332,7 @@ public partial class MxmCloud
             _cleanSlatePreFlowEvidence = preFlowEvidence;
             _cleanSlatePreFlowEvidenceCoverageEndUtcMs = LastTickUtcMs(preFlowEvidence);
             _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
-                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+                CreateCleanSlateLiveConfig("CTRADER_CLOUD_STATELESS_ONSTART"));
 
             var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
@@ -306,7 +383,7 @@ public partial class MxmCloud
             if (contractFailure is not null)
             {
                 _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
-                    CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_HALT"));
+                    CreateCleanSlateLiveConfig("CTRADER_CLOUD_STATELESS_HALT"));
                 _cleanSlateAdapter.HaltFailClosed(contractFailure);
                 Print("MXM Clean-Slate contract terms fail-closed during observation: {0}; state=HaltedFailClosed; orders disabled.", contractFailure);
                 return;
@@ -315,7 +392,7 @@ public partial class MxmCloud
             if (_cleanSlateAdapter is null || _cleanSlateAdapter.State == CloudStatelessOperationalState.Uninitialized)
             {
                 _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
-                    CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_RESYNC"));
+                    CreateCleanSlateLiveConfig("CTRADER_CLOUD_STATELESS_RESYNC"));
                 var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
                     ledger,
                     currentBars: currentBars,
@@ -641,7 +718,8 @@ public partial class MxmCloud
                     QuoteAsset: terms.QuoteAsset,
                     MarketIsOpened: terms.MarketIsOpened,
                     DynamicLeverageTiers: terms.DynamicLeverageTiers,
-                    AccountPreciseLeverage: terms.AccountPreciseLeverage);
+                    AccountPreciseLeverage: terms.AccountPreciseLeverage,
+                    IntrabarRangeObserved: true); // IA-1285-m4: real closed-bar High/Low (MhTsr warmup only; never ledger-synced)
                 steps.Add((ts, new[] { quote }));
             }
 
@@ -746,10 +824,12 @@ public partial class MxmCloud
             if (stepCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
             else _cleanSlateAdapter.UpdateSessionHistoricalCoverage(stepCoverage);
             _cleanSlateAdapter.UpdateSessionPreFlowEvidence(_cleanSlatePreFlowEvidence);
+            var intrabarRangeBars = BuildCleanSlateIntrabarRangeBars(closedBarOpenMs, barPeriodMs, bars, symQuote, currentBars, ledger);
             var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
                 closedBarOpenMs,
                 new[] { symQuote },
                 ledger,
+                intrabarRangeBars: intrabarRangeBars,
                 postSizingMarginEstimator: (s, dir, vol) =>
                 {
                     if (!Symbols.Exists(s)) return null;

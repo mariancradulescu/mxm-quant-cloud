@@ -77,7 +77,17 @@ static class Gate1AuthenticPreFlowVerify
     public static int Run(string ticksGz, string outJson) => Run(ticksGz, outJson, null);
 
     /// <param name="faultInjector">Self-check hook only (null in the protected workflow): called before each scenario.</param>
-    public static int Run(string ticksGz, string outJson, Action<long, string>? faultInjector)
+    public static int Run(string ticksGz, string outJson, Action<long, string>? faultInjector) => Run(ticksGz, outJson, faultInjector, intrabarRangeObserved: false);
+
+    // IA-1285-M3 (TEAM_DIRECTION_2026-12-24_2337): cBot-shaped adapters (same config the cBot uses: chart H1 bar period and the
+    // restart-grade intrabar peak shared by live and restart).
+    private static CleanSlateCloudConfig CbotConfig() =>
+        CleanSlateCloudConfig.CreateLiveOperational() with { BarPeriodMs = Hour, RestartGradeIntrabarPeak = true };
+
+    /// <param name="intrabarRangeObserved">IA-1285-M3 self-check hook: false (default, protected workflow) = quotes declare no range
+    /// (High = Ask, Low = Bid, cBot capture shape); true = quotes carry the real Bid range of the hour ending at the quote instant with
+    /// IntrabarRangeObserved = true (cBot MarketData.GetBars shape).</param>
+    public static int Run(string ticksGz, string outJson, Action<long, string>? faultInjector, bool intrabarRangeObserved)
     {
         var slots = new List<Slot>();
         for (var w = 0; ; w++)
@@ -167,7 +177,7 @@ static class Gate1AuthenticPreFlowVerify
                 try
                 {
                     faultInjector?.Invoke(sl.T0, sym);
-                    var outcome = RunScenario(sl, sym, (s) => { var k = Array.IndexOf(Roster, s); return k < 0 ? null : pts[si, k]; });
+                    var outcome = RunScenario(sl, sym, (s) => { var k = Array.IndexOf(Roster, s); return k < 0 ? null : pts[si, k]; }, intrabarRangeObserved);
                     Inc(sym, "scenarios");
                     foreach (var key in outcome.Keys) Inc(sym, key);
                     if (outcome.Reason is not null) reasons[outcome.Reason] = reasons.TryGetValue(outcome.Reason, out var rv) ? rv + 1 : 1;
@@ -302,7 +312,7 @@ static class Gate1AuthenticPreFlowVerify
 
     private static decimal P(long px) => px / 100_000m;
 
-    private static Outcome RunScenario(Slot sl, string sym, Func<string, List<Pt>?> ticksOf)
+    private static Outcome RunScenario(Slot sl, string sym, Func<string, List<Pt>?> ticksOf, bool intrabarRangeObserved)
     {
         var o = new Outcome();
         var symTicks = ticksOf(sym);
@@ -388,8 +398,22 @@ static class Gate1AuthenticPreFlowVerify
             var q = At(symTicks, t, 10 * Minute); var e = EurPerQuote(t);
             if (q is null || e is null) return d;
             var bid = P(q.Value.Bid); var ask = Math.Max(bid, P(q.Value.Ask));
+            var high = ask; var low = bid;
+            if (intrabarRangeObserved && symTicks is not null)
+            {
+                // real Bid range of (t - 1 h, t] from the recorded ticks (Bid-based OHLC, as MarketData.GetBars)
+                high = bid; low = bid;
+                foreach (var p in symTicks)
+                {
+                    if (p.Ms <= t - Hour) continue;
+                    if (p.Ms > t) break;
+                    var pb = P(p.Bid);
+                    if (pb > high) high = pb;
+                    if (pb < low) low = pb;
+                }
+            }
             d[sym] = new CloudBarQuote(TimestampUtcMs: t, Symbol: sym, AssetClass: "AUTH", Factor: "AUTH", Family: "AUTH",
-                Bid: bid, Ask: ask, High: ask, Low: bid, EurPerUnitPerPrice: e.Value,
+                Bid: bid, Ask: ask, High: high, Low: low, EurPerUnitPerPrice: e.Value, IntrabarRangeObserved: intrabarRangeObserved,
                 MarginPerUnitEur: 0.003m, EntryCostPerUnitEur: 0m, CloseCostPerUnitEur: 0m, AdverseSlippagePrice: 0m,
                 GapFractionQ99: 0.002m, CanCrossClose: false, MinVolumeUnits: 0.01m, VolumeStepUnits: 0.01m, MaxVolumeUnits: 1_000_000m,
                 CostBps: 0.0, ObservedMarketPrice: (bid + ask) / 2m, MinimumCommissionEur: 0m, SwapPerDayPerUnitEur: 0m);
@@ -413,13 +437,13 @@ static class Gate1AuthenticPreFlowVerify
         }
         else o.Keys.Add("intervalRefused:" + string.Join("|", iv.Refusals.Select(r => r.Split(':')[0])));
 
-        var restartAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        var restartAd = new CleanSlateCloudStatelessAdapter(CbotConfig());
         var restart = restartAd.ReconstructFromBrokerLedger(ledger, 300m, Bars(sl.Tcap), Coverage(sl.Tcap), requireHistoricalPeakCoverage: true, preFlowEvidence: evCap);
         o.Keys.Add(restart.CanOpenNewRisk ? "restartCanOpen" : "restartHolds");
         if (!restart.CanOpenNewRisk) o.Reason = Category(restart.HaltReason);
 
         // cBot-shaped continuous live session.
-        var live = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        var live = new CleanSlateCloudStatelessAdapter(CbotConfig());
         var flat = new CloudBrokerLedgerSnapshot("auth-dev", "EUR", sl.Ts, 300m, 300m, 0m, 300m, Array.Empty<CloudBrokerCashFlowRaw>(), Array.Empty<CloudBrokerDealRaw>(), Array.Empty<CloudBrokerOpenPositionRaw>());
         live.ReconstructFromBrokerLedger(flat, 300m, Bars(sl.Ts), Coverage(sl.Ts), requireHistoricalPeakCoverage: true, preFlowEvidence: null);
         CloudBrokerOpenPositionRaw Pos(long t, out decimal fl)
