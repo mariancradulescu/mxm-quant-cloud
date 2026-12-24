@@ -187,6 +187,19 @@ public sealed record CleanSlateReplayDecisionRecord(
     decimal PeakNavPerUnit,
     decimal DrawdownFraction);
 
+public sealed record CleanSlateReplayOpenPositionView(
+    string Id,
+    string Symbol,
+    string Factor,
+    int Direction,
+    int HorizonBars,
+    decimal VolumeUnits,
+    long EntryTimeUtcMs,
+    decimal EntryPrice,
+    decimal StopPrice,
+    decimal MarginEur,
+    int BarsHeld);
+
 public sealed record CleanSlateReplayClosedCycle(
     long DealId,
     string PositionId,
@@ -238,7 +251,7 @@ public sealed class CleanSlateCoreSession
         public required string Family { get; init; }
         public required int Direction { get; init; }
         public required int HorizonBars { get; init; }
-        public required decimal VolumeUnits { get; init; }
+        public required decimal VolumeUnits { get; set; }
         public required long EntryTimeUtcMs { get; init; }
         public required decimal EntryPrice { get; init; }
         public required decimal StopPrice { get; init; }
@@ -246,15 +259,20 @@ public sealed class CleanSlateCoreSession
         public required decimal EurPerUnitPerPrice { get; init; }
         public required decimal GapFractionQ99 { get; init; }
         public required bool CanCrossClose { get; init; }
-        public required decimal EntryCostEur { get; init; }
-        public required decimal CloseCostEur { get; init; }
+        public required decimal EntryCostEur { get; set; }
+        public required decimal CloseCostEur { get; set; }
         public required decimal MinimumCommissionEur { get; init; }
         public required decimal SwapPerDayPerUnitEur { get; init; }
-        public required decimal MarginEur { get; init; }
+        public required decimal MarginEur { get; set; }
         public int RolloverUtcMinute { get; init; } = 1320;
         public DayOfWeek TripleSwapWeekday { get; init; } = DayOfWeek.Wednesday;
         public bool ChargeSwapAtWeekends { get; init; }
         public int BarsHeld { get; set; }
+        // Causal HOLD/REDUCE/CLOSE management state (Wave2Eval Position parity fields).
+        public double EntryVolatilityBps { get; set; }
+        public decimal InitialExpectedEdgeEur { get; set; }
+        public decimal BestUnrealizedNetEur { get; set; }
+        public decimal RealizedSoFarEur { get; set; }
     }
 
     private readonly CleanSlateReplayConfig _config;
@@ -263,6 +281,11 @@ public sealed class CleanSlateCoreSession
     private readonly NativeExecutiveAuthority _executive;
     private readonly List<ExecutiveDecisionSet> _executiveDecisions = new();
     private readonly List<ExecutiveEmittedCandidate> _executiveEmitted = new();
+    // Causal active position management (HOLD/REDUCE/CLOSE), Wave2Eval parity.
+    private readonly PendingCloseBook _pendingActiveCloseBook = new();
+    private readonly Dictionary<string, double> _ewmaRangeFracBySymbol = new(StringComparer.Ordinal);
+    private readonly List<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> _activeManagementDecisions = new();
+    private int _activeManagementPendingRegistered;
     private readonly CrossMarketIntelligenceEngine _crossMarket;
     private readonly ShadowCounterfactualReplay _shadowReplay;
     private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
@@ -351,6 +374,14 @@ public sealed class CleanSlateCoreSession
     public IReadOnlyList<ExecutiveEmittedCandidate> ExecutiveEmittedCandidates => _executiveEmitted;
     public string ExecutiveEmittedCandidateDigest => ExecutiveOpenBook.ComputeEmittedCandidateDigest(_executiveEmitted);
     public ExecutiveSignalMode SignalMode => _config.SignalMode;
+    /// <summary>Causal HOLD/REDUCE/CLOSE decisions (one per evaluated open position per closed bar), in evaluation order.</summary>
+    public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
+    public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
+    /// <summary>Read-only view of the open Replay book (parity checks / Cloud ledger mirroring).</summary>
+    public IReadOnlyList<CleanSlateReplayOpenPositionView> OpenPositionViews => _openPositions
+        .Select(p => new CleanSlateReplayOpenPositionView(p.Id, p.Symbol, p.Factor, p.Direction, p.HorizonBars, p.VolumeUnits,
+            p.EntryTimeUtcMs, p.EntryPrice, p.StopPrice, p.MarginEur, p.BarsHeld))
+        .ToList();
 
     private IReadOnlyCollection<(string Symbol, int HorizonHours)> OpenSymbolHorizons()
     {
@@ -637,6 +668,10 @@ public sealed class CleanSlateCoreSession
             }
         }
 
+        // 4d. Causal HOLD/REDUCE/CLOSE: fill PendingClose orders decided at the PREVIOUS closed bar, at this bar's open
+        //     (Wave2Eval Phase B1 latency model). Stop / FloorGuard / horizon exits above supersede a pending order.
+        ExecuteDueActiveManagementFills(timestampUtcMs, barBySymbol);
+
         // 5. Feed closed bars to CrossMarket, ShadowReplay (causal maturity), and MhTsrEngine.
         _stepBarIndex++;
         var mhBars = new List<MhTsrSymbolBar>(barsAtTimestamp.Count);
@@ -647,6 +682,7 @@ public sealed class CleanSlateCoreSession
             var b = barsAtTimestamp[i];
             var mid = (b.Bid + b.Ask) / 2m;
             _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
+            UpdateCausalRangeEwma(b, mid);
             var financing = BuildFinancingProfile(b, mid);
             mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps, financing));
             cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
@@ -668,6 +704,11 @@ public sealed class CleanSlateCoreSession
         var execSet = _executive.Decide(new ExecutiveSnapshot(
             timestampUtcMs, execSlice.Bars, currentEquity, execSlice.Economics, OpenSymbolHorizons()));
         _executiveDecisions.Add(execSet);
+
+        // 5b. Causal HOLD/REDUCE/CLOSE on every open position (Wave2Eval R1-M4 in-loop APM), decided on this closed bar.
+        //     Decided closes/reductions are only PendingClose until the next bar's fill: margin, risk and direction stay
+        //     locked, so they cannot fund new entries decided on this timestamp.
+        EvaluateActivePositionManagement(timestampUtcMs, barBySymbol, pendingOrders, execSet, signals, currentEquity);
 
         // Select strongest signal per symbol (by ScoreLowerBound, deterministic tie-break on Horizon).
         var bestSignalBySymbol = new Dictionary<string, MhTsrSignal>(StringComparer.Ordinal);
@@ -755,6 +796,228 @@ public sealed class CleanSlateCoreSession
         var floatingAtCf = ComputeTotalFloatingPnlEur(_lastBarBySymbol, cashFlow.TimestampUtcMs);
         _peakEngine.ApplyCashFlow(cashFlow, floatingAtCf);
         RecordMaxDrawdown();
+    }
+
+    private void UpdateCausalRangeEwma(CleanSlateReplayBar b, decimal mid)
+    {
+        // Wave2Eval: ewma = 0.1 * rangeFrac + 0.9 * prev, seeded with the first observed range fraction.
+        if (mid > 0m && b.High >= b.Low)
+        {
+            var rngFrac = (double)((b.High - b.Low) / mid);
+            _ewmaRangeFracBySymbol[b.Symbol] = _ewmaRangeFracBySymbol.TryGetValue(b.Symbol, out var prevRng)
+                ? 0.1d * rngFrac + 0.9d * prevRng
+                : rngFrac;
+        }
+    }
+
+    private double CausalEntryVolatilityBps(string symbol) =>
+        _ewmaRangeFracBySymbol.TryGetValue(symbol, out var ev) && ev > 0d ? ev * 10_000d : 25d;
+
+    private int FindOpenPositionIndex(string positionId)
+    {
+        for (var i = 0; i < _openPositions.Count; i++)
+            if (string.Equals(_openPositions[i].Id, positionId, StringComparison.Ordinal))
+                return i;
+        return -1;
+    }
+
+    private void ExecuteDueActiveManagementFills(long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
+    {
+        if (_pendingActiveCloseBook.Count == 0) return;
+        var ids = new List<string>();
+        for (var i = 0; i < _openPositions.Count; i++) ids.Add(_openPositions[i].Id);
+        foreach (var id in ids)
+        {
+            var idx = FindOpenPositionIndex(id);
+            if (idx < 0) { _pendingActiveCloseBook.Cancel(id); continue; }
+            var pos = _openPositions[idx];
+            if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (!_pendingActiveCloseBook.IsPending(id)) continue;
+            var po = _pendingActiveCloseBook.TakeIfDue(id, timestampUtcMs);
+            if (po is null) continue;
+            var spread = Math.Max(0m, bar.Ask - bar.Bid);
+            decimal fill;
+            if (bar.Open.HasValue && bar.Open.Value > 0m)
+            {
+                var askOpen = bar.AskOpen ?? (bar.Open.Value + spread);
+                fill = pos.Direction > 0 ? bar.Open.Value - pos.AdverseSlippagePrice : askOpen + pos.AdverseSlippagePrice;
+            }
+            else
+            {
+                fill = pos.Direction > 0 ? bar.Bid - pos.AdverseSlippagePrice : bar.Ask + pos.AdverseSlippagePrice;
+            }
+            fill = Math.Max(0.00000001m, fill);
+            if (!po.IsPartial || po.CloseUnits >= pos.VolumeUnits)
+            {
+                ClosePosition(idx, timestampUtcMs, fill, po.Reason, barBySymbol);
+            }
+            else
+            {
+                ReducePositionPartial(idx, po.CloseUnits, timestampUtcMs, fill, po.Reason, barBySymbol);
+            }
+        }
+        // Orders whose position disappeared (stop / FloorGuard / horizon) are superseded.
+        foreach (var id in ids)
+            if (FindOpenPositionIndex(id) < 0 && _pendingActiveCloseBook.IsPending(id))
+                _pendingActiveCloseBook.Cancel(id);
+    }
+
+    /// <summary>Proportional partial reduction (Wave2Eval ReducePartial): realizes the closed fraction, keeps the residual open.</summary>
+    private void ReducePositionPartial(
+        int index, decimal closeUnits, long exitTimeUtcMs, decimal exitPrice, string exitReason,
+        IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars)
+    {
+        var pos = _openPositions[index];
+        if (closeUnits <= 0m || closeUnits >= pos.VolumeUnits) return;
+        var ratio = closeUnits / pos.VolumeUnits;
+        var liveFx = currentBars.TryGetValue(pos.Symbol, out var exitBar) && exitBar.EurPerUnitPerPrice > 0m
+            ? exitBar.EurPerUnitPerPrice
+            : pos.EurPerUnitPerPrice;
+        var grossPnl = pos.Direction * (exitPrice - pos.EntryPrice) * closeUnits * liveFx;
+        var fullCommission = ComputeRoundTripCommissionEur(pos);
+        var commission = fullCommission * ratio;
+        var swapCost = ComputeSwapCostEur(pos, exitTimeUtcMs) * ratio;
+        var totalCost = commission + swapCost;
+        var netPnl = grossPnl - totalCost;
+
+        var dealId = _nextDealId++;
+        var deal = new BrokerRealizedDeal(dealId, exitTimeUtcMs, pos.Symbol, netPnl, AfterSameTimestampCashFlows: false);
+        var equityBefore = _peakEngine.CurrentEquityEur;
+        pos.VolumeUnits -= closeUnits;
+        pos.MarginEur *= (1m - ratio);
+        pos.EntryCostEur *= (1m - ratio);
+        pos.CloseCostEur *= (1m - ratio);
+        pos.InitialExpectedEdgeEur *= (1m - ratio);
+        pos.BestUnrealizedNetEur *= (1m - ratio);
+        pos.RealizedSoFarEur += netPnl;
+        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
+        _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
+        RecordMaxDrawdown();
+        _realizedDeals.Add(deal);
+        if (equityBefore > 0m)
+            _cycleReturns.Add((exitTimeUtcMs, (double)(netPnl / equityBefore)));
+        _closedCycles.Add(new CleanSlateReplayClosedCycle(
+            DealId: dealId,
+            PositionId: pos.Id,
+            Symbol: pos.Symbol,
+            Direction: pos.Direction,
+            VolumeUnits: closeUnits,
+            EntryTimeUtcMs: pos.EntryTimeUtcMs,
+            ExitTimeUtcMs: exitTimeUtcMs,
+            EntryPrice: pos.EntryPrice,
+            ExitPrice: exitPrice,
+            GrossPnlEur: grossPnl,
+            TotalCostEur: totalCost,
+            NetPnlEur: netPnl,
+            ExitReason: exitReason,
+            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true)));
+    }
+
+    private void EvaluateActivePositionManagement(
+        long timestampUtcMs,
+        IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol,
+        IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders,
+        ExecutiveDecisionSet execSet,
+        IReadOnlyList<MhTsrSignal> legacySignals,
+        decimal currentEquity)
+    {
+        if (_openPositions.Count == 0 || _candidateOverride is not null) return;
+        if (_config.SignalMode != ExecutiveSignalMode.NativeExecutiveAuthority) return;
+
+        // Main (0e85f67d) Wave2Eval feeds ExecutableSignals to APM; PR #1276 switches it to ManagementSignals.
+        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ExecutableSignals;
+
+        decimal usedMargin = 0m;
+        decimal usedRisk = 0m;
+        foreach (var p in _openPositions)
+        {
+            usedMargin += p.MarginEur;
+            var b = barBySymbol.TryGetValue(p.Symbol, out var pb) ? pb : _lastBarBySymbol[p.Symbol];
+            var fx = b.EurPerUnitPerPrice > 0m ? b.EurPerUnitPerPrice : p.EurPerUnitPerPrice;
+            var stopDist = Math.Abs(p.EntryPrice - p.StopPrice);
+            usedRisk += (Math.Max(stopDist, p.EntryPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * fx;
+        }
+        if (pendingOrders is not null)
+            foreach (var po in pendingOrders) usedMargin += po.MarginEur;
+        var freeMargin = Math.Max(0m, currentEquity - usedMargin);
+        var peak = Math.Max(_peakEngine.EffectivePeakEquityEur, currentEquity);
+        var ddHeadroom = Math.Max(0m, currentEquity - 0.70m * peak);
+        var freeRisk = Math.Max(0m, ddHeadroom - usedRisk);
+
+        var competing = BuildCompetingSnapshots(execSet, barBySymbol);
+
+        var ordered = new List<OpenPositionState>(_openPositions);
+        ordered.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        foreach (var pos in ordered)
+        {
+            if (timestampUtcMs <= pos.EntryTimeUtcMs) continue;
+            if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (pos.BarsHeld >= pos.HorizonBars) continue;
+            var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
+            var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
+            var gross = pos.Direction * (curPx - pos.EntryPrice) * pos.VolumeUnits * fx;
+            var exitComm = Math.Max(pos.CloseCostEur, _config.MinimumCommissionPerSide ? pos.MinimumCommissionEur : 0m);
+            var exitSlip = pos.AdverseSlippagePrice * pos.VolumeUnits * fx;
+            var unreal = gross - exitComm - exitSlip;
+            if (unreal > pos.BestUnrealizedNetEur) pos.BestUnrealizedNetEur = unreal;
+            var stopDist = Math.Abs(pos.EntryPrice - pos.StopPrice);
+            var riskUsed = (Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * fx;
+            var curVol = _ewmaRangeFracBySymbol.TryGetValue(pos.Symbol, out var rngF) && rngF > 0d
+                ? rngF * 10_000d
+                : Math.Max(1d, pos.EntryVolatilityBps);
+            var input = new CausalManagedPositionInput(
+                PositionId: pos.Id,
+                Symbol: pos.Symbol,
+                Direction: pos.Direction,
+                HorizonBars: pos.HorizonBars,
+                BarsHeld: pos.BarsHeld,
+                VolumeUnits: pos.VolumeUnits,
+                MinVolumeUnits: bar.MinVolumeUnits,
+                VolumeStepUnits: bar.VolumeStepUnits,
+                EntryPrice: pos.EntryPrice,
+                Bid: bar.Bid,
+                Ask: bar.Ask,
+                EurPerUnitPerPrice: fx,
+                UnrealizedNetEur: unreal,
+                ExitCommissionEstimateEur: exitComm,
+                ExitSlippageEstimateEur: exitSlip,
+                MarginUsedEur: pos.MarginEur,
+                RiskBudgetUsedEur: riskUsed,
+                CurrentVolatilityBps: curVol,
+                EntryVolatilityBps: pos.EntryVolatilityBps,
+                BestUnrealizedNetEur: pos.BestUnrealizedNetEur,
+                InitialExpectedEdgeEur: pos.InitialExpectedEdgeEur,
+                RealizedSoFarEur: pos.RealizedSoFarEur);
+            var dec = CleanSlateCausalActiveManagement.EvaluatePosition(input, managementSignals, competing, freeMargin, freeRisk);
+            var rec = new CausalActiveManagementDecision(pos.Id, pos.Symbol, dec);
+            _activeManagementDecisions.Add((timestampUtcMs, rec));
+            if (!dec.InputValid || dec.Action == ActivePositionAction.Hold) continue;
+            var due = timestampUtcMs + 1L;
+            bool registered;
+            if (dec.Action == ActivePositionAction.Close)
+                registered = _pendingActiveCloseBook.Register(new PendingCloseOrder(pos.Id, pos.Symbol, due, pos.VolumeUnits, false, dec.ExitReason));
+            else
+                registered = dec.CloseVolume > 0m && dec.CloseVolume < pos.VolumeUnits &&
+                    _pendingActiveCloseBook.Register(new PendingCloseOrder(pos.Id, pos.Symbol, due, dec.CloseVolume, true, dec.ExitReason));
+            if (registered) _activeManagementPendingRegistered++;
+        }
+        _ = legacySignals;
+    }
+
+    /// <summary>Opportunity-rotation candidates from the executive executable signals, priced with canonical executive economics.</summary>
+    private List<CompetingCandidateSnapshot> BuildCompetingSnapshots(
+        ExecutiveDecisionSet execSet, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
+    {
+        var list = new List<CompetingCandidateSnapshot>();
+        foreach (var es in execSet.ExecutableSignals)
+        {
+            if (es.Direction == 0 || !barBySymbol.TryGetValue(es.Symbol, out var bar)) continue;
+            var cand = BuildCandidateFromExecutive(bar, es);
+            if (cand is null) continue;
+            var snap = CleanSlateCompetingCandidatePricing.FromExecutiveCandidate(cand, es, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice);
+            if (snap is not null) list.Add(snap);
+        }
+        return list;
     }
 
     public CleanSlateReplayResult BuildResult()
@@ -1289,6 +1552,9 @@ public sealed class CleanSlateCoreSession
             TripleSwapWeekday = fillBar.TripleSwapWeekday,
             ChargeSwapAtWeekends = fillBar.ChargeSwapAtWeekends,
             BarsHeld = 0,
+            EntryVolatilityBps = CausalEntryVolatilityBps(sym),
+            InitialExpectedEdgeEur = Math.Max(0m, (candidate.ExpectedGrossPerUnitEur - candidate.ExpectedCostPerUnitEur) * decision.VolumeUnits),
+            BestUnrealizedNetEur = 0m,
         });
         return true;
     }

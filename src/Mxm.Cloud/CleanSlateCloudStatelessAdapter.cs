@@ -137,7 +137,25 @@ public sealed record CloudBarEvaluationResult(
     IReadOnlyList<CloudAdvisoryOrderIntent> AdvisoryOrderIntents,
     DynamicUniverseTelemetrySummary? DynamicUniverseTelemetry = null,
     ShadowCounterfactualTelemetrySummary? ShadowCounterfactualTelemetry = null,
-    CrossMarketTelemetrySummary? CrossMarketTelemetry = null);
+    CrossMarketTelemetrySummary? CrossMarketTelemetry = null,
+    IReadOnlyList<CloudActiveManagementIntent>? ActiveManagementIntents = null);
+
+/// <summary>
+/// Causal HOLD/REDUCE/CLOSE advisory for an EXISTING broker position (dry-run only, ZERO orders).
+/// REDUCE/CLOSE are PendingClose intentions decided at the closed bar; they fill no earlier than the next bar.
+/// </summary>
+public sealed record CloudActiveManagementIntent(
+    long TimestampUtcMs,
+    string PositionId,
+    string Symbol,
+    int Direction,
+    ActivePositionAction Action,
+    string ExitReason,
+    string ReasonCode,
+    decimal CloseVolumeUnits,
+    decimal RemainingVolumeUnits,
+    bool InputValid,
+    bool ManagementStateReconstructed);
 
 public sealed class CleanSlateCloudStatelessAdapter
 {
@@ -155,6 +173,11 @@ public sealed class CleanSlateCloudStatelessAdapter
     private readonly Dictionary<long, BrokerRealizedDeal> _seenDeals = new();
     private readonly Dictionary<string, CloudBarQuote> _lastBarBySymbol = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
+    // Causal management (HOLD/REDUCE/CLOSE) reconstruction state, rebuilt from fed closed bars (AUTO-01, ZERO LocalStorage).
+    private readonly List<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)> _managementBarHistory = new();
+    private readonly Dictionary<string, double> _ewmaRangeFracBySymbol = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<long>> _closedBarTimesBySymbol = new(StringComparer.Ordinal);
+    private readonly List<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> _activeManagementDecisions = new();
 
     private CashFlowAdjustedPeakEngine? _peakEngine;
     private DualModeContinuousRiskAllocator? _allocator;
@@ -191,6 +214,8 @@ public sealed class CleanSlateCloudStatelessAdapter
     public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
     /// <summary>Executable candidates actually emitted into the allocator / advisory-intent pipeline (native mode).</summary>
     public IReadOnlyList<ExecutiveEmittedCandidate> ExecutiveEmittedCandidates => _executiveEmitted;
+    /// <summary>Causal HOLD/REDUCE/CLOSE decisions produced by EvaluateClosedBarTimestamp, in evaluation order.</summary>
+    public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
     public string ExecutiveEmittedCandidateDigest => ExecutiveOpenBook.ComputeEmittedCandidateDigest(_executiveEmitted);
     public ExecutiveSignalMode SignalMode => _config.SignalMode;
 
@@ -278,6 +303,10 @@ public sealed class CleanSlateCloudStatelessAdapter
         _seenDeals.Clear();
         _lastBarBySymbol.Clear();
         _observedBarCountBySymbol.Clear();
+        _managementBarHistory.Clear();
+        _ewmaRangeFracBySymbol.Clear();
+        _closedBarTimesBySymbol.Clear();
+        _activeManagementDecisions.Clear();
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
         _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
@@ -668,6 +697,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _lastBarBySymbol[b.Symbol] = b;
                 _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
             }
+            RecordManagementBarHistory(ts, execQuotes);
 
             if (mhBars.Count > 0)
             {
@@ -683,6 +713,213 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         IsMhTsrWarmedUp = true;
         return fed;
+    }
+
+    private void RecordManagementBarHistory(long ts, IReadOnlyList<CloudBarQuote> bars)
+    {
+        if (bars.Count == 0) return;
+        if (_managementBarHistory.Count > 0 && _managementBarHistory[^1].TimestampUtcMs >= ts) return;
+        var copy = new List<CloudBarQuote>(bars.Count);
+        for (var i = 0; i < bars.Count; i++)
+        {
+            var b = bars[i];
+            if (b is null || b.Bid <= 0m || b.Ask < b.Bid) continue;
+            copy.Add(b);
+            var mid = (b.Bid + b.Ask) / 2m;
+            if (mid > 0m && b.High >= b.Low)
+            {
+                var rngFrac = (double)((b.High - b.Low) / mid);
+                _ewmaRangeFracBySymbol[b.Symbol] = _ewmaRangeFracBySymbol.TryGetValue(b.Symbol, out var prev)
+                    ? 0.1d * rngFrac + 0.9d * prev
+                    : rngFrac;
+            }
+            if (!_closedBarTimesBySymbol.TryGetValue(b.Symbol, out var times))
+            {
+                times = new List<long>();
+                _closedBarTimesBySymbol[b.Symbol] = times;
+            }
+            times.Add(ts);
+        }
+        if (copy.Count > 0) _managementBarHistory.Add((ts, copy));
+    }
+
+    /// <summary>Entry-time volatility (bps): EWMA range fraction after the last closed bar with open &lt;= entryTime (Wave2Eval entry fill bar).</summary>
+    private double ReconstructEntryVolatilityBps(string symbol, long entryTimeUtcMs)
+    {
+        double? ewma = null;
+        foreach (var (ts, bars) in _managementBarHistory)
+        {
+            if (ts > entryTimeUtcMs) break;
+            foreach (var b in bars)
+            {
+                if (!string.Equals(b.Symbol, symbol, StringComparison.Ordinal)) continue;
+                var mid = (b.Bid + b.Ask) / 2m;
+                if (mid > 0m && b.High >= b.Low)
+                {
+                    var rngFrac = (double)((b.High - b.Low) / mid);
+                    ewma = ewma.HasValue ? 0.1d * rngFrac + 0.9d * ewma.Value : rngFrac;
+                }
+            }
+        }
+        return ewma.HasValue && ewma.Value > 0d ? ewma.Value * 10_000d : 25d;
+    }
+
+    /// <summary>
+    /// AUTO-01 reconstruction of the entry economics of an existing broker position: replays a SHADOW executive authority
+    /// over the retained causal closed-bar history up to the label signal timestamp and prices the admitted candidate.
+    /// Returns null when the entry cannot be reconstructed (history starts after the signal, label absent, signal absent).
+    /// </summary>
+    private decimal? ReconstructInitialExpectedEdgeEur(CloudBrokerOpenPositionRaw pos, CleanSlateParsedOrderLabel label, decimal equityEur)
+    {
+        if (_managementBarHistory.Count == 0 || _managementBarHistory[0].TimestampUtcMs > label.SignalTimestampUtcMs)
+            return null;
+        var shadow = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
+        foreach (var (ts, bars) in _managementBarHistory)
+        {
+            if (ts > label.SignalTimestampUtcMs) break;
+            var slice = BuildExecutiveSlice(bars);
+            if (ts < label.SignalTimestampUtcMs)
+            {
+                shadow.WarmupTimestamp(ts, slice.Bars);
+                continue;
+            }
+            var set = shadow.Decide(new ExecutiveSnapshot(ts, slice.Bars, equityEur, slice.Economics));
+            foreach (var sig in set.ExecutableSignals)
+            {
+                if (!string.Equals(sig.Symbol, pos.Symbol, StringComparison.Ordinal) || sig.Direction != pos.Direction ||
+                    sig.HorizonHours != label.HorizonBars)
+                    continue;
+                CloudBarQuote? bar = null;
+                foreach (var b in bars) if (string.Equals(b.Symbol, pos.Symbol, StringComparison.Ordinal)) { bar = b; break; }
+                if (bar is null) return null;
+                var cand = CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(bar, sig);
+                if (cand is null) return null;
+                return Math.Max(0m, (cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * pos.VolumeUnits);
+            }
+            return null;
+        }
+        return null;
+    }
+
+    private List<CloudActiveManagementIntent> EvaluateActivePositionManagement(
+        long timestampUtcMs,
+        IReadOnlyDictionary<string, CloudBarQuote> barBySymbol,
+        CloudBrokerLedgerSnapshot ledger,
+        ExecutiveDecisionSet execSet)
+    {
+        var intents = new List<CloudActiveManagementIntent>();
+        if (ledger.OpenPositions is null || ledger.OpenPositions.Count == 0) return intents;
+
+        // Main (0e85f67d) Wave2Eval feeds ExecutableSignals to APM; PR #1276 switches it to ManagementSignals.
+        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ExecutableSignals;
+
+        var equity = ledger.EquityEur;
+        decimal usedMargin = 0m;
+        decimal usedRisk = 0m;
+        foreach (var p in ledger.OpenPositions)
+        {
+            usedMargin += Math.Max(0m, p.MarginEur);
+            if (!TryManagementBar(p.Symbol, barBySymbol, out var pb)) continue;
+            var stopDist = p.StopPrice > 0m ? Math.Abs(p.EntryPrice - p.StopPrice) : 0m;
+            usedRisk += (Math.Max(stopDist, p.EntryPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * pb.EurPerUnitPerPrice;
+        }
+        if (ledger.PendingOrders is not null)
+            foreach (var po in ledger.PendingOrders) usedMargin += Math.Max(0m, po.MarginEur);
+        var freeMargin = Math.Max(0m, ledger.FreeMarginEur);
+        var peak = Math.Max(_peakEngine?.EffectivePeakEquityEur ?? equity, equity);
+        var ddHeadroom = Math.Max(0m, equity - 0.70m * peak);
+        var freeRisk = Math.Max(0m, ddHeadroom - usedRisk);
+
+        var competing = new List<CompetingCandidateSnapshot>();
+        foreach (var es in execSet.ExecutableSignals)
+        {
+            if (es.Direction == 0 || !barBySymbol.TryGetValue(es.Symbol, out var cb)) continue;
+            var cand = CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(cb, es);
+            var snap = CleanSlateCompetingCandidatePricing.FromExecutiveCandidate(cand, es, cb.Bid, cb.Ask, cb.EurPerUnitPerPrice);
+            if (snap is not null) competing.Add(snap);
+        }
+
+        var ordered = new List<CloudBrokerOpenPositionRaw>(ledger.OpenPositions);
+        ordered.Sort((a, b) => string.CompareOrdinal(a.PositionId, b.PositionId));
+        foreach (var pos in ordered)
+        {
+            if (pos is null || string.IsNullOrWhiteSpace(pos.PositionId) || pos.VolumeUnits <= 0m) continue;
+            if (!TryManagementBar(pos.Symbol, barBySymbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (!CleanSlateOrderLabel.TryParse(pos.Label, out var label) || label is null)
+            {
+                intents.Add(new CloudActiveManagementIntent(timestampUtcMs, pos.PositionId, pos.Symbol, pos.Direction,
+                    ActivePositionAction.Hold, CleanSlateCausalActiveManagement.ReasonStateUnreconstructed,
+                    CleanSlateCausalActiveManagement.ReasonStateUnreconstructed, 0m, pos.VolumeUnits, false, false));
+                continue;
+            }
+            int barsHeld;
+            if (_closedBarTimesBySymbol.TryGetValue(pos.Symbol, out var times) && times.Count > 0)
+                barsHeld = CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pos.EntryTimeUtcMs, timestampUtcMs, times);
+            else
+                barsHeld = pos.BarsHeld;
+            if (timestampUtcMs <= pos.EntryTimeUtcMs || barsHeld >= label.HorizonBars) continue;
+
+            var initialEdge = ReconstructInitialExpectedEdgeEur(pos, label, equity);
+            if (initialEdge is null)
+            {
+                intents.Add(new CloudActiveManagementIntent(timestampUtcMs, pos.PositionId, pos.Symbol, pos.Direction,
+                    ActivePositionAction.Hold, CleanSlateCausalActiveManagement.ReasonStateUnreconstructed,
+                    CleanSlateCausalActiveManagement.ReasonStateUnreconstructed, 0m, pos.VolumeUnits, false, false));
+                continue;
+            }
+
+            var fx = bar.EurPerUnitPerPrice;
+            var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
+            var gross = pos.Direction * (curPx - pos.EntryPrice) * pos.VolumeUnits * fx;
+            var exitComm = Math.Max(pos.VolumeUnits * bar.CloseCostPerUnitEur, bar.MinimumCommissionEur);
+            var exitSlip = bar.AdverseSlippagePrice * pos.VolumeUnits * fx;
+            var unreal = gross - exitComm - exitSlip;
+            var stopDist = pos.StopPrice > 0m ? Math.Abs(pos.EntryPrice - pos.StopPrice) : 0m;
+            var riskUsed = (Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * fx;
+            var curVol = _ewmaRangeFracBySymbol.TryGetValue(pos.Symbol, out var rf) && rf > 0d ? rf * 10_000d : 1d;
+            var input = new CausalManagedPositionInput(
+                PositionId: pos.PositionId,
+                Symbol: pos.Symbol,
+                Direction: pos.Direction,
+                HorizonBars: label.HorizonBars,
+                BarsHeld: barsHeld,
+                VolumeUnits: pos.VolumeUnits,
+                MinVolumeUnits: bar.MinVolumeUnits,
+                VolumeStepUnits: bar.VolumeStepUnits,
+                EntryPrice: pos.EntryPrice,
+                Bid: bar.Bid,
+                Ask: bar.Ask,
+                EurPerUnitPerPrice: fx,
+                UnrealizedNetEur: unreal,
+                ExitCommissionEstimateEur: exitComm,
+                ExitSlippageEstimateEur: exitSlip,
+                MarginUsedEur: Math.Max(0m, pos.MarginEur),
+                RiskBudgetUsedEur: riskUsed,
+                CurrentVolatilityBps: curVol,
+                EntryVolatilityBps: ReconstructEntryVolatilityBps(pos.Symbol, pos.EntryTimeUtcMs),
+                BestUnrealizedNetEur: 0m,
+                InitialExpectedEdgeEur: initialEdge.Value);
+            var dec = CleanSlateCausalActiveManagement.EvaluatePosition(input, managementSignals, competing, freeMargin, freeRisk);
+            _activeManagementDecisions.Add((timestampUtcMs, new CausalActiveManagementDecision(pos.PositionId, pos.Symbol, dec)));
+            var closeVol = dec.Action == ActivePositionAction.Close ? pos.VolumeUnits
+                : dec.Action == ActivePositionAction.Reduce ? dec.CloseVolume : 0m;
+            intents.Add(new CloudActiveManagementIntent(timestampUtcMs, pos.PositionId, pos.Symbol, pos.Direction,
+                dec.InputValid ? dec.Action : ActivePositionAction.Hold, dec.ExitReason, dec.ReasonCode,
+                dec.InputValid ? closeVol : 0m, dec.InputValid ? dec.RemainingVolume : pos.VolumeUnits, dec.InputValid, true));
+        }
+        _ = usedMargin;
+        return intents;
+    }
+
+    private bool TryManagementBar(string symbol, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, out CloudBarQuote bar)
+    {
+        if (barBySymbol.TryGetValue(symbol, out var b) || _lastBarBySymbol.TryGetValue(symbol, out b))
+        {
+            bar = b;
+            return b.EurPerUnitPerPrice > 0m;
+        }
+        bar = null!;
+        return false;
     }
 
     /// <summary>
@@ -799,6 +1036,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 throw new ArgumentException($"Duplicate symbol {b.Symbol} at timestamp {timestampUtcMs}.");
             _lastBarBySymbol[b.Symbol] = b;
         }
+        RecordManagementBarHistory(timestampUtcMs, barsAtTimestamp);
 
         var sync = SynchronizeLiveLedgerDelta(currentLedger, _lastBarBySymbol);
         if (sync.State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
@@ -910,6 +1148,12 @@ public sealed class CleanSlateCloudStatelessAdapter
         var openExposures = new List<CleanSlateExposure>(builtExposures);
         var decisions = new List<CloudEvaluatedDecision>();
         var intents = new List<CloudAdvisoryOrderIntent>();
+
+        // Causal HOLD/REDUCE/CLOSE on EXISTING broker positions (Wave2Eval R1-M4 in-loop APM parity), decided on this
+        // closed bar BEFORE new admissions; advisory only. Decided closes do not release Held margin here (PendingClose).
+        var managementIntents = candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority
+            ? EvaluateActivePositionManagement(timestampUtcMs, barBySymbol, currentLedger, execSet)
+            : new List<CloudActiveManagementIntent>();
 
         // Candidate source: NativeExecutiveAuthority (DEFAULT, Track A PR-A2 A5 cutover) or explicit LegacyMhTsr opt-in.
         var work = new List<(string Sym, CloudBarQuote Bar, MhTsrSignal? Sig, CleanSlateCandidate Candidate, int HorizonBars)>();
@@ -1270,7 +1514,8 @@ public sealed class CleanSlateCloudStatelessAdapter
             AdvisoryOrderIntents: intents,
             DynamicUniverseTelemetry: _observability.BuildDynamicUniverseSummary(_config.EnforceDynamicUniverseGate),
             ShadowCounterfactualTelemetry: _observability.BuildShadowSummary(_shadowReplay),
-            CrossMarketTelemetry: _observability.BuildCrossMarketSummary(_crossMarket));
+            CrossMarketTelemetry: _observability.BuildCrossMarketSummary(_crossMarket),
+            ActiveManagementIntents: managementIntents);
     }
 
     private static bool CashFlowsEqual(BrokerCashFlowTransaction a, BrokerCashFlowTransaction b) =>
@@ -1366,5 +1611,71 @@ public sealed class CleanSlateCloudStatelessAdapter
             throw new ArgumentException($"MinimumCommissionEur cannot be negative for {bar.Symbol}.");
         if (bar.SwapPerDayPerUnitEur < 0m)
             throw new ArgumentException($"SwapPerDayPerUnitEur cannot be negative for {bar.Symbol}.");
+    }
+}
+
+/// <summary>One closed/forming bar of a symbol series as observed by the cTrader host (index order preserved).</summary>
+public readonly record struct CloudSeriesBarSample(
+    long OpenTimeUtcMs,
+    double Open,
+    double High,
+    double Low,
+    double Close);
+
+/// <summary>
+/// Pure multi-symbol synchronization helpers for the Cloud host: builds the evaluation universe and selects, per symbol,
+/// ONLY the bar whose open time equals the decision bar open and that is already closed at the decision instant.
+/// Never returns a forming bar, a later bar, or a carried-forward stale bar.
+/// </summary>
+public static class CleanSlateCloudMultiSymbolFeed
+{
+    /// <summary>Deterministic universe: chart symbol first, then configured symbols, open-position and pending-order symbols (ordinal distinct).</summary>
+    public static IReadOnlyList<string> ResolveUniverse(
+        string? chartSymbol,
+        string? configuredUniverse,
+        IEnumerable<string>? openPositionSymbols,
+        IEnumerable<string>? pendingOrderSymbols)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var list = new List<string>();
+        void Add(string? s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return;
+            var t = s.Trim();
+            if (seen.Add(t)) list.Add(t);
+        }
+        Add(chartSymbol);
+        if (!string.IsNullOrWhiteSpace(configuredUniverse))
+            foreach (var part in configuredUniverse.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                Add(part);
+        if (openPositionSymbols is not null)
+            foreach (var s in openPositionSymbols.OrderBy(x => x, StringComparer.Ordinal)) Add(s);
+        if (pendingOrderSymbols is not null)
+            foreach (var s in pendingOrderSymbols.OrderBy(x => x, StringComparer.Ordinal)) Add(s);
+        return list;
+    }
+
+    /// <summary>
+    /// Index of the synchronized closed bar: OpenTime == decisionBarOpenUtcMs, and closed at decisionCloseUtcMs
+    /// (a later bar exists in the series, or decisionBarOpenUtcMs + barPeriodMs &lt;= decisionCloseUtcMs).
+    /// Returns -1 when absent (symbol omitted from this timestamp; never substituted).
+    /// </summary>
+    public static int FindSynchronizedClosedBarIndex(
+        IReadOnlyList<CloudSeriesBarSample>? series,
+        long decisionBarOpenUtcMs,
+        long barPeriodMs,
+        long decisionCloseUtcMs)
+    {
+        if (series is null || series.Count == 0 || barPeriodMs <= 0L) return -1;
+        for (var i = series.Count - 1; i >= 0; i--)
+        {
+            var t = series[i].OpenTimeUtcMs;
+            if (t > decisionBarOpenUtcMs) continue;
+            if (t < decisionBarOpenUtcMs) return -1;
+            var hasLaterBar = i < series.Count - 1;
+            var periodElapsed = decisionBarOpenUtcMs + barPeriodMs <= decisionCloseUtcMs;
+            return hasLaterBar || periodElapsed ? i : -1;
+        }
+        return -1;
     }
 }

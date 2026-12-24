@@ -164,6 +164,7 @@ TrackAPrA2ExecutiveParityChecks.Run(Check);
 TrackCExpC1MacroMicroChecks.Run(Check);
 TrackCExpC2IntradayStructureChecks.Run(Check);
 TrackCExpC3TrendCadenceChecks.Run(Check);
+CtraderParityCloudReplayRemediationChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
