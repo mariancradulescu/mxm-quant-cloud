@@ -6,6 +6,8 @@ no GitHub, no network. Economic status stays UNDEMONSTRATED.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import csv
 import json
 import os
@@ -83,13 +85,23 @@ class GuardUnit(unittest.TestCase):
         self.assertTrue(d["offending"])
         self.assertEqual(d["relation"], "AFTER_BOUNDARY")
 
-    def test_sub_decision_equal_boundary_not_accepted_blindly(self):
+    def test_sub_decision_equal_boundary_accepted_as_last_dev_sub_hour_close(self):
         d = self.g([opp(B, "SUB")], [])
-        self.assertTrue(d["offending"])
-        self.assertEqual(d["relation"], "EQUAL_BOUNDARY")
-        self.assertEqual(d["offendingByKind"], {"decision": ["EQUAL_BOUNDARY_NOT_H1_CLOSE"]})
+        self.assertFalse(d["offending"])
+        self.assertEqual(d["decisionsEqualBoundaryAcceptedSubClose"], 1)
+
+    def test_unknown_path_or_unaligned_equal_boundary_not_accepted(self):
+        for o in (opp(B, ""), opp(B, "OTHER"), dict(opp(B, "SUB"), decision_ms=B)):
+            pass
         d = self.g([opp(B, "")], [])
         self.assertTrue(d["offending"])
+        self.assertEqual(d["offendingByKind"], {"decision": ["EQUAL_BOUNDARY_NOT_DEV_BAR_CLOSE"]})
+        self.assertTrue(self.g([opp(B, "OTHER")], [])["offending"])
+
+    def test_sub_decision_after_boundary_fails_closed(self):
+        d = self.g([opp(B + 300_000, "SUB")], [])
+        self.assertTrue(d["offending"])
+        self.assertEqual(d["relation"], "AFTER_BOUNDARY")
 
     def test_entry_equal_boundary_is_open_at_boundary_and_forbidden(self):
         d = self.g([], [cyc(B, B)])
@@ -98,7 +110,7 @@ class GuardUnit(unittest.TestCase):
         self.assertEqual(d["entriesEqualBoundary"], 1)
 
     def test_equal_and_after_reported_together(self):
-        d = self.g([opp(B, "SUB"), opp(B + 5)], [])
+        d = self.g([opp(B, "OTHER"), opp(B + 5)], [])
         self.assertEqual(d["relation"], "EQUAL_AND_AFTER_BOUNDARY")
 
     def test_unparsable_fails_closed(self):
@@ -106,7 +118,7 @@ class GuardUnit(unittest.TestCase):
         self.assertTrue(d["offending"])
 
     def test_diagnostic_has_no_row_contents(self):
-        d = self.g([dict(opp(B, "SUB"), symbol="SECRET_SYMBOL")], [dict(cyc(B - H1, B + 7), id="SECRET_ID")])
+        d = self.g([dict(opp(B, "OTHER"), symbol="SECRET_SYMBOL")], [dict(cyc(B - H1, B + 7), id="SECRET_ID")])
         txt = json.dumps(d)
         for leak in ("SECRET_SYMBOL", "SECRET_ID", str(B), str(B + 7)):
             self.assertNotIn(leak, txt)
@@ -261,6 +273,71 @@ class Roster17NativeSynthetic(unittest.TestCase):
         self.assertNotEqual(rc1, 0)
         self.assertEqual(json.loads((o1 / "status.json").read_text())["code"], "EXP_Q1_ROSTER17_SYMBOLS_MISSING")
         self.assertFalse((self.tmp / "scratch-base" / "exp-q1-roster17").exists())
+
+
+class MonthlyCounters(unittest.TestCase):
+    def test_counts_by_decision_month_and_no_ids(self):
+        jan = int(datetime(2025, 1, 15, tzinfo=timezone.utc).timestamp() * 1000)
+        feb = int(datetime(2025, 2, 15, tzinfo=timezone.utc).timestamp() * 1000)
+        ops = [dict(opp(jan), final_reason="REJECT_NO_NET_EDGE", reason_trail="CANDIDATE|REJECT_NO_NET_EDGE", executive_action="REJECT",
+                    executive_reason="NOT_EXECUTABLE"),
+               dict(opp(jan, "SUB"), position_id="P7", final_reason="ADMIT", reason_trail="CANDIDATE|ADMIT|FILLED:P7"),
+               dict(opp(feb), final_reason="REJECT_BREAKER_SCORE", reason_trail="CANDIDATE|REJECT_BREAKER_SCORE")]
+        cycs = [cyc(jan, jan + H1)]
+        m = Q.monthly_decision_counters(ops, cycs)
+        months = m["months"]
+        self.assertEqual(months["2025-01"]["opportunities"], 2)
+        self.assertEqual(months["2025-01"]["filled"], 1)
+        self.assertEqual(months["2025-01"]["byPath"], {"H1": 1, "SUB": 1})
+        self.assertEqual(months["2025-01"]["finalReason"], {"ADMIT": 1, "REJECT_NO_NET_EDGE": 1})
+        self.assertEqual(months["2025-01"]["executiveReason"], {"REJECT:NOT_EXECUTABLE": 1})
+        self.assertEqual(months["2025-02"]["opportunities"], 1)
+        self.assertEqual(months["2025-02"]["filled"], 0)
+        self.assertEqual(months["2025-01"]["closedCyclesByExitMonth"], 1)
+        self.assertNotIn("P7", json.dumps(m))
+        self.assertTrue(m["passive"] and not m["decisionChanging"])
+
+    def test_arm_metrics_includes_counters(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            make_ledgers(d, [opp(B, "H1")], [cyc(B - 2 * H1, B)])
+            self.assertIn("monthlyDecisionCounters", Q.arm_metrics(d, {}))
+
+
+class WorkflowOptIn(unittest.TestCase):
+    def plan(self, over):
+        return DP._plan(over)
+
+    def test_default_plan_unchanged_and_flag_absent(self):
+        proc, out = self.plan({})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        plan = json.loads(out.split("plan=", 1)[1].strip())
+        self.assertNotIn("expQ1NextDevArms", plan)
+        proc2, out2 = self.plan({"IN_EXPQ1_NEXT_DEV_ARMS": "false"})
+        self.assertEqual(proc2.returncode, 0, proc2.stderr)
+        self.assertEqual(out.split("plan=", 1)[1], out2.split("plan=", 1)[1])
+
+    def test_opt_in_sets_plan_flag(self):
+        proc, out = self.plan({"IN_EXPQ1_NEXT_DEV_ARMS": "true"})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIs(json.loads(out.split("plan=", 1)[1].strip())["expQ1NextDevArms"], True)
+
+    def test_opt_in_rejected_outside_q1_dev(self):
+        for over, code in (({"IN_EXPQ1_NEXT_DEV_ARMS": "true", "IN_PROFILE": "track_c_dev_exp_c3_native_trend_cadence"},
+                            "MXM_RESEARCH_EXP_Q1_NEXT_DEV_ARMS_DEV_ONLY"),
+                           ({"IN_EXPQ1_NEXT_DEV_ARMS": "yes"}, "MXM_RESEARCH_EXP_Q1_NEXT_DEV_ARMS_INVALID")):
+            with self.subTest(over=over):
+                proc, _ = self.plan(over)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertIn(code, proc.stderr)
+
+    def test_evaluate_step_passes_flag_only_when_plan_opt_in_and_env_protection_unchanged(self):
+        t = DP.WF_PATH.read_text()
+        self.assertIn('+ (["--next-dev-arms"] if plan.get("expQ1NextDevArms") is True else [])', t)
+        self.assertIn("environment: mxm-r3-custody-v1", t)
+        self.assertIn("github.actor == 'mariancradulescu' && github.actor_id == '322088485'", t)
+        self.assertIn("exp_q1_next_dev_arms:\n", t.replace("      exp_q1_next_dev_arms:\n", "      exp_q1_next_dev_arms:\n"))
+
 
 
 if __name__ == "__main__":

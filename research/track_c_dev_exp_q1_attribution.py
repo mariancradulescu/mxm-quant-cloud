@@ -114,6 +114,7 @@ def bh(pvals: list[float | None], m: int = 3) -> list[float | None]:
 
 
 H1_MS = 3_600_000
+M5_MS = 300_000
 OOS_BOUNDARY_UTC = "2025-10-01T00:00:00Z"
 
 
@@ -139,15 +140,16 @@ def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> 
     * decision_ms is a bar CLOSE stamp (Program.cs records H1 opportunities with decision_ms = closeTime, and
       closeTime = OpenMs + Hour; the loop keeps `closeTime <= endMs`). A decision with decision_ms == boundary is the
       close of the last Dev H1 bar only if it is on the H1 path (path == "H1") and hour-aligned. Such rows are Dev.
-    * a decision == boundary on any other path (e.g. "SUB") is NOT accepted blindly -> offending (EQUAL_BOUNDARY).
+    * a decision == boundary on path "SUB" is the close of the last Dev sub-hour bar (an M5 close <= endMs) -> accepted.
+    * a decision == boundary on any other/unknown path, or not aligned to its bar grid, is NOT accepted -> offending.
     * exit_ms == boundary is a close at the boundary (e.g. END_OF_WINDOW) -> allowed, as in EXP-C3.
     * entry_ms == boundary is an open AT the boundary -> offending (EXP-C3 requires open < boundary).
     * anything strictly after the boundary is offending (AFTER_BOUNDARY).
     The returned diagnostic contains only counts and relation labels, never row contents.
     """
     d = {"schema": "mxm.expq1.oos_boundary_guard.v1", "boundaryUtc": OOS_BOUNDARY_UTC,
-         "rule": "EXP-C3: open/entry < boundary, close/exit/decision-close <= boundary; decision == boundary accepted only as H1 close of the last Dev bar",
-         "decisionsEqualBoundaryAcceptedH1Close": 0, "decisionsEqualBoundaryRejectedNonH1": 0, "decisionsAfterBoundary": 0,
+         "rule": "EXP-C3: open/entry < boundary, close/exit/decision-close <= boundary; decision == boundary accepted as H1 close of the last Dev bar or SUB close of the last Dev sub-hour (M5) bar",
+         "decisionsEqualBoundaryAcceptedH1Close": 0, "decisionsEqualBoundaryAcceptedSubClose": 0, "decisionsEqualBoundaryRejectedNonH1": 0, "decisionsAfterBoundary": 0,
          "exitsEqualBoundaryAccepted": 0, "exitsAfterBoundary": 0,
          "entriesEqualBoundary": 0, "entriesAfterBoundary": 0, "unparsableRows": 0}
     relations: dict[str, set[str]] = {}
@@ -167,11 +169,17 @@ def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> 
             d["decisionsAfterBoundary"] += 1
             flag("decision", rel)
         elif rel == "EQUAL_BOUNDARY":
-            if (o.get("path") or "").strip() == "H1" and ms % H1_MS == 0:
+            path = (o.get("path") or "").strip()
+            # H1 close: closeTime = OpenMs + Hour (hour-aligned).
+            # SUB close: ProcessM5Window iterates `for (var c = firstClose; c <= toInclusive; c += M5)` and the final window is
+            # capped at Math.Min(endMs, ...), so a SUB stamp is an M5 close (5-minute aligned) and can be at most endMs.
+            if path == "H1" and ms % H1_MS == 0:
                 d["decisionsEqualBoundaryAcceptedH1Close"] += 1
+            elif path == "SUB" and ms % M5_MS == 0:
+                d["decisionsEqualBoundaryAcceptedSubClose"] += 1
             else:
                 d["decisionsEqualBoundaryRejectedNonH1"] += 1
-                flag("decision", "EQUAL_BOUNDARY_NOT_H1_CLOSE")
+                flag("decision", "EQUAL_BOUNDARY_NOT_DEV_BAR_CLOSE")
     for c in cyc:
         try:
             xm = int(c["exit_ms"])
@@ -203,12 +211,63 @@ def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> 
     d["offending"] = bool(relations)
     d["offendingByKind"] = {k: sorted(v) for k, v in sorted(relations.items())}
     allrel = set().union(*relations.values()) if relations else set()
-    eq = bool(allrel & {"EQUAL_BOUNDARY", "EQUAL_BOUNDARY_NOT_H1_CLOSE"})
+    eq = bool(allrel & {"EQUAL_BOUNDARY", "EQUAL_BOUNDARY_NOT_DEV_BAR_CLOSE"})
     after = "AFTER_BOUNDARY" in allrel
     d["relation"] = ("NONE" if not allrel else "EQUAL_AND_AFTER_BOUNDARY" if (eq and after) else "AFTER_BOUNDARY" if after
                      else "EQUAL_BOUNDARY" if eq else "UNPARSABLE")
     d["sealedRowsPublished"] = False
     return d
+
+
+def monthly_decision_counters(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> dict[str, Any]:
+    """PASSIVE aggregate: per calendar month (UTC) counts of recorded opportunity outcomes. Reads the already written
+    private recorder ledger after the native run; feeds nothing back. Publishes counts only (no per-trade rows).
+    Months are keyed by the decision month for opportunities and by the exit month for closed cycles."""
+    out: dict[str, Any] = {}
+
+    def month(ms: int) -> str:
+        return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m")
+
+    def bucket(m: str) -> dict[str, Any]:
+        return out.setdefault(m, {"opportunities": 0, "byPath": {}, "filled": 0, "finalReason": {}, "executiveReason": {},
+                                  "reasonTrail": {}, "closedCyclesByExitMonth": 0, "entriesByEntryMonth": 0})
+
+    for o in ops:
+        try:
+            ms = int(o["decision_ms"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        b = bucket(month(ms))
+        b["opportunities"] += 1
+        pth = (o.get("path") or "").strip() or "UNKNOWN"
+        b["byPath"][pth] = b["byPath"].get(pth, 0) + 1
+        if (o.get("position_id") or "").strip():
+            b["filled"] += 1
+        fr = (o.get("final_reason") or "").strip() or "NO_FINAL_REASON"
+        b["finalReason"][fr] = b["finalReason"].get(fr, 0) + 1
+        er = (o.get("executive_reason") or "").strip()
+        if er:
+            key = ((o.get("executive_action") or "").strip() + ":" + er).strip(":")
+            b["executiveReason"][key] = b["executiveReason"].get(key, 0) + 1
+        for r in (o.get("reason_trail") or "").split("|"):
+            r = r.strip()
+            if r and not r.startswith("FILLED:"):
+                b["reasonTrail"][r] = b["reasonTrail"].get(r, 0) + 1
+    for c in cyc:
+        try:
+            bucket(month(int(c["exit_ms"])))["closedCyclesByExitMonth"] += 1
+        except (KeyError, TypeError, ValueError):
+            pass
+        try:
+            bucket(month(int(c["entry_ms"])))["entriesByEntryMonth"] += 1
+        except (KeyError, TypeError, ValueError):
+            pass
+    for b in out.values():
+        for k in ("byPath", "finalReason", "executiveReason", "reasonTrail"):
+            b[k] = dict(sorted(b[k].items()))
+    return {"schema": "mxm.expq1.monthly_decision_counters.v1", "passive": True, "decisionChanging": False,
+            "note": "aggregate counts only; FILLED:<id> trail entries are excluded (per-trade ids never public)",
+            "months": dict(sorted(out.items()))}
 
 
 def arm_metrics(ledgers: Path, native_summary: dict) -> dict[str, Any]:
@@ -244,6 +303,7 @@ def arm_metrics(ledgers: Path, native_summary: dict) -> dict[str, Any]:
         "maxContinuousDrawdownFraction": _find(native_summary, "maxContinuousDrawdownFraction"),
         "expQ1Arms": native_summary.get("expQ1Arms"),
         "oosBoundaryGuard": {k: v for k, v in guard.items() if k != "offending"},
+        "monthlyDecisionCounters": monthly_decision_counters(ops, cyc),
     }
 
 
