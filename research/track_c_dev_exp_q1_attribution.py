@@ -148,22 +148,142 @@ def id_decomposition(ref: Path, alt: Path) -> dict[str, Any]:
             "deltaNetEur": sum(b.values()) - sum(a.values())}
 
 
-def preregistered_decisions(m: dict[str, dict], dec: dict[str, dict]) -> dict[str, Any]:
+MATERIAL_EUR = 2.0
+DEGRADATION_EUR = -10.0
+CENT_EUR = 0.005
+OLD_SYMBOLS_EX_HK50 = tuple(s for s in ROSTER_17 if s != "HK50")
+H2_ORIGINAL_RUN = "51615752833"
+
+
+def public_arm_aggregates(arm_eval: dict[str, Any], native_summary: dict[str, Any]) -> dict[str, Any]:
+    """PUBLIC aggregate inputs for the corrected displacement reading (Q-U1 old symbols, Q-BRK). Never per-trade."""
+    per = arm_eval.get("perSymbol") or {}
+    per_net = {k: float(v["netEur"]) for k, v in per.items() if isinstance(v, dict) and v.get("netEur") is not None}
+    eth = per.get("ETHUSD") or {}
+    eth_partials = None
+    if eth.get("cycles") is not None and eth.get("hard21EligibleCycles") is not None:
+        # partial reductions are excluded from HARD21 (partialReductionsExcludedFromHard21 = true)
+        eth_partials = int(eth["cycles"]) - int(eth["hard21EligibleCycles"])
+    dec = arm_eval.get("decisions") if isinstance(arm_eval.get("decisions"), dict) else None
+    if dec is None or "ADMIT_BREAKER_MIN_VOLUME" not in dec:
+        dec = native_summary.get("decisions") if isinstance(native_summary.get("decisions"), dict) else {}
+    admit, brk = dec.get("ADMIT"), dec.get("ADMIT_BREAKER_MIN_VOLUME")
+    share = None
+    if admit is not None and brk is not None and (int(admit) + int(brk)) > 0:
+        share = int(brk) / (int(admit) + int(brk))
+    return {"perSymbolNetEur": per_net, "ethPartials": eth_partials, "breakerMinVolumeShare": share,
+            "admit": admit, "admitBreakerMinVolume": brk}
+
+
+def h2_original_rule(m: dict[str, dict], dec: dict[str, dict]) -> bool:
+    """The ORIGINAL preregistered H2 exactly as coded at 77d82998 (run 51615752833). Never changed."""
+    c, cp, bp = m["C_control_25"], m["Cp_info_new8"], m["Bp_info_new8_hk50"]
+    d_old = dec["C_vs_Bp"]
+    return (abs(cp["nativeNetEur"] - bp["nativeNetEur"]) <= 2.0 and c["nativeNetEur"] - cp["nativeNetEur"] <= -10.0
+            and d_old["removedNetRefEur"] - d_old["addedNetAltEur"] != 0.0
+            and abs(d_old["commonNetAltEur"] - d_old["commonNetRefEur"]) >= 0.5 * abs(c["nativeNetEur"] - bp["nativeNetEur"]))
+
+
+def _tri_and(*xs):
+    if any(x is False for x in xs):
+        return False
+    return None if any(x is None for x in xs) else True
+
+
+def displacement_reading_corrected(m: dict[str, dict], dec: dict[str, dict],
+                                  pub: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+    """Corrected H2 reading for FUTURE runs: displacement judged by Q-U1..Q-U4 and Q-BRK (protocol section 5.3).
+
+    Descriptive only (no p-value, not in the BH family). Native EUR. H2_original = false is never read as
+    absence of displacement. Does not apply retroactively to run 51615752833.
+    """
+    c, cp, bp = m["C_control_25"]["nativeNetEur"], m["Cp_info_new8"]["nativeNetEur"], m["Bp_info_new8_hk50"]["nativeNetEur"]
+    d = dec["C_vs_Bp"]
+    pub = pub or {}
+    pc, pcp, pbp = (pub.get(k) or {} for k in ("C_control_25", "Cp_info_new8", "Bp_info_new8_hk50"))
+    # Q-U1: C - B'
+    d_u1 = c - bp
+    id_share = abs(d["commonNetAltEur"] - d["commonNetRefEur"]) + abs(d["removedNetRefEur"])
+    id_cond = id_share >= 0.5 * abs(d_u1)
+    old_delta = None
+    if pc.get("perSymbolNetEur") and pbp.get("perSymbolNetEur"):
+        old_delta = {s: pc["perSymbolNetEur"].get(s, 0.0) - pbp["perSymbolNetEur"].get(s, 0.0) for s in OLD_SYMBOLS_EX_HK50}
+    old_material = None if old_delta is None else any(abs(v) >= MATERIAL_EUR for v in old_delta.values())
+    qu1 = {"deltaNetEur_C_minus_Bp": d_u1, "monetaryDegradationReplicated": d_u1 <= DEGRADATION_EUR,
+           "idDisplacementShareEur": id_share, "idDisplacementAtLeastHalf": id_cond,
+           "oldSymbolsDeltaNetEur_C_minus_Bp": old_delta, "oldSymbolsMaterial": old_material,
+           "displacementIdentified": _tri_and(id_cond, old_material)}
+    # Q-U2: C' - B' (HK50 monetary effect incl. induced displacement)
+    d_u2 = cp - bp
+    qu2 = {"deltaNetEur_Cp_minus_Bp": d_u2, "hk50Material": abs(d_u2) > MATERIAL_EUR,
+           "hk50PerSymbolNetEur_Cp": (pcp.get("perSymbolNetEur") or {}).get("HK50")}
+    # Q-U3: C - C' (7 new stocks + USDHKD)
+    d_u3 = c - cp
+    qu3 = {"deltaNetEur_C_minus_Cp": d_u3, "new7Material": abs(d_u3) > MATERIAL_EUR}
+    # Q-U4: additivity, exact to the cent
+    resid = (d_u3 + d_u2) - d_u1  # identically 0 from the three arm NETs; kept as an explicit record
+    checks = {"armNetIdentity": abs(resid) < CENT_EUR}
+    # non-tautological cross-checks: per-ID decomposition and public perSymbol sums must reproduce the arm-NET contrasts
+    for key, want in (("C_vs_Bp", d_u1), ("C_vs_Cp", d_u3)):
+        if key in dec and dec[key].get("deltaNetEur") is not None:
+            checks["idDecomposition_" + key] = abs(dec[key]["deltaNetEur"] - want) < CENT_EUR
+    def _psum(x):
+        return sum(x["perSymbolNetEur"].values()) if x.get("perSymbolNetEur") else None
+    sc, scp, sbp = _psum(pc), _psum(pcp), _psum(pbp)
+    if None not in (sc, scp, sbp):
+        checks["perSymbolSum_C_vs_Bp"] = abs((sc - sbp) - d_u1) < CENT_EUR
+        checks["perSymbolSum_Cp_vs_Bp"] = abs((scp - sbp) - d_u2) < CENT_EUR
+        checks["perSymbolSum_C_vs_Cp"] = abs((sc - scp) - d_u3) < CENT_EUR
+    qu4_ok = all(checks.values())
+    qu4 = {"residualEur": resid, "checks": checks, "exactToCent": qu4_ok}
+    # Q-BRK: breaker min-volume share monotone B' < C' <= C and ETH partials inverse
+    sh = [x.get("breakerMinVolumeShare") for x in (pbp, pcp, pc)]
+    ep = [x.get("ethPartials") for x in (pbp, pcp, pc)]
+    mono = None if None in sh else (sh[0] < sh[1] <= sh[2])
+    inv = None if None in ep else (ep[0] > ep[1] >= ep[2])
+    qubrk = {"breakerMinVolumeShare": {"Bp": sh[0], "Cp": sh[1], "C": sh[2]},
+             "ethPartials": {"Bp": ep[0], "Cp": ep[1], "C": ep[2]},
+             "shareMonotone": mono, "ethPartialsInverse": inv, "supportsBreakerChannel": _tri_and(mono, inv),
+             "confirmsAtTransactionLevel": False,
+             "note": "support only; per-ID sealed and attribution key lacks path/family (IA3-i3)"}
+    if not qu4_ok:
+        verdict = "QU4_ADDITIVITY_FAILED_STOP"
+    elif qu1["displacementIdentified"] is True:
+        verdict = "DISPLACEMENT_IDENTIFIED"
+    elif qu1["displacementIdentified"] is None:
+        verdict = "DISPLACEMENT_UNDETERMINED_PUBLIC_PERSYMBOL_MISSING"
+    elif qu1["monetaryDegradationReplicated"]:
+        verdict = "MONETARY_DEGRADATION_REPLICATED_DISPLACEMENT_NOT_IDENTIFIED_BY_QU1"
+    else:
+        verdict = "NO_REPLICATED_MONETARY_DEGRADATION_AT_PREREGISTERED_THRESHOLD"
+    return {"rule": "H2_CORRECTED_QU1_QU4_QBRK", "appliesTo": "future EXP-Q1 evaluations only",
+            "retroactiveToRun": None, "descriptive": True, "pValue": None,
+            "Q_U1": qu1, "Q_U2": qu2, "Q_U3": qu3, "Q_U4": qu4, "Q_BRK": qubrk,
+            "displacementVerdict": verdict,
+            "components": {"hk50Material_QU2": qu2["hk50Material"], "new7Material_QU3": qu3["new7Material"]},
+            "reading": "H2_original = false does NOT mean absence of displacement; displacement is judged by Q-U1..Q-U4 and Q-BRK",
+            "economicStatus": "UNDEMONSTRATED"}
+
+
+def preregistered_decisions(m: dict[str, dict], dec: dict[str, dict],
+                            pub: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     c, cp, bp, d = m["C_control_25"], m["Cp_info_new8"], m["Bp_info_new8_hk50"], m["D_residual_horizon"]
     q = bh([c["p_S_E_ge_2"], c["p_execution_ge_0"], None])
     h0 = c["S_E_ci95"][1] is not None and c["S_E_ci95"][1] < 2.0
     h1 = (c["S_E_bps"] is not None and c["S_E_bps"] > 5.0 and c["S_E_ci95"][0] is not None and c["S_E_ci95"][0] > 0.0
           and c["X_E_bps"] is not None and c["X_E_bps"] < 0.0 and q[1] is not None and q[1] <= 0.05)
-    d_old = dec["C_vs_Bp"]
-    h2 = (abs(cp["nativeNetEur"] - bp["nativeNetEur"]) <= 2.0 and c["nativeNetEur"] - cp["nativeNetEur"] <= -10.0
-          and d_old["removedNetRefEur"] - d_old["addedNetAltEur"] != 0.0
-          and abs(d_old["commonNetAltEur"] - d_old["commonNetRefEur"]) >= 0.5 * abs(c["nativeNetEur"] - bp["nativeNetEur"]))
+    h2 = h2_original_rule(m, dec)  # UNCHANGED original rule (run 51615752833)
     rot_c, rot_d = c.get("executedOpportunityRotations") or 0, d.get("executedOpportunityRotations") or 0
     return {"bh_m3_q": {"H0": q[0], "H1": q[1], "H2": q[2]},
             "H0_no_executable_alpha": h0, "H1_execution_destroys_alpha": h1, "H2_universe_displacement": h2,
             "D_rotations_zero_both": rot_c == 0 and rot_d == 0,
             "D_material": (rot_c > 0 or rot_d > 0) and abs(d["nativeNetEur"] - c["nativeNetEur"]) > 2.0,
-            "note": "H2 uses B' (25-symbol run, NEW_8+HK50 informational) as in-run 17-symbol monetary proxy; deterministic thresholds, no p-value"}
+            "note": "H2 uses B' (25-symbol run, NEW_8+HK50 informational) as in-run 17-symbol monetary proxy; deterministic thresholds, no p-value",
+            # separation: original preregistered H2 (as run by 51615752833) vs corrected reading for future runs
+            "H2_original": {"rule": "H2_ORIGINAL_PREREGISTERED_77d82998", "value": h2,
+                            "run": H2_ORIGINAL_RUN,
+                            "reading": "H2_original = false does NOT mean absence of displacement"},
+            "H2_corrected": displacement_reading_corrected(m, dec, pub)}
 
 
 def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str, Any]:
@@ -217,6 +337,9 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
     if not passivity["identical"]:
         raise SystemExit("MXM_EXP_Q1_PASSIVITY_VIOLATION_ON_DEV")
     metrics = {a["arm_id"]: arm_metrics(stage / a["arm_id"], summaries[a["arm_id"]]) for a in ARMS if a.get("recorder", True)}
+    public_agg = {a["arm_id"]: public_arm_aggregates(
+        json.loads((out / "arms" / a["arm_id"] / "wave2_custody_evaluation.json").read_text()), summaries[a["arm_id"]])
+        for a in ARMS if a.get("recorder", True)}
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -224,7 +347,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
         "experiment": "EXP-Q1", "window": window, "oos_rows_seen": 0, "universe": list(ROSTER_25),
         "authority": {"economic": "Mxm.Core native Wave2Eval", "python_portfolio_simulator_used": False},
         "verdict_epistemic": "UNDEMONSTRATED", "nativeExitCodes": exit_codes, "recorderPassivityOnDev": passivity, "arms": metrics, "idDecomposition": decomp,
-        "decisions": preregistered_decisions(metrics, decomp),
+        "decisions": preregistered_decisions(metrics, decomp, public_agg),
+        "publicArmAggregates": public_agg,
     }
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
