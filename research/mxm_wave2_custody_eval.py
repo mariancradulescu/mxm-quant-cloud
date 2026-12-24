@@ -99,6 +99,8 @@ D2_TICK = struct.Struct("<qq")  # (unix_ms, price * 1e5) per-side D2 full_sessio
 ACCEPTED_D2_LEAVES = frozenset({"VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES"})
 NON_HARD21_TERMINAL_EXIT_REASONS = frozenset({"END_OF_WINDOW", "FLOOR_GUARD_PENDING_AT_END"})
 
+EXP_Q1_ROSTER_17 = frozenset({"AAPL.US", "AMD.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F", "HK50",
+                              "JPN225-F", "NatGas", "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD"})
 ANNUAL_SYMBOLS = ["AAPL.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F",
                   "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD"]
 CACHE_BRANCH = "evidence/annual-prepared-monetary-cache-49406077996"
@@ -248,6 +250,42 @@ def safe_rel(rel: str) -> str:
     return p.as_posix()
 
 
+GATE1_PREFLOW_ENGINE = "gate1_preflow_evidence_verify"
+
+
+def evaluate_gate1_preflow(plan: dict, plain: Path, out: Path, repo) -> int:
+    """Gate 1 (2026-12-24 17:43): run the cBot PreFlowMarketEvidence path on the AUTHENTIC decrypted Dev annual ticks.
+
+    Dev window only (never OOS). The native harness (Mxm.Checks --gate1-preflow-authentic) streams the decrypted tick file
+    in the private work dir and writes AGGREGATE counts only into out/ (no ticks, no prices, no ledgers)."""
+    if plan.get("window") != "annual_2024_2025":
+        fail("GATE1_PREFLOW_VERIFY_DEV_ONLY", out)
+    ticks = plain / "annual-ticks.bin.gz"
+    if not ticks.exists():
+        fail("GATE1_PREFLOW_VERIFY_TICKS_NOT_FOUND", out)
+    root = Path(repo) if repo else Path.cwd()
+    dll = root / "tests" / "Mxm.Checks" / "bin" / "Release" / "net10.0" / "Mxm.Checks.dll"
+    if not dll.exists():
+        fail("GATE1_PREFLOW_VERIFY_HARNESS_NOT_BUILT", out)
+    env = dict(os.environ)
+    tmp = env.get("TMPDIR") or "/tmp"
+    env.update(HOME=tmp, DOTNET_CLI_HOME=tmp, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+               DOTNET_SKIP_FIRST_TIME_EXPERIENCE="1")
+    dotnet = shutil.which("dotnet", path=env.get("PATH")) or (os.path.join(env.get("DOTNET_ROOT", ""), "dotnet"))
+    res_json = out / "gate1-preflow-authentic.json"
+    t0 = time.time()
+    proc = subprocess.run([dotnet, "exec", str(dll), "--gate1-preflow-authentic", str(ticks), str(res_json)],
+                          env=env, capture_output=True, text=True)
+    tail = [ln for ln in (proc.stdout or "").splitlines() if ln.startswith("GATE1_PREFLOW_AUTHENTIC")]
+    status = {"schema": "mxm.gate1.preflow-authentic-status.v1", "engine": GATE1_PREFLOW_ENGINE,
+              "window": plan.get("window"), "exitCode": proc.returncode, "seconds": round(time.time() - t0, 1),
+              "summaryLine": tail[-1] if tail else None, "ticksSha256": sha256_file(ticks),
+              "stderrTail": (proc.stderr or "")[-2000:], "economicStatus": "UNDEMONSTRATED"}
+    write_json(out / "gate1-preflow-authentic-status.json", status)
+    print(json.dumps(status))
+    return 0 if proc.returncode == 0 else 1
+
+
 def load_plan() -> dict:
     raw = os.environ.get("MXM_WAVE2_PLAN", "").strip()
     if not raw:
@@ -256,10 +294,12 @@ def load_plan() -> dict:
         plan = json.loads(raw)
     except ValueError:
         raise SystemExit("MXM_WAVE2_PLAN_INVALID_JSON")
-    if plan.get("engine") not in ("legacy_paired_symmetric", "no_offer_census", "clean_slate_mhtsr"):
+    if plan.get("engine") not in ("legacy_paired_symmetric", "no_offer_census", "clean_slate_mhtsr", GATE1_PREFLOW_ENGINE):
         raise SystemExit("MXM_WAVE2_PLAN_ENGINE_INVALID")
     if plan.get("window") not in ("annual_2024_2025", "oos_2025_2026_present"):
         raise SystemExit("MXM_WAVE2_PLAN_WINDOW_INVALID")
+    if plan.get("engine") == GATE1_PREFLOW_ENGINE and plan.get("window") != "annual_2024_2025":
+        raise SystemExit("MXM_GATE1_PREFLOW_VERIFY_DEV_ONLY")
     return plan
 
 
@@ -1405,7 +1445,7 @@ def prepare(args) -> int:
     plan = load_plan()
     work = private_dir(Path(args.work))
     write_json(work / "plan.json", plan)
-    if plan.get("engine") not in ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census"):
+    if plan.get("engine") not in ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census", GATE1_PREFLOW_ENGINE):
         write_json(work / "prepare-status.json", {"status": "ENGINE_UNKNOWN"})
         raise SystemExit("MXM_WAVE2_PLAN_ENGINE_INVALID")
     if plan.get("source", {}).get("kind") == "NEW_D1_D4_COLLECTION":
@@ -2876,6 +2916,12 @@ def evaluate(args) -> int:
         if (out / stale).exists():
             (out / stale).unlink()
     engine_name = (plan or {}).get("engine") or "clean_slate_mhtsr"
+    if engine_name == GATE1_PREFLOW_ENGINE:
+        g_work = Path(args.work).resolve() if args.work else None
+        g_plain = Path(args.plain_root).resolve() if args.plain_root else ((g_work / "plain") if g_work else None)
+        if g_plain is None or not g_plain.exists():
+            fail("PLAIN_ROOT_NOT_FOUND", out)
+        return evaluate_gate1_preflow(plan, g_plain, out, find_repo(args.repo))
     if engine_name not in ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census"):
         fail("ENGINE_UNKNOWN", out, {"engine": engine_name})
     canonical = canonical_check(args)
@@ -3057,6 +3103,37 @@ def evaluate(args) -> int:
                 fail(e.code.replace("MXM_WAVE2_", ""), out)
             raise
 
+    roster17_arm = bool(getattr(args, "exp_q1_roster_17", False))
+    if roster17_arm:
+        # EXP-Q1 next Dev arm "real 17-symbol roster" (opt-in): the native engine sees ONLY the 17 roster symbols,
+        # i.e. the 8 supplemental NEW_8 symbols are absent from bars (not merely informational as in B').
+        # Filtered COPIES are used so the shared --reuse-bars cache (25 symbols) is never modified.
+        if engine_name != "clean_slate_mhtsr" or (plan or {}).get("window") not in (None, "annual_2024_2025"):
+            fail("EXP_Q1_ROSTER17_DEV_ONLY", out)
+        if not set(EXP_Q1_ROSTER_17) <= set(roster):
+            fail("EXP_Q1_ROSTER17_SYMBOLS_MISSING", out, {"missing": sorted(set(EXP_Q1_ROSTER_17) - set(roster))})
+        r17 = private_dir(scratch / "exp-q1-roster17")
+        for src_csv, name in ((h1_csv, "h1_bid_ask.csv"), (m5_csv, "m5_bid_ask.csv")):
+            with open(src_csv, newline="", encoding="utf-8") as fi, open(r17 / name, "w", newline="", encoding="utf-8") as fo:
+                rd = csv.reader(fi)
+                wr = csv.writer(fo)
+                wr.writerow(next(rd))
+                for row in rd:
+                    if row and row[0] in EXP_Q1_ROSTER_17:
+                        wr.writerow(row)
+        h1_csv, m5_csv = r17 / "h1_bid_ask.csv", r17 / "m5_bid_ask.csv"
+        if gaps_arg is not None and Path(gaps_arg).is_file():
+            with open(gaps_arg, newline="", encoding="utf-8") as fi, open(r17 / "gap_events.csv", "w", newline="", encoding="utf-8") as fo:
+                for line in fi:
+                    sym = line.split(",", 1)[0]
+                    if sym == "symbol" or sym in EXP_Q1_ROSTER_17 or not line.strip():
+                        fo.write(line)
+            gaps_arg = r17 / "gap_events.csv"
+        roster = sorted(EXP_Q1_ROSTER_17)
+        if isinstance(agg, dict):
+            agg = dict(agg)
+            agg["symbols"] = list(roster)
+            agg["expQ1Roster17Arm"] = True
     coverage = coverage_check(h1_csv, m5_csv, roster, from_ms, end_ms)
     if not coverage["complete"]:
         fail("INCOMPLETE_COVERAGE", out, {"problems": coverage["problems"]}, 5)
@@ -3279,6 +3356,8 @@ def main(argv=None) -> int:
                    help="EXP-Q1: emit the passive per-ID registry; sealed with the private ledgers, never public")
     e.add_argument("--exp-q1-informational-symbols", nargs="*", default=None,
                    help="EXP-Q1 arm C': symbols kept informational only (no monetary admission); decision-changing")
+    e.add_argument("--exp-q1-roster-17", action="store_true", default=False,
+                   help="EXP-Q1 next Dev arm: restrict the native evaluation to the real 17-symbol roster (opt-in, Dev-only)")
     e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,
                    help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
     s = sub.add_parser("seal")

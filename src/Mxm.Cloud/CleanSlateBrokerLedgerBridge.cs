@@ -75,7 +75,18 @@ public sealed record CloudBrokerOpenPositionRaw(
     decimal MarginEur,
     decimal FloatingNetProfitEur,
     int BarsHeld = 0,
-    string? Label = null);
+    string? Label = null,
+    decimal? BrokerSwapEur = null,
+    decimal? BrokerCommissionOneWayEur = null);
+
+/// <summary>
+/// DIRECTOR V4 decision (b)+(c), 2026-12-24: cash flows with unknown pre-flow equity and unexcluded exposure whose timestamp
+/// is &lt;= RequiredForFlowsAtOrBeforeUtcMs (i.e. NOT observed by the current live session) require native historical
+/// pre-flow peak coverage before the R2 gate may lift. Coverage == null => not covered => suspension kept.
+/// </summary>
+public sealed record PreFlowPeakCoverageRequirement(
+    IReadOnlyDictionary<string, HistoricalSymbolCoverage>? Coverage,
+    long RequiredForFlowsAtOrBeforeUtcMs);
 
 public sealed record CloudBrokerLedgerSnapshot(
     string AccountBinding,
@@ -548,8 +559,13 @@ public static class CleanSlateBrokerLedgerBridge
         OperationalCapitalMode mode,
         CloudBrokerLedgerSnapshot ledger,
         decimal? initialBalanceOverrideEur = null,
-        string? provenance = null)
+        string? provenance = null,
+        PreFlowMarketEvidence? preFlowEvidence = null,
+        IReadOnlyList<ObservedEquityAnchor>? liveObservedEquityAnchors = null,
+        PreFlowPeakCoverageRequirement? peakCoverageRequirement = null)
     {
+        // IA3-M1 (2026-12-24): liveObservedEquityAnchors is passed ONLY by the live R1 re-derivation (broker equities live
+        // observed while its equity authority was known). Stateless restart passes none (it has no intrasession memory).
         var resolvedProvenance = string.IsNullOrWhiteSpace(provenance)
             ? $"{CloudProvenancePrefix}:{mode}"
             : provenance.Trim();
@@ -714,6 +730,29 @@ public static class CleanSlateBrokerLedgerBridge
         if (!ResolveSameTimestampCausalOrder(initialBalanceEur, effectiveCfs, parsedDeals, out var resolvedDeals, out var orderErr))
             return Fail(orderErr ?? "SAME_TIMESTAMP_CAUSAL_ORDER_FAILED", initialBalanceEur);
 
+        // Gate 1 (2026-12-24): exposure witness shared with live delta sync (stateless AUTO-01 parity).
+        var exposureWindows = BuildCashFlowExposureWindows(ledger, resolvedDeals);
+        Func<BrokerRealizedDeal, bool> isPeakNeutralDeal = d =>
+            CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, d.TimestampUtcMs, d.AfterSameTimestampCashFlows);
+        Func<BrokerCashFlowTransaction, bool> isPreEquityExposureUnknown = cf =>
+            CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs);
+        // Gate 1 interval: same ledger rows as the exposure windows -> identical [L, H] in live sync and restart.
+        var preFlowPositions = BuildPreFlowPositionEvidence(ledger, resolvedDeals);
+        var preFlowBalanceEvents = BuildPreFlowBalanceEvents(ledger);
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval = cf =>
+            PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence, preFlowBalanceEvents);
+        // V4 (b)+(c): historical pre-flow peak coverage for flows not observed by the current live session (restart: all flows).
+        Func<BrokerCashFlowTransaction, PreFlowPeakCoverage?>? resolvePreFlowPeakCoverage = null;
+        if (peakCoverageRequirement is not null)
+        {
+            var histPositions = ExtractHistoricalPositionIntervals(ledger);
+            var histFloors = ExtractTransactionFloors(ledger);
+            resolvePreFlowPeakCoverage = cf => cf.TimestampUtcMs > peakCoverageRequirement.RequiredForFlowsAtOrBeforeUtcMs
+                ? null
+                : ComputePreFlowPeakCoverage(mode, cf, initialBalanceEur, effectiveCfs, resolvedDeals, histPositions, histFloors,
+                    exposureWindows, peakCoverageRequirement.Coverage, resolvePreEquityInterval);
+        }
+
         // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
         var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
             mode,
@@ -722,7 +761,12 @@ public static class CleanSlateBrokerLedgerBridge
             resolvedDeals,
             ledger.EquityEur,
             resolvedProvenance,
-            initialTimestampUtcMs);
+            initialTimestampUtcMs,
+            isPeakNeutralDeal,
+            isPreEquityExposureUnknown,
+            resolvePreEquityInterval,
+            liveObservedEquityAnchors,
+            resolvePreFlowPeakCoverage);
 
         if (!verifiedSnapshot.IsValid)
             return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
@@ -736,7 +780,12 @@ public static class CleanSlateBrokerLedgerBridge
                 resolvedDeals,
                 ledger.EquityEur,
                 resolvedProvenance,
-                initialTimestampUtcMs);
+                initialTimestampUtcMs,
+                isPeakNeutralDeal,
+                isPreEquityExposureUnknown,
+                resolvePreEquityInterval,
+                liveObservedEquityAnchors,
+                resolvePreFlowPeakCoverage);
 
             var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
@@ -962,6 +1011,181 @@ public static class CleanSlateBrokerLedgerBridge
     /// Extracts HistoricalPositionInterval entries from ClosedDeals (that carry interval fields)
     /// and OpenPositions for stateless historical floating peak reconstruction (P0.1).
     /// </summary>
+    /// <summary>
+    /// Gate 1 (2026-12-24): exposure windows for cash-flow / realized-deal settlement. Every closed deal contributes a
+    /// window (EntryTimeUtcMs may be null = flatness not provable); every open position contributes an open window.
+    /// Closing phases come from the causally resolved settled deals (AfterSameTimestampCashFlows) when available.
+    /// </summary>
+    public static IReadOnlyList<CashFlowExposureWindow> BuildCashFlowExposureWindows(
+        CloudBrokerLedgerSnapshot ledger,
+        IEnumerable<BrokerRealizedDeal>? settledDeals)
+    {
+        var list = new List<CashFlowExposureWindow>();
+        if (ledger is null) return list;
+        var phase = new Dictionary<long, bool>();
+        if (settledDeals is not null)
+        {
+            foreach (var d in settledDeals)
+            {
+                if (d is not null)
+                    phase[d.DealId] = d.AfterSameTimestampCashFlows;
+            }
+        }
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null) continue;
+                var after = phase.TryGetValue(d.DealId, out var resolved) ? resolved : d.AfterSameTimestampCashFlows;
+                list.Add(new CashFlowExposureWindow(d.EntryTimeUtcMs, d.TimestampUtcMs, after));
+            }
+        }
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                list.Add(new CashFlowExposureWindow(p.EntryTimeUtcMs, null));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Gate 1 interval (2026-12-24): one PreFlowPositionEvidence per ledger exposure row (closed deals + open positions),
+    /// built from exactly the rows used by BuildCashFlowExposureWindows. Missing broker fields stay null (fail-closed in
+    /// PreCashFlowEquityIntervalBuilder). Swap snapshots: deal SwapEur at close time; open Position.Swap at capture time.
+    /// Commission: deal CommissionsEur (total) or 2 x Position.Commissions (documented one-way).
+    /// </summary>
+    /// <summary>Late-evidence remedy R2: ledger balance events (cash flows + closed deals) with broker BalanceAfter.</summary>
+    public static IReadOnlyList<PreFlowBalanceEvent> BuildPreFlowBalanceEvents(CloudBrokerLedgerSnapshot ledger)
+    {
+        var list = new List<PreFlowBalanceEvent>();
+        if (ledger is null) return list;
+        if (ledger.CashFlows is not null)
+            foreach (var c in ledger.CashFlows)
+                if (c is not null) list.Add(new PreFlowBalanceEvent(c.TimestampUtcMs, c.BalanceAfterEur, true, c.TransactionId));
+        if (ledger.ClosedDeals is not null)
+            foreach (var d in ledger.ClosedDeals)
+                if (d is not null) list.Add(new PreFlowBalanceEvent(d.TimestampUtcMs, d.BalanceAfterEur, false, d.DealId));
+        return list;
+    }
+
+    public static IReadOnlyList<PreFlowPositionEvidence> BuildPreFlowPositionEvidence(
+        CloudBrokerLedgerSnapshot ledger,
+        IEnumerable<BrokerRealizedDeal>? settledDeals)
+    {
+        var list = new List<PreFlowPositionEvidence>();
+        if (ledger is null) return list;
+        var phase = new Dictionary<long, bool>();
+        if (settledDeals is not null)
+            foreach (var d in settledDeals)
+                if (d is not null) phase[d.DealId] = d.AfterSameTimestampCashFlows;
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null) continue;
+                var after = phase.TryGetValue(d.DealId, out var resolved) ? resolved : d.AfterSameTimestampCashFlows;
+                list.Add(new PreFlowPositionEvidence(
+                    PositionId: $"DEAL-{d.DealId}", Symbol: d.Symbol, Direction: d.Direction, VolumeUnits: d.VolumeUnits,
+                    EntryPrice: d.EntryPrice, EntryTimeUtcMs: d.EntryTimeUtcMs, CloseTimeUtcMs: d.TimestampUtcMs,
+                    ClosedAfterSameTimestampCashFlows: after,
+                    CommissionRoundTripEur: d.CommissionsEur.HasValue ? Math.Abs(d.CommissionsEur.Value) : null,
+                    LaterSwapSnapshots: d.SwapEur.HasValue ? new[] { new PreFlowSwapSnapshot(d.TimestampUtcMs, d.SwapEur.Value) } : null));
+            }
+        }
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                list.Add(new PreFlowPositionEvidence(
+                    PositionId: p.PositionId, Symbol: p.Symbol, Direction: p.Direction, VolumeUnits: p.VolumeUnits,
+                    EntryPrice: p.EntryPrice, EntryTimeUtcMs: p.EntryTimeUtcMs, CloseTimeUtcMs: null,
+                    ClosedAfterSameTimestampCashFlows: false,
+                    CommissionRoundTripEur: p.BrokerCommissionOneWayEur.HasValue ? 2m * Math.Abs(p.BrokerCommissionOneWayEur.Value) : null,
+                    LaterSwapSnapshots: p.BrokerSwapEur.HasValue ? new[] { new PreFlowSwapSnapshot(ledger.CapturedAtUtcMs, p.BrokerSwapEur.Value) } : null));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// V4 (b)+(c): native historical peak NAV/unit strictly BEFORE cash flow cf, via HistoricalFloatingPeakReconstructor on the
+    /// ledger prefix (cash flows &lt; t, deals &lt; t or settled before same-timestamp flows, positions clipped at t: still open at t
+    /// =&gt; evaluated up to AsOf = t). Terminal equity point = demonstrated lower bound L of [L, H] (never above the truth).
+    /// Fail-closed: missing coverage, any coverage gap, invalid result or non-demonstrated interval =&gt; not covered.
+    /// </summary>
+    public static PreFlowPeakCoverage ComputePreFlowPeakCoverage(
+        OperationalCapitalMode mode,
+        BrokerCashFlowTransaction cf,
+        decimal initialBalanceEur,
+        IReadOnlyList<BrokerCashFlowTransaction> orderedCashFlows,
+        IReadOnlyList<BrokerRealizedDeal> orderedDeals,
+        IReadOnlyList<HistoricalPositionInterval> positions,
+        IReadOnlyList<HistoricalTransactionFloor> floors,
+        IReadOnlyList<CashFlowExposureWindow> exposureWindows,
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage,
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval)
+    {
+        // OWNER 17:23 EET: coverage exists once the collected history is extracted (cBot: CleanSlateHistoryLoader, cTrader
+        // MarketData M1 + FX legs). null = extraction not performed => fail-closed. An extracted but EMPTY set is complete
+        // when no pre-flow position needs coverage; otherwise the reconstructor reports MISSING_SYMBOL_COVERAGE (fail-closed).
+        if (coverage is null)
+            return PreFlowPeakCoverage.Missing("HISTORICAL_COVERAGE_NOT_EXTRACTED");
+        var t = cf.TimestampUtcMs;
+        var interval = resolvePreEquityInterval(cf);
+        if (interval is not { IsDemonstrated: true } || interval.LowerEur <= 0m)
+            return PreFlowPeakCoverage.Missing("PRE_FLOW_INTERVAL_NOT_DEMONSTRATED");
+        try
+        {
+            var cfs = new List<BrokerCashFlowTransaction>();
+            for (var i = 0; i < orderedCashFlows.Count; i++)
+                if (orderedCashFlows[i].TimestampUtcMs < t) cfs.Add(orderedCashFlows[i]);
+            var deals = new List<BrokerRealizedDeal>();
+            for (var i = 0; i < orderedDeals.Count; i++)
+            {
+                var d = orderedDeals[i];
+                if (d.TimestampUtcMs < t || (d.TimestampUtcMs == t && !d.AfterSameTimestampCashFlows)) deals.Add(d);
+            }
+            var pos = new List<HistoricalPositionInterval>();
+            for (var i = 0; i < positions.Count; i++)
+            {
+                var p = positions[i];
+                if (p is null || p.EntryTimeUtcMs >= t) continue;
+                if (p.ClosingTimeUtcMs.HasValue && p.ClosingTimeUtcMs.Value <= t) pos.Add(p);
+                else pos.Add(p with { ClosingTimeUtcMs = null, ClosingPrice = null });
+            }
+            var fl = new List<HistoricalTransactionFloor>();
+            for (var i = 0; i < floors.Count; i++)
+                if (floors[i] is not null && floors[i].TimestampUtcMs < t) fl.Add(floors[i]);
+            var result = HistoricalFloatingPeakReconstructor.Reconstruct(new HistoricalFloatingPeakInput(
+                Mode: mode,
+                InitialBalanceEur: initialBalanceEur,
+                OrderedCashFlows: cfs,
+                OrderedDeals: deals,
+                Positions: pos,
+                SymbolCoverage: coverage,
+                AsOfUtcMs: t,
+                CurrentEquityEur: interval.LowerEur,
+                TransactionFloors: fl,
+                ExposureWindows: exposureWindows,
+                PreEquityIntervalResolver: resolvePreEquityInterval));
+            if (!result.IsValid || result.HasCoverageGap || !result.CanOpenNewRisk || result.PeakNavPerUnit <= 0m)
+                return PreFlowPeakCoverage.Missing(result.FailureReason ?? (result.CoverageGaps.Count > 0 ? string.Join("|", result.CoverageGaps) : "HISTORICAL_PEAK_INVALID"));
+            return new PreFlowPeakCoverage(true, result.PeakNavPerUnit, null);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            return PreFlowPeakCoverage.Missing("HISTORICAL_PEAK_EXCEPTION:" + ex.Message);
+        }
+    }
+
     public static IReadOnlyList<HistoricalPositionInterval> ExtractHistoricalPositionIntervals(
         CloudBrokerLedgerSnapshot ledger)
     {
@@ -1069,6 +1293,119 @@ public sealed record PlannedSymbolHistoryWindow(
     bool FxInvert,
     string? FxLeg2ToEurSymbol = null,
     bool FxLeg2Invert = false);
+
+/// <summary>
+/// Gate 1 cBot pre-flow market evidence (DIRECTOR 2026-12-24 17:33): pure, deterministic, zero I/O. Plans which native
+/// bid/ask TICK histories (cTrader MarketData.GetTicks + Ticks.LoadMoreHistory) the restart must extract so that
+/// PreCashFlowEquityIntervalBuilder can demonstrate [L, H], and assembles the extracted ticks into PreFlowMarketEvidence.
+/// No evidence is invented: ticks are the broker's own recorded Bid/Ask; truncated or failed extraction => IsTruncated
+/// (builder refuses, suspension kept); unsupported FX conversion (2-hop) => no conversion entry (builder refuses).
+/// A5 is NOT asserted (CoverageEndUtcMs = null): coverage of an instant requires a recorded tick at or after it.
+/// </summary>
+public static class CleanSlatePreFlowEvidenceFactory
+{
+    public const long DefaultClockToleranceMs = 1000L;
+
+    /// <summary>
+    /// Traded symbols whose tick history is needed, each with the instant at or before which at least one tick must be
+    /// loaded (t_flow - tolerance, minimum over flows). Only cash flows with unknown pre-flow equity and unexcluded exposure
+    /// count; a symbol is included if any of its positions overlaps [t_flow - tolerance, capture]. Empty => nothing needed.
+    /// </summary>
+    public static IReadOnlyDictionary<string, long> PlanTradedSymbolWindows(CloudBrokerLedgerSnapshot ledger, long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        if (ledger?.CashFlows is null || ledger.CashFlows.Count == 0) return result;
+        var windows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, null);
+        var positions = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
+        for (var i = 0; i < ledger.CashFlows.Count; i++)
+        {
+            var raw = ledger.CashFlows[i];
+            if (raw is null || raw.PreCashFlowEquityEur.HasValue) continue;
+            if (!CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(windows, raw.TimestampUtcMs)) continue;
+            var from = raw.TimestampUtcMs - Math.Max(0L, clockToleranceMs);
+            for (var p = 0; p < positions.Count; p++)
+            {
+                var pos = positions[p];
+                if (pos is null || string.IsNullOrWhiteSpace(pos.Symbol)) continue;
+                var end = pos.ClosingTimeUtcMs ?? long.MaxValue;
+                if (pos.EntryTimeUtcMs > ledger.CapturedAtUtcMs || end < from) continue;
+                if (!result.TryGetValue(pos.Symbol, out var cur) || from < cur) result[pos.Symbol] = from;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Maps the R1-B2 planner's own-quote FX resolution to PreFlowConversion. 2-hop (leg2) or unresolved => omitted.</summary>
+    public static IReadOnlyDictionary<string, PreFlowConversion> BuildConversions(
+        IReadOnlyDictionary<string, PlannedSymbolHistoryWindow> plans, IEnumerable<string> tradedSymbols)
+    {
+        var d = new Dictionary<string, PreFlowConversion>(StringComparer.Ordinal);
+        foreach (var s in tradedSymbols)
+        {
+            if (s is null || !plans.TryGetValue(s, out var plan) || plan is null) continue;
+            if (plan.IsQuoteEur) { d[s] = new PreFlowConversion(PreFlowConversionKind.QuoteIsEur); continue; }
+            if (string.IsNullOrWhiteSpace(plan.FxToEurSymbol) || !string.IsNullOrWhiteSpace(plan.FxLeg2ToEurSymbol)) continue;
+            d[s] = new PreFlowConversion(plan.FxInvert ? PreFlowConversionKind.InverseEurQuote : PreFlowConversionKind.DirectQuoteToEur, plan.FxToEurSymbol);
+        }
+        return d;
+    }
+
+    /// <summary>Tick loads = traded symbols plus their single-hop FX-to-EUR symbols, each at the earliest required instant.</summary>
+    public static IReadOnlyDictionary<string, long> PlanTickLoads(
+        IReadOnlyDictionary<string, long> tradedWindows, IReadOnlyDictionary<string, PreFlowConversion> conversions)
+    {
+        var d = new Dictionary<string, long>(tradedWindows, StringComparer.Ordinal);
+        foreach (var kv in tradedWindows)
+        {
+            if (!conversions.TryGetValue(kv.Key, out var c) || string.IsNullOrWhiteSpace(c.FxSymbol)) continue;
+            if (!d.TryGetValue(c.FxSymbol!, out var cur) || kv.Value < cur) d[c.FxSymbol!] = kv.Value;
+        }
+        return d;
+    }
+
+    /// <summary>
+    /// True when the evidence spans every unknown-pre-equity cash flow with unexcluded exposure: each planned tick symbol has a
+    /// non-truncated series whose last recorded tick is at or after the flow. False => the cBot must re-extract (live), since
+    /// without a tick after the flow (A5 not asserted) [L, H] cannot be certified.
+    /// </summary>
+    public static bool EvidenceSpansUnknownFlows(
+        PreFlowMarketEvidence? evidence, CloudBrokerLedgerSnapshot ledger, IReadOnlyDictionary<string, long> tickLoads,
+        long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        if (ledger?.CashFlows is null || tickLoads.Count == 0) return true;
+        var windows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, null);
+        var latestFlow = long.MinValue;
+        foreach (var cf in ledger.CashFlows)
+            if (cf is not null && !cf.PreCashFlowEquityEur.HasValue &&
+                CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(windows, cf.TimestampUtcMs) && cf.TimestampUtcMs > latestFlow)
+                latestFlow = cf.TimestampUtcMs;
+        if (latestFlow == long.MinValue) return true;
+        if (evidence?.QuoteSeries is null) return false;
+        foreach (var kv in tickLoads)
+        {
+            if (!evidence.QuoteSeries.TryGetValue(kv.Key, out var s) || s is null || s.IsTruncated || s.Ticks is not { Count: > 0 } t) return false;
+            if (t[0].TimestampUtcMs > kv.Value) return false;
+            if (t[t.Count - 1].TimestampUtcMs < latestFlow) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Assembles extracted native ticks (sorted by time) into PreFlowMarketEvidence; never adds or interpolates ticks.</summary>
+    public static PreFlowMarketEvidence BuildEvidence(
+        IReadOnlyDictionary<string, (IReadOnlyList<HistoricalTickPoint> Ticks, bool IsTruncated)> extracted,
+        IReadOnlyDictionary<string, PreFlowConversion> conversions,
+        long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        var series = new Dictionary<string, PreFlowQuoteSeries>(StringComparer.Ordinal);
+        foreach (var kv in extracted)
+        {
+            var list = new List<HistoricalTickPoint>(kv.Value.Ticks ?? Array.Empty<HistoricalTickPoint>());
+            list.Sort(static (a, b) => a.TimestampUtcMs.CompareTo(b.TimestampUtcMs));
+            series[kv.Key] = new PreFlowQuoteSeries(kv.Key, list, kv.Value.IsTruncated || list.Count == 0, CoverageEndUtcMs: null);
+        }
+        return new PreFlowMarketEvidence(series, new Dictionary<string, PreFlowConversion>(conversions, StringComparer.Ordinal), clockToleranceMs);
+    }
+}
 
 /// <summary>
 /// Pure deterministic planner for M1 + FX history windows (R1-B2).
