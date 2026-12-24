@@ -623,7 +623,7 @@ public sealed class CleanSlateCoreSession
             }
         }
 
-        // 3. P0.1 Intrabar MFE equity observation (Long Bar.High, Short Bar.Low, live FX) BEFORE close-of-bar
+        // 3. P0.1 Intrabar MFE equity observation (IA-1285-M5 simultaneous portfolio peak, live FX) BEFORE close-of-bar
         //    so Replay HWM/DD matches Cloud continuous HWM semantics and never underestimates drawdown.
         if (_config.ObserveIntrabarFloatingPeak && _openPositions.Count > 0)
         {
@@ -1908,23 +1908,48 @@ public sealed class CleanSlateCoreSession
         CausalFinancingCostEstimator.CountRolloverSwapDays(
             entryTimeUtcMs, currentTimeUtcMs, rolloverUtcMinute, tripleSwapWeekday, chargeWeekends);
 
+    /// <summary>
+    /// P0.1 intrabar floating peak, IA-1285-M5 (TEAM_DIRECTION_2026-12-25_0031): the simultaneous portfolio peak of the bar, never a
+    /// sum of per-position maxima. Close-mark floating (Long Bid, Short Ask, live FX, round-trip commission and swap: exactly
+    /// ComputeTotalFloatingPnlEur) plus the simultaneous excursion of the positions still open at step 3 (stops already executed in
+    /// step 2 are realized). Per SYMBOL every leg is moved to the SAME scenario of the current bar: Bid = High (Long at High, Short at
+    /// AskHigh ?? High + spread) and Bid = Low (Long at Low, Short at AskLow ?? Low + spread), so hedged legs never combine Long@High
+    /// with Short@Low. Across symbols: SimultaneousPortfolioPeak.Combine (Best_s + SUM Worst_j, never SUM Best_s), floored at the
+    /// close mark. A symbol without a bar at this step keeps its last mark (no stale extreme re-applied). Same rule as Core
+    /// HistoricalFloatingPeakReconstructor and Cloud ObserveIntrabarFloatingPeak.
+    /// </summary>
     private decimal ComputeIntrabarPeakEquityEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)
     {
-        decimal floatingPeak = 0m;
+        decimal closeFloating = 0m;
+        var excBySymbol = new SortedDictionary<string, (decimal AtHigh, decimal AtLow)>(StringComparer.Ordinal);
         for (var i = 0; i < _openPositions.Count; i++)
         {
             var pos = _openPositions[i];
-            if (!currentBars.TryGetValue(pos.Symbol, out var bar) &&
-                !_lastBarBySymbol.TryGetValue(pos.Symbol, out bar))
+            var hasCurrent = currentBars.TryGetValue(pos.Symbol, out var bar);
+            if (!hasCurrent && !_lastBarBySymbol.TryGetValue(pos.Symbol, out bar))
                 continue;
-            var peakPrice = pos.Direction > 0 ? bar.High : (bar.AskLow ?? (bar.Low + Math.Max(0m, bar.Ask - bar.Bid)));
+            var mark = pos.Direction > 0 ? bar!.Bid : bar!.Ask;
             var liveFx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
-            var gross = pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
+            var gross = pos.Direction * (mark - pos.EntryPrice) * pos.VolumeUnits * liveFx;
             var commission = ComputeRoundTripCommissionEur(pos);
             var swapCost = ComputeSwapCostEur(pos, atUtcMs);
-            floatingPeak += gross - (commission + swapCost);
+            closeFloating += gross - (commission + swapCost);
+            if (!hasCurrent)
+                continue; // no bar at this step: the symbol stays at its mark (scenario-invariant)
+            var spread = Math.Max(0m, bar.Ask - bar.Bid);
+            var pxHigh = pos.Direction > 0 ? bar.High : (bar.AskHigh ?? (bar.High + spread));
+            var pxLow = pos.Direction > 0 ? bar.Low : (bar.AskLow ?? (bar.Low + spread));
+            var excHigh = pos.Direction * (pxHigh - mark) * pos.VolumeUnits * liveFx;
+            var excLow = pos.Direction * (pxLow - mark) * pos.VolumeUnits * liveFx;
+            excBySymbol[pos.Symbol] = excBySymbol.TryGetValue(pos.Symbol, out var acc)
+                ? (acc.AtHigh + excHigh, acc.AtLow + excLow)
+                : (excHigh, excLow);
         }
-        return _peakEngine.RealizedBalanceEur + floatingPeak;
+        var bounds = new List<(decimal Best, decimal Worst)>(excBySymbol.Count);
+        foreach (var v in excBySymbol.Values)
+            bounds.Add((Math.Max(v.AtHigh, v.AtLow), Math.Min(v.AtHigh, v.AtLow)));
+        var lift = SimultaneousPortfolioPeak.Combine(bounds) is decimal c && c > 0m ? c : 0m;
+        return _peakEngine.RealizedBalanceEur + closeFloating + lift;
     }
 
     private decimal ComputeTotalFloatingPnlEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)

@@ -7,9 +7,18 @@ if (args is ["--gate1-preflow-authentic", var gate1TicksGz, var gate1OutJson])
 {
     Environment.Exit(Gate1AuthenticPreFlowVerify.Run(gate1TicksGz, gate1OutJson));
 }
+if (args is ["--gate1-preflow-decide", var gate1AggregateJson])
+{
+    // IA-1285-M3 (a): re-evaluates DecideExit on an aggregate totals artifact (no ticks, no decryption).
+    Environment.Exit(Gate1Ia1285WitnessChecks.DecideFromAggregate(gate1AggregateJson));
+}
 if (args is ["--gate1-ia3-m1"])
 {
     Environment.Exit(Gate1Ia3M1Checks.RunVerbose() == 0 ? 0 : 1);
+}
+if (args is ["--gate1-ia-cp-i2"])
+{
+    Environment.Exit(Gate1IaCpI2IntrabarPeakChecks.RunVerbose() == 0 ? 0 : 1);
 }
 if (args is ["--gate1-interval"])
 {
@@ -171,6 +180,7 @@ Gate1IgM1M2Checks.Run(Check);
 Gate1PreFlowIntervalChecks.Run(Check);
 Gate1LateEvidenceRemedyChecks.Run(Check);
 Gate1Ia3M1Checks.Run(Check);
+Gate1IaCpI2IntrabarPeakChecks.Run(Check);
 CleanSlateVal3QuantCoreChecks.Run(Check);
 Pr1236And1237PortChecks.Run(Check);
 Val3P0HwmAndContractAuthorityChecks.Run(Check);

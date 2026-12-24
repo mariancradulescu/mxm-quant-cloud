@@ -87,7 +87,8 @@ internal static class TrackAPrA2ExecutiveParityChecks
         AdverseSlippagePrice: b.AdverseSlippagePrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
         MinVolumeUnits: b.MinVolumeUnits, VolumeStepUnits: b.VolumeStepUnits, MaxVolumeUnits: b.MaxVolumeUnits,
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
-        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
+        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open,
+        IntrabarRangeObserved: true); // IA-1285-m4: Replay bars carry the real observed bar range (explicit opt-in)
 
     /// <summary>"Wave2Eval / Core" path: the IExecutiveAuthority driven directly with canonical Core inputs.</summary>
     internal static List<ExecutiveDecisionSet> RunCore(IExecutiveAuthority a, List<List<CleanSlateReplayBar>> stream, int from, decimal equity)

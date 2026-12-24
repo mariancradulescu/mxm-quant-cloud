@@ -164,7 +164,10 @@ public static class Val3P0HwmAndContractAuthorityChecks
         //   P1: LONG US500, vol=2, entry=100, M1 High=110 -> +20 USD
         //   P2: SHORT XAUUSD, vol=1, entry=200, M1 Low=180 (Bid-only conservative upper bound) -> +20 USD
         //   FX EURUSD (FxInvert = true): M1 Low=0.80, High=1.00 -> conservative USD->EUR = 1/0.80 = 1.25
-        //   Total MFE on shared bucket = (20 + 20) * 1.25 = +50 EUR -> Equity UB = 300 + 50 = 350 EUR!
+        //   IA-1285-M5: the two M1 extremes are NOT known to be simultaneous, so the bound is the simultaneous portfolio rule
+        //   max_s [Best_s + SUM_{j!=s} Worst_j]: US500 Best +20*1.25 = 25, Worst (Low 99) -2*1.25 = -2.5; XAUUSD Best +20*1.25 = 25,
+        //   Worst (High 201) -1*1.25 = -1.25 -> max(25 - 1.25, 25 - 2.5) = 23.75 -> Equity UB = 323.75 EUR (the former 350 was the
+        //   phantom sum of independent maxima (20 + 20) * 1.25).
         var positions = new[]
         {
             new HistoricalPositionInterval("P1", "US500", 1, 2m, baseMin, baseMin + m1, 100m, 101m),
@@ -198,10 +201,11 @@ public static class Val3P0HwmAndContractAuthorityChecks
 
         check(res.IsValid && !res.HasCoverageGap && res.CanOpenNewRisk,
             "Val3 P0.1: concurrent Short Bid-only + Long + inverted FX EURUSD reconstructs cleanly");
-        check(res.MaxObservedFloatingUpperBoundEquityEur == 350m,
-            $"Val3 P0.1: concurrent shared-bucket MFE == 350 EUR (300 + (20+20)*1.25), got {res.MaxObservedFloatingUpperBoundEquityEur}");
+        check(res.MaxObservedFloatingUpperBoundEquityEur == 323.75m,
+            $"Val3 P0.1: concurrent shared-bucket simultaneous MFE == 323.75 EUR (300 + 25 - 1.25; IA-1285-M5, no phantom 350), got {res.MaxObservedFloatingUpperBoundEquityEur}");
 
-        // Refine Short XAUUSD with tick slice where Ask Low = 185 (so +15 USD instead of +20 USD => (20+15)*1.25 = 43.75 -> 343.75 EUR)
+        // Refine Short XAUUSD with tick slice where Ask Low = 185 (+15 USD instead of +20 USD). Concurrent: max(25 - 1.25, 18.75 - 2.5)
+        // = 23.75 -> 323.75 EUR (IA-1285-M5); the refinement itself is checked on the XAUUSD position alone: 300 + 15*1.25 = 318.75.
         coverage["XAUUSD"] = coverage["XAUUSD"] with
         {
             Ticks = new[] { new HistoricalTickPoint(baseMin + 10_000L, Bid: 180m, Ask: 185m) },
@@ -215,8 +219,17 @@ public static class Val3P0HwmAndContractAuthorityChecks
             SymbolCoverage: coverage,
             AsOfUtcMs: baseMin + 2 * m1,
             CurrentEquityEur: 300m));
-        check(resTicks.MaxObservedFloatingUpperBoundEquityEur == 343.75m,
-            $"Val3 P0.1: tick slice refines Short peak to Ask Low=185 -> 343.75 EUR, got {resTicks.MaxObservedFloatingUpperBoundEquityEur}");
+        var resTickAlone = HistoricalFloatingPeakReconstructor.Reconstruct(new HistoricalFloatingPeakInput(
+            Mode: OperationalCapitalMode.LiveOperational,
+            InitialBalanceEur: 300m,
+            OrderedCashFlows: Array.Empty<BrokerCashFlowTransaction>(),
+            OrderedDeals: Array.Empty<BrokerRealizedDeal>(),
+            Positions: new[] { positions[1] },
+            SymbolCoverage: coverage,
+            AsOfUtcMs: baseMin + 2 * m1,
+            CurrentEquityEur: 300m));
+        check(resTicks.MaxObservedFloatingUpperBoundEquityEur == 323.75m && resTickAlone.MaxObservedFloatingUpperBoundEquityEur == 318.75m,
+            $"Val3 P0.1: tick slice refines Short peak to Ask Low=185 -> alone 318.75 EUR (got {resTickAlone.MaxObservedFloatingUpperBoundEquityEur}), concurrent simultaneous 323.75 EUR (got {resTicks.MaxObservedFloatingUpperBoundEquityEur})");
 
         // Transaction.MaxEquity floor (380 EUR on 300 units) lifts PeakNavPerUnit to 380/300 even above bar MFE.
         var txFloorRes = HistoricalFloatingPeakReconstructor.Reconstruct(new HistoricalFloatingPeakInput(

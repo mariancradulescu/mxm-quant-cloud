@@ -140,7 +140,13 @@ public sealed record CloudBarQuote(
     // Directional swap carried from the caller (Wave2Eval ObservedDailySwapEur, ExactFractional): SIGNED daily swap in EUR per
     // unit for Long (+1) / Short (-1); negative = cost, positive = credit. Null = not supplied (worst-case fallback).
     decimal? DirectionalSwapLongPerUnitEur = null,
-    decimal? DirectionalSwapShortPerUnitEur = null);
+    decimal? DirectionalSwapShortPerUnitEur = null,
+    // IA-CP-i2 (2026-12-24): true ONLY when High/Low are the real observed range of the closed bar (Replay CleanSlateReplayBar
+    // semantics, e.g. cBot MarketData.GetBars High/Low of the bar whose open time equals the step timestamp).
+    // IA-1285-m4 (TEAM_DIRECTION_2026-12-24_2337): default FALSE (fail-closed). A quote whose High/Low are only the current Ask/Bid
+    // (cBot live capture) or that does not declare the flag carries no intrabar range, so the adapter never derives an intrabar
+    // floating peak from it (no invented spread peak). Producers of real OHLC must opt in explicitly.
+    bool IntrabarRangeObserved = false);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,
@@ -154,6 +160,37 @@ public sealed record CloudLedgerReconstructionOutcome(
 
 public static class CleanSlateBrokerLedgerBridge
 {
+    /// <summary>
+    /// IA-1285-M1/MUT-M1 (TEAM_DIRECTION_2026-12-25_0031): the cBot range-bar builder (MxmCloud.BuildCleanSlateIntrabarRangeBars) for
+    /// ONE symbol. Scans the CLOSED bars of a broker series (index count - 1 is the forming bar and is never read), newest first, and
+    /// returns the base quote carrying the real High/Low of the closed bar whose open time equals closedBarOpenMs exactly, marked
+    /// IntrabarRangeObserved = true (the only producer of that flag on the cBot path). Null when that exact closed bar is absent or
+    /// its High/Low are not finite/positive/ordered (no invented range).
+    /// </summary>
+    public static CloudBarQuote? TryBuildClosedBarRangeQuote(CloudBarQuote baseQuote, long closedBarOpenMs, int seriesCount,
+        Func<int, long> openTimeUtcMs, Func<int, double> high, Func<int, double> low)
+    {
+        if (baseQuote is null || seriesCount < 2) return null;
+        for (var i = seriesCount - 2; i >= 0; i--) // closed bars only (index Count - 1 is forming)
+        {
+            var open = openTimeUtcMs(i);
+            if (open < closedBarOpenMs) return null;
+            if (open != closedBarOpenMs) continue;
+            var hi = high(i);
+            var lo = low(i);
+            if (!double.IsFinite(hi) || !double.IsFinite(lo) || lo <= 0d || hi < lo) return null;
+            return baseQuote with
+            {
+                TimestampUtcMs = closedBarOpenMs,
+                High = (decimal)hi,
+                Low = (decimal)lo,
+                Open = null,
+                IntrabarRangeObserved = true,
+            };
+        }
+        return null;
+    }
+
     public const string CanonicalCurrency = "EUR";
     public const string CloudProvenancePrefix = "CLOUD_STATELESS_BROKER_LEDGER";
 

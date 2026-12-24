@@ -953,7 +953,8 @@ static class CleanSlateCloudParityChecks
             ObservedMarketPrice: b.ObservedMarketPrice,
             MinimumCommissionEur: b.MinimumCommissionEur,
             SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur,
-            Open: b.Open);
+            Open: b.Open,
+            IntrabarRangeObserved: true); // IA-1285-m4: Replay bars carry the real observed bar range (explicit opt-in)
 
     private static CleanSlateCandidate MakeDeterministicCandidate(
         string symbol, string factor, string family, decimal entryPrice, decimal eurPerUnitPerPrice,

@@ -9,8 +9,9 @@
 //   * Long MFE on Bid-only M1 bars uses Bar.High (exact achievable Bid peak).
 //   * Short MFE on Bid-only M1 bars uses Bar.Low (guaranteed conservative upper bound since Bid Low <= Ask Low).
 //   * Optional tick slices refine Long to max(Bid) and Short to min(Ask) when covering the bucket.
-//   * Concurrent overlapping positions are summed on shared M1 sub-segments with exact causal Balance/Units
-//     across intra-minute cash flows and deals (R1-M2: zero phantom NAV peaks).
+//   * Concurrent overlapping positions are combined on shared M1 sub-segments with exact causal Balance/Units
+//     across intra-minute cash flows and deals (R1-M2), by the simultaneous portfolio rule SimultaneousPortfolioPeak
+//     (IA-1285-M5: same-symbol legs at the same price; never a sum of independent per-position maxima).
 //   * Fail-closed coverage gate (R1-B1): emits HISTORICAL_PEAK_COVERAGE_GAP (CanOpenNewRisk = false) on
 //     ServerFirstBarOpenTime > EntryTime, IsTruncated, earliest loaded bar > EntryTime, latest loaded bar < CloseTime,
 //     missing FX bars, or internal weekday M1 bar gaps.
@@ -138,7 +139,12 @@ public sealed record HistoricalFloatingPeakInput(
     decimal CurrentEquityEur,
     IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null,
     IReadOnlyList<CashFlowExposureWindow>? ExposureWindows = null,
-    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null);
+    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null,
+    // IA-1285-M3 (TEAM_DIRECTION_2026-12-24_2337) + IA-1285-M5 (TEAM_DIRECTION_2026-12-25_0031): optional bar period (e.g. H1 =
+    // 3_600_000 ms) of the Replay/Cloud intrabar floating peak. When set, a second pass evaluates every bar window with the same
+    // simultaneous portfolio rule as Replay and Cloud (SimultaneousPortfolioPeak over the legs held through the whole window), on top
+    // of the shared-minute pass. Never a sum of per-position maxima. Null = shared-minute pass only.
+    long? IntrabarBarPeriodMs = null);
 
 public sealed record HistoricalFloatingPeakResult(
     bool IsValid,
@@ -550,8 +556,16 @@ public static class HistoricalFloatingPeakReconstructor
                 CoverageGaps: gaps.ToArray());
         }
 
-        // 4. Evaluate shared M1 buckets with sub-segment splitting on intra-minute cash flows / entries / exits
-        //    so Balance & Units are always causally exact (R1-M2: eliminates W5 phantom NAV peak).
+        // 4. IA-1285-M5: simultaneous portfolio peak on the shared M1 time axis (no sum-of-maxima). Each M1 bucket is sub-split on
+        //    intra-minute cash flows / entries / exits so Balance & Units are causally exact (R1-M2). Inside one sub-segment the active
+        //    legs are grouped BY SYMBOL and every symbol is evaluated at simultaneous price scenarios for ALL its legs (Bid-only bar:
+        //    Bid = High and Bid = Low for long AND short legs; tick slice: each tick, long at Bid and short at Ask). Hedged legs on the
+        //    same symbol therefore never combine Long@High with Short@Low. Across symbols the extremes of one minute are not known to be
+        //    simultaneous, so the segment floating is the certified realizable bound
+        //        F = max( max_s [ Best_s + SUM_{j != s} Worst_j ] , SUM_j Close_j )
+        //    (Best/Worst over the symbol's scenarios; Close only when the segment reaches the minute close). At the instant symbol s
+        //    prints its extreme every other symbol is inside its own [Low, High], so F never exceeds an equity that existed (modulo the
+        //    declared Bid-only short and favourable-FX conventions). With one active symbol F = Best_s, i.e. the bar extreme, unchanged.
         var evaluatedBuckets = 0;
         try
         {
@@ -584,77 +598,62 @@ public static class HistoricalFloatingPeakReconstructor
                     var segStart = segStarts[s];
                     var segEnd = s + 1 < segStarts.Count ? segStarts[s + 1] : bucketEnd;
 
-                    // Determine positions active during sub-segment [segStart, segEnd).
-                    decimal sumFloatingEur = 0m;
-                    var activeCount = 0;
-
+                    // Legs active during sub-segment [segStart, segEnd) (or zero-duration position exactly at segStart), by symbol.
+                    var legsBySymbol = new SortedDictionary<string, List<int>>(StringComparer.Ordinal);
                     for (var i = 0; i < validatedPositions.Count; i++)
                     {
-                        var (pos, _, _, cov, fxCov, fxLeg2Cov) = validatedPositions[i];
+                        var pos = validatedPositions[i].Pos;
                         var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
-
-                        // Active if position overlaps [segStart, segEnd) (or zero-duration position exactly at segStart).
                         var isActive = pos.EntryTimeUtcMs == posEnd
                             ? (pos.EntryTimeUtcMs == segStart)
                             : (pos.EntryTimeUtcMs < segEnd && posEnd > segStart);
                         if (!isActive)
                             continue;
-
-                        if (!barMapBySymbol[pos.Symbol].TryGetValue(bucket, out var bar))
+                        if (!barMapBySymbol[pos.Symbol].ContainsKey(bucket))
                             continue;
-
-                        activeCount++;
-
-                        decimal peakPrice;
-                        if (TryGetTickPeakInWindow(cov.Ticks, Math.Max(segStart, pos.EntryTimeUtcMs), Math.Min(segEnd - 1L, posEnd), pos.Direction, out var tickPeak))
-                        {
-                            peakPrice = tickPeak;
-                        }
-                        else
-                        {
-                            // Bid-only M1 bar: Long -> Bar.High, Short -> Bar.Low (conservative upper bound)
-                            peakPrice = pos.Direction > 0 ? bar.High : bar.Low;
-                        }
-
-                        var grossQuote = checked(pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits);
-                        decimal grossEur;
-                        if (cov.IsQuoteEur)
-                        {
-                            grossEur = grossQuote;
-                        }
-                        else
-                        {
-                            var fxBar = barMapBySymbol[fxCov!.Symbol][bucket];
-                            var fxMax = cov.FxInvert ? (1m / fxBar.Low) : fxBar.High;
-                            var fxMin = cov.FxInvert ? (1m / fxBar.High) : fxBar.Low;
-                            if (fxLeg2Cov is not null)
-                            {
-                                var fx2Bar = barMapBySymbol[fxLeg2Cov.Symbol][bucket];
-                                var fx2Max = cov.FxLeg2Invert ? (1m / fx2Bar.Low) : fx2Bar.High;
-                                var fx2Min = cov.FxLeg2Invert ? (1m / fx2Bar.High) : fx2Bar.Low;
-                                fxMax = checked(fxMax * fx2Max);
-                                fxMin = checked(fxMin * fx2Min);
-                            }
-                            grossEur = checked(grossQuote >= 0m ? grossQuote * fxMax : grossQuote * fxMin);
-                        }
-
-                        // R1-m3: Deduct full round-trip commission (matching Replay intrabar liquidation equity 100%).
-                        var roundTripCommEur = pos.CommissionsEur < 0m ? pos.CommissionsEur : 0m;
-                        var positiveSwapEur = pos.SwapEur > 0m ? pos.SwapEur : 0m;
-                        sumFloatingEur = checked(sumFloatingEur + grossEur + roundTripCommEur + positiveSwapEur);
+                        if (!legsBySymbol.TryGetValue(pos.Symbol, out var list))
+                            legsBySymbol[pos.Symbol] = list = new List<int>();
+                        list.Add(i);
                     }
 
-                    if (activeCount == 0)
+                    if (legsBySymbol.Count == 0)
                         continue;
+
+                    var bounds = new List<(decimal Best, decimal Worst)>(legsBySymbol.Count);
+                    decimal closeSum = 0m;
+                    var complete = true;
+                    foreach (var kv in legsBySymbol)
+                    {
+                        var legs = new List<HistoricalPositionInterval>(kv.Value.Count);
+                        long tickFrom = segStart, tickTo = segEnd - 1L;
+                        foreach (var i in kv.Value)
+                        {
+                            var p = validatedPositions[i].Pos;
+                            legs.Add(p);
+                            tickFrom = Math.Max(tickFrom, p.EntryTimeUtcMs);
+                            tickTo = Math.Min(tickTo, p.ClosingTimeUtcMs ?? input.AsOfUtcMs);
+                        }
+                        var v0 = validatedPositions[kv.Value[0]];
+                        var sb = SymbolMinuteBounds(legs, v0.Cov, v0.FxCov, v0.FxLeg2Cov, barMapBySymbol[kv.Key][bucket], bucket, tickFrom, tickTo, barMapBySymbol);
+                        if (sb is null) { complete = false; break; }
+                        bounds.Add((sb.Value.Best, sb.Value.Worst));
+                        closeSum = checked(closeSum + sb.Value.Close);
+                    }
+                    if (!complete)
+                        continue;
+
+                    var floatingEur = SimultaneousPortfolioPeak.Combine(bounds)!.Value;
+                    if (bounds.Count > 1 && segEnd == bucketEnd && closeSum > floatingEur)
+                        floatingEur = closeSum;
 
                     // Take causal Balance & Units at segStart: includes all cash flows <= segStart and
                     // all deals strictly < segStart (plus deals == segStart for already-closed positions,
-                    // which are excluded from activeCount above -> zero double-counting).
+                    // which are excluded from the active legs above -> zero double-counting).
                     var (balAtSeg, unitsAtSeg) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, segStart, inclusive: true);
                     if (unitsAtSeg <= 0m)
                         continue;
 
-                    var equityUb = checked(balAtSeg + sumFloatingEur);
+                    var equityUb = checked(balAtSeg + floatingEur);
                     bucketEvaluated = true;
                     if (equityUb > 0m)
                     {
@@ -681,6 +680,122 @@ public static class HistoricalFloatingPeakReconstructor
             return Fail("HISTORICAL_PEAK_ARITHMETIC_OVERFLOW");
         }
 
+        // 5. IA-1285-M3 + IA-1285-M5: bar-period intrabar pass with the SAME simultaneous rule as Replay
+        //    (CleanSlateReplayRunner.ComputeIntrabarPeakEquityEur) and Cloud (ObserveIntrabarFloatingPeak) at bar granularity, so restart
+        //    is never looser than the Replay/Cloud bar observation. For every bar window [ws, we) (epoch-aligned, P divides a day;
+        //    sub-split where a cash flow or a units-changing deal moves the unit base; clipped at AsOf):
+        //      * legs = positions held through the WHOLE window (entry <= ws and still open at the window end): per symbol
+        //        Best_s = max over the window's minutes of the symbol's simultaneous minute Best, Worst_s = min of its minute Worst;
+        //      * positions closed inside the window count at their realized result (window-end balance), as Replay stops before
+        //        step 3 and as Cloud keeps intrabar deals in the ledger equity: never at their floating maximum;
+        //      * a position entered inside the window and still open at its end makes the window uncertifiable (skipped).
+        //    equity = Balance(window end) + SimultaneousPortfolioPeak.Combine(Best_s, Worst_s). No sum of per-position maxima.
+        if (input.IntrabarBarPeriodMs is long barPeriod)
+        {
+            if (barPeriod < MinuteMs || barPeriod % MinuteMs != 0L || 86_400_000L % barPeriod != 0L)
+                return Fail("HISTORICAL_PEAK_INTRABAR_BAR_PERIOD_UNSUPPORTED:" + barPeriod.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            try
+            {
+                var barStarts = new SortedSet<long>();
+                foreach (var bucket in bucketSet)
+                    barStarts.Add(bucket / barPeriod * barPeriod);
+                foreach (var barStart in barStarts)
+                {
+                    var barEnd = barStart + barPeriod;
+                    var cuts = new SortedSet<long> { barStart };
+                    for (var c = 0; c < checkpoints.Count; c++)
+                    {
+                        var cp = checkpoints[c];
+                        if (cp.TimestampUtcMs > barStart && cp.TimestampUtcMs < barEnd && (!cp.IsDeal || cp.UnitsAfter != cp.UnitsBefore))
+                            cuts.Add(cp.TimestampUtcMs);
+                    }
+                    var cutList = new List<long>(cuts);
+                    for (var w = 0; w < cutList.Count; w++)
+                    {
+                        var ws = cutList[w];
+                        var we = Math.Min(w + 1 < cutList.Count ? cutList[w + 1] : barEnd, input.AsOfUtcMs + 1L);
+                        if (we <= ws)
+                            continue;
+                        var fullBySymbol = new SortedDictionary<string, List<int>>(StringComparer.Ordinal);
+                        var certifiable = true;
+                        for (var i = 0; i < validatedPositions.Count; i++)
+                        {
+                            var pos = validatedPositions[i].Pos;
+                            var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
+                            var isActive = pos.EntryTimeUtcMs == posEnd
+                                ? (pos.EntryTimeUtcMs >= ws && pos.EntryTimeUtcMs < we)
+                                : (pos.EntryTimeUtcMs < we && posEnd > ws);
+                            if (!isActive || pos.EntryTimeUtcMs == posEnd)
+                                continue;
+                            var heldToEnd = pos.ClosingTimeUtcMs is null || pos.ClosingTimeUtcMs.Value >= we;
+                            if (pos.EntryTimeUtcMs <= ws && heldToEnd)
+                            {
+                                if (!fullBySymbol.TryGetValue(pos.Symbol, out var list))
+                                    fullBySymbol[pos.Symbol] = list = new List<int>();
+                                list.Add(i);
+                            }
+                            else if (heldToEnd)
+                            {
+                                certifiable = false; // entered inside the window, still open at its end: path before entry unknown
+                                break;
+                            }
+                            // else: closed inside the window -> realized result in the window-end balance
+                        }
+                        if (!certifiable || fullBySymbol.Count == 0)
+                            continue;
+
+                        var bounds = new List<(decimal Best, decimal Worst)>(fullBySymbol.Count);
+                        foreach (var kv in fullBySymbol)
+                        {
+                            var legs = new List<HistoricalPositionInterval>(kv.Value.Count);
+                            foreach (var i in kv.Value)
+                                legs.Add(validatedPositions[i].Pos);
+                            var v0 = validatedPositions[kv.Value[0]];
+                            decimal? best = null, worst = null;
+                            for (var b = FloorToMinute(ws); b <= FloorToMinute(we - 1L); b += MinuteMs)
+                            {
+                                if (!barMapBySymbol[kv.Key].TryGetValue(b, out var m1))
+                                    continue;
+                                var sb = SymbolMinuteBounds(legs, v0.Cov, v0.FxCov, v0.FxLeg2Cov, m1, b, Math.Max(ws, b), Math.Min(we - 1L, b + MinuteMs - 1L), barMapBySymbol);
+                                if (sb is null)
+                                    continue;
+                                if (best is null || sb.Value.Best > best.Value) best = sb.Value.Best;
+                                if (worst is null || sb.Value.Worst < worst.Value) worst = sb.Value.Worst;
+                            }
+                            if (best is null || worst is null)
+                            {
+                                certifiable = false;
+                                break;
+                            }
+                            bounds.Add((best.Value, worst.Value));
+                        }
+                        if (!certifiable)
+                            continue;
+
+                        var (balW, unitsW) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, we - 1L, inclusive: true);
+                        if (unitsW <= 0m)
+                            continue;
+                        var equityUb = checked(balW + SimultaneousPortfolioPeak.Combine(bounds)!.Value);
+                        if (equityUb <= 0m)
+                            continue;
+                        var navUb = equityUb / unitsW;
+                        if (navUb > maxFloatingNav)
+                        {
+                            maxFloatingNav = navUb;
+                            maxFloatingEquity = equityUb;
+                            peakBucket = ws;
+                        }
+                        if (navUb > peakNav)
+                            peakNav = navUb;
+                    }
+                }
+            }
+            catch (OverflowException)
+            {
+                return Fail("HISTORICAL_PEAK_ARITHMETIC_OVERFLOW");
+            }
+        }
+
         return new HistoricalFloatingPeakResult(
             IsValid: true,
             HasCoverageGap: false,
@@ -696,6 +811,96 @@ public static class HistoricalFloatingPeakReconstructor
     }
 
     private static long FloorToMinute(long timestampUtcMs) => (timestampUtcMs / MinuteMs) * MinuteMs;
+
+    /// <summary>
+    /// IA-1285-M5: simultaneous floating bounds of ALL legs of one symbol inside one M1 bucket (or tick window), in EUR, net of
+    /// round-trip commission and positive swap. Every leg is valued at the SAME price scenario: Bid-only bar -> Bid = High and
+    /// Bid = Low (long and short legs alike; Bid-only short = conservative upper bound by at most the spread); tick slice -> each
+    /// tick (long at Bid, short at Ask). Best = max over the scenarios (ticks replace the bar extremes when the slice has ticks, as
+    /// before), Worst = min over bar and tick scenarios, Close = all legs at Bar.Close with the FX close. Best uses the favourable FX
+    /// bound and Worst the adverse one (on the net gross of the symbol, never per leg). Null if an FX bar is missing.
+    /// </summary>
+    private static (decimal Best, decimal Worst, decimal Close)? SymbolMinuteBounds(
+        IReadOnlyList<HistoricalPositionInterval> legs,
+        HistoricalSymbolCoverage cov,
+        HistoricalSymbolCoverage? fxCov,
+        HistoricalSymbolCoverage? fxLeg2Cov,
+        HistoricalM1Bar bar,
+        long bucket,
+        long tickWinStart,
+        long tickWinEnd,
+        Dictionary<string, Dictionary<long, HistoricalM1Bar>> barMapBySymbol)
+    {
+        decimal fxMax = 1m, fxMin = 1m, fxClose = 1m;
+        if (!cov.IsQuoteEur)
+        {
+            if (fxCov is null || !barMapBySymbol.TryGetValue(fxCov.Symbol, out var fxMap) || !fxMap.TryGetValue(bucket, out var fxBar))
+                return null;
+            fxMax = cov.FxInvert ? (1m / fxBar.Low) : fxBar.High;
+            fxMin = cov.FxInvert ? (1m / fxBar.High) : fxBar.Low;
+            fxClose = cov.FxInvert ? (1m / fxBar.Close) : fxBar.Close;
+            if (fxLeg2Cov is not null)
+            {
+                if (!barMapBySymbol.TryGetValue(fxLeg2Cov.Symbol, out var fx2Map) || !fx2Map.TryGetValue(bucket, out var fx2Bar))
+                    return null;
+                var fx2Max = cov.FxLeg2Invert ? (1m / fx2Bar.Low) : fx2Bar.High;
+                var fx2Min = cov.FxLeg2Invert ? (1m / fx2Bar.High) : fx2Bar.Low;
+                var fx2Close = cov.FxLeg2Invert ? (1m / fx2Bar.Close) : fx2Bar.Close;
+                fxMax = checked(fxMax * fx2Max);
+                fxMin = checked(fxMin * fx2Min);
+                fxClose = checked(fxClose * fx2Close);
+            }
+        }
+
+        decimal costs = 0m;
+        for (var i = 0; i < legs.Count; i++)
+        {
+            var roundTripCommEur = legs[i].CommissionsEur < 0m ? legs[i].CommissionsEur : 0m;
+            var positiveSwapEur = legs[i].SwapEur > 0m ? legs[i].SwapEur : 0m;
+            costs = checked(costs + roundTripCommEur + positiveSwapEur);
+        }
+
+        decimal GrossQuote(decimal bidPx, decimal askPx)
+        {
+            decimal g = 0m;
+            for (var i = 0; i < legs.Count; i++)
+            {
+                var p = legs[i];
+                var px = p.Direction > 0 ? bidPx : askPx;
+                g = checked(g + p.Direction * (px - p.EntryPrice) * p.VolumeUnits);
+            }
+            return g;
+        }
+        decimal Favourable(decimal g) => checked(g >= 0m ? g * fxMax : g * fxMin);
+        decimal Adverse(decimal g) => checked(g >= 0m ? g * fxMin : g * fxMax);
+
+        decimal? tickBest = null, tickWorst = null;
+        var ticks = cov.Ticks;
+        if (ticks is { Count: > 0 } && tickWinEnd >= tickWinStart)
+        {
+            for (var i = 0; i < ticks.Count; i++)
+            {
+                var t = ticks[i];
+                if (t is null || t.TimestampUtcMs < tickWinStart || t.TimestampUtcMs > tickWinEnd)
+                    continue;
+                if (t.Bid <= 0m || t.Ask < t.Bid)
+                    continue;
+                var g = GrossQuote(t.Bid, t.Ask);
+                var f = Favourable(g);
+                var a = Adverse(g);
+                if (tickBest is null || f > tickBest.Value) tickBest = f;
+                if (tickWorst is null || a < tickWorst.Value) tickWorst = a;
+            }
+        }
+
+        var gHigh = GrossQuote(bar.High, bar.High);
+        var gLow = GrossQuote(bar.Low, bar.Low);
+        var best = tickBest ?? Math.Max(Favourable(gHigh), Favourable(gLow));
+        var worst = Math.Min(Adverse(gHigh), Adverse(gLow));
+        if (tickWorst is decimal tw && tw < worst) worst = tw;
+        var close = checked(GrossQuote(bar.Close, bar.Close) * fxClose);
+        return (checked(best + costs), checked(worst + costs), checked(close + costs));
+    }
 
     private static bool IsWeekendCloseMinute(long minuteUtcMs)
     {
@@ -774,4 +979,35 @@ public static class HistoricalFloatingPeakReconstructor
             EvaluatedBuckets: 0,
             CoveredPositions: 0,
             CoverageGaps: new[] { reason });
+}
+
+/// <summary>
+/// IA-1285-M5 (TEAM_DIRECTION_2026-12-25_0031): the ONE simultaneous portfolio-peak rule shared by Core
+/// (HistoricalFloatingPeakReconstructor, M1 and bar-period passes), Replay (CleanSlateReplayRunner.ComputeIntrabarPeakEquityEur) and
+/// Cloud (CleanSlateCloudStatelessAdapter.ObserveIntrabarFloatingPeak). Inputs are per-SYMBOL simultaneous bounds (all legs of the
+/// symbol valued at the same price scenario). Bar extremes of different symbols are not known to be simultaneous, so the result is
+///     max_s [ Best_s + SUM_{j != s} Worst_j ]  =  SUM_j Worst_j + max_s (Best_s - Worst_s)
+/// which is an equity that existed: when symbol s prints its extreme every other symbol j is somewhere inside its own range, i.e. at
+/// least Worst_j. It replaces the phantom sum of independent maxima SUM_s Best_s. With a single symbol it is exactly Best_s.
+/// Null when no symbol is supplied.
+/// </summary>
+public static class SimultaneousPortfolioPeak
+{
+    public static decimal? Combine(IReadOnlyList<(decimal Best, decimal Worst)> symbolBounds)
+    {
+        if (symbolBounds is null || symbolBounds.Count == 0)
+            return null;
+        decimal sumWorst = 0m;
+        decimal? maxLift = null;
+        for (var i = 0; i < symbolBounds.Count; i++)
+        {
+            var (best, worst) = symbolBounds[i];
+            var lo = Math.Min(best, worst);
+            sumWorst = checked(sumWorst + lo);
+            var lift = checked(Math.Max(best, worst) - lo);
+            if (maxLift is null || lift > maxLift.Value)
+                maxLift = lift;
+        }
+        return checked(sumWorst + maxLift!.Value);
+    }
 }
