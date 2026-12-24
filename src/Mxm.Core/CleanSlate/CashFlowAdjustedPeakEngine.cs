@@ -94,7 +94,9 @@ public sealed record CashFlowAdjustedPeakSnapshot(
     long LastEventTimestampUtcMs,
     int ProcessedCashFlowCount,
     int ProcessedDealCount,
-    string Provenance);
+    string Provenance,
+    bool EquityAuthorityUnknown = false,
+    decimal? ProvisionalDrawdownFraction = null);
 
 /// <summary>
 /// Deterministic, zero-I/O, stateless-reconstructible Dual-Mode Cash-Flow Adjusted Unitized NAV HWM engine.
@@ -226,6 +228,21 @@ public sealed class CashFlowAdjustedPeakEngine
         get
         {
             if (!_isValid || PeakNavPerUnit <= 0m) return 1m;
+            // IG-M2 (2026-12-24): while equity authority is unknown the true DD is not demonstrable -> fail-closed 1.
+            if (EquityAuthorityUnknown) return 1m;
+            return ProvisionalDrawdownFraction;
+        }
+    }
+
+    /// <summary>
+    /// Diagnostic-only DD computed on the current (possibly provisional, balance-basis) units. Never used for protection
+    /// or admission while <see cref="EquityAuthorityUnknown"/> is true (IG-M2).
+    /// </summary>
+    public decimal ProvisionalDrawdownFraction
+    {
+        get
+        {
+            if (!_isValid || PeakNavPerUnit <= 0m) return 1m;
             if (ProcessedCashFlowCount == 0 && _peakEquityNoCashFlow > 0m)
             {
                 var ddNoCf = 1m - (CurrentEquityEur / _peakEquityNoCashFlow);
@@ -245,6 +262,7 @@ public sealed class CashFlowAdjustedPeakEngine
         get
         {
             if (!_isValid) return decimal.MaxValue;
+            if (EquityAuthorityUnknown) return decimal.MaxValue; // IG-M2: unknown peak scale -> fail-closed floor
             var peak = EffectivePeakEquityEur;
             if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
             try { return checked(FloorFraction * peak + SafetyBufferFraction * peak); }
@@ -260,6 +278,7 @@ public sealed class CashFlowAdjustedPeakEngine
         get
         {
             if (!_isValid) return decimal.MaxValue;
+            if (EquityAuthorityUnknown) return decimal.MaxValue; // IG-M2: unknown peak scale -> fail-closed floor
             var peak = EffectivePeakEquityEur;
             if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
             try { return checked(FloorFraction * peak); }
@@ -332,15 +351,11 @@ public sealed class CashFlowAdjustedPeakEngine
             return FailClosedAndThrow("CASH_FLOW_NULL", new ArgumentNullException(nameof(transaction)));
         if (transaction.PreCashFlowEquityEur.HasValue)
             return ApplyCashFlow(transaction);
-        decimal provisionalPreEquity;
-        try
-        {
-            provisionalPreEquity = checked(NavPerUnit * Units);
-        }
-        catch (OverflowException ex)
-        {
-            return FailClosedAndThrow("CASH_FLOW_NUMERIC_OVERFLOW", ex);
-        }
+        // IG-M1 (2026-12-24): balance-basis provisional unitization. The pre-flow REALIZED balance is ledger-exact and identical
+        // in live sync and stateless Reconstruct (the last observed NAV is not reproducible after restart). It is NOT an equity
+        // claim: while EquityAuthorityUnknown, DrawdownFraction=1, FloorEur/HardLimitFloorEur=MaxValue, RemainingRiskBudget=0,
+        // FloorGuard fails closed and new risk is suspended, so no protection or admission ever reads these provisional units.
+        var provisionalPreEquity = RealizedBalanceEur;
         ApplyCashFlow(transaction with { PreCashFlowEquityEur = provisionalPreEquity });
         MarkEquityAuthorityUnknown(reason);
         return Snapshot();
@@ -798,7 +813,9 @@ public sealed class CashFlowAdjustedPeakEngine
         LastEventTimestampUtcMs: LastEventTimestampUtcMs,
         ProcessedCashFlowCount: ProcessedCashFlowCount,
         ProcessedDealCount: ProcessedDealCount,
-        Provenance: Provenance);
+        Provenance: Provenance,
+        EquityAuthorityUnknown: EquityAuthorityUnknown,
+        ProvisionalDrawdownFraction: _isValid ? ProvisionalDrawdownFraction : 1m);
 
     /// <summary>
     /// Stateless stop/restart reconstruction from ordered broker cash-flow transactions,
@@ -1012,7 +1029,8 @@ public sealed class DualModeContinuousRiskAllocator
         _peakEngine.ObserveEquity(equityEur);
 
         var effectivePeak = _peakEngine.EffectivePeakEquityEur;
-        if (!_peakEngine.IsValid || effectivePeak <= 0m)
+        // IG-M2 (2026-12-24): unknown equity authority -> unknown-peak FloorGuard (fail-closed), never provisional units.
+        if (!_peakEngine.IsValid || effectivePeak <= 0m || _peakEngine.EquityAuthorityUnknown)
         {
             var closedAlloc = new NativeContinuousRiskAllocator(
                 ReconstructedPeakState.Unknown(PeakProvenance), Config);
