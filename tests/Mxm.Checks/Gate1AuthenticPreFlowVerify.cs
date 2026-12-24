@@ -55,6 +55,24 @@ static class Gate1AuthenticPreFlowVerify
     // comparisons. Declared choice: individual onBarSkipped_noQuote scenarios (no quote one minute after capture, e.g. market
     // closed) are reported, not failed; a run in which every OnBar comparison was skipped fails (5).
     public const int ExitOk = 0, ExitLiveLooser = 2, ExitNothingEvaluated = 3, ExitScenarioExceptions = 4, ExitNoOnBarComparison = 5;
+    // PF51646-m1 (TEAM_DIRECTION 2026-12-24 21:02): the verdict also requires a CORRECT pre-flow interval.
+    // 6 = at least one evaluated scenario has the truth OUTSIDE the demonstrated interval; 7 = at least one plan differs from
+    // the expected cBot plan (planMismatch); 8 = at least one evaluated scenario has the interval REFUSED by
+    // PreCashFlowEquityIntervalBuilder (key "intervalRefused:<refusal>"). Precedence: the existing 2, 3, 4, 5 keep their
+    // meaning and are checked first; then 6, 7, 8. Legitimate restart/live HOLDs (restartHolds / liveHolds, e.g.
+    // WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT, HISTORICAL_PEAK_COVERAGE_GAP:INTERNAL_BAR_GAP, RESTART_PARITY_HOLD) are
+    // decision outcomes, not interval refusals, and never count towards 8.
+    public const int ExitTruthOutsideInterval = 6, ExitPlanMismatch = 7, ExitIntervalRefused = 8;
+    // PR1284-m1 / PR1284-i1 (TEAM_DIRECTION 2026-12-24 21:52): OWNER 17:35 forbids accepting ANY risk divergence between
+    // continuous live operation and restart reconstruction, not only the permissive (looser) one.
+    // 9 = live drawdown differs from restart drawdown while both may open (liveDdHigher or liveDdLower > 0);
+    // 10 = live is STRICTER than restart on SYNC (liveStricterThanRestart) or OnBar (onBarLiveStricterThanRestart);
+    // 11 = classification incomplete (PR1284-i1): evaluated != planExact + planMismatch, or
+    //      evaluated != intervalDemonstrated + sum(intervalRefused / intervalRefused:*), or
+    //      evaluated != truthInsideInterval + truthOutsideInterval + interval refusals.
+    // Precedence: 2, 3, 4, 5, 6, 7, 8 keep their meaning and order; then 9, 10, 11. Legitimate HOLDs taken identically by
+    // live and restart are counted as liveEqualsRestartDecision / onBarLiveEqualsRestart, never as Stricter, so they pass.
+    public const int ExitDdDivergence = 9, ExitLiveStricter = 10, ExitClassificationIncomplete = 11;
 
     public static int Run(string ticksGz, string outJson) => Run(ticksGz, outJson, null);
 
@@ -184,12 +202,24 @@ static class Gate1AuthenticPreFlowVerify
         long Tot(string k) => totals.TryGetValue(k, out var v) ? v : 0;
         var exceptions = totals.Where(kv => kv.Key.StartsWith("EXCEPTION:", StringComparison.Ordinal)).Sum(kv => kv.Value);
         var onBarCompared = Tot("onBarLiveEqualsRestart") + Tot("onBarLiveLooserThanRestart") + Tot("onBarLiveStricterThanRestart");
-        var looserAll = Tot("liveLooserThanRestart") + Tot("onBarLiveLooserThanRestart");
-        var exit = looserAll > 0 ? ExitLiveLooser
-            : Tot("evaluated") == 0 ? ExitNothingEvaluated
-            : exceptions > 0 ? ExitScenarioExceptions
-            : onBarCompared == 0 ? ExitNoOnBarComparison
-            : ExitOk;
+        var intervalRefused = totals.Where(kv => kv.Key == "intervalRefused" || kv.Key.StartsWith("intervalRefused:", StringComparison.Ordinal)).Sum(kv => kv.Value);
+        var exit = DecideExit(totals);
+        result["intervalRefused"] = intervalRefused;
+        result["failClosedCounters"] = new SortedDictionary<string, long>(StringComparer.Ordinal)
+        {
+            ["truthOutsideInterval"] = Tot("truthOutsideInterval"),
+            ["planMismatch"] = Tot("planMismatch"),
+            ["intervalRefused"] = intervalRefused,
+            ["liveDdHigher"] = Tot("liveDdHigher"),
+            ["liveDdLower"] = Tot("liveDdLower"),
+            ["liveStricterThanRestart"] = Tot("liveStricterThanRestart"),
+            ["onBarLiveStricterThanRestart"] = Tot("onBarLiveStricterThanRestart"),
+        };
+        result["classificationComplete"] = ClassificationComplete(totals);
+        result["informationalCounters"] = new SortedDictionary<string, long>(StringComparer.Ordinal)
+        {
+            ["liveFirstExtractionDoesNotSpanFlow_reextract"] = Tot("liveFirstExtractionDoesNotSpanFlow_reextract"),
+        };
         result["scenarioExceptions"] = exceptions;
         result["onBarComparisons"] = onBarCompared;
         result["onBarSkippedNoQuote"] = Tot("onBarSkipped_noQuote");
@@ -200,13 +230,57 @@ static class Gate1AuthenticPreFlowVerify
             ExitLiveLooser => "FAILED_LIVE_LOOSER_THAN_RESTART",
             ExitNothingEvaluated => "FAILED_NOTHING_EVALUATED",
             ExitScenarioExceptions => "FAILED_SCENARIO_EXCEPTIONS",
-            _ => "FAILED_NO_ONBAR_COMPARISON",
+            ExitNoOnBarComparison => "FAILED_NO_ONBAR_COMPARISON",
+            ExitTruthOutsideInterval => "FAILED_TRUTH_OUTSIDE_INTERVAL",
+            ExitPlanMismatch => "FAILED_PLAN_MISMATCH",
+            ExitIntervalRefused => "FAILED_INTERVAL_REFUSED",
+            ExitDdDivergence => "FAILED_LIVE_RESTART_DD_DIVERGENCE",
+            ExitLiveStricter => "FAILED_LIVE_STRICTER_THAN_RESTART",
+            ExitClassificationIncomplete => "FAILED_CLASSIFICATION_INCOMPLETE",
+            _ => "FAILED_UNKNOWN_EXIT",
         };
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outJson))!);
         File.WriteAllText(outJson, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("GATE1_PREFLOW_AUTHENTIC " + JsonSerializer.Serialize(totals));
         Console.WriteLine("GATE1_PREFLOW_AUTHENTIC_VERDICT " + result["verdict"] + " exit=" + exit);
         return exit;
+    }
+
+    /// <summary>PF51646-m1: pure exit rule over the aggregate totals (also used to re-evaluate recorded aggregate artifacts).</summary>
+    public static int DecideExit(IReadOnlyDictionary<string, long> totals)
+    {
+        long Tot(string k) => totals.TryGetValue(k, out var v) ? v : 0;
+        var exceptions = totals.Where(kv => kv.Key.StartsWith("EXCEPTION:", StringComparison.Ordinal)).Sum(kv => kv.Value);
+        var intervalRefused = totals.Where(kv => kv.Key == "intervalRefused" || kv.Key.StartsWith("intervalRefused:", StringComparison.Ordinal)).Sum(kv => kv.Value);
+        var onBarCompared = Tot("onBarLiveEqualsRestart") + Tot("onBarLiveLooserThanRestart") + Tot("onBarLiveStricterThanRestart");
+        var looserAll = Tot("liveLooserThanRestart") + Tot("onBarLiveLooserThanRestart");
+        return looserAll > 0 ? ExitLiveLooser
+            : Tot("evaluated") == 0 ? ExitNothingEvaluated
+            : exceptions > 0 ? ExitScenarioExceptions
+            : onBarCompared == 0 ? ExitNoOnBarComparison
+            : Tot("truthOutsideInterval") > 0 ? ExitTruthOutsideInterval
+            : Tot("planMismatch") > 0 ? ExitPlanMismatch
+            : intervalRefused > 0 ? ExitIntervalRefused
+            : Tot("liveDdHigher") + Tot("liveDdLower") > 0 ? ExitDdDivergence
+            : Tot("liveStricterThanRestart") + Tot("onBarLiveStricterThanRestart") > 0 ? ExitLiveStricter
+            : !ClassificationComplete(totals) ? ExitClassificationIncomplete
+            : ExitOk;
+    }
+
+    /// <summary>
+    /// PR1284-i1: every EVALUATED scenario emits exactly one plan key (planExact | planMismatch) and exactly one interval key
+    /// (intervalDemonstrated | intervalRefused:&lt;refusals&gt;); a demonstrated interval then emits exactly one truth key
+    /// (truthInsideInterval | truthOutsideInterval). Skipped scenarios (skip_NO_MARKET_IN_SLOT, skip_NO_SINGLE_HOP_EUR_CONVERSION)
+    /// are never "evaluated" and emit none of these keys; a scenario that throws is counted only as EXCEPTION:* (exit 4).
+    /// </summary>
+    public static bool ClassificationComplete(IReadOnlyDictionary<string, long> totals)
+    {
+        long Tot(string k) => totals.TryGetValue(k, out var v) ? v : 0;
+        var evaluated = Tot("evaluated");
+        var refused = totals.Where(kv => kv.Key == "intervalRefused" || kv.Key.StartsWith("intervalRefused:", StringComparison.Ordinal)).Sum(kv => kv.Value);
+        return evaluated == Tot("planExact") + Tot("planMismatch")
+            && evaluated == Tot("intervalDemonstrated") + refused
+            && evaluated == Tot("truthInsideInterval") + Tot("truthOutsideInterval") + refused;
     }
 
     private sealed class Outcome
