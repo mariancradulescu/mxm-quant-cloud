@@ -10,7 +10,6 @@ Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
 import filecmp
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from research import expq1_diff_lint as lint  # noqa: E402
 from research import expq1_reconcile as rec  # noqa: E402
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
@@ -141,32 +141,38 @@ class ExpQ1PassiveAttribution(unittest.TestCase):
         self.assertIn("SELFTEST_ALL_PASS", p.stdout)
 
     def test_program_diff_is_hook_only(self):
-        """Every changed line of Program.cs vs the baseline must be a q1 hook (or the declared Run/Main plumbing)."""
-        diff = subprocess.run(["git", "-C", str(ROOT), "diff", "-U0", BASE_REF, "--", "research/wave2eval/Program.cs"],
-                              capture_output=True, text=True, check=True).stdout
-        allowed_plain = {
-            "        string? expQ1AttributionDir = null)",
-            "                opt.GetValueOrDefault(\"exp-q1-attribution\"));",
-            "    private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath,",
-            "            return Run(opt[\"h1\"], opt[\"m5\"], opt[\"terms\"], opt[\"config\"], opt[\"out\"], opt.GetValueOrDefault(\"gaps\"),",
-        }
-        removed, added = [], []
-        for line in diff.splitlines():
-            if line.startswith("+++") or line.startswith("---"):
-                continue
-            if line.startswith("-"):
-                removed.append(line[1:])
-            elif line.startswith("+"):
-                added.append(line[1:])
-        for a in added:
-            self.assertTrue("q1" in a or a in allowed_plain or a.strip().startswith("//"), "non-hook line added: " + a)
-        # every removed baseline line must reappear verbatim once the inline q1 hook call is stripped (or be Run/Main plumbing)
-        stripped = {re.sub(r"\s?q1\?\.\w+\([^;]*\);", "", a) for a in added}
-        for rline in removed:
-            ok = rline in stripped or rline.strip().startswith(("private static int Run(", "return Run("))
-            self.assertTrue(ok, "baseline line altered: " + rline)
-        self.assertGreater(len(added), 0)
+        """IA3-m1: every changed line of Program.cs must be an EXACT permitted form (structural lint, not substring)."""
+        self.assertEqual(lint.lint(lint.diff_against(ROOT, BASE_REF)), [])
         self.assertIn("economicVerdict", (ROOT / "research" / "wave2eval" / "ExpQ1PassiveRecorder.cs").read_text())
+
+    def test_lint_negative_controls_reject_non_permitted_lines(self):
+        """IA3-m1 negative control: lines that merely contain 'q1' (or hide work in a hook) are rejected."""
+        bad_added = [
+            '                if (q1 is not null) positions.Clear();',
+            '                positions.Clear(); // q1',
+            '                q1?.Decision("H1", closeTime, s.Symbol, s.Horizon, s.Direction, positions.RemoveAll(x => true).ToString());',
+            '                q1?.Decision("H1", closeTime, s.Symbol, s.Horizon, s.Direction, reason); cash = 0m;',
+            '                q1?.Admit("H1", closeTime, s.Symbol, s.Horizon, s.Direction, seq++, positions[^1].Units, positions[^1].EntryMid, pf.Cv);',
+            '                q1?.Decision("H1", closeTime, s.Symbol, s.Horizon, s.Direction, reason); // q1',
+            '            var q1Hidden = positions.Count; // EXP-Q1',
+            '            if (expQ1Arms.AnyEnabled) cash = 0m;',
+        ]
+        for line in bad_added:
+            self.assertNotEqual(lint.lint("@@ -1,0 +1,1 @@\n+" + line + "\n"), [], line)
+        guarded = ["            if (q1 is not null)", "                foreach (var q1c in rawCandidates)",
+                   '                    q1.Opportunity("H1", closeTime, positions.Count.ToString());']
+        self.assertNotEqual(lint.lint("@@ -1,0 +1,3 @@\n" + "".join("+" + g + "\n" for g in guarded)), [])
+        guarded_ok = guarded[:2] + ['                    q1.Opportunity("H1", closeTime, q1c.Symbol, q1c.Horizon, q1c.Direction);']
+        self.assertEqual(lint.lint("@@ -1,0 +1,3 @@\n" + "".join("+" + g + "\n" for g in guarded_ok)), [])
+        # a baseline line altered under cover of an inline hook is rejected; the pure inline hook is accepted
+        old = '                if (stopDistance <= 0m) { Count("SKIP_ZERO_STOP"); continue; }'
+        hook = ' q1?.Decision("H1", closeTime, s.Symbol, s.Horizon, s.Direction, "SKIP_ZERO_STOP");'
+        altered = old.replace('"SKIP_ZERO_STOP"); continue;', '"SKIP_ZERO_STOP_X");' + hook + ' continue;')
+        self.assertNotEqual(lint.lint("@@ -1 +1 @@\n-" + old + "\n+" + altered + "\n"), [])
+        pure = old.replace('"SKIP_ZERO_STOP"); continue;', '"SKIP_ZERO_STOP");' + hook + ' continue;')
+        self.assertEqual(lint.lint("@@ -1 +1 @@\n-" + old + "\n+" + pure + "\n"), [])
+        # a removed baseline line with no permitted replacement is rejected
+        self.assertNotEqual(lint.lint("@@ -1 +0,0 @@\n-" + old + "\n"), [])
 
 
 if __name__ == "__main__":
