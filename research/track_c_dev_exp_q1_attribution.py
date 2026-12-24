@@ -18,6 +18,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import random
 import re
 import shutil
@@ -67,6 +68,17 @@ R1_PAIR_D2_ARMS = (
     {"arm_id": "R1D2_N1_cycle_feed_rejected_feed", "mode": "CompactAlpha", "info": (), "roster17": True, "r1": True, "d2": True,
      "role": "N1 + R1 + D2 realizable REJECT_NO_NET_EDGE calibration feed (decision-changing, opt-in)"},
 )
+# EXP-S1 passive diagnostic (opt-in, --exp-s1-passive). Two arms on the real roster 17: control (flag absent) and the
+# passive EXP-S1 observer ON. EXP-S1 is decision-neutral: cycles.csv, equity_daily.csv and decisionDigestSha256 of the ON
+# arm must be byte-identical to the control, else fail closed.
+EXP_S1_ARMS = (
+    {"arm_id": "S1_N1_control", "mode": "CompactAlpha", "info": (), "roster17": True,
+     "role": "control: N1 real roster 17, EXP-S1 flag absent (must reproduce N1 when N1 also runs)"},
+    {"arm_id": "S1_N1_passive_attribution", "mode": "CompactAlpha", "info": (), "roster17": True, "s1": True,
+     "role": "N1 + EXP-S1 passive realizable attribution and MFE/MAE (decision-neutral, opt-in)"},
+)
+EXP_S1_FEASIBLE_SYMBOLS = ("AMD.US", "ETHUSD", "JPN225-F", "SpotBrent", "SpotCrude")
+EXP_S1_DEAD_MONTHS = ("2025-03", "2025-04", "2025-05", "2025-07", "2025-08", "2025-09")
 BASE_PRIVATE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json")
 PER_TRADE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json",
                    "exp_q1_opportunities.csv", "exp_q1_executed.csv", "exp_q1_manifest.json")
@@ -620,7 +632,8 @@ def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: 
 
 
 def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False,
-                    r1_pair: bool = False, r1_pair_d2: bool = False) -> dict[str, Any]:
+                    r1_pair: bool = False, r1_pair_d2: bool = False,
+                    exp_s1_passive: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
     if r1_pair_d2 and not r1_pair:
         raise SystemExit("MXM_R1_PAIR_D2_REQUIRES_R1_PAIR")
@@ -629,7 +642,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -649,6 +662,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--remediation-r1-cycle-feed")
         if arm.get("d2"):
             cmd.append("--remediation-d2-rejected-feed")
+        if arm.get("s1"):
+            cmd.append("--exp-s1-passive-attribution")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -707,6 +722,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     if next_dev_arms:
         next_dev = next_dev_reading(stage, out, summaries)
     r1_pair_rep = r1_pair_reading(stage, out, summaries, with_d2=r1_pair_d2) if r1_pair else None
+    exp_s1_rep = exp_s1_reading(stage, summaries, n1_present=next_dev_arms) if exp_s1_passive else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -721,6 +737,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         report["nextDevExperiment"] = next_dev
     if r1_pair_rep is not None:
         report["remediationR1Pair"] = r1_pair_rep
+    if exp_s1_rep is not None:
+        report["expS1PassiveAttribution"] = exp_s1_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -737,6 +755,124 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         for p in sorted(x for x in out.rglob("*") if x.is_file() and x.name != "SHA256SUMS"):
             f.write("%s  ./%s\n" % (hashlib.sha256(p.read_bytes()).hexdigest(), p.relative_to(out).as_posix()))
     return report
+
+
+
+
+def _s1_norm_cdf(x: float) -> float:
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
+def _s1_stats(n: int, s: float, sq: float) -> dict[str, Any]:
+    """Normal-approximation one-sided test of mean NET exec bps > 0 from public (n, sum, sum of squares)."""
+    if n <= 0:
+        return {"n": n, "meanNetExecBps": None, "sdNetExecBps": None, "seNetExecBps": None, "tStat": None,
+                "pOneSidedNormal": None, "ic95Normal": [None, None]}
+    mean = s / n
+    if n < 2:
+        return {"n": n, "meanNetExecBps": mean, "sdNetExecBps": None, "seNetExecBps": None, "tStat": None,
+                "pOneSidedNormal": None, "ic95Normal": [None, None]}
+    var = max(0.0, (sq - s * s / n) / (n - 1))
+    sd = math.sqrt(var)
+    se = sd / math.sqrt(n)
+    if se > 0:
+        t = mean / se
+        p = 1.0 - _s1_norm_cdf(t)
+    else:
+        t = None
+        p = 0.0 if mean > 0 else 1.0
+    return {"n": n, "meanNetExecBps": mean, "sdNetExecBps": sd, "seNetExecBps": se, "tStat": t, "pOneSidedNormal": p,
+            "ic95Normal": [mean - 1.959963984540054 * se, mean + 1.959963984540054 * se]}
+
+
+def exp_s1_hs1_table(t: dict[str, Any]) -> dict[str, Any]:
+    """H-S1 falsification inputs computed ONLY from native public aggregates. No economic KILL or promotion verdict.
+    Subsets declared a priori: feasible symbol (AMD.US, ETHUSD, JPN225-F, SpotBrent, SpotCrude) x horizon, all final reasons
+    pooled via bySymbolHorizonMonth. Limitations declared: observations are non-overlapping per (symbol, horizon, direction)
+    but not across directions; the preregistered 48h block bootstrap needs per-observation times, which are not public, so the
+    IC95 and p-values are the normal approximation from (count, sumNetExecBps, sumSqNetExecBps); monthly positivity uses the
+    monthly mean of each month that has observations."""
+    months_rows = t.get("bySymbolHorizonMonth") or []
+    subsets: dict[tuple[str, int], dict[str, dict[str, float]]] = {}
+    for r in months_rows:
+        sym, hz, m = str(r["symbol"]), int(r["horizon"]), str(r["month"])
+        if sym not in EXP_S1_FEASIBLE_SYMBOLS:
+            continue
+        d = subsets.setdefault((sym, hz), {})
+        acc = d.setdefault(m, {"n": 0, "s": 0.0, "sq": 0.0})
+        acc["n"] += int(r["count"])
+        acc["s"] += float(r["sumNetExecBps"])
+        acc["sq"] += float(r["sumSqNetExecBps"])
+    keys = sorted(subsets)
+    rows = []
+    for k in keys:
+        by_m = subsets[k]
+        n = sum(v["n"] for v in by_m.values())
+        s = sum(v["s"] for v in by_m.values())
+        sq = sum(v["sq"] for v in by_m.values())
+        st = _s1_stats(int(n), s, sq)
+        pos_months = sorted(m for m, v in by_m.items() if v["n"] > 0 and v["s"] / v["n"] > 0)
+        dead_pos = [m for m in EXP_S1_DEAD_MONTHS if m in pos_months]
+        rows.append({"symbol": k[0], "horizon": k[1], **st, "monthsWithObservations": len(by_m),
+                     "positiveMonths": len(pos_months), "positiveMonthList": pos_months,
+                     "deadMonthsPositive": len(dead_pos), "deadMonthListPositive": dead_pos,
+                     "minObservations200": n >= 200})
+    qs = bh([r["pOneSidedNormal"] for r in rows], m=max(1, len(rows)))
+    for r, q in zip(rows, qs):
+        r["bhAdjustedP"] = q
+        lo = r["ic95Normal"][0]
+        r["criteria"] = {
+            "meanNetExecAbove2Bps": r["meanNetExecBps"] is not None and r["meanNetExecBps"] > 2.0,
+            "positiveIn8Months": r["positiveMonths"] >= 8,
+            "deadMonthsPositiveAtLeast3": r["deadMonthsPositive"] >= 3,
+            "minObservations200": r["minObservations200"],
+            "bhNormalLowerBoundAbove0": lo is not None and lo > 0 and q is not None and q <= 0.05,
+        }
+        r["allNormalApproxCriteriaMet"] = all(r["criteria"].values())
+    return {"hypothesis": "H-S1", "familySize": len(rows), "feasibleSymbols": list(EXP_S1_FEASIBLE_SYMBOLS),
+            "deadMonths": list(EXP_S1_DEAD_MONTHS), "subsets": rows,
+            "subsetsMeetingAllNormalApproxCriteria": [("%s|%s" % (r["symbol"], r["horizon"])) for r in rows if r["allNormalApproxCriteriaMet"]],
+            "inference": "NORMAL_APPROXIMATION_FROM_PUBLIC_SUMS_NOT_48H_BLOCK_BOOTSTRAP",
+            "economicVerdict": "UNDEMONSTRATED", "portfolioVerdict": "NONE_DIAGNOSTIC_ONLY"}
+
+
+def exp_s1_reading(stage: Path, summaries: dict[str, Any], n1_present: bool = False) -> dict[str, Any]:
+    """EXP-S1 paired passivity reading: S1 ON must equal S1 control byte for byte. Fail closed otherwise."""
+    ctl_id, on_id = EXP_S1_ARMS[0]["arm_id"], EXP_S1_ARMS[1]["arm_id"]
+    ctl, on = summaries[ctl_id], summaries[on_id]
+    if "expS1" in ctl or "expS1" not in on:
+        raise SystemExit("MXM_EXP_S1_FLAG_NOT_ISOLATED")
+    for aid in (ctl_id, on_id):
+        s = summaries[aid]
+        if "remediationR1" in s or "remediationD2" in s:
+            raise SystemExit("MXM_EXP_S1_REMEDIATION_FLAG_LEAK:" + aid)
+    t = on.get("expS1") or {}
+    if "maxOutcomeExitUtcMs" not in t:
+        raise SystemExit("MXM_EXP_S1_MAX_OUTCOME_EXIT_MISSING")
+    mx = t.get("maxOutcomeExitUtcMs")
+    if mx is not None and int(mx) > OOS_BOUNDARY_MS:
+        raise SystemExit("MXM_EXP_S1_OUTCOME_AFTER_DEV_END")
+    sha = lambda aid, n: hashlib.sha256((stage / aid / n).read_bytes()).hexdigest()
+    ident = {
+        "decisionDigestControl": _find(ctl, "decisionDigestSha256"), "decisionDigestOn": _find(on, "decisionDigestSha256"),
+        "cyclesShaControl": sha(ctl_id, "cycles.csv"), "cyclesShaOn": sha(on_id, "cycles.csv"),
+        "equityShaControl": sha(ctl_id, "equity_daily.csv"), "equityShaOn": sha(on_id, "equity_daily.csv"),
+    }
+    ident["identical"] = (ident["decisionDigestControl"] == ident["decisionDigestOn"] and ident["decisionDigestOn"] is not None
+                          and ident["cyclesShaControl"] == ident["cyclesShaOn"] and ident["equityShaControl"] == ident["equityShaOn"])
+    if not ident["identical"]:
+        raise SystemExit("MXM_EXP_S1_NOT_DECISION_NEUTRAL")
+    if n1_present and "N1_roster17_real" in summaries:
+        ident["controlReproducesN1"] = (ident["decisionDigestControl"] == _find(summaries["N1_roster17_real"], "decisionDigestSha256")
+                                        and ident["cyclesShaControl"] == sha("N1_roster17_real", "cycles.csv"))
+        if not ident["controlReproducesN1"]:
+            raise SystemExit("MXM_EXP_S1_CONTROL_NOT_REPRODUCED")
+    public = {k: v for k, v in t.items()}
+    return {"schema": "mxm.exp.s1.passive-attribution.reading.v1", "decisionNeutral": ident,
+            "arms": {a["arm_id"]: a["role"] for a in EXP_S1_ARMS},
+            "maxOutcomeExitUtc": t.get("maxOutcomeExitUtc"), "maxOutcomeExitWithinDev": True,
+            "telemetry": public, "hS1": exp_s1_hs1_table(t),
+            "verdict_epistemic": "UNDEMONSTRATED"}
 
 
 def _find(d, key):
@@ -762,9 +898,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (PR #1283): paired Dev measurement N1 (roster 17) vs N1 + R1 complete-cycle calibration feed")
     ap.add_argument("--r1-pair-d2", action="store_true", default=False,
                     help="opt-in (PR #1283, requires --r1-pair): add the third arm N1 + R1 + D2 realizable rejected-candidate feed")
+    ap.add_argument("--exp-s1-passive", action="store_true", default=False,
+                    help="opt-in (EXP-S1): add the passive realizable attribution arms S1_N1_control and S1_N1_passive_attribution")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
-                          r1_pair_d2=a.r1_pair_d2)
+                          r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0
