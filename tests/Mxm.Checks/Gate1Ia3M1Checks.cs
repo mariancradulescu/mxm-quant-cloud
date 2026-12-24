@@ -237,6 +237,17 @@ static class Gate1Ia3M1Checks
         var atFlow = live.SynchronizeLiveLedgerDelta(lFlow, Bars(2600L));
         log?.Invoke($"IA3M1_V6 live at flow (no evidence yet): canOpen={atFlow.CanOpenNewRisk} reason={atFlow.HaltReason}");
         check(!atFlow.CanOpenNewRisk, "IA3M1_V6_live_suspended_until_evidence_extracted");
+        // 17:43: the cBot re-extracts until the extraction spans the flow (first refresh may have no tick after the flow).
+        check(!CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(null, lFlow, loads), "IA3M1_V6_spans_false_without_evidence");
+        check(!CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(Ev(2450L), lFlow, loads), "IA3M1_V6_spans_false_when_no_tick_after_flow");
+        check(!CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(Ev(5000L, truncated: true), lFlow, loads), "IA3M1_V6_spans_false_when_truncated");
+        check(CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(ev5, lFlow, loads), "IA3M1_V6_spans_true_after_tick_after_flow");
+        check(CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(null, lFlow with { CashFlows = [Cf with { PreCashFlowEquityEur = 350m }] }, loads),
+            "IA3M1_V6_spans_true_when_no_unknown_flow");
+        live.UpdateSessionPreFlowEvidence(Ev(2450L));
+        var firstRefresh = live.SynchronizeLiveLedgerDelta(lFlow with { CapturedAtUtcMs = 2700L }, Bars(2700L));
+        log?.Invoke($"IA3M1_V6 live first refresh (no tick after flow): canOpen={firstRefresh.CanOpenNewRisk} reason={firstRefresh.HaltReason}");
+        check(!firstRefresh.CanOpenNewRisk, "IA3M1_V6_live_first_refresh_without_tick_after_flow_stays_suspended");
         live.UpdateSessionPreFlowEvidence(ev5);
         var lAfter = live.SynchronizeLiveLedgerDelta(l3, Bars(5000L));
         log?.Invoke($"IA3M1_V6 live after refresh: {S(lAfter.PeakSnapshot)} canOpen={lAfter.CanOpenNewRisk} reason={lAfter.HaltReason}");
@@ -292,6 +303,32 @@ static class Gate1Ia3M1Checks
         log?.Invoke($"{tag} t=5000 restart(extraction not performed): {S(r3.PeakSnapshot)} canOpen={r3.CanOpenNewRisk} reason={r3.HaltReason}");
         log?.Invoke($"{tag} t=5000 restart(cBot-shaped extraction, bars only): state={c3.State} {S(c3.PeakSnapshot)} canOpen={c3.CanOpenNewRisk} reason={c3.HaltReason}");
         log?.Invoke($"{tag} t=5000 restart(hist coverage): state={h3.State} {S(h3.PeakSnapshot)} canOpen={h3.CanOpenNewRisk} reason={h3.HaltReason}");
+
+        // TEAM_DIRECTION 17:35 parity: a cBot-shaped CONTINUOUS live session (started with requireHistoricalPeakCoverage, every sync
+        // receives the coverage extracted at that moment, M1 Bid bars only) must take the SAME risk decision as the cBot-shaped
+        // restart c3 on the same ledger (closes V0b: a peak between live syncs that only restart saw).
+        {
+            IReadOnlyDictionary<string, HistoricalSymbolCoverage>? Cov(long t) => Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, t), barsOnly: true);
+            var cl = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            var cs0 = cl.ReconstructFromBrokerLedger(Flat300(1000L), initialBalanceOverrideEur: 300m, currentBars: Bars(1000L),
+                historicalCoverage: Cov(1000L), requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 1000L));
+            if (v.ObservePeak)
+                cl.SynchronizeLiveLedgerDelta(Flat300(1700L) with { EquityEur = v.PeakEq, MarginEur = 30m, FreeMarginEur = v.PeakEq - 30m, OpenPositions = [Pos(v.PeakEq - 300m, 0m)] },
+                    Bars(1700L, v.PeakBid), MarketAt(v, 1700L), Cov(1700L));
+            var cs1 = cl.SynchronizeLiveLedgerDelta(l1, Bars(2000L), MarketAt(v, 2000L), Cov(2000L));
+            var cs2 = cl.SynchronizeLiveLedgerDelta(l2, Bars(3000L), MarketAt(v, 3000L), Cov(3000L));
+            var cs3 = cl.SynchronizeLiveLedgerDelta(l3, Bars(5000L), MarketAt(v, 5000L), Cov(5000L));
+            log?.Invoke($"{tag} PARITY cBot-live t=2000: {S(cs1.PeakSnapshot)} canOpen={cs1.CanOpenNewRisk} hold={cl.RestartParityHoldReason}");
+            log?.Invoke($"{tag} PARITY cBot-live t=3000: canOpen={cs2.CanOpenNewRisk} reason={cs2.HaltReason}");
+            log?.Invoke($"{tag} PARITY cBot-live t=5000: {S(cs3.PeakSnapshot)} canOpen={cs3.CanOpenNewRisk} reason={cs3.HaltReason} adoptions={cl.RestartParityAdoptionCount}");
+            log?.Invoke($"{tag} PARITY cBot-restart t=5000: {S(c3.PeakSnapshot)} canOpen={c3.CanOpenNewRisk} reason={c3.HaltReason}");
+            check(cs0.State == CloudStatelessOperationalState.Operational, tag + "_parity_cbot_live_starts_operational");
+            check(cs3.CanOpenNewRisk == c3.CanOpenNewRisk, tag + "_parity_cbot_live_same_new_risk_decision_as_restart");
+            check(c3.CanOpenNewRisk || !cs3.CanOpenNewRisk, tag + "_parity_cbot_live_never_looser_than_restart");
+            if (cs3.CanOpenNewRisk && c3.CanOpenNewRisk)
+                check(cs3.PeakSnapshot.DrawdownFraction >= c3.PeakSnapshot.DrawdownFraction - Tol && cs3.PeakSnapshot.FloorEur >= c3.PeakSnapshot.FloorEur - 0.01m,
+                    tag + "_parity_cbot_live_dd_and_floor_at_least_restart");
+        }
 
         // Truth band: pre-flow equity E in native [L, H]; U_true = 300 (E + 100) / E; true peak/unit >= observed.
         var iv = PreCashFlowEquityIntervalBuilder.Build(new BrokerCashFlowTransaction(10L, 2500L, BrokerCashFlowKind.Deposit, 100m, 400m),

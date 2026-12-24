@@ -1359,6 +1359,33 @@ public static class CleanSlatePreFlowEvidenceFactory
         return d;
     }
 
+    /// <summary>
+    /// True when the evidence spans every unknown-pre-equity cash flow with unexcluded exposure: each planned tick symbol has a
+    /// non-truncated series whose last recorded tick is at or after the flow. False => the cBot must re-extract (live), since
+    /// without a tick after the flow (A5 not asserted) [L, H] cannot be certified.
+    /// </summary>
+    public static bool EvidenceSpansUnknownFlows(
+        PreFlowMarketEvidence? evidence, CloudBrokerLedgerSnapshot ledger, IReadOnlyDictionary<string, long> tickLoads,
+        long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        if (ledger?.CashFlows is null || tickLoads.Count == 0) return true;
+        var windows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, null);
+        var latestFlow = long.MinValue;
+        foreach (var cf in ledger.CashFlows)
+            if (cf is not null && !cf.PreCashFlowEquityEur.HasValue &&
+                CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(windows, cf.TimestampUtcMs) && cf.TimestampUtcMs > latestFlow)
+                latestFlow = cf.TimestampUtcMs;
+        if (latestFlow == long.MinValue) return true;
+        if (evidence?.QuoteSeries is null) return false;
+        foreach (var kv in tickLoads)
+        {
+            if (!evidence.QuoteSeries.TryGetValue(kv.Key, out var s) || s is null || s.IsTruncated || s.Ticks is not { Count: > 0 } t) return false;
+            if (t[0].TimestampUtcMs > kv.Value) return false;
+            if (t[t.Count - 1].TimestampUtcMs < latestFlow) return false;
+        }
+        return true;
+    }
+
     /// <summary>Assembles extracted native ticks (sorted by time) into PreFlowMarketEvidence; never adds or interpolates ticks.</summary>
     public static PreFlowMarketEvidence BuildEvidence(
         IReadOnlyDictionary<string, (IReadOnlyList<HistoricalTickPoint> Ticks, bool IsTruncated)> extracted,
