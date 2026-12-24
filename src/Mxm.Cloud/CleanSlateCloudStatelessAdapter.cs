@@ -185,12 +185,25 @@ public sealed class CleanSlateCloudStatelessAdapter
     private bool _restartParityShadowEnabled;
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _liveHistoricalCoverage;
     private string? _restartParityHoldReason;
+    private string? _liveCoverageRefreshFailure;
     private int _restartParityAdoptionCount;
 
     /// <summary>Live session: newest extracted M1/FX coverage (cBot rebuilds it from the live-updating broker bars). Null ignored.</summary>
     public void UpdateSessionHistoricalCoverage(IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage)
     {
-        if (coverage is not null) _liveHistoricalCoverage = coverage;
+        if (coverage is null) return;
+        _liveHistoricalCoverage = coverage;
+        _liveCoverageRefreshFailure = null;
+    }
+
+    /// <summary>
+    /// IA4-m2 (2026-12-24 18:04): the live coverage refresh FAILED. The last known coverage is no longer treated as current:
+    /// until a successful refresh, the restart-parity shadow holds new risk (a restart at this moment would have to extract
+    /// again and could fail closed). Protections keep running.
+    /// </summary>
+    public void InvalidateSessionHistoricalCoverage(string reason)
+    {
+        _liveCoverageRefreshFailure = string.IsNullOrWhiteSpace(reason) ? "UNSPECIFIED" : reason;
     }
 
     /// <summary>
@@ -384,6 +397,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _sessionStartCapturedAtUtcMs = ledger.CapturedAtUtcMs;
         _restartParityShadowEnabled = requireHistoricalPeakCoverage;
         _liveHistoricalCoverage = null;
+        _liveCoverageRefreshFailure = null;
         _restartParityHoldReason = null;
         _restartParityAdoptionCount = 0;
 
@@ -553,6 +567,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         PreFlowMarketEvidence? preFlowEvidence = null,
         IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null)
     {
+        // Explicit evidence (newest extraction) becomes the session evidence, so the OnBar internal sync of
+        // EvaluateClosedBarTimestamp reads the same evidence as the last explicit sync (never an older/missing one).
+        if (preFlowEvidence is not null) _sessionPreFlowEvidence = preFlowEvidence;
         preFlowEvidence ??= _sessionPreFlowEvidence;
         UpdateSessionHistoricalCoverage(historicalCoverage);
         if (State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
@@ -1036,12 +1053,14 @@ public sealed class CleanSlateCloudStatelessAdapter
         }
 
         // Gate 1 (2026-12-24): equity authority unknown -> no new-risk admission (causal state above already advanced).
-        if (_peakEngine.EquityAuthorityUnknown)
+        // IA4-M1 (2026-12-24 18:04): the restart-parity hold computed by the internal sync is enforced on the OnBar admission
+        // path too: when the restart reconstruction on the same ledger + extracted coverage refuses new risk, live refuses it.
+        if (_peakEngine.EquityAuthorityUnknown || _restartParityHoldReason is not null)
         {
             return new CloudBarEvaluationResult(
                 State: State,
                 CanOpenNewRisk: false,
-                HaltReason: _peakEngine.EquityAuthorityUnknownReason,
+                HaltReason: _peakEngine.EquityAuthorityUnknownReason ?? _restartParityHoldReason,
                 PeakSnapshot: _peakEngine.Snapshot(),
                 FloorGuardCloseIds: sync.FloorGuardCloseIds,
                 Decisions: Array.Empty<CloudEvaluatedDecision>(),
@@ -1490,6 +1509,11 @@ public sealed class CleanSlateCloudStatelessAdapter
     {
         if (!_restartParityShadowEnabled || _peakEngine is null)
             return;
+        if (_liveCoverageRefreshFailure is not null)
+        {
+            _restartParityHoldReason = "RESTART_PARITY_HOLD:LIVE_COVERAGE_REFRESH_FAILED:" + _liveCoverageRefreshFailure;
+            return;
+        }
         var coverage = _liveHistoricalCoverage ?? _startupHistoricalCoverage;
         var shadow = new CleanSlateCloudStatelessAdapter(_config);
         CloudStartupReconstructionResult r;

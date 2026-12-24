@@ -259,6 +259,11 @@ static class Gate1Ia3M1Checks
         check(rf.CanOpenNewRisk || !lAfter.CanOpenNewRisk, "IA3M1_V6_restart_never_looser_than_live_suspension");
     }
 
+    private static readonly Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?> ForcedLong = (b, _) => new CleanSlateCandidate(
+        b.Symbol, b.Factor, b.Family, 1, b.Ask, 0.0050m, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose,
+        b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, 0.0060m, b.EntryCostPerUnitEur + b.CloseCostPerUnitEur, 0.0040m, b.MarginPerUnitEur,
+        b.MinVolumeUnits, b.VolumeStepUnits, b.MaxVolumeUnits, 0.25, b.ObservedMarketPrice);
+
     private static void Scenario(Variant v, Action<bool, string> check, Action<string>? log)
     {
         var tag = "IA3M1_" + v.Tag;
@@ -316,10 +321,10 @@ static class Gate1Ia3M1Checks
                 cl.SynchronizeLiveLedgerDelta(Flat300(1700L) with { EquityEur = v.PeakEq, MarginEur = 30m, FreeMarginEur = v.PeakEq - 30m, OpenPositions = [Pos(v.PeakEq - 300m, 0m)] },
                     Bars(1700L, v.PeakBid), MarketAt(v, 1700L), Cov(1700L));
             var cs1 = cl.SynchronizeLiveLedgerDelta(l1, Bars(2000L), MarketAt(v, 2000L), Cov(2000L));
-            var cs2 = cl.SynchronizeLiveLedgerDelta(l2, Bars(3000L), MarketAt(v, 3000L), Cov(3000L));
-            var cs3 = cl.SynchronizeLiveLedgerDelta(l3, Bars(5000L), MarketAt(v, 5000L), Cov(5000L));
             log?.Invoke($"{tag} PARITY cBot-live t=2000: {S(cs1.PeakSnapshot)} canOpen={cs1.CanOpenNewRisk} hold={cl.RestartParityHoldReason}");
-            log?.Invoke($"{tag} PARITY cBot-live t=3000: canOpen={cs2.CanOpenNewRisk} reason={cs2.HaltReason}");
+            var cs2 = cl.SynchronizeLiveLedgerDelta(l2, Bars(3000L), MarketAt(v, 3000L), Cov(3000L));
+            log?.Invoke($"{tag} PARITY cBot-live t=3000: canOpen={cs2.CanOpenNewRisk} reason={cs2.HaltReason} hold={cl.RestartParityHoldReason}");
+            var cs3 = cl.SynchronizeLiveLedgerDelta(l3, Bars(5000L), MarketAt(v, 5000L), Cov(5000L));
             log?.Invoke($"{tag} PARITY cBot-live t=5000: {S(cs3.PeakSnapshot)} canOpen={cs3.CanOpenNewRisk} reason={cs3.HaltReason} adoptions={cl.RestartParityAdoptionCount}");
             log?.Invoke($"{tag} PARITY cBot-restart t=5000: {S(c3.PeakSnapshot)} canOpen={c3.CanOpenNewRisk} reason={c3.HaltReason}");
             check(cs0.State == CloudStatelessOperationalState.Operational, tag + "_parity_cbot_live_starts_operational");
@@ -328,6 +333,40 @@ static class Gate1Ia3M1Checks
             if (cs3.CanOpenNewRisk && c3.CanOpenNewRisk)
                 check(cs3.PeakSnapshot.DrawdownFraction >= c3.PeakSnapshot.DrawdownFraction - Tol && cs3.PeakSnapshot.FloorEur >= c3.PeakSnapshot.FloorEur - 0.01m,
                     tag + "_parity_cbot_live_dd_and_floor_at_least_restart");
+
+            // IA4-M1: the cBot OnBar admission path (EvaluateClosedBarTimestamp, forced long candidate) must take the SAME
+            // new-risk decision live vs restart (restart at t=5000, then the same OnBar at t=5600).
+            var l4 = l3 with { CapturedAtUtcMs = 5600L };
+            cl.UpdateSessionHistoricalCoverage(Cov(5600L));
+            cl.UpdateSessionPreFlowEvidence(MarketAt(v, 5600L));
+            var le = cl.EvaluateClosedBarTimestamp(5600L, Bars(5600L).Values.ToArray(), l4, candidateOverride: ForcedLong);
+            var rsAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            rsAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L), historicalCoverage: Cov(5000L),
+                requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 5000L));
+            rsAd.UpdateSessionHistoricalCoverage(Cov(5600L));
+            rsAd.UpdateSessionPreFlowEvidence(MarketAt(v, 5600L));
+            CloudBarEvaluationResult? re = null;
+            if (rsAd.State == CloudStatelessOperationalState.Operational)
+                re = rsAd.EvaluateClosedBarTimestamp(5600L, Bars(5600L).Values.ToArray(), l4, candidateOverride: ForcedLong);
+            var reOpen = re?.CanOpenNewRisk ?? false;
+            var reAdmitted = re?.Decisions.Count(d => d.Admitted) ?? 0;
+            var leAdmitted = le.Decisions.Count(d => d.Admitted);
+            log?.Invoke($"{tag} ONBAR live t=5600: canOpen={le.CanOpenNewRisk} intents={le.AdvisoryOrderIntents.Count} admitted={leAdmitted} halt={le.HaltReason}");
+            log?.Invoke($"{tag} ONBAR restart t=5600: canOpen={reOpen} intents={re?.AdvisoryOrderIntents.Count ?? 0} admitted={reAdmitted} halt={re?.HaltReason}");
+            check(le.CanOpenNewRisk == reOpen, tag + "_onbar_live_same_new_risk_decision_as_restart");
+            check(reOpen || (leAdmitted == 0 && le.AdvisoryOrderIntents.Count == 0), tag + "_onbar_live_never_admits_when_restart_refuses");
+            check((leAdmitted > 0) == (reAdmitted > 0), tag + "_onbar_live_admission_equals_restart_admission");
+
+            // IA4-m2: a failed live coverage refresh never leaves the last coverage permissive.
+            var fl = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            fl.ReconstructFromBrokerLedger(Flat300(1000L), initialBalanceOverrideEur: 300m, currentBars: Bars(1000L),
+                historicalCoverage: Cov(1000L), requireHistoricalPeakCoverage: true);
+            fl.InvalidateSessionHistoricalCoverage("TEST_REFRESH_FAILED");
+            var fs = fl.SynchronizeLiveLedgerDelta(Flat300(1100L), Bars(1100L));
+            check(!fs.CanOpenNewRisk && (fs.HaltReason ?? "").Contains("LIVE_COVERAGE_REFRESH_FAILED", StringComparison.Ordinal), tag + "_coverage_refresh_failure_holds_new_risk");
+            fl.UpdateSessionHistoricalCoverage(Cov(1200L));
+            var fs2 = fl.SynchronizeLiveLedgerDelta(Flat300(1200L), Bars(1200L));
+            check(fs2.CanOpenNewRisk, tag + "_coverage_refresh_success_releases_hold");
         }
 
         // Truth band: pre-flow equity E in native [L, H]; U_true = 300 (E + 100) / E; true peak/unit >= observed.

@@ -239,7 +239,7 @@ public partial class MxmCloud
         }
         catch (Exception)
         {
-            return null; // adapter keeps its last coverage; shadow stays as conservative as before
+            return null; // IA4-m2: caller invalidates the session coverage => restart-parity hold until a successful refresh
         }
     }
 
@@ -334,6 +334,7 @@ public partial class MxmCloud
 
             MaybeRefreshCleanSlatePreFlowEvidence(ledger);
             var liveCoverage = RefreshCleanSlateLiveCoverage(ledger);
+            if (liveCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
             var sync = _cleanSlateAdapter.SynchronizeLiveLedgerDelta(ledger, currentBars: currentBars, preFlowEvidence: _cleanSlatePreFlowEvidence,
                 historicalCoverage: liveCoverage);
             EmitCleanSlateStatus(
@@ -739,7 +740,9 @@ public partial class MxmCloud
 
             // Live/restart parity (17:35): the step's internal sync reads the same coverage/evidence a restart would extract now.
             MaybeRefreshCleanSlatePreFlowEvidence(ledger);
-            _cleanSlateAdapter.UpdateSessionHistoricalCoverage(RefreshCleanSlateLiveCoverage(ledger));
+            var stepCoverage = RefreshCleanSlateLiveCoverage(ledger);
+            if (stepCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
+            else _cleanSlateAdapter.UpdateSessionHistoricalCoverage(stepCoverage);
             _cleanSlateAdapter.UpdateSessionPreFlowEvidence(_cleanSlatePreFlowEvidence);
             var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
                 closedBarOpenMs,

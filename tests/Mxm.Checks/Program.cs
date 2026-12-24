@@ -3,6 +3,10 @@ if (args is ["--gate1-late-evidence"])
 {
     Environment.Exit(Gate1LateEvidenceRemedyChecks.RunVerbose() == 0 ? 0 : 1);
 }
+if (args is ["--gate1-preflow-authentic", var gate1TicksGz, var gate1OutJson])
+{
+    Environment.Exit(Gate1AuthenticPreFlowVerify.Run(gate1TicksGz, gate1OutJson));
+}
 if (args is ["--gate1-ia3-m1"])
 {
     Environment.Exit(Gate1Ia3M1Checks.RunVerbose() == 0 ? 0 : 1);

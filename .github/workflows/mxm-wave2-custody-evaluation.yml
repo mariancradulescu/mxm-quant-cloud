@@ -16,10 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       engine:
-        description: 'legacy_paired_symmetric | no_offer_census | clean_slate_mhtsr'
+        description: 'legacy_paired_symmetric | no_offer_census | clean_slate_mhtsr | gate1_preflow_evidence_verify (Dev annual only; Gate 1 PreFlowMarketEvidence path on authentic ticks; aggregate counts only)'
         required: true
         type: choice
-        options: [legacy_paired_symmetric, no_offer_census, clean_slate_mhtsr]
+        options: [legacy_paired_symmetric, no_offer_census, clean_slate_mhtsr, gate1_preflow_evidence_verify]
       window:
         description: 'annual_2024_2025 (existing 524M ticks) | oos_2025_2026_present (needs D1-D4)'
         required: true
@@ -74,8 +74,10 @@ jobs:
           window = os.environ["IN_WINDOW"]
           run_raw = os.environ["IN_RUN"].strip()
           oos_end_raw = os.environ["IN_OOS_END"].strip()
-          assert engine in ("legacy_paired_symmetric", "no_offer_census", "clean_slate_mhtsr"), engine
+          assert engine in ("legacy_paired_symmetric", "no_offer_census", "clean_slate_mhtsr", "gate1_preflow_evidence_verify"), engine
           assert window in ("annual_2024_2025", "oos_2025_2026_present"), window
+          if engine == "gate1_preflow_evidence_verify" and window != "annual_2024_2025":
+              raise SystemExit("MXM_GATE1_PREFLOW_VERIFY_DEV_ONLY")  # never OOS
           if window == "annual_2024_2025":
               source = dict(kind="EXISTING_CUSTODY", branch="evidence/annual-prepared-monetary-cache-49406077996",
                             run=49406077996, startUtc="2024-10-01", endUtc="2025-10-01", ticks=524180558, symbols=13)
@@ -140,6 +142,7 @@ jobs:
           dotnet build src/Mxm.Core/Mxm.Core.csproj -c Release
           dotnet build research/AnnualMonetaryBook/AnnualMonetaryBook.csproj -c Release -p:MxmTargetFramework=net10.0
           dotnet build research/wave2eval/Wave2Eval.csproj -c Release
+          dotnet build tests/Mxm.Checks/Mxm.Checks.csproj -c Release
       - name: Restore and decrypt custody inputs (no broker call)
         env:
           MXM_WAVE2_PLAN: ${{ needs.technical.outputs.plan }}
