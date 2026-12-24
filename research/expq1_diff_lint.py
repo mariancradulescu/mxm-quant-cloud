@@ -47,6 +47,15 @@ EXACT_ADDED = {
     'ExpQ1ArmFlags.RejectInformationalOnly); continue; }',
     'if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();',
 }
+# R1 Dev remediation (opt-in, decision-changing only when "remediationCompleteCycleCalibrationFeed": true). Declared
+# explicitly so the structural guard stays exact; default-OFF byte identity is proven by research/test_remediation_r1_cycle_feed.py.
+EXACT_ADDED |= {
+    "public decimal InitialUnits, PartialGrossMidEur; // R1 remediation bookkeeping (passive; read only by RemediationR1Flags)",
+    "var r1Flags = RemediationR1Flags.Parse(cfg); // R1 remediation: opt-in complete-cycle calibration feed, exact identity when absent",
+    "(realGrossBps, realNetBps, realCostBps) = r1Flags.Apply(p, grossMid, net, FxOrFail(t.Contract.QuoteAsset).DebitToEur, realGrossBps, realNetBps, realCostBps);",
+    "RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect",
+    'if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();',
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",

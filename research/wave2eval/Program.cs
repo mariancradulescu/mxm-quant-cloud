@@ -111,6 +111,7 @@ internal sealed class Position
     public double InitialPredictedGrossBps;
     public decimal BestUnrealizedNetEur;
     public decimal RealizedSoFarEur;
+    public decimal InitialUnits, PartialGrossMidEur; // R1 remediation bookkeeping (passive; read only by RemediationR1Flags)
 }
 
 internal sealed class ClosedCycle
@@ -1593,6 +1594,7 @@ internal static class Program
         var firstMs = h1.Min(b => b.OpenMs);
         var terms = LoadTerms(termsPath, projectTariff, firstMs);
         var expQ1Arms = ExpQ1ArmFlags.Parse(cfg, terms.Keys); // EXP-Q1 arms C'/D: opt-in, exact identity when absent
+        var r1Flags = RemediationR1Flags.Parse(cfg); // R1 remediation: opt-in complete-cycle calibration feed, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -1774,6 +1776,7 @@ internal static class Program
                     var realGrossBps = (double)(grossMid / notionalCloseEur * 10_000m);
                     var realNetBps = (double)(net / notionalCloseEur * 10_000m);
                     var realCostBps = Math.Max(0d, realGrossBps - realNetBps);
+                    (realGrossBps, realNetBps, realCostBps) = r1Flags.Apply(p, grossMid, net, FxOrFail(t.Contract.QuoteAsset).DebitToEur, realGrossBps, realNetBps, realCostBps);
                     var shortVol = ewmaRangeFracBySymbol.GetValueOrDefault(p.Symbol, 0d);
                     var longVol = ewmaLongRangeFracBySymbol.GetValueOrDefault(p.Symbol, shortVol);
                     var volRatio = longVol > 1e-9d ? shortVol / longVol : 1.0d;
@@ -1827,6 +1830,7 @@ internal static class Program
                 CommissionEur = entryCommPart + exitComm, SwapEur = swapPart, SlippageEur = entrySlipPart + exitSlip,
                 NetEur = net, ScoreLb = p.ScoreLb,
             });
+            RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect
             p.Units -= closeUnits;
             p.MarginEur = t.MarginPerUnitEur * p.Units;
             p.EntryCommissionEur -= entryCommPart;
@@ -3674,6 +3678,7 @@ internal static class Program
         };
         WriteLedgers(outDir, closed, equityDaily);
         if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();
+        if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
