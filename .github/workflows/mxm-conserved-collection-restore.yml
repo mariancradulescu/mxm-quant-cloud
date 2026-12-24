@@ -1,0 +1,92 @@
+name: MXM conserved collection restore and decrypt
+# OWNER-gated, workflow_dispatch ONLY. One dispatch restores and decrypts all
+# five conserved authentic collection archives from pinned evidence/* git
+# commits. Does not download GitHub Actions artifacts. Decrypts only inside
+# environment mxm-r3-custody-v1. Publishes aggregate reuse proof only.
+# ZERO LIVE, ZERO DEMO, ZERO cTrader Cloud activation, ZERO orders, ZERO
+# broker requests, ZERO evaluation launch.
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'restore_and_decrypt_five_conserved_collections'
+        required: true
+        type: choice
+        options:
+          - restore_and_decrypt_five_conserved_collections
+        default: restore_and_decrypt_five_conserved_collections
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mxm-conserved-collection-restore
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Validate one-shot operation and restore authentic ciphertext from git
+        env:
+          IN_OPERATION: ${{ inputs.operation }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          op = os.environ["IN_OPERATION"].strip()
+          if op != "restore_and_decrypt_five_conserved_collections":
+              raise SystemExit("MXM_CONSERVED_RESTORE_OPERATION_INVALID")
+          PY
+          python -m py_compile research/custody.py research/mxm_conserved_collection_restore.py
+          python -m unittest research.test_mxm_conserved_collection_restore -v
+          python -m research.mxm_conserved_collection_restore restore-verify \
+            --repo . \
+            --work "$RUNNER_TEMP/conserved-restore-gate" \
+            --out ops-evidence/conserved-collection-restore-gate
+      - if: always() && hashFiles('ops-evidence/conserved-collection-restore-gate/receipt.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-conserved-collection-restore-gate
+          path: ops-evidence/conserved-collection-restore-gate/
+          retention-days: 90
+  restore_decrypt:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && github.ref == 'refs/heads/main'
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Restore five git archives, decrypt, and prove reuse without publishing plaintext
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          python -m research.mxm_conserved_collection_restore decrypt-reuse \
+            --repo . \
+            --work "$RUNNER_TEMP/conserved-restore-private" \
+            --out ops-evidence/conserved-collection-restore
+          git rev-parse HEAD > ops-evidence/conserved-collection-restore/revision.txt
+          (cd ops-evidence/conserved-collection-restore && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/conserved-restore-private"
+      - if: always() && hashFiles('ops-evidence/conserved-collection-restore/receipt.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-conserved-collection-restore
+          path: ops-evidence/conserved-collection-restore/
+          retention-days: 90
