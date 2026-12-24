@@ -145,7 +145,18 @@ public sealed record ExecutiveDecisionSet(
     UniversePartition Partition,
     IReadOnlyList<CausalRlsSignalCandidate> ExecutableSignals,
     IReadOnlyList<ExecutiveDecision> Decisions,
-    IReadOnlyList<(string Symbol, int HorizonHours)> OpenSymbolHorizons);
+    IReadOnlyList<(string Symbol, int HorizonHours)> OpenSymbolHorizons,
+    IReadOnlyList<CausalRlsSignalCandidate>? InformationalSignals = null)
+{
+    /// <summary>
+    /// E14/E180 remediation: every causal candidate emitted at this timestamp, in canonical order, BEFORE the
+    /// entry-admission filters (capital partition / already-open pair). Information for managing EXISTING
+    /// positions only; it never grants entry authority (entries must keep using <see cref="ExecutableSignals"/>).
+    /// Not part of <see cref="NativeExecutiveAuthority.CanonicalLine"/>: Decisions already record every candidate,
+    /// so decision digests and Core–Replay–Cloud parity are unchanged.
+    /// </summary>
+    public IReadOnlyList<CausalRlsSignalCandidate> ManagementSignals => InformationalSignals ?? ExecutableSignals;
+}
 
 /// <summary>Single native executive decision contract shared by Wave2Eval, Mxm.Replay and Mxm.Cloud.</summary>
 public interface IExecutiveAuthority
@@ -325,7 +336,7 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
                 snapshot.DecisionTimeUtcMs, s.Symbol, s.HorizonHours, s.Direction, action, reason,
                 s.PredictedGrossEdgeBps, s.EdgeLcbBps, s.StopDistanceFraction, econ.MinLotMarginEur, econ.MinLotWorstCaseLossEur));
         }
-        return new ExecutiveDecisionSet(snapshot.DecisionTimeUtcMs, partition, executable, decisions, openList);
+        return new ExecutiveDecisionSet(snapshot.DecisionTimeUtcMs, partition, executable, decisions, openList, ordered.AsReadOnly());
     }
 
     private void AdvanceClock(long t)

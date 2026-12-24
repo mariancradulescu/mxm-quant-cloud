@@ -162,6 +162,7 @@ W13PureTsPooledAlphaChecks.Run(Check);
 TrackAPrA1SurgicalCorrectnessChecks.Run(Check);
 TrackAPrA2ExecutiveParityChecks.Run(Check);
 TrackCExpC1MacroMicroChecks.Run(Check);
+E180ManagementSignalVisibilityChecks.Run(Check);
 TrackCExpC2IntradayStructureChecks.Run(Check);
 TrackCExpC3TrendCadenceChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
