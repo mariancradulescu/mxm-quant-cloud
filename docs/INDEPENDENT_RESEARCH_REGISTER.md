@@ -1,3 +1,21 @@
+# Addendum independent — 25 decembrie 2026 · Ediția documentară 59
+
+**Autorizație permanentă OWNER:** consemnarea proactivă a observațiilor relevante ori de câte ori auditorul consideră necesar, fără reconfirmare individuală. Exclusiv documentar; nu autorizează intervenții în cod/main, mesaje către Grok sau execuții. Nu este experiment E250.
+
+## IA-1285-M5 — risc de confundare a limitei inferioare cu HWM de siguranță
+
+**Fapt verificat în commit:** https://github.com/mariancradulescu/mxm-quant-cloud/commit/c0b42a9a3a49f19c6b05fc704dc8fb29e6cdf4d0 (PR #1285 încă neintegrat la ultima inspecție). Core HistoricalFloatingPeakReconstructor, Replay și Cloud înlocuiesc suma maximelor independente cu SimultaneousPortfolioPeak.Combine, grupând pozițiile aceluiași simbol la același scenariu de preț. Formula declarată max_s(Best_s + suma Worst_j pentru j != s), inclusiv close simultan când disponibil. Testele din patch schimbă W9b-2 de la 1020 la 1009,8 EUR și Val3 P0.1 de la 350 la 323,75 EUR. Acestea sunt așteptări sintetice din cod, nu teste reproduse de auditor. #1286 EXP-S1 integrat, CI 51682407060 SUCCESS; rezultat economic nou neconfirmat.
+
+**Deducție matematică:** pentru expuneri fixe, interval comun complet, valori monetare sincronizate și extreme autentice pe același interval, fie f_i(t) contribuția simbolului i, m_i=min_t f_i(t), M_i=max_t f_i(t). Atunci L=max_i(M_i+sum_{j!=i}m_j) <= H=max_t sum_i f_i(t) <= U=sum_i M_i. Un close simultan observat poate ridica L. L nu este în general H; nici U nu este H. Cu spread/FX aproximat, extreme de bară care nu aparțin subsegmentului activ sau fluxuri/poziții schimbate, chiar premisele acestor limite trebuie verificate.
+
+**Contraexemplu reproductibil aritmetic, nu replay MXM:** capital 300; două contribuții cu extreme A=[-2,5;25], B=[-1,25;25]. La trei momente comune (A,B)= (25,20),(-2,5,25),(0,-1,25). H=345 EUR, L=323,75 EUR, U=350 EUR. La equity ulterior 240 EUR, DD calculat din L=25,8687%, din H=30,4348%, din U=31,4286%. Astfel folosirea exclusivă a L ca autoritate de admitere poate accepta risc când DD autentic depășește 30%. Acesta demonstrează insuficiența matematică a limitei inferioare ca certificare a plafonului DD, nu o încălcare efectivă în implementarea completă MXM.
+
+**Verificare propusă:** urmărește propagarea L/H/U prin peak engine, gate-uri live/restart/replay și preflow; testează dacă alte gărzi acoperă integral incertitudinea. Distinge maxim observat de limite; când H necunoscut, DD de siguranță trebuie evaluat cu limita superioară validă ori refuz explicit de risc nou dacă certificarea nu este posibilă. Nu transforma U în maxim observat și nu relaxa limita OWNER. Teste adversariale cu extreme simultane/nesimultane, hedge, FX și spread variabile, cashflow și intrări/ieșiri în subsegment; compară cu tick-uri autentice sincronizate. Infirmare a riscului implementativ: dovadă că autoritatea finală nu admite risc pe baza L atunci când U permite DD >=30%, sau că H este certificat exact. Nu presupune că null/no observation este automat fail-closed la nivel de admitere.
+
+**Statut:** observație matematică demonstrată sub premisele explicite; defectul end-to-end rămâne ipoteză de audit. Fără verdict economic, fără intervenție executivă. Patrimoniul ediției 58 este păstrat integral mai jos.
+
+---
+
 # Addendum independent — 25 decembrie 2026 · Ediția documentară 58
 
 **Statut: observații de audit și ipoteze, nu mandat executiv, nu experiment E250.** OWNER a autorizat consemnarea documentară fără perturbarea activității Grok. Reluarea executivă a fost autorizată separat de OWNER la 24 decembrie. Nu se modifică OWNER_SPEC, protecțiile sau responsabilitățile. Auditorul extern intervine punctual numai la cererea OWNER.
