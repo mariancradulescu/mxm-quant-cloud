@@ -199,7 +199,25 @@ public sealed class CleanSlateHistoryLoader
 
         _completionFired = true;
         IsReconstructing = false;
+        _onCompleted?.Invoke(BuildCurrentCoverage());
+    }
 
+    /// <summary>True once loading finished and every requested symbol has a loaded (live-updating) series.</summary>
+    public bool CoversSymbols(IEnumerable<string> symbols)
+    {
+        if (!_completionFired) return false;
+        foreach (var s in symbols)
+            if (s is null || !_states.ContainsKey(s)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Live/restart parity (TEAM_DIRECTION 2026-12-24 17:35): rebuilds the coverage from the SAME cTrader Bars collections, which
+    /// the platform keeps updating with every new M1 bar, so a live sync reads exactly what a restart would extract now.
+    /// In memory only; failed/truncated series stay IsTruncated (fail-closed).
+    /// </summary>
+    public IReadOnlyDictionary<string, HistoricalSymbolCoverage> BuildCurrentCoverage()
+    {
         var coverage = new Dictionary<string, HistoricalSymbolCoverage>(_states.Count, StringComparer.Ordinal);
         foreach (var kv in _states)
         {
@@ -251,7 +269,7 @@ public sealed class CleanSlateHistoryLoader
                 FxLeg2Invert: st.Plan.FxLeg2Invert);
         }
 
-        _onCompleted?.Invoke(coverage);
+        return coverage;
     }
 
     private MarketHoursSchedule? BuildMarketHoursSchedule(string symbolName)

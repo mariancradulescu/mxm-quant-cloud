@@ -24,6 +24,10 @@ public partial class MxmCloud
     private CleanSlateCloudStatelessAdapter? _cleanSlateAdapter;
     private CleanSlateHistoryLoader? _cleanSlateHistoryLoader;
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _cleanSlateHistoricalCoverage;
+    private CleanSlateTickHistoryLoader? _cleanSlateTickHistoryLoader;
+    private PreFlowMarketEvidence? _cleanSlatePreFlowEvidence;
+    private CleanSlateTickHistoryLoader? _cleanSlateLiveTickRefreshLoader;
+    private long _cleanSlatePreFlowEvidenceCoverageEndUtcMs = long.MinValue;
     private readonly DryRunExecutionGateway _cleanSlateDryRunGateway = new();
     private long _lastCleanSlateClosedBarMs = long.MinValue;
     private string _lastCleanSlateStatus = "";
@@ -38,6 +42,8 @@ public partial class MxmCloud
             _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
                 CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
             _cleanSlateHistoricalCoverage = null;
+            _cleanSlatePreFlowEvidence = null;
+            _cleanSlatePreFlowEvidenceCoverageEndUtcMs = long.MinValue;
 
             var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
@@ -50,10 +56,12 @@ public partial class MxmCloud
             var intervals = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
             if (intervals.Count == 0)
             {
+                // No position history to collect: the extracted coverage is the (complete) empty set; kept for RESYNC.
+                _cleanSlateHistoricalCoverage = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
                 var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
                     ledger,
                     currentBars: currentBars,
-                    historicalCoverage: new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
+                    historicalCoverage: _cleanSlateHistoricalCoverage,
                     requireHistoricalPeakCoverage: true);
                 EmitCleanSlateStatus(
                     "START",
@@ -94,6 +102,161 @@ public partial class MxmCloud
             _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
                 CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
 
+            var (ledger, _, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate contract terms fail-closed after history load: {0}; orders disabled.", contractFailure);
+                return;
+            }
+
+            // Gate 1 (2026-12-24 17:33): extract the broker's native bid/ask tick history for every cash flow with unknown
+            // pre-flow equity so PreCashFlowEquityIntervalBuilder can demonstrate [L, H] at restart. Failure => fail-closed.
+            var traded = CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(ledger);
+            if (traded.Count == 0)
+            {
+                CompleteCleanSlateStartupReconstruction(coverage, null);
+                return;
+            }
+
+            var tradedWindows = new List<(string Symbol, long EarliestEntryUtcMs)>(traded.Count);
+            foreach (var kv in traded) tradedWindows.Add((kv.Key, kv.Value));
+            var plans = CleanSlateSymbolHistoryPlanner.PlanWindows(
+                tradedWindows,
+                s => Symbols.Exists(s) ? Symbols.GetSymbol(s)?.QuoteAsset?.Name : null,
+                s => Symbols.Exists(s),
+                Account.Asset?.Name ?? "EUR");
+            var conversions = CleanSlatePreFlowEvidenceFactory.BuildConversions(plans, traded.Keys);
+            var loads = CleanSlatePreFlowEvidenceFactory.PlanTickLoads(traded, conversions);
+            _cleanSlateAdapter.BeginReconstructing("PRE_FLOW_EVIDENCE_LOADING_NATIVE_TICKS");
+            _cleanSlateTickHistoryLoader = new CleanSlateTickHistoryLoader(MarketData);
+            _cleanSlateTickHistoryLoader.BeginLoad(loads, extracted =>
+            {
+                PreFlowMarketEvidence? evidence = null;
+                try { evidence = CleanSlatePreFlowEvidenceFactory.BuildEvidence(extracted, conversions); }
+                catch (Exception) { evidence = null; } // builder then refuses MARKET_EVIDENCE_MISSING (fail-closed)
+                CompleteCleanSlateStartupReconstruction(coverage, evidence);
+            });
+        }
+        catch (Exception)
+        {
+            _cleanSlateAdapter = null;
+            Print("MXM Clean-Slate stateless MFE startup reconstruction exception; fail-closed, orders disabled.");
+        }
+    }
+
+    private static long LastTickUtcMs(PreFlowMarketEvidence? evidence)
+    {
+        var last = long.MinValue;
+        if (evidence?.QuoteSeries is null) return last;
+        foreach (var kv in evidence.QuoteSeries)
+        {
+            var ticks = kv.Value?.Ticks;
+            if (ticks is { Count: > 0 } && ticks[ticks.Count - 1].TimestampUtcMs > last) last = ticks[ticks.Count - 1].TimestampUtcMs;
+        }
+        return last;
+    }
+
+    /// <summary>
+    /// Continuous operation (TEAM_DIRECTION 2026-12-24 17:35 / 17:43): while ANY unknown-pre-equity cash flow with unexcluded
+    /// exposure is not spanned by the extracted ticks (no non-truncated series with a recorded tick at/after the flow), the cBot
+    /// re-extracts the native tick history — repeatedly, throttled to one bounded extraction per
+    /// CleanSlatePreFlowTickRefreshIntervalMs, until the extraction spans the flow — and always adopts the NEWEST extraction (what a
+    /// restart would extract now). Until then sync keeps refusing the flow (fail-closed): new risk stays suspended.
+    /// </summary>
+    private const long CleanSlatePreFlowTickRefreshIntervalMs = 60_000L;
+    private long _cleanSlateLastTickRefreshStartUtcMs = long.MinValue;
+
+    private void MaybeRefreshCleanSlatePreFlowEvidence(CloudBrokerLedgerSnapshot ledger)
+    {
+        try
+        {
+            if (_cleanSlateLiveTickRefreshLoader is { IsLoading: true } || ledger?.CashFlows is null) return;
+            var traded = CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(ledger);
+            if (traded.Count == 0) return;
+
+            var tradedWindows = new List<(string Symbol, long EarliestEntryUtcMs)>(traded.Count);
+            foreach (var kv in traded) tradedWindows.Add((kv.Key, kv.Value));
+            var plans = CleanSlateSymbolHistoryPlanner.PlanWindows(
+                tradedWindows,
+                s => Symbols.Exists(s) ? Symbols.GetSymbol(s)?.QuoteAsset?.Name : null,
+                s => Symbols.Exists(s),
+                Account.Asset?.Name ?? "EUR");
+            var conversions = CleanSlatePreFlowEvidenceFactory.BuildConversions(plans, traded.Keys);
+            var loads = CleanSlatePreFlowEvidenceFactory.PlanTickLoads(traded, conversions);
+            if (CleanSlatePreFlowEvidenceFactory.EvidenceSpansUnknownFlows(_cleanSlatePreFlowEvidence, ledger, loads)) return;
+            var now = ledger.CapturedAtUtcMs;
+            if (_cleanSlateLastTickRefreshStartUtcMs != long.MinValue && now - _cleanSlateLastTickRefreshStartUtcMs < CleanSlatePreFlowTickRefreshIntervalMs) return;
+            _cleanSlateLastTickRefreshStartUtcMs = now;
+
+            _cleanSlateLiveTickRefreshLoader ??= new CleanSlateTickHistoryLoader(MarketData);
+            _cleanSlateLiveTickRefreshLoader.BeginLoad(loads, extracted =>
+            {
+                try
+                {
+                    var evidence = CleanSlatePreFlowEvidenceFactory.BuildEvidence(extracted, conversions);
+                    _cleanSlatePreFlowEvidence = evidence;
+                    _cleanSlatePreFlowEvidenceCoverageEndUtcMs = LastTickUtcMs(evidence);
+                    _cleanSlateAdapter?.UpdateSessionPreFlowEvidence(evidence);
+                }
+                catch (Exception)
+                {
+                    // keep previous evidence; the interval builder keeps refusing the uncovered flow (fail-closed); next sync retries
+                }
+            });
+        }
+        catch (Exception)
+        {
+            // refresh unavailable: no evidence change, sync stays fail-closed for the uncovered flow
+        }
+    }
+
+    /// <summary>
+    /// Live/restart parity (17:35): coverage passed to every live sync = the extraction a restart would perform now. Positions on
+    /// symbols not yet loaded trigger a bounded background history load; until it completes the coverage lacks the symbol, so the
+    /// adapter's restart-parity shadow reports a coverage gap and new risk stays held (fail-closed).
+    /// </summary>
+    private CleanSlateHistoryLoader? _cleanSlateLiveHistoryLoader;
+
+    private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? RefreshCleanSlateLiveCoverage(CloudBrokerLedgerSnapshot ledger)
+    {
+        try
+        {
+            var windows = BuildSymbolHistoryWindows(CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger));
+            var symbols = new List<string>(windows.Count);
+            foreach (var w in windows) symbols.Add(w.Symbol);
+            var current = _cleanSlateLiveHistoryLoader ?? _cleanSlateHistoryLoader;
+            if (current is not null && current.CoversSymbols(symbols))
+                return current.BuildCurrentCoverage();
+            if (_cleanSlateLiveHistoryLoader is { IsReconstructing: true })
+                return current?.BuildCurrentCoverage() ?? new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
+            if (windows.Count == 0)
+                return new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
+            var loader = new CleanSlateHistoryLoader(MarketData, Symbols, Account.Asset?.Name ?? "EUR");
+            _cleanSlateLiveHistoryLoader = loader;
+            loader.BeginLoad(windows, _ => { });
+            return current?.BuildCurrentCoverage() ?? new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
+        }
+        catch (Exception)
+        {
+            return null; // IA4-m2: caller invalidates the session coverage => restart-parity hold until a successful refresh
+        }
+    }
+
+    private void CompleteCleanSlateStartupReconstruction(
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage> coverage,
+        PreFlowMarketEvidence? preFlowEvidence)
+    {
+        if (!EnableCleanSlateStatelessObservation)
+            return;
+
+        try
+        {
+            _cleanSlatePreFlowEvidence = preFlowEvidence;
+            _cleanSlatePreFlowEvidenceCoverageEndUtcMs = LastTickUtcMs(preFlowEvidence);
+            _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
+                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+
             var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
             {
@@ -106,9 +269,10 @@ public partial class MxmCloud
                 ledger,
                 currentBars: currentBars,
                 historicalCoverage: coverage,
-                requireHistoricalPeakCoverage: true);
+                requireHistoricalPeakCoverage: true,
+                preFlowEvidence: preFlowEvidence);
             EmitCleanSlateStatus(
-                "START_MFE",
+                preFlowEvidence is null ? "START_MFE" : "START_MFE_PREFLOW",
                 startup.State,
                 startup.CanOpenNewRisk,
                 startup.HaltReason,
@@ -131,6 +295,7 @@ public partial class MxmCloud
         try
         {
             if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateTickHistoryLoader is { IsLoading: true } ||
                 _cleanSlateAdapter is { State: CloudStatelessOperationalState.Reconstructing })
             {
                 // Fail-closed while bounded historical peak reconstruction is still loading.
@@ -155,7 +320,8 @@ public partial class MxmCloud
                     ledger,
                     currentBars: currentBars,
                     historicalCoverage: _cleanSlateHistoricalCoverage,
-                    requireHistoricalPeakCoverage: true);
+                    requireHistoricalPeakCoverage: true,
+                    preFlowEvidence: _cleanSlatePreFlowEvidence);
                 EmitCleanSlateStatus(
                     "RESYNC",
                     startup.State,
@@ -166,7 +332,11 @@ public partial class MxmCloud
                 return;
             }
 
-            var sync = _cleanSlateAdapter.SynchronizeLiveLedgerDelta(ledger, currentBars: currentBars);
+            MaybeRefreshCleanSlatePreFlowEvidence(ledger);
+            var liveCoverage = RefreshCleanSlateLiveCoverage(ledger);
+            if (liveCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
+            var sync = _cleanSlateAdapter.SynchronizeLiveLedgerDelta(ledger, currentBars: currentBars, preFlowEvidence: _cleanSlatePreFlowEvidence,
+                historicalCoverage: liveCoverage);
             EmitCleanSlateStatus(
                 "SYNC",
                 sync.State,
@@ -493,6 +663,7 @@ public partial class MxmCloud
         try
         {
             if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateTickHistoryLoader is { IsLoading: true } ||
                 _cleanSlateAdapter is null ||
                 _cleanSlateAdapter.State == CloudStatelessOperationalState.Reconstructing)
             {
@@ -567,6 +738,12 @@ public partial class MxmCloud
             // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
             var eligibility = _cleanSlateAdapter.EvaluateDynamicSymbolEligibility(symQuote, ledger.EquityEur, ledger.FreeMarginEur);
 
+            // Live/restart parity (17:35): the step's internal sync reads the same coverage/evidence a restart would extract now.
+            MaybeRefreshCleanSlatePreFlowEvidence(ledger);
+            var stepCoverage = RefreshCleanSlateLiveCoverage(ledger);
+            if (stepCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
+            else _cleanSlateAdapter.UpdateSessionHistoricalCoverage(stepCoverage);
+            _cleanSlateAdapter.UpdateSessionPreFlowEvidence(_cleanSlatePreFlowEvidence);
             var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
                 closedBarOpenMs,
                 new[] { symQuote },

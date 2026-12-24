@@ -159,6 +159,124 @@ public sealed class CleanSlateCloudStatelessAdapter
     private CashFlowAdjustedPeakEngine? _peakEngine;
     private DualModeContinuousRiskAllocator? _allocator;
     private decimal _inferredInitialBalanceEur;
+    // Late-evidence remedy R1 (2026-12-24): startup override kept so the live retry calls the restart path byte-identically.
+    private decimal? _startupInitialBalanceOverrideEur;
+    private int _lateEvidenceReanchorCount;
+    /// <summary>Number of live syncs at which the R1 retry lifted a pre-flow suspension (diagnostic, in-memory only).</summary>
+    public int LateEvidenceReanchorCount => _lateEvidenceReanchorCount;
+    private int _lateEvidenceResuspensionCount;
+    /// <summary>Number of live syncs at which re-derivation suspended a previously demonstrated lift (IA2-M2 WD; diagnostic).</summary>
+    public int LateEvidenceResuspensionCount => _lateEvidenceResuspensionCount;
+    private const decimal RederivationUnitsTolerance = 0.000000001m;
+    // IA3-M1 (2026-12-24): broker equities observed by live while equity authority was known, compressed to the maximum per
+    // ledger cash-flow epoch (units are constant between cash flows). In-memory only (ZERO STORAGE LOCAL), cleared on restart.
+    // Re-injected into every R1 re-derivation so adoption never discards a live-demonstrated pre-flow equity peak and the
+    // R2 window gate reads max(live-known peak, re-derived peak).
+    private readonly List<(int CashFlowEpoch, ObservedEquityAnchor Anchor)> _liveObservedEquityAnchors = new();
+    // V4 (b)+(c) (2026-12-24): flows the current session did not observe live (timestamp <= startup capture) require native
+    // historical pre-flow peak coverage, at startup AND in every later R1 re-derivation (otherwise R1 would undo (b)).
+    private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _startupHistoricalCoverage;
+    private long _sessionStartCapturedAtUtcMs = long.MinValue;
+    // cBot pre-flow evidence (2026-12-24 17:33): the native tick evidence extracted at startup is reused by every later live
+    // sync that passes none, so the R1 re-derivation reads the SAME evidence restart used (never resuspends for lack of it).
+    private PreFlowMarketEvidence? _sessionPreFlowEvidence;
+    // Live/restart parity (17:35): restart-equivalent shadow reconstruction at every live sync of a cBot-shaped session
+    // (started with requireHistoricalPeakCoverage) on the latest extracted coverage; never loosens live.
+    private bool _restartParityShadowEnabled;
+    private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _liveHistoricalCoverage;
+    private string? _restartParityHoldReason;
+    private string? _liveCoverageRefreshFailure;
+    private int _restartParityAdoptionCount;
+    private int _restartParityStateAdoptionOnRefusalCount;
+    public int RestartParityStateAdoptionOnRefusalCount => _restartParityStateAdoptionOnRefusalCount;
+    // TEAM_ASSIGNMENT 2026-12-24 19:17: non-null while RESTART_PARITY_HOLD is active and live did NOT adopt a restart monetary
+    // state (restart not Operational, invalid restart engine, discontinuous balance, shadow exception, coverage refresh failure).
+    // The REPORTED live state then carries EquityAuthorityUnknown (DD=1, floors=MAX, risk budget 0). Transient by construction:
+    // recomputed at every sync, cleared as soon as the restart on the same inputs is Operational and certifies; the underlying
+    // live engine is never marked unknown by it (no permanent sticky suspension).
+    private string? _restartParityAuthorityUnknownReason;
+    private int _restartParityAuthorityUnknownCount;
+    public string? RestartParityAuthorityUnknownReason => _restartParityAuthorityUnknownReason;
+    public int RestartParityAuthorityUnknownCount => _restartParityAuthorityUnknownCount;
+    /// <summary>Monetary state reported by live (SYNC/OnBar results): the engine snapshot, or the fail-closed unknown-authority
+    /// overlay while the restart-parity hold has no certified restart state to adopt.</summary>
+    public CashFlowAdjustedPeakSnapshot? ReportedPeakSnapshot => _peakEngine is null ? null : BuildReportedPeakSnapshot();
+    private CashFlowAdjustedPeakSnapshot BuildReportedPeakSnapshot()
+    {
+        var s = _peakEngine!.Snapshot();
+        if (_restartParityAuthorityUnknownReason is null || s.EquityAuthorityUnknown)
+            return s;
+        return s with
+        {
+            EquityAuthorityUnknown = true,
+            DrawdownFraction = 1m,
+            FloorEur = decimal.MaxValue,
+            HardLimitFloorEur = decimal.MaxValue,
+            RemainingRiskBudgetEur = 0m,
+        };
+    }
+    private void MarkRestartParityAuthorityUnknown(string reason)
+    {
+        _restartParityAuthorityUnknownReason = reason;
+        _restartParityAuthorityUnknownCount++;
+    }
+
+    /// <summary>Live session: newest extracted M1/FX coverage (cBot rebuilds it from the live-updating broker bars). Null ignored.</summary>
+    public void UpdateSessionHistoricalCoverage(IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage)
+    {
+        if (coverage is null) return;
+        _liveHistoricalCoverage = coverage;
+        _liveCoverageRefreshFailure = null;
+    }
+
+    /// <summary>
+    /// IA4-m2 (2026-12-24 18:04): the live coverage refresh FAILED. The last known coverage is no longer treated as current:
+    /// until a successful refresh, the restart-parity shadow holds new risk (a restart at this moment would have to extract
+    /// again and could fail closed). Protections keep running.
+    /// </summary>
+    public void InvalidateSessionHistoricalCoverage(string reason)
+    {
+        _liveCoverageRefreshFailure = string.IsNullOrWhiteSpace(reason) ? "UNSPECIFIED" : reason;
+    }
+
+    /// <summary>
+    /// Live (continuous) session: replaces the session pre-flow evidence with a newer native-tick extraction so continuous
+    /// operation reads the SAME evidence a restart would extract (TEAM_DIRECTION 17:35: no live/restart risk divergence).
+    /// Null is ignored (a failed refresh never discards earlier extracted evidence; the builder stays fail-closed).
+    /// </summary>
+    public void UpdateSessionPreFlowEvidence(PreFlowMarketEvidence? evidence)
+    {
+        if (evidence is not null) _sessionPreFlowEvidence = evidence;
+    }
+    /// <summary>Live-observed broker equity anchors (max per cash-flow epoch) re-injected into R1 re-derivations (diagnostic).</summary>
+    public IReadOnlyList<ObservedEquityAnchor> LiveObservedEquityAnchors => _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor);
+
+    private void RecordLiveObservedEquityAnchor(CloudBrokerLedgerSnapshot ledger)
+    {
+        if (_peakEngine is null || !_peakEngine.IsValid || _peakEngine.EquityAuthorityUnknown || ledger is null || ledger.EquityEur <= 0m)
+            return;
+        var epoch = ledger.CashFlows?.Count ?? 0;
+        var anchor = new ObservedEquityAnchor(ledger.CapturedAtUtcMs, ledger.EquityEur);
+        for (var i = 0; i < _liveObservedEquityAnchors.Count; i++)
+        {
+            if (_liveObservedEquityAnchors[i].CashFlowEpoch != epoch) continue;
+            if (anchor.EquityEur > _liveObservedEquityAnchors[i].Anchor.EquityEur)
+                _liveObservedEquityAnchors[i] = (epoch, anchor);
+            return;
+        }
+        _liveObservedEquityAnchors.Add((epoch, anchor));
+    }
+
+    /// <summary>True when the current ledger holds a cash flow with unknown pre-flow equity and non-excluded exposure.</summary>
+    private static bool CashFlowNeedsPreEquityRederivation(CloudBrokerLedgerSnapshot ledger, IReadOnlyList<CashFlowExposureWindow> exposureWindows)
+    {
+        if (ledger?.CashFlows is null) return false;
+        foreach (var c in ledger.CashFlows)
+            if (c is not null && !c.PreCashFlowEquityEur.HasValue &&
+                CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, c.TimestampUtcMs))
+                return true;
+        return false;
+    }
     private decimal _maxDrawdownFraction;
     private long _lastBarTimestampUtcMs = long.MinValue;
     private long _stepBarIndex;
@@ -181,7 +299,17 @@ public sealed class CleanSlateCloudStatelessAdapter
     public CloudStatelessOperationalState State { get; private set; }
     public string? HaltReason { get; private set; }
     public bool IsMhTsrWarmedUp { get; private set; }
-    public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational && _peakEngine is { IsValid: true };
+    // Gate 1 (2026-12-24): new-risk admission is also suspended while equity authority is unknown
+    // (cash flow with unknown pre-flow equity and unexcluded open exposure); protections keep operating.
+    public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational &&
+                                  _peakEngine is { IsValid: true, EquityAuthorityUnknown: false } &&
+                                  _restartParityHoldReason is null;
+    /// <summary>
+    /// Live/restart parity (TEAM_DIRECTION 2026-12-24 17:35): non-null while the restart reconstruction computed at the last sync
+    /// on the SAME ledger + extracted coverage + evidence would not admit new risk (live keeps protections, refuses new risk).
+    /// </summary>
+    public string? RestartParityHoldReason => _restartParityHoldReason;
+    public int RestartParityAdoptionCount => _restartParityAdoptionCount;
     public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator? Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
@@ -270,7 +398,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         decimal? initialBalanceOverrideEur = null,
         IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
         IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null,
-        bool requireHistoricalPeakCoverage = false)
+        bool requireHistoricalPeakCoverage = false,
+        PreFlowMarketEvidence? preFlowEvidence = null)
     {
         // R1-M1: Cleanly reset ALL derived per-session state so stop/restart reconstruction
         // never leaks prior ShadowReplay/CrossMarket/MhTsr state or stale _lastBarTimestampUtcMs.
@@ -291,13 +420,31 @@ public sealed class CleanSlateCloudStatelessAdapter
         _peakEngine = null;
         _allocator = null;
         _inferredInitialBalanceEur = 0m;
+        _startupInitialBalanceOverrideEur = initialBalanceOverrideEur;
+        _lateEvidenceReanchorCount = 0;
+        _lateEvidenceResuspensionCount = 0;
+        _liveObservedEquityAnchors.Clear();
         _maxDrawdownFraction = 0m;
+        _startupHistoricalCoverage = historicalCoverage;
+        _sessionPreFlowEvidence = preFlowEvidence;
+        _sessionStartCapturedAtUtcMs = ledger.CapturedAtUtcMs;
+        _restartParityShadowEnabled = requireHistoricalPeakCoverage;
+        _liveHistoricalCoverage = null;
+        _liveCoverageRefreshFailure = null;
+        _restartParityHoldReason = null;
+        _restartParityAdoptionCount = 0;
+        _restartParityStateAdoptionOnRefusalCount = 0;
+        _restartParityAuthorityUnknownReason = null;
+        _restartParityAuthorityUnknownCount = 0;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
             _config.Mode,
             ledger,
             initialBalanceOverrideEur,
-            _config.Provenance);
+            _config.Provenance,
+            preFlowEvidence,
+            liveObservedEquityAnchors: null,
+            peakCoverageRequirement: new PreFlowPeakCoverageRequirement(historicalCoverage, _sessionStartCapturedAtUtcMs));
 
         if (!outcome.IsValid || outcome.Engine is null)
         {
@@ -333,7 +480,11 @@ public sealed class CleanSlateCloudStatelessAdapter
                 SymbolCoverage: historicalCoverage ?? new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
                 AsOfUtcMs: ledger.CapturedAtUtcMs,
                 CurrentEquityEur: ledger.EquityEur,
-                TransactionFloors: txFloors);
+                TransactionFloors: txFloors,
+                ExposureWindows: CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, outcome.OrderedDeals),
+                PreEquityIntervalResolver: cf => PreCashFlowEquityIntervalBuilder.Build(
+                    cf, CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(ledger, outcome.OrderedDeals), preFlowEvidence,
+                    CleanSlateBrokerLedgerBridge.BuildPreFlowBalanceEvents(ledger)));
 
             var peakResult = HistoricalFloatingPeakReconstructor.Reconstruct(peakInput);
             if (peakResult.PeakNavPerUnit > 0m)
@@ -379,6 +530,7 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         State = CloudStatelessOperationalState.Operational;
         HaltReason = null;
+        RecordLiveObservedEquityAnchor(ledger);
         RecordMaxDrawdown();
 
         var fgCloseIds = _allocator.FloorGuard(ledger.EquityEur, openExposures);
@@ -386,8 +538,8 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         return new CloudStartupReconstructionResult(
             State: State,
-            CanOpenNewRisk: true,
-            HaltReason: null,
+            CanOpenNewRisk: CanOpenNewRisk,
+            HaltReason: _peakEngine.EquityAuthorityUnknownReason,
             InferredInitialBalanceEur: _inferredInitialBalanceEur,
             PeakSnapshot: _peakEngine.Snapshot(),
             ImmediateFloorGuardCloseIds: fgCloseIds);
@@ -447,8 +599,15 @@ public sealed class CleanSlateCloudStatelessAdapter
     /// </summary>
     public CloudLedgerSyncResult SynchronizeLiveLedgerDelta(
         CloudBrokerLedgerSnapshot currentLedger,
-        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
+        PreFlowMarketEvidence? preFlowEvidence = null,
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null)
     {
+        // Explicit evidence (newest extraction) becomes the session evidence, so the OnBar internal sync of
+        // EvaluateClosedBarTimestamp reads the same evidence as the last explicit sync (never an older/missing one).
+        if (preFlowEvidence is not null) _sessionPreFlowEvidence = preFlowEvidence;
+        preFlowEvidence ??= _sessionPreFlowEvidence;
+        UpdateSessionHistoricalCoverage(historicalCoverage);
         if (State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
         {
             return BuildHaltedSyncResult(currentLedger, HaltReason ?? "ADAPTER_NOT_OPERATIONAL");
@@ -546,6 +705,13 @@ public sealed class CleanSlateCloudStatelessAdapter
             // - Single realized deals settle via ApplyRealizedDeal with 0m floating PnL.
             // - Cash flows settle via ApplyCashFlow with their broker-verified PreCashFlowEquityEur (or 0m floating PnL).
             // - Live mark-to-market equity is observed ONCE after all delta events settle.
+            // Gate 1 (2026-12-24): exposure witness from the broker ledger (closed deals + open positions), with the
+            // causally resolved phases of already-seen and new deals. Same rule as stateless restart reconstruction.
+            var settledForWitness = new List<BrokerRealizedDeal>(_seenDeals.Values);
+            settledForWitness.AddRange(newDeals);
+            var exposureWindows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(currentLedger, settledForWitness);
+            var preFlowPositions = CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(currentLedger, settledForWitness);
+            var preFlowBalanceEvents = CleanSlateBrokerLedgerBridge.BuildPreFlowBalanceEvents(currentLedger);
             int cfIdx = 0;
             int dealIdx = 0;
             while (cfIdx < newCashFlows.Count || dealIdx < newDeals.Count)
@@ -582,13 +748,20 @@ public sealed class CleanSlateCloudStatelessAdapter
                     if (batchEnd - dealIdx == 1)
                     {
                         var deal = newDeals[dealIdx];
-                        _peakEngine.ApplyRealizedDeal(deal, remainingOpenFloatingPnlEur: 0m);
+                        // Gate 1: peak-neutral while another exposure is demonstrably open (its floating is unknown here).
+                        if (CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, deal.TimestampUtcMs, deal.AfterSameTimestampCashFlows))
+                            _peakEngine.ApplyRealizedDealPeakNeutral(deal);
+                        else
+                            _peakEngine.ApplyRealizedDeal(deal, remainingOpenFloatingPnlEur: 0m);
                         _seenDeals[deal.DealId] = deal;
                     }
                     else
                     {
                         var batch = newDeals.GetRange(dealIdx, batchEnd - dealIdx);
-                        _peakEngine.ApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur: 0m);
+                        if (CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, batchTs, batchAfterCf))
+                            _peakEngine.ApplyRealizedDealBatchPeakNeutral(batch);
+                        else
+                            _peakEngine.ApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur: 0m);
                         for (var b = 0; b < batch.Count; b++)
                             _seenDeals[batch[b].DealId] = batch[b];
                     }
@@ -599,7 +772,13 @@ public sealed class CleanSlateCloudStatelessAdapter
                 else
                 {
                     var cf = newCashFlows[cfIdx++];
-                    _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
+                    // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated;
+                    // otherwise provisional units at last observed NAV + sticky new-risk suspension (protections kept).
+                    if (!cf.PreCashFlowEquityEur.HasValue &&
+                        CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs))
+                        _peakEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence, preFlowBalanceEvents));
+                    else
+                        _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
                     _seenCashFlows[cf.TransactionId] = cf;
                     RecordMaxDrawdown();
                 }
@@ -609,10 +788,57 @@ public sealed class CleanSlateCloudStatelessAdapter
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
                 return HaltAndBuildSyncResult(currentLedger, "LIVE_BROKER_BALANCE_MISMATCH");
 
+            // Late-evidence remedy R1 + R4 + IA2-M2 (2026-12-24): while the ledger holds ANY cash flow with unknown pre-flow equity
+            // whose exposure cannot be excluded, live re-derives the monetary state at every sync with the EXACT stateless restart
+            // function on the current ledger + evidence (same rows, same [L, H], same R2 window gate) and adopts it whenever the
+            // decision or the units differ:
+            //   WC (evidence completes after the flow): live suspended -> re-derivation lifts at the first sync >= t_e (R1/R4).
+            //   WD (evidence that live had at the flow is no longer derivable, e.g. Position.Swap now dated >= 24 h after entry, or
+            //       tick depth lost): live lifted -> re-derivation refuses -> live suspends too (fail-closed in both modes; the
+            //       pre-flow evidence is never persisted locally, ZERO STORAGE LOCAL, and never invented).
+            // Both suspended: adopted (same balance-basis units, DD = 1, fail-closed floors, identical refusal reason).
+            // Both demonstrated with identical units: live keeps its engine. IA3-M1 (2026-12-24): every re-derivation receives the
+            // live-observed broker equity anchors, so an adopted engine (and its R2 gate) never holds a lower pre-flow peak than
+            // live demonstrated. No R3: live observations never grant a lift; they only raise the peak the R2 gate must clear.
+            if (CashFlowNeedsPreEquityRederivation(currentLedger, exposureWindows))
+            {
+                // IA3-M1: the live-observed broker equity anchors are re-injected at their own timestamps, so the re-derived
+                // engine (and its R2 window gate) can never hold a lower pre-flow peak than the one live demonstrated.
+                var retry = CleanSlateBrokerLedgerBridge.ReconstructEngine(
+                    _config.Mode, currentLedger, _startupInitialBalanceOverrideEur, _config.Provenance, preFlowEvidence,
+                    _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor),
+                    new PreFlowPeakCoverageRequirement(_startupHistoricalCoverage, _sessionStartCapturedAtUtcMs));
+                if (retry.IsValid && retry.Engine is { IsValid: true } re &&
+                    Math.Abs(re.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+                {
+                    var wasUnknown = _peakEngine.EquityAuthorityUnknown;
+                    var adopt = wasUnknown != re.EquityAuthorityUnknown || re.EquityAuthorityUnknown ||
+                                Math.Abs(re.Units - _peakEngine.Units) > RederivationUnitsTolerance;
+                    if (adopt)
+                    {
+                        _peakEngine = re;
+                        _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+                        if (wasUnknown && !re.EquityAuthorityUnknown) _lateEvidenceReanchorCount++;
+                        if (!wasUnknown && re.EquityAuthorityUnknown) _lateEvidenceResuspensionCount++;
+                    }
+                }
+                else
+                {
+                    // Re-derivation itself failed: never keep a lift that restart could not reproduce.
+                    if (!_peakEngine.EquityAuthorityUnknown)
+                    {
+                        _peakEngine.MarkEquityAuthorityUnknown(CashFlowExposureWitness.UnknownPreEquityReasonPrefix + ":REDERIVATION_FAILED:" + (retry.FailureReason ?? "UNKNOWN"));
+                        _lateEvidenceResuspensionCount++;
+                    }
+                }
+            }
+
             _peakEngine.ObserveEquity(currentLedger.EquityEur);
+            RecordLiveObservedEquityAnchor(currentLedger);
             RecordMaxDrawdown();
 
             var effectiveBars = currentBars ?? _lastBarBySymbol;
+            ApplyRestartParityShadow(currentLedger, effectiveBars, preFlowEvidence);
             if (!CleanSlateBrokerLedgerBridge.TryBuildBookExposures(currentLedger.OpenPositions, currentLedger.PendingOrders, effectiveBars, out var openExposures, out var expErr))
                 return HaltAndBuildSyncResult(currentLedger, expErr ?? "BOOK_EXPOSURES_INVALID");
 
@@ -621,11 +847,11 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             return new CloudLedgerSyncResult(
                 State: State,
-                CanOpenNewRisk: true,
-                HaltReason: null,
+                CanOpenNewRisk: CanOpenNewRisk,
+                HaltReason: _peakEngine.EquityAuthorityUnknownReason ?? _restartParityHoldReason,
                 NewCashFlowsApplied: newCashFlows.Count,
                 NewDealsApplied: newDeals.Count,
-                PeakSnapshot: _peakEngine.Snapshot(),
+                PeakSnapshot: BuildReportedPeakSnapshot(),
                 FloorGuardCloseIds: fgCloseIds);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
@@ -753,7 +979,7 @@ public sealed class CleanSlateCloudStatelessAdapter
     {
         ArgumentNullException.ThrowIfNull(bar);
         var floorEur = _peakEngine is { IsValid: true }
-            ? _peakEngine.Snapshot().FloorEur
+            ? BuildReportedPeakSnapshot().FloorEur
             : currentEquityEur;
         return DynamicRuntimeCapitalPolicy.EvaluateSymbolEligibility(
             symbol: bar.Symbol,
@@ -856,7 +1082,22 @@ public sealed class CleanSlateCloudStatelessAdapter
                 State: State,
                 CanOpenNewRisk: false,
                 HaltReason: "FLOOR_GUARD_LIQUIDATION_PENDING",
-                PeakSnapshot: _peakEngine.Snapshot(),
+                PeakSnapshot: BuildReportedPeakSnapshot(),
+                FloorGuardCloseIds: sync.FloorGuardCloseIds,
+                Decisions: Array.Empty<CloudEvaluatedDecision>(),
+                AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
+        }
+
+        // Gate 1 (2026-12-24): equity authority unknown -> no new-risk admission (causal state above already advanced).
+        // IA4-M1 (2026-12-24 18:04): the restart-parity hold computed by the internal sync is enforced on the OnBar admission
+        // path too: when the restart reconstruction on the same ledger + extracted coverage refuses new risk, live refuses it.
+        if (_peakEngine.EquityAuthorityUnknown || _restartParityHoldReason is not null)
+        {
+            return new CloudBarEvaluationResult(
+                State: State,
+                CanOpenNewRisk: false,
+                HaltReason: _peakEngine.EquityAuthorityUnknownReason ?? _restartParityHoldReason,
+                PeakSnapshot: BuildReportedPeakSnapshot(),
                 FloorGuardCloseIds: sync.FloorGuardCloseIds,
                 Decisions: Array.Empty<CloudEvaluatedDecision>(),
                 AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
@@ -1287,6 +1528,92 @@ public sealed class CleanSlateCloudStatelessAdapter
         string.Equals(a.Symbol, b.Symbol, StringComparison.Ordinal) &&
         a.NetProfitEur == b.NetProfitEur &&
         a.BalanceAfterEur == b.BalanceAfterEur;
+
+    /// <summary>
+    /// TEAM_DIRECTION 2026-12-24 17:35 (no live/restart risk divergence; no new risk without certified equity/prior DD):
+    /// runs the EXACT stateless restart (ReconstructFromBrokerLedger, requireHistoricalPeakCoverage) on the current ledger with
+    /// the newest extracted coverage and pre-flow evidence, and makes live at least as conservative:
+    ///   restart would not admit new risk (coverage gap / extraction failure / uncertified [L, H] / pre-flow peak, e.g. V0b
+    ///   spike between live syncs) => live holds new risk with the same reason (protections keep running);
+    ///   restart DD or floor stricter than live (historical MFE peak between syncs) => live adopts the restart engine.
+    /// Never loosens live: a live suspension is lifted only by the existing R1 re-derivation, not by this shadow.
+    /// </summary>
+    private void ApplyRestartParityShadow(
+        CloudBrokerLedgerSnapshot currentLedger,
+        IReadOnlyDictionary<string, CloudBarQuote> effectiveBars,
+        PreFlowMarketEvidence? preFlowEvidence)
+    {
+        _restartParityAuthorityUnknownReason = null;
+        if (!_restartParityShadowEnabled || _peakEngine is null)
+            return;
+        if (_liveCoverageRefreshFailure is not null)
+        {
+            _restartParityHoldReason = "RESTART_PARITY_HOLD:LIVE_COVERAGE_REFRESH_FAILED:" + _liveCoverageRefreshFailure;
+            MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
+            return;
+        }
+        var coverage = _liveHistoricalCoverage ?? _startupHistoricalCoverage;
+        var shadow = new CleanSlateCloudStatelessAdapter(_config);
+        CloudStartupReconstructionResult r;
+        try
+        {
+            r = shadow.ReconstructFromBrokerLedger(currentLedger, _startupInitialBalanceOverrideEur,
+                currentBars: new Dictionary<string, CloudBarQuote>(effectiveBars, StringComparer.Ordinal),
+                historicalCoverage: coverage, requireHistoricalPeakCoverage: true, preFlowEvidence: preFlowEvidence);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            _restartParityHoldReason = "RESTART_PARITY_HOLD:SHADOW_EXCEPTION:" + ex.Message;
+            MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
+            return;
+        }
+
+        if (r.State != CloudStatelessOperationalState.Operational || !r.CanOpenNewRisk || shadow._peakEngine is not { IsValid: true } se)
+        {
+            _restartParityHoldReason = "RESTART_PARITY_HOLD:" + (r.HaltReason ?? se_reason(shadow) ?? "RESTART_WOULD_NOT_ADMIT_NEW_RISK");
+            // TEAM_ASSIGNMENT 2026-12-24 18:58 (audit §3.4): when the restart is Operational but REFUSES new risk (e.g. equity
+            // authority not certifiable: window worst-case DD >= OWNER limit), live adopts the restart MONETARY state as well,
+            // so the reported live state (U, DD, peak/u, floors, authority) is at least as conservative as restart's.
+            // IA3-M1 kept: the live-observed peak/unit survives when the unit bases are identical (never lowers the peak).
+            // A non-Operational restart (coverage gap, extraction/refresh failure) has no certified monetary state to adopt:
+            // decision hold only (transient; never a permanent sticky suspension of live).
+            if (r.State == CloudStatelessOperationalState.Operational && shadow._peakEngine is { IsValid: true } refusedEngine &&
+                Math.Abs(refusedEngine.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+            {
+                var liveBefore = _peakEngine.Snapshot();
+                var restartState = refusedEngine.Snapshot();
+                if (Math.Abs(liveBefore.Units - restartState.Units) <= 0.000001m && liveBefore.PeakNavPerUnit > restartState.PeakNavPerUnit)
+                    refusedEngine.ObserveHistoricalPeakNavPerUnit(liveBefore.PeakNavPerUnit);
+                refusedEngine.ObserveEquity(currentLedger.EquityEur);
+                _peakEngine = refusedEngine;
+                _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+                _restartParityAdoptionCount++;
+                _restartParityStateAdoptionOnRefusalCount++;
+            }
+            else
+            {
+                // TEAM_ASSIGNMENT 19:17: no certified restart monetary state to adopt (restart not Operational, invalid restart
+                // engine, or discontinuous balance) -> the reported live equity authority is UNKNOWN while the hold is active.
+                MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
+            }
+            return;
+        }
+        _restartParityHoldReason = null;
+
+        var live = _peakEngine.Snapshot();
+        var rs = se.Snapshot();
+        if (!_peakEngine.EquityAuthorityUnknown &&
+            (rs.DrawdownFraction > live.DrawdownFraction + 1e-9m || rs.FloorEur > live.FloorEur + 0.01m) &&
+            Math.Abs(se.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+        {
+            se.ObserveEquity(currentLedger.EquityEur);
+            _peakEngine = se;
+            _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+            _restartParityAdoptionCount++;
+        }
+
+        static string? se_reason(CleanSlateCloudStatelessAdapter a) => a._peakEngine?.EquityAuthorityUnknownReason ?? a.HaltReason;
+    }
 
     private CloudLedgerSyncResult HaltAndBuildSyncResult(CloudBrokerLedgerSnapshot? ledger, string reason)
     {
