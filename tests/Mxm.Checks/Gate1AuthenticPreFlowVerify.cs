@@ -50,7 +50,16 @@ static class Gate1AuthenticPreFlowVerify
 
     private struct Pt { public long Ms; public long Bid; public long Ask; }
 
-    public static int Run(string ticksGz, string outJson)
+    // IA5-m1 (2026-12-24 18:58) exit codes: 0 = verified; 2 = live looser than restart (SYNC or OnBar);
+    // 3 = NOTHING evaluated (evaluated == 0); 4 = at least one scenario threw; 5 = scenarios evaluated but ZERO OnBar
+    // comparisons. Declared choice: individual onBarSkipped_noQuote scenarios (no quote one minute after capture, e.g. market
+    // closed) are reported, not failed; a run in which every OnBar comparison was skipped fails (5).
+    public const int ExitOk = 0, ExitLiveLooser = 2, ExitNothingEvaluated = 3, ExitScenarioExceptions = 4, ExitNoOnBarComparison = 5;
+
+    public static int Run(string ticksGz, string outJson) => Run(ticksGz, outJson, null);
+
+    /// <param name="faultInjector">Self-check hook only (null in the protected workflow): called before each scenario.</param>
+    public static int Run(string ticksGz, string outJson, Action<long, string>? faultInjector)
     {
         var slots = new List<Slot>();
         for (var w = 0; ; w++)
@@ -139,6 +148,7 @@ static class Gate1AuthenticPreFlowVerify
                 var sym = Roster[j];
                 try
                 {
+                    faultInjector?.Invoke(sl.T0, sym);
                     var outcome = RunScenario(sl, sym, (s) => { var k = Array.IndexOf(Roster, s); return k < 0 ? null : pts[si, k]; });
                     Inc(sym, "scenarios");
                     foreach (var key in outcome.Keys) Inc(sym, key);
@@ -171,11 +181,32 @@ static class Gate1AuthenticPreFlowVerify
             ["intervalWidthEur"] = new { count = widths.Count, p50 = Q(widths, 0.5), p90 = Q(widths, 0.9), max = widths.Count == 0 ? (decimal?)null : widths.Max() },
             ["truthOutsideIntervalEur"] = new { count = truthMisses.Count, max = truthMisses.Count == 0 ? (decimal?)null : truthMisses.Max() },
         };
+        long Tot(string k) => totals.TryGetValue(k, out var v) ? v : 0;
+        var exceptions = totals.Where(kv => kv.Key.StartsWith("EXCEPTION:", StringComparison.Ordinal)).Sum(kv => kv.Value);
+        var onBarCompared = Tot("onBarLiveEqualsRestart") + Tot("onBarLiveLooserThanRestart") + Tot("onBarLiveStricterThanRestart");
+        var looserAll = Tot("liveLooserThanRestart") + Tot("onBarLiveLooserThanRestart");
+        var exit = looserAll > 0 ? ExitLiveLooser
+            : Tot("evaluated") == 0 ? ExitNothingEvaluated
+            : exceptions > 0 ? ExitScenarioExceptions
+            : onBarCompared == 0 ? ExitNoOnBarComparison
+            : ExitOk;
+        result["scenarioExceptions"] = exceptions;
+        result["onBarComparisons"] = onBarCompared;
+        result["onBarSkippedNoQuote"] = Tot("onBarSkipped_noQuote");
+        result["exitCode"] = exit;
+        result["verdict"] = exit switch
+        {
+            ExitOk => "VERIFIED_NO_LIVE_LOOSER_THAN_RESTART",
+            ExitLiveLooser => "FAILED_LIVE_LOOSER_THAN_RESTART",
+            ExitNothingEvaluated => "FAILED_NOTHING_EVALUATED",
+            ExitScenarioExceptions => "FAILED_SCENARIO_EXCEPTIONS",
+            _ => "FAILED_NO_ONBAR_COMPARISON",
+        };
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outJson))!);
         File.WriteAllText(outJson, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("GATE1_PREFLOW_AUTHENTIC " + JsonSerializer.Serialize(totals));
-        var looser = (totals.TryGetValue("liveLooserThanRestart", out var lv) ? lv : 0) + (totals.TryGetValue("onBarLiveLooserThanRestart", out var ov) ? ov : 0);
-        return looser == 0 ? 0 : 2;
+        Console.WriteLine("GATE1_PREFLOW_AUTHENTIC_VERDICT " + result["verdict"] + " exit=" + exit);
+        return exit;
     }
 
     private sealed class Outcome

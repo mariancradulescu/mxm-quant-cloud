@@ -187,6 +187,8 @@ public sealed class CleanSlateCloudStatelessAdapter
     private string? _restartParityHoldReason;
     private string? _liveCoverageRefreshFailure;
     private int _restartParityAdoptionCount;
+    private int _restartParityStateAdoptionOnRefusalCount;
+    public int RestartParityStateAdoptionOnRefusalCount => _restartParityStateAdoptionOnRefusalCount;
 
     /// <summary>Live session: newest extracted M1/FX coverage (cBot rebuilds it from the live-updating broker bars). Null ignored.</summary>
     public void UpdateSessionHistoricalCoverage(IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage)
@@ -400,6 +402,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _liveCoverageRefreshFailure = null;
         _restartParityHoldReason = null;
         _restartParityAdoptionCount = 0;
+        _restartParityStateAdoptionOnRefusalCount = 0;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
             _config.Mode,
@@ -1532,6 +1535,25 @@ public sealed class CleanSlateCloudStatelessAdapter
         if (r.State != CloudStatelessOperationalState.Operational || !r.CanOpenNewRisk || shadow._peakEngine is not { IsValid: true } se)
         {
             _restartParityHoldReason = "RESTART_PARITY_HOLD:" + (r.HaltReason ?? se_reason(shadow) ?? "RESTART_WOULD_NOT_ADMIT_NEW_RISK");
+            // TEAM_ASSIGNMENT 2026-12-24 18:58 (audit §3.4): when the restart is Operational but REFUSES new risk (e.g. equity
+            // authority not certifiable: window worst-case DD >= OWNER limit), live adopts the restart MONETARY state as well,
+            // so the reported live state (U, DD, peak/u, floors, authority) is at least as conservative as restart's.
+            // IA3-M1 kept: the live-observed peak/unit survives when the unit bases are identical (never lowers the peak).
+            // A non-Operational restart (coverage gap, extraction/refresh failure) has no certified monetary state to adopt:
+            // decision hold only (transient; never a permanent sticky suspension of live).
+            if (r.State == CloudStatelessOperationalState.Operational && shadow._peakEngine is { IsValid: true } refusedEngine &&
+                Math.Abs(refusedEngine.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+            {
+                var liveBefore = _peakEngine.Snapshot();
+                var restartState = refusedEngine.Snapshot();
+                if (Math.Abs(liveBefore.Units - restartState.Units) <= 0.000001m && liveBefore.PeakNavPerUnit > restartState.PeakNavPerUnit)
+                    refusedEngine.ObserveHistoricalPeakNavPerUnit(liveBefore.PeakNavPerUnit);
+                refusedEngine.ObserveEquity(currentLedger.EquityEur);
+                _peakEngine = refusedEngine;
+                _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+                _restartParityAdoptionCount++;
+                _restartParityStateAdoptionOnRefusalCount++;
+            }
             return;
         }
         _restartParityHoldReason = null;

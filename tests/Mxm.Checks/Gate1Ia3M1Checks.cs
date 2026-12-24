@@ -20,6 +20,7 @@ static class Gate1Ia3M1Checks
         foreach (var v in Variants) Scenario(v, check, null);
         SessionStartedAfterFlow(check, null);
         CbotPreFlowEvidence(check, null);
+        AuthenticHarnessSelfChecks(check, null);
     }
 
     public static int RunVerbose()
@@ -32,6 +33,7 @@ static class Gate1Ia3M1Checks
         }
         try { SessionStartedAfterFlow(C, Console.WriteLine); } catch (Exception ex) { C(false, "V5_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         try { CbotPreFlowEvidence(C, Console.WriteLine); } catch (Exception ex) { C(false, "V6_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
+        try { AuthenticHarnessSelfChecks(C, Console.WriteLine); } catch (Exception ex) { C(false, "V7_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         Console.WriteLine($"GATE1_IA3_M1 passes={passes} failures={failures}");
         return failures;
     }
@@ -259,6 +261,67 @@ static class Gate1Ia3M1Checks
         check(rf.CanOpenNewRisk || !lAfter.CanOpenNewRisk, "IA3M1_V6_restart_never_looser_than_live_suspension");
     }
 
+    /// <summary>
+    /// V7 IA5-m1 (2026-12-24 18:58): the authentic-tick harness must FAIL when nothing is evaluated (empty tick stream) or when
+    /// scenarios throw, and must pass on a well-formed stream. Temporary synthetic tick files only (deleted), never custody data.
+    /// </summary>
+    private static void AuthenticHarnessSelfChecks(Action<bool, string> check, Action<string>? log)
+    {
+        var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mxm-gate1-harness-selfcheck-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(dir);
+        try
+        {
+            string Write(string name, bool withTicks)
+            {
+                var p = System.IO.Path.Combine(dir, name);
+                using var fs = System.IO.File.Create(p);
+                using var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionLevel.Fastest);
+                if (!withTicks) return p;
+                var rec = new byte[21];
+                var rnd = new Random(7);
+                const long first = 1_727_827_200_000L; // 2024-10-02 (Wednesday)
+                foreach (var h in new[] { 9L, 15L })
+                {
+                    var t0 = first + h * 3_600_000L;
+                    for (var k = 3; k <= 5; k++) // EURJPY, EURUSD, GBPUSD ordinals
+                    {
+                        var px = k == 3 ? 162m : k == 4 ? 1.09m : 1.30m;
+                        for (var t = t0 - 45 * 60_000L; t < t0 + 3 * 3_600_000L + 5 * 60_000L; t += 5_000L + rnd.Next(0, 10_000))
+                        {
+                            px *= 1m + (decimal)(rnd.NextDouble() - 0.5) * 0.0004m;
+                            for (byte side = 0; side < 2; side++)
+                            {
+                                var p2 = (long)Math.Round((side == 0 ? px : px * 1.0001m) * 100_000m);
+                                System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(rec.AsSpan(0, 8), t);
+                                System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(rec.AsSpan(8, 4), k);
+                                rec[12] = side;
+                                System.Buffers.Binary.BinaryPrimitives.WriteInt64LittleEndian(rec.AsSpan(13, 8), p2);
+                                gz.Write(rec, 0, 21);
+                            }
+                        }
+                    }
+                }
+                return p;
+            }
+            var empty = Write("empty.bin.gz", false);
+            var good = Write("good.bin.gz", true);
+            var outJ = System.IO.Path.Combine(dir, "out.json");
+            var eEmpty = Gate1AuthenticPreFlowVerify.Run(empty, outJ);
+            var eGood = Gate1AuthenticPreFlowVerify.Run(good, outJ);
+            var eFault = Gate1AuthenticPreFlowVerify.Run(good, outJ, (t0, sym) => { if (sym == "EURUSD") throw new InvalidOperationException("SELF_CHECK_FAULT"); });
+            var eAllFault = Gate1AuthenticPreFlowVerify.Run(good, outJ, (_, _) => throw new InvalidOperationException("SELF_CHECK_FAULT_ALL"));
+            log?.Invoke($"IA3M1_V7 harness exits: empty={eEmpty} good={eGood} someScenariosThrow={eFault} allScenariosThrow={eAllFault}");
+            check(eEmpty == Gate1AuthenticPreFlowVerify.ExitNothingEvaluated, "IA3M1_V7_harness_fails_when_nothing_evaluated");
+            check(eGood == Gate1AuthenticPreFlowVerify.ExitOk, "IA3M1_V7_harness_passes_on_wellformed_stream");
+            check(eFault == Gate1AuthenticPreFlowVerify.ExitScenarioExceptions, "IA3M1_V7_harness_fails_when_some_scenarios_throw");
+            check(eAllFault != Gate1AuthenticPreFlowVerify.ExitOk, "IA3M1_V7_harness_fails_when_all_scenarios_throw");
+        }
+        finally
+        {
+            try { System.IO.Directory.Delete(dir, recursive: true); } catch (System.IO.IOException) { }
+        }
+    }
+
     private static readonly Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?> ForcedLong = (b, _) => new CleanSlateCandidate(
         b.Symbol, b.Factor, b.Family, 1, b.Ask, 0.0050m, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose,
         b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, 0.0060m, b.EntryCostPerUnitEur + b.CloseCostPerUnitEur, 0.0040m, b.MarginPerUnitEur,
@@ -357,6 +420,37 @@ static class Gate1Ia3M1Checks
             check(reOpen || (leAdmitted == 0 && le.AdvisoryOrderIntents.Count == 0), tag + "_onbar_live_never_admits_when_restart_refuses");
             check((leAdmitted > 0) == (reAdmitted > 0), tag + "_onbar_live_admission_equals_restart_admission");
 
+            // TEAM_ASSIGNMENT 18:58 (audit §3.4): when restart refuses new risk, the REPORTED live monetary state (SYNC and OnBar)
+            // is at least as conservative as restart's: same authority, U, DD >= restart, floors >= restart, peak/u >= restart.
+            bool AtLeastAsConservativeState(CashFlowAdjustedPeakSnapshot l, CashFlowAdjustedPeakSnapshot r) =>
+                l.EquityAuthorityUnknown == r.EquityAuthorityUnknown && Math.Abs(l.Units - r.Units) <= Tol &&
+                l.DrawdownFraction >= r.DrawdownFraction - Tol && l.FloorEur >= r.FloorEur - 0.01m &&
+                l.HardLimitFloorEur >= r.HardLimitFloorEur - 0.01m && l.PeakNavPerUnit >= r.PeakNavPerUnit - Tol;
+            log?.Invoke($"{tag} STATE cBot-live t=5000: {S(cs3.PeakSnapshot)} | cBot-restart t=5000: {S(c3.PeakSnapshot)} | stateAdoptionsOnRefusal={cl.RestartParityStateAdoptionOnRefusalCount}");
+            if (re is not null)
+                log?.Invoke($"{tag} STATE OnBar live t=5600: {S(le.PeakSnapshot)} | OnBar restart t=5600: {S(re.PeakSnapshot)}");
+            if (!c3.CanOpenNewRisk && c3.State == CloudStatelessOperationalState.Operational)
+            {
+                check(AtLeastAsConservativeState(cs3.PeakSnapshot, c3.PeakSnapshot), tag + "_state_sync_live_at_least_as_conservative_as_refusing_restart");
+                if (re is not null)
+                    check(AtLeastAsConservativeState(le.PeakSnapshot, re.PeakSnapshot), tag + "_state_onbar_live_at_least_as_conservative_as_refusing_restart");
+                if (!v.ObservePeak)
+                    check(Math.Abs(cs3.PeakSnapshot.PeakNavPerUnit - c3.PeakSnapshot.PeakNavPerUnit) <= Tol &&
+                          Math.Abs(cs3.PeakSnapshot.DrawdownFraction - c3.PeakSnapshot.DrawdownFraction) <= Tol,
+                        tag + "_state_sync_live_equals_restart_when_live_saw_no_extra_peak");
+                else
+                    check(cs3.PeakSnapshot.PeakNavPerUnit >= obsPeakNav - Tol, tag + "_state_adoption_keeps_live_observed_pre_flow_peak");
+            }
+            else
+            {
+                // V0 control: restart admits at t=5000 -> live admits with the SAME monetary state (refusal adoptions at earlier
+                // syncs, while restart refused there, must not leave live stricter once restart certifies).
+                check(cs3.CanOpenNewRisk && c3.CanOpenNewRisk && AtLeastAsConservativeState(cs3.PeakSnapshot, c3.PeakSnapshot) &&
+                      Math.Abs(cs3.PeakSnapshot.DrawdownFraction - c3.PeakSnapshot.DrawdownFraction) <= Tol &&
+                      Math.Abs(cs3.PeakSnapshot.FloorEur - c3.PeakSnapshot.FloorEur) <= 0.01m,
+                    tag + "_state_control_live_equals_restart_when_restart_admits");
+            }
+
             // IA4-m2: a failed live coverage refresh never leaves the last coverage permissive.
             var fl = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
             fl.ReconstructFromBrokerLedger(Flat300(1000L), initialBalanceOverrideEur: 300m, currentBars: Bars(1000L),
@@ -408,7 +502,8 @@ static class Gate1Ia3M1Checks
         if (v.LiveMissesSpike)
         {
             check(h3.PeakSnapshot.EquityAuthorityUnknown && !h3.CanOpenNewRisk, tag + "_restart_with_coverage_sees_unobserved_spike_and_stays_suspended");
-            log?.Invoke($"{tag} DOCUMENTED live limitation: live (unknown={s3.PeakSnapshot.EquityAuthorityUnknown}, canOpen={s3.CanOpenNewRisk}) did not observe the spike; restart with coverage is more conservative.");
+            log?.Invoke($"{tag} NOTE: this plain live session runs WITHOUT extracted coverage (restart-parity shadow disabled; not the cBot path): " +
+                $"unknown={s3.PeakSnapshot.EquityAuthorityUnknown}, canOpen={s3.CanOpenNewRisk}. The cBot-shaped session (PARITY/ONBAR/STATE lines) refuses new risk and reports restart's monetary state.");
             return;
         }
         check(s3.PeakSnapshot.EquityAuthorityUnknown == h3.PeakSnapshot.EquityAuthorityUnknown && s3.CanOpenNewRisk == h3.CanOpenNewRisk,
