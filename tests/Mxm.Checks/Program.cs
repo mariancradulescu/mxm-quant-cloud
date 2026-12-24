@@ -192,6 +192,8 @@ TrackAPrA1SurgicalCorrectnessChecks.Run(Check);
 TrackAPrA2ExecutiveParityChecks.Run(Check);
 TrackCExpC1MacroMicroChecks.Run(Check);
 E180ManagementSignalVisibilityChecks.Run(Check);
+RemediationR1CompleteCycleFeedChecks.Run(Check);
+RemediationD2RealizableRejectedFeedChecks.Run(Check);
 TrackCExpC2IntradayStructureChecks.Run(Check);
 TrackCExpC3TrendCadenceChecks.Run(Check);
 CtraderParityCloudReplayRemediationChecks.Run(Check);

@@ -104,7 +104,7 @@ class FakeEvaluate:
 class ExpQ1Workflow(unittest.TestCase):
     def test_profile_wired_in_every_gate(self):
         t = WF_PATH.read_text()
-        self.assertEqual(t.count(PROFILE), 16)  # +1: opt-in exp_q1_next_dev_arms is restricted to this profile
+        self.assertEqual(t.count(PROFILE), 17)  # +1: opt-in exp_q1_next_dev_arms, +1: opt-in remediation_r1_pair (PR #1283), both restricted to this profile
         self.assertIn("- track_c_dev_exp_q1_attribution\n", t)
         self.assertIn('"-m", "research.track_c_dev_exp_q1_attribution"', t)
         self.assertIn("research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py", t)

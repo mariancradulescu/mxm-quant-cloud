@@ -71,6 +71,16 @@ on:
         required: false
         type: boolean
         default: false
+      remediation_r1_pair:
+        description: 'PR #1283 opt-in (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = also run the paired R1 measurement N1 (real roster 17) vs N1 + complete-cycle calibration feed. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
+      remediation_r1_pair_d2:
+        description: 'PR #1283 opt-in (requires remediation_r1_pair=true; same Dev-only restriction): true = add the third arm N1 + R1 + D2 realizable REJECT_NO_NET_EDGE calibration feed. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -106,6 +116,8 @@ jobs:
           IN_STUDY_SCRIPT: ${{ inputs.study_script }}
           IN_SUPP_RUN_IDS: ${{ inputs.supplemental_dev_collection_run_ids }}
           IN_EXPQ1_NEXT_DEV_ARMS: ${{ inputs.exp_q1_next_dev_arms }}
+          IN_REMEDIATION_R1_PAIR: ${{ inputs.remediation_r1_pair }}
+          IN_REMEDIATION_R1_PAIR_D2: ${{ inputs.remediation_r1_pair_d2 }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -151,6 +163,18 @@ jobs:
           next_dev_arms = next_dev_raw == "true"
           if next_dev_arms and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
               raise SystemExit("MXM_RESEARCH_EXP_Q1_NEXT_DEV_ARMS_DEV_ONLY")
+          r1_pair_raw = os.environ.get("IN_REMEDIATION_R1_PAIR", "").strip().lower()
+          if r1_pair_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_R1_PAIR_INVALID")
+          r1_pair = r1_pair_raw == "true"
+          if r1_pair and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_R1_PAIR_DEV_ONLY")
+          r1_pair_d2_raw = os.environ.get("IN_REMEDIATION_R1_PAIR_D2", "").strip().lower()
+          if r1_pair_d2_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_R1_PAIR_D2_INVALID")
+          r1_pair_d2 = r1_pair_d2_raw == "true"
+          if r1_pair_d2 and not r1_pair:
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_R1_PAIR_D2_REQUIRES_R1_PAIR")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -248,6 +272,10 @@ jobs:
           }
           if next_dev_arms:
               plan["expQ1NextDevArms"] = True  # opt-in only; absent when false so the default plan is unchanged
+          if r1_pair:
+              plan["remediationR1Pair"] = True  # PR #1283 opt-in only; absent when false so the default plan is unchanged
+          if r1_pair_d2:
+              plan["remediationR1PairD2"] = True  # PR #1283 D2 opt-in only (requires remediationR1Pair); absent when false
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -424,7 +452,9 @@ jobs:
                               "--window", "annual_2024_2025",
                               "--work", work,
                               "--output-dir", str(out_dir)]
-                              + (["--next-dev-arms"] if plan.get("expQ1NextDevArms") is True else []),
+                              + (["--next-dev-arms"] if plan.get("expQ1NextDevArms") is True else [])
+                              + (["--r1-pair"] if plan.get("remediationR1Pair") is True else [])
+                              + (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
