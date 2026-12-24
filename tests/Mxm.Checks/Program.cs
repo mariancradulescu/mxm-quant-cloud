@@ -197,6 +197,15 @@ RemediationD2RealizableRejectedFeedChecks.Run(Check);
 ExpS1PassiveRealizableAttributionChecks.Run(Check);
 TrackCExpC2IntradayStructureChecks.Run(Check);
 TrackCExpC3TrendCadenceChecks.Run(Check);
+CtraderParityCloudReplayRemediationChecks.Run(Check);
+CtraderParityManagementSignalsChecks.Run(Check);
+CtraderParityActiveFillAccountingChecks.Run(Check);
+CtraderParityHorizonOnFillBarChecks.Run(Check);
+CtraderParityRotationInputsChecks.Run(Check);
+CtraderParityCloudGapRestartChecks.Run(Check);
+CtraderParityUnexecutedActiveCloseChecks.Run(Check);
+CtraderParityDirectionalSwapChecks.Run(Check);
+CtraderParityRemainingChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
