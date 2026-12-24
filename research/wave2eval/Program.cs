@@ -2574,6 +2574,7 @@ internal static class Program
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
+            IReadOnlyList<CausalRlsSignalCandidate> compactManagementSignals = Array.Empty<CausalRlsSignalCandidate>();
             if (isExecutiveSignalMode)
             {
                 var execEquity = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
@@ -2602,6 +2603,8 @@ internal static class Program
                     else if (ed.Reason.StartsWith(NativeExecutiveAuthority.ReasonNotExecutable, StringComparison.Ordinal)) executiveNotExecutableRejects++;
                 }
                 compactAlphaSignals = executiveSet.ExecutableSignals;
+                // E14/E180: management of EXISTING positions sees all causal candidates (pre-admission); entries unchanged.
+                compactManagementSignals = executiveSet.ManagementSignals;
             }
             var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
@@ -2867,7 +2870,7 @@ internal static class Program
 
                 if (isExecutiveSignalMode || signalEngineMode == SignalEngineMode.CausalOnlineRls)
                 {
-                    var activeApmSignals = isExecutiveSignalMode ? compactAlphaSignals : rlsSignals;
+                    var activeApmSignals = isExecutiveSignalMode ? compactManagementSignals : rlsSignals;
                     var bestRlsSig = activeApmSignals
                         .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && s.EdgeLcbBps > 0d)
                         .OrderByDescending(s => s.ScoreLowerBound)
