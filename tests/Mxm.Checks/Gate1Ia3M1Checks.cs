@@ -314,6 +314,7 @@ static class Gate1Ia3M1Checks
             var eAllFault = Gate1AuthenticPreFlowVerify.Run(good, outJ, (_, _) => throw new InvalidOperationException("SELF_CHECK_FAULT_ALL"));
             log?.Invoke($"IA3M1_V7 harness exits: empty={eEmpty} good={eGood} someScenariosThrow={eFault} allScenariosThrow={eAllFault}");
             Pf51646FailClosedSelfChecks(check, log, good, outJ, eGood);
+            Pr1284DivergenceSelfChecks(check, log, good, outJ);
             check(eEmpty == Gate1AuthenticPreFlowVerify.ExitNothingEvaluated, "IA3M1_V7_harness_fails_when_nothing_evaluated");
             check(eGood == Gate1AuthenticPreFlowVerify.ExitOk, "IA3M1_V7_harness_passes_on_wellformed_stream");
             check(eFault == Gate1AuthenticPreFlowVerify.ExitScenarioExceptions, "IA3M1_V7_harness_fails_when_some_scenarios_throw");
@@ -380,6 +381,84 @@ static class Gate1Ia3M1Checks
         check(D(eNone) == Gate1AuthenticPreFlowVerify.ExitNothingEvaluated, "PF51646_exit3_nothing_evaluated_preserved");
         check(D(eExc) == Gate1AuthenticPreFlowVerify.ExitScenarioExceptions, "PF51646_exit4_scenario_exceptions_preserved");
         check(D(eNoOnBar) == Gate1AuthenticPreFlowVerify.ExitNoOnBarComparison, "PF51646_exit5_no_onbar_comparison_preserved");
+    }
+
+    /// <summary>
+    /// PR1284-m1 / PR1284-i1 (TEAM_DIRECTION 2026-12-24 21:52): any live/restart risk divergence fails closed (DD differs, live
+    /// stricter), and an incomplete classification fails closed. Authentic aggregate counters of run 51646895130 still exit 0;
+    /// the re-extraction counter (PR1284-i2) stays informational.
+    /// </summary>
+    private static void Pr1284DivergenceSelfChecks(Action<bool, string> check, Action<string>? log, string good, string outJ)
+    {
+        var auth = new Dictionary<string, long>(StringComparer.Ordinal)
+        {
+            ["ddEqual"] = 1179, ["evaluated"] = 1250, ["intervalDemonstrated"] = 1250, ["liveCanOpen"] = 1179,
+            ["liveEqualsRestartDecision"] = 1250, ["liveFirstExtractionSpansFlow"] = 1250, ["liveHolds"] = 71,
+            ["onBarLiveEqualsRestart"] = 1250,
+            ["onBarLiveHolds:PRE_CASH_FLOW_EQUITY_UNKNOWN_WITH_UNEXCLUDED_EXPOSURE:WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT"] = 14,
+            ["onBarLiveHolds:RESTART_PARITY_HOLD:HISTORICAL_PEAK_COVERAGE_GAP:INTERNAL_BAR_GAP"] = 57,
+            ["onBarLiveNoAdmission:REJECT_INVALID_CANDIDATE"] = 400,
+            ["onBarLiveNoAdmission:UNIVERSE_INELIGIBLE:REJECT_NON_POSITIVE_NET_EDGE"] = 779,
+            ["onBarRestartHolds:PRE_CASH_FLOW_EQUITY_UNKNOWN_WITH_UNEXCLUDED_EXPOSURE:WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT"] = 14,
+            ["onBarRestartNoAdmission:REJECT_INVALID_CANDIDATE"] = 400,
+            ["onBarRestartNoAdmission:UNIVERSE_INELIGIBLE:REJECT_NON_POSITIVE_NET_EDGE"] = 779,
+            ["planExact"] = 1250, ["restartCanOpen"] = 1179, ["restartHolds"] = 71, ["scenarios"] = 1352,
+            ["skip_NO_MARKET_IN_SLOT"] = 102, ["truthInsideInterval"] = 1250,
+        };
+        Dictionary<string, long> Mut(params (string Key, long Delta)[] ds)
+        {
+            var d = new Dictionary<string, long>(auth, StringComparer.Ordinal);
+            foreach (var (k, v) in ds) d[k] = (d.TryGetValue(k, out var c) ? c : 0) + v;
+            return d;
+        }
+        int D(Dictionary<string, long> d) => Gate1AuthenticPreFlowVerify.DecideExit(d);
+        var V = Gate1AuthenticPreFlowVerify.ExitOk;
+        var eAuth = D(auth);
+        var eDdHi = D(Mut(("liveDdHigher", 1), ("ddEqual", -1)));
+        var eDdLo = D(Mut(("liveDdLower", 1), ("ddEqual", -1)));
+        var eStrict = D(Mut(("liveStricterThanRestart", 1), ("liveEqualsRestartDecision", -1)));
+        var eObStrict = D(Mut(("onBarLiveStricterThanRestart", 1), ("onBarLiveEqualsRestart", -1)));
+        var eReex = D(Mut(("liveFirstExtractionDoesNotSpanFlow_reextract", 1), ("liveFirstExtractionSpansFlow", -1)));
+        // Completeness: one evaluated scenario whose plan / interval / truth key is missing (emitted under another name).
+        var eNoPlan = D(Mut(("planExact", -1)));
+        var eNoIv = D(Mut(("intervalDemonstrated", -1), ("truthInsideInterval", -1)));
+        var eNoTruth = D(Mut(("truthInsideInterval", -1)));
+        var eExtraEval = D(Mut(("evaluated", 1)));
+        var eRenamedRefusal = D(Mut(("intervalDemonstrated", -1), ("truthInsideInterval", -1), ("intervalRejected:X", 1)));
+        // Precedence preserved: existing defects keep their codes even when a new divergence is also present.
+        var eLooserOverDd = D(Mut(("liveLooserThanRestart", 1), ("liveDdHigher", 1)));
+        var eTruthOverDd = D(Mut(("truthOutsideInterval", 1), ("truthInsideInterval", -1), ("liveDdLower", 1)));
+        var eRefOverStrict = D(Mut(("intervalRefused:MARKET_EVIDENCE_MISSING", 1), ("intervalDemonstrated", -1), ("truthInsideInterval", -1), ("liveStricterThanRestart", 1)));
+        var eDdOverStrict = D(Mut(("liveDdHigher", 1), ("onBarLiveStricterThanRestart", 1)));
+        var eStrictOverIncomplete = D(Mut(("liveStricterThanRestart", 1), ("planExact", -1)));
+        // A consistent plan mismatch / refusal is NOT an incompleteness (it fails with its own code 7 / 8).
+        var ePlanCons = D(Mut(("planMismatch", 1), ("planExact", -1)));
+        // End-to-end synthetic well-formed stream: still exit 0, complete classification, informational counter reported.
+        var eGood2 = Gate1AuthenticPreFlowVerify.Run(good, outJ);
+        using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(outJ));
+        var root = doc.RootElement;
+        var reported = root.TryGetProperty("classificationComplete", out var cc) && cc.GetBoolean()
+            && root.TryGetProperty("informationalCounters", out var ic) && ic.TryGetProperty("liveFirstExtractionDoesNotSpanFlow_reextract", out _)
+            && root.GetProperty("failClosedCounters").TryGetProperty("liveDdHigher", out _);
+        log?.Invoke($"PR1284 exits: good={eGood2} authentic={eAuth} ddHigher={eDdHi} ddLower={eDdLo} stricter={eStrict} onBarStricter={eObStrict} reextract={eReex} missingPlan={eNoPlan} missingInterval={eNoIv} missingTruth={eNoTruth} extraEvaluated={eExtraEval} renamedRefusal={eRenamedRefusal} looserOverDd={eLooserOverDd} truthOverDd={eTruthOverDd} refusedOverStrict={eRefOverStrict} ddOverStrict={eDdOverStrict} strictOverIncomplete={eStrictOverIncomplete} consistentPlanMismatch={ePlanCons} reported={reported}");
+        check(eGood2 == V && reported, "PR1284_synthetic_stream_passes_complete_and_reports_new_counters");
+        check(eAuth == V, "PR1284_authentic_51646895130_still_exit_0_matched_holds_are_not_stricter");
+        check(eDdHi == Gate1AuthenticPreFlowVerify.ExitDdDivergence, "PR1284_m1_fails_closed_on_live_dd_higher");
+        check(eDdLo == Gate1AuthenticPreFlowVerify.ExitDdDivergence, "PR1284_m1_fails_closed_on_live_dd_lower");
+        check(eStrict == Gate1AuthenticPreFlowVerify.ExitLiveStricter, "PR1284_m1_fails_closed_on_live_stricter_than_restart_sync");
+        check(eObStrict == Gate1AuthenticPreFlowVerify.ExitLiveStricter, "PR1284_m1_fails_closed_on_live_stricter_than_restart_onbar");
+        check(eReex == V, "PR1284_i2_reextract_remains_informational");
+        check(eNoPlan == Gate1AuthenticPreFlowVerify.ExitClassificationIncomplete, "PR1284_i1_fails_closed_when_plan_classification_missing");
+        check(eNoIv == Gate1AuthenticPreFlowVerify.ExitClassificationIncomplete, "PR1284_i1_fails_closed_when_interval_classification_missing");
+        check(eNoTruth == Gate1AuthenticPreFlowVerify.ExitClassificationIncomplete, "PR1284_i1_fails_closed_when_truth_classification_missing");
+        check(eExtraEval == Gate1AuthenticPreFlowVerify.ExitClassificationIncomplete, "PR1284_i1_fails_closed_when_evaluated_exceeds_classified");
+        check(eRenamedRefusal == Gate1AuthenticPreFlowVerify.ExitClassificationIncomplete, "PR1284_i1_fails_closed_when_refusal_emitted_under_other_name");
+        check(eLooserOverDd == Gate1AuthenticPreFlowVerify.ExitLiveLooser, "PR1284_precedence_exit2_before_dd_divergence");
+        check(eTruthOverDd == Gate1AuthenticPreFlowVerify.ExitTruthOutsideInterval, "PR1284_precedence_exit6_before_dd_divergence");
+        check(eRefOverStrict == Gate1AuthenticPreFlowVerify.ExitIntervalRefused, "PR1284_precedence_exit8_before_stricter");
+        check(eDdOverStrict == Gate1AuthenticPreFlowVerify.ExitDdDivergence, "PR1284_precedence_exit9_before_stricter");
+        check(eStrictOverIncomplete == Gate1AuthenticPreFlowVerify.ExitLiveStricter, "PR1284_precedence_exit10_before_incomplete");
+        check(ePlanCons == Gate1AuthenticPreFlowVerify.ExitPlanMismatch, "PR1284_i1_consistent_plan_mismatch_still_exit7");
     }
 
     /// <summary>
