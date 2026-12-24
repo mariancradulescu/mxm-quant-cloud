@@ -178,6 +178,31 @@ public sealed class CashFlowAdjustedPeakEngine
     public int ProcessedDealCount { get; private set; }
 
     /// <summary>
+    /// Gate 1 (2026-12-24): true once a cash flow was settled while open exposure at the cash-flow moment could not be
+    /// excluded AND the broker pre-flow equity (Transaction.Equity) was unknown. Units issued/redeemed at that flow are
+    /// provisional (last observed NAV, never realized balance + invented 0 floating). Sticky: new-risk admission must stay
+    /// suspended; protections (FloorGuard, stops) keep operating on the provisional NAV.
+    /// </summary>
+    public bool EquityAuthorityUnknown { get; private set; }
+    public string? EquityAuthorityUnknownReason { get; private set; }
+
+    /// <summary>
+    /// Gate 1 (2026-12-24): true after a peak-neutral realized deal (other exposure open, its floating PnL at the deal
+    /// moment unknown) until the next observed-equity update. NAV/peak are never raised from realized-only balance.
+    /// </summary>
+    public bool IsEquityObservationStale { get; private set; }
+
+    /// <summary>Marks equity authority unknown (sticky) without changing balance, units, NAV, or peak.</summary>
+    public void MarkEquityAuthorityUnknown(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("Reason must be non-empty.", nameof(reason));
+        if (!EquityAuthorityUnknown)
+            EquityAuthorityUnknownReason = reason;
+        EquityAuthorityUnknown = true;
+    }
+
+    /// <summary>
     /// Cash-flow adjusted High-Water Mark in current EUR: PeakNavPerUnit * Units
     /// (exact _peakEquityNoCashFlow when zero cash flows have occurred for bit-exact HistoricalQualification parity).
     /// </summary>
@@ -293,6 +318,34 @@ public sealed class CashFlowAdjustedPeakEngine
     /// Neither changes NavPerUnit, PeakNavPerUnit, or DrawdownFraction.
     /// Fails closed (marks state invalid and throws) on any contract violation.
     /// </summary>
+    /// <summary>
+    /// Gate 1 (2026-12-24): settles a cash flow whose broker pre-flow equity is unknown while open exposure at the
+    /// cash-flow moment cannot be excluded. Does NOT invent floating 0: units are issued/redeemed at the last observed
+    /// NAV (provisional), the flow is still never profit/drawdown, and equity authority is marked unknown (sticky).
+    /// When the broker pre-flow equity is present, this is exactly ApplyCashFlow.
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithUnknownPreEquity(BrokerCashFlowTransaction transaction, string reason)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (transaction is null)
+            return FailClosedAndThrow("CASH_FLOW_NULL", new ArgumentNullException(nameof(transaction)));
+        if (transaction.PreCashFlowEquityEur.HasValue)
+            return ApplyCashFlow(transaction);
+        decimal provisionalPreEquity;
+        try
+        {
+            provisionalPreEquity = checked(NavPerUnit * Units);
+        }
+        catch (OverflowException ex)
+        {
+            return FailClosedAndThrow("CASH_FLOW_NUMERIC_OVERFLOW", ex);
+        }
+        ApplyCashFlow(transaction with { PreCashFlowEquityEur = provisionalPreEquity });
+        MarkEquityAuthorityUnknown(reason);
+        return Snapshot();
+    }
+
     public CashFlowAdjustedPeakSnapshot ApplyCashFlow(BrokerCashFlowTransaction transaction, decimal floatingPnlEur = 0m)
     {
         if (!_isValid)
@@ -402,7 +455,21 @@ public sealed class CashFlowAdjustedPeakEngine
     /// </summary>
     public CashFlowAdjustedPeakSnapshot ApplyRealizedDeal(
         BrokerRealizedDeal deal,
-        decimal remainingOpenFloatingPnlEur = 0m)
+        decimal remainingOpenFloatingPnlEur = 0m) =>
+        ApplyRealizedDealCore(deal, remainingOpenFloatingPnlEur, peakNeutral: false);
+
+    /// <summary>
+    /// Gate 1 (2026-12-24): settles a realized deal while other positions remain open and their floating PnL at the
+    /// deal moment is unknown. Realized balance/continuity are updated exactly; NAV, CurrentEquityEur and PeakNavPerUnit
+    /// are left untouched (peak-neutral) until the next ObserveEquity, so realized-only balance never fabricates a peak.
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyRealizedDealPeakNeutral(BrokerRealizedDeal deal) =>
+        ApplyRealizedDealCore(deal, 0m, peakNeutral: true);
+
+    private CashFlowAdjustedPeakSnapshot ApplyRealizedDealCore(
+        BrokerRealizedDeal deal,
+        decimal remainingOpenFloatingPnlEur,
+        bool peakNeutral)
     {
         if (!_isValid)
             throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
@@ -443,12 +510,20 @@ public sealed class CashFlowAdjustedPeakEngine
                             $"Broker BalanceAfterEur mismatch: expected {newRealizedBalance.ToString(CultureInfo.InvariantCulture)}, broker reported {deal.BalanceAfterEur.Value.ToString(CultureInfo.InvariantCulture)}."));
             }
 
-            postEquity = checked(newRealizedBalance + remainingOpenFloatingPnlEur);
-            if (postEquity <= 0m)
-                return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
-                    new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
+            if (peakNeutral)
+            {
+                postEquity = CurrentEquityEur;
+                newNav = NavPerUnit;
+            }
+            else
+            {
+                postEquity = checked(newRealizedBalance + remainingOpenFloatingPnlEur);
+                if (postEquity <= 0m)
+                    return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
+                        new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
 
-            newNav = checked(postEquity / Units);
+                newNav = checked(postEquity / Units);
+            }
         }
         catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
         {
@@ -456,12 +531,19 @@ public sealed class CashFlowAdjustedPeakEngine
         }
 
         RealizedBalanceEur = newRealizedBalance;
-        CurrentEquityEur = postEquity;
-        NavPerUnit = newNav;
-        if (NavPerUnit > PeakNavPerUnit)
-            PeakNavPerUnit = NavPerUnit;
-        if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
-            _peakEquityNoCashFlow = postEquity;
+        if (peakNeutral)
+        {
+            IsEquityObservationStale = true;
+        }
+        else
+        {
+            CurrentEquityEur = postEquity;
+            NavPerUnit = newNav;
+            if (NavPerUnit > PeakNavPerUnit)
+                PeakNavPerUnit = NavPerUnit;
+            if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
+                _peakEquityNoCashFlow = postEquity;
+        }
         CumulativeRealizedPnlEur += deal.NetProfitEur;
         LastEventTimestampUtcMs = deal.TimestampUtcMs;
         ProcessedDealCount++;
@@ -477,7 +559,17 @@ public sealed class CashFlowAdjustedPeakEngine
     /// </summary>
     public CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatch(
         IReadOnlyList<BrokerRealizedDeal> batch,
-        decimal remainingOpenFloatingPnlEur = 0m)
+        decimal remainingOpenFloatingPnlEur = 0m) =>
+        ValidateAndApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur, peakNeutral: false);
+
+    /// <summary>Gate 1 (2026-12-24): peak-neutral variant of ApplyRealizedDealBatch (see ApplyRealizedDealPeakNeutral).</summary>
+    public CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatchPeakNeutral(IReadOnlyList<BrokerRealizedDeal> batch) =>
+        ValidateAndApplyRealizedDealBatch(batch, 0m, peakNeutral: true);
+
+    private CashFlowAdjustedPeakSnapshot ValidateAndApplyRealizedDealBatch(
+        IReadOnlyList<BrokerRealizedDeal> batch,
+        decimal remainingOpenFloatingPnlEur,
+        bool peakNeutral)
     {
         if (!_isValid)
             throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
@@ -505,14 +597,15 @@ public sealed class CashFlowAdjustedPeakEngine
             }
         }
 
-        return ApplyRealizedDealBatch(batch, 0, batch.Count, remainingOpenFloatingPnlEur);
+        return ApplyRealizedDealBatch(batch, 0, batch.Count, remainingOpenFloatingPnlEur, peakNeutral);
     }
 
     private CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatch(
         IReadOnlyList<BrokerRealizedDeal> deals,
         int startIndex,
         int count,
-        decimal remainingOpenFloatingPnlEur = 0m)
+        decimal remainingOpenFloatingPnlEur = 0m,
+        bool peakNeutral = false)
     {
         if (!_isValid)
             throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
@@ -572,12 +665,20 @@ public sealed class CashFlowAdjustedPeakEngine
         decimal newCumulativeRealizedPnl;
         try
         {
-            postEquity = checked(runningRealizedBalance + remainingOpenFloatingPnlEur);
-            if (postEquity <= 0m)
-                return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
-                    new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
+            if (peakNeutral)
+            {
+                postEquity = CurrentEquityEur;
+                newNav = NavPerUnit;
+            }
+            else
+            {
+                postEquity = checked(runningRealizedBalance + remainingOpenFloatingPnlEur);
+                if (postEquity <= 0m)
+                    return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
+                        new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
 
-            newNav = checked(postEquity / Units);
+                newNav = checked(postEquity / Units);
+            }
             newCumulativeRealizedPnl = checked(CumulativeRealizedPnlEur + batchNetProfit);
         }
         catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
@@ -586,12 +687,19 @@ public sealed class CashFlowAdjustedPeakEngine
         }
 
         RealizedBalanceEur = runningRealizedBalance;
-        CurrentEquityEur = postEquity;
-        NavPerUnit = newNav;
-        if (NavPerUnit > PeakNavPerUnit)
-            PeakNavPerUnit = NavPerUnit;
-        if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
-            _peakEquityNoCashFlow = postEquity;
+        if (peakNeutral)
+        {
+            IsEquityObservationStale = true;
+        }
+        else
+        {
+            CurrentEquityEur = postEquity;
+            NavPerUnit = newNav;
+            if (NavPerUnit > PeakNavPerUnit)
+                PeakNavPerUnit = NavPerUnit;
+            if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
+                _peakEquityNoCashFlow = postEquity;
+        }
         CumulativeRealizedPnlEur = newCumulativeRealizedPnl;
         LastEventTimestampUtcMs = batchTimestampUtcMs;
         ProcessedDealCount += count;
@@ -619,6 +727,7 @@ public sealed class CashFlowAdjustedPeakEngine
             var nav = checked(currentEquityEur / Units);
             CurrentEquityEur = currentEquityEur;
             NavPerUnit = nav;
+            IsEquityObservationStale = false;
             if (nav > PeakNavPerUnit)
                 PeakNavPerUnit = nav;
             if (ProcessedCashFlowCount == 0 && currentEquityEur > _peakEquityNoCashFlow)
@@ -709,7 +818,9 @@ public sealed class CashFlowAdjustedPeakEngine
         IReadOnlyList<BrokerRealizedDeal>? realizedDeals,
         decimal currentEquityEur,
         string provenance,
-        long initialTimestampUtcMs = 0L)
+        long initialTimestampUtcMs = 0L,
+        Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
+        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null)
     {
         if (currentEquityEur <= 0m)
             throw new ArgumentOutOfRangeException(nameof(currentEquityEur), "Current equity must be strictly positive.");
@@ -789,16 +900,23 @@ public sealed class CashFlowAdjustedPeakEngine
                     batchEnd++;
                 }
 
+                // Gate 1: realized deals settled while other exposure is demonstrably open are peak-neutral.
+                var neutral = isPeakNeutralDeal is not null && isPeakNeutralDeal(dealList[dealIdx]);
                 if (batchEnd - dealIdx == 1)
-                    engine.ApplyRealizedDeal(dealList[dealIdx]);
+                    engine.ApplyRealizedDealCore(dealList[dealIdx], 0m, neutral);
                 else
-                    engine.ApplyRealizedDealBatch(dealList, dealIdx, batchEnd - dealIdx);
+                    engine.ApplyRealizedDealBatch(dealList, dealIdx, batchEnd - dealIdx, 0m, neutral);
 
                 dealIdx = batchEnd;
             }
             else
             {
-                engine.ApplyCashFlow(cfList[cfIdx++]);
+                // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated.
+                var cfNext = cfList[cfIdx++];
+                if (cfNext.PreCashFlowEquityEur is null && isPreEquityExposureUnknown is not null && isPreEquityExposureUnknown(cfNext))
+                    engine.ApplyCashFlowWithUnknownPreEquity(cfNext, CashFlowExposureWitness.UnknownPreEquityReason(cfNext.TransactionId));
+                else
+                    engine.ApplyCashFlow(cfNext);
             }
         }
 
@@ -818,11 +936,13 @@ public sealed class CashFlowAdjustedPeakEngine
         IReadOnlyList<BrokerRealizedDeal>? realizedDeals,
         decimal currentEquityEur,
         string provenance,
-        long initialTimestampUtcMs = 0L)
+        long initialTimestampUtcMs = 0L,
+        Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
+        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null)
     {
         try
         {
-            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs);
+            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown);
             return engine.Snapshot();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)

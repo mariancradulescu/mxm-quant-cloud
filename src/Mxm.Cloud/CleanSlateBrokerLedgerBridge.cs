@@ -710,6 +710,13 @@ public static class CleanSlateBrokerLedgerBridge
         if (!ResolveSameTimestampCausalOrder(initialBalanceEur, effectiveCfs, parsedDeals, out var resolvedDeals, out var orderErr))
             return Fail(orderErr ?? "SAME_TIMESTAMP_CAUSAL_ORDER_FAILED", initialBalanceEur);
 
+        // Gate 1 (2026-12-24): exposure witness shared with live delta sync (stateless AUTO-01 parity).
+        var exposureWindows = BuildCashFlowExposureWindows(ledger, resolvedDeals);
+        Func<BrokerRealizedDeal, bool> isPeakNeutralDeal = d =>
+            CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, d.TimestampUtcMs, d.AfterSameTimestampCashFlows);
+        Func<BrokerCashFlowTransaction, bool> isPreEquityExposureUnknown = cf =>
+            CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs);
+
         // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
         var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
             mode,
@@ -718,7 +725,9 @@ public static class CleanSlateBrokerLedgerBridge
             resolvedDeals,
             ledger.EquityEur,
             resolvedProvenance,
-            initialTimestampUtcMs);
+            initialTimestampUtcMs,
+            isPeakNeutralDeal,
+            isPreEquityExposureUnknown);
 
         if (!verifiedSnapshot.IsValid)
             return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
@@ -732,7 +741,9 @@ public static class CleanSlateBrokerLedgerBridge
                 resolvedDeals,
                 ledger.EquityEur,
                 resolvedProvenance,
-                initialTimestampUtcMs);
+                initialTimestampUtcMs,
+                isPeakNeutralDeal,
+                isPreEquityExposureUnknown);
 
             var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
@@ -958,6 +969,48 @@ public static class CleanSlateBrokerLedgerBridge
     /// Extracts HistoricalPositionInterval entries from ClosedDeals (that carry interval fields)
     /// and OpenPositions for stateless historical floating peak reconstruction (P0.1).
     /// </summary>
+    /// <summary>
+    /// Gate 1 (2026-12-24): exposure windows for cash-flow / realized-deal settlement. Every closed deal contributes a
+    /// window (EntryTimeUtcMs may be null = flatness not provable); every open position contributes an open window.
+    /// Closing phases come from the causally resolved settled deals (AfterSameTimestampCashFlows) when available.
+    /// </summary>
+    public static IReadOnlyList<CashFlowExposureWindow> BuildCashFlowExposureWindows(
+        CloudBrokerLedgerSnapshot ledger,
+        IEnumerable<BrokerRealizedDeal>? settledDeals)
+    {
+        var list = new List<CashFlowExposureWindow>();
+        if (ledger is null) return list;
+        var phase = new Dictionary<long, bool>();
+        if (settledDeals is not null)
+        {
+            foreach (var d in settledDeals)
+            {
+                if (d is not null)
+                    phase[d.DealId] = d.AfterSameTimestampCashFlows;
+            }
+        }
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null) continue;
+                var after = phase.TryGetValue(d.DealId, out var resolved) ? resolved : d.AfterSameTimestampCashFlows;
+                list.Add(new CashFlowExposureWindow(d.EntryTimeUtcMs, d.TimestampUtcMs, after));
+            }
+        }
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                list.Add(new CashFlowExposureWindow(p.EntryTimeUtcMs, null));
+            }
+        }
+        return list;
+    }
+
     public static IReadOnlyList<HistoricalPositionInterval> ExtractHistoricalPositionIntervals(
         CloudBrokerLedgerSnapshot ledger)
     {

@@ -181,7 +181,10 @@ public sealed class CleanSlateCloudStatelessAdapter
     public CloudStatelessOperationalState State { get; private set; }
     public string? HaltReason { get; private set; }
     public bool IsMhTsrWarmedUp { get; private set; }
-    public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational && _peakEngine is { IsValid: true };
+    // Gate 1 (2026-12-24): new-risk admission is also suspended while equity authority is unknown
+    // (cash flow with unknown pre-flow equity and unexcluded open exposure); protections keep operating.
+    public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational &&
+                                  _peakEngine is { IsValid: true, EquityAuthorityUnknown: false };
     public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator? Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
@@ -333,7 +336,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 SymbolCoverage: historicalCoverage ?? new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
                 AsOfUtcMs: ledger.CapturedAtUtcMs,
                 CurrentEquityEur: ledger.EquityEur,
-                TransactionFloors: txFloors);
+                TransactionFloors: txFloors,
+                ExposureWindows: CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, outcome.OrderedDeals));
 
             var peakResult = HistoricalFloatingPeakReconstructor.Reconstruct(peakInput);
             if (peakResult.PeakNavPerUnit > 0m)
@@ -386,8 +390,8 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         return new CloudStartupReconstructionResult(
             State: State,
-            CanOpenNewRisk: true,
-            HaltReason: null,
+            CanOpenNewRisk: CanOpenNewRisk,
+            HaltReason: _peakEngine.EquityAuthorityUnknownReason,
             InferredInitialBalanceEur: _inferredInitialBalanceEur,
             PeakSnapshot: _peakEngine.Snapshot(),
             ImmediateFloorGuardCloseIds: fgCloseIds);
@@ -546,6 +550,11 @@ public sealed class CleanSlateCloudStatelessAdapter
             // - Single realized deals settle via ApplyRealizedDeal with 0m floating PnL.
             // - Cash flows settle via ApplyCashFlow with their broker-verified PreCashFlowEquityEur (or 0m floating PnL).
             // - Live mark-to-market equity is observed ONCE after all delta events settle.
+            // Gate 1 (2026-12-24): exposure witness from the broker ledger (closed deals + open positions), with the
+            // causally resolved phases of already-seen and new deals. Same rule as stateless restart reconstruction.
+            var settledForWitness = new List<BrokerRealizedDeal>(_seenDeals.Values);
+            settledForWitness.AddRange(newDeals);
+            var exposureWindows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(currentLedger, settledForWitness);
             int cfIdx = 0;
             int dealIdx = 0;
             while (cfIdx < newCashFlows.Count || dealIdx < newDeals.Count)
@@ -582,13 +591,20 @@ public sealed class CleanSlateCloudStatelessAdapter
                     if (batchEnd - dealIdx == 1)
                     {
                         var deal = newDeals[dealIdx];
-                        _peakEngine.ApplyRealizedDeal(deal, remainingOpenFloatingPnlEur: 0m);
+                        // Gate 1: peak-neutral while another exposure is demonstrably open (its floating is unknown here).
+                        if (CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, deal.TimestampUtcMs, deal.AfterSameTimestampCashFlows))
+                            _peakEngine.ApplyRealizedDealPeakNeutral(deal);
+                        else
+                            _peakEngine.ApplyRealizedDeal(deal, remainingOpenFloatingPnlEur: 0m);
                         _seenDeals[deal.DealId] = deal;
                     }
                     else
                     {
                         var batch = newDeals.GetRange(dealIdx, batchEnd - dealIdx);
-                        _peakEngine.ApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur: 0m);
+                        if (CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, batchTs, batchAfterCf))
+                            _peakEngine.ApplyRealizedDealBatchPeakNeutral(batch);
+                        else
+                            _peakEngine.ApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur: 0m);
                         for (var b = 0; b < batch.Count; b++)
                             _seenDeals[batch[b].DealId] = batch[b];
                     }
@@ -599,7 +615,13 @@ public sealed class CleanSlateCloudStatelessAdapter
                 else
                 {
                     var cf = newCashFlows[cfIdx++];
-                    _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
+                    // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated;
+                    // otherwise provisional units at last observed NAV + sticky new-risk suspension (protections kept).
+                    if (!cf.PreCashFlowEquityEur.HasValue &&
+                        CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs))
+                        _peakEngine.ApplyCashFlowWithUnknownPreEquity(cf, CashFlowExposureWitness.UnknownPreEquityReason(cf.TransactionId));
+                    else
+                        _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
                     _seenCashFlows[cf.TransactionId] = cf;
                     RecordMaxDrawdown();
                 }
@@ -621,8 +643,8 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             return new CloudLedgerSyncResult(
                 State: State,
-                CanOpenNewRisk: true,
-                HaltReason: null,
+                CanOpenNewRisk: CanOpenNewRisk,
+                HaltReason: _peakEngine.EquityAuthorityUnknownReason,
                 NewCashFlowsApplied: newCashFlows.Count,
                 NewDealsApplied: newDeals.Count,
                 PeakSnapshot: _peakEngine.Snapshot(),
@@ -856,6 +878,19 @@ public sealed class CleanSlateCloudStatelessAdapter
                 State: State,
                 CanOpenNewRisk: false,
                 HaltReason: "FLOOR_GUARD_LIQUIDATION_PENDING",
+                PeakSnapshot: _peakEngine.Snapshot(),
+                FloorGuardCloseIds: sync.FloorGuardCloseIds,
+                Decisions: Array.Empty<CloudEvaluatedDecision>(),
+                AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
+        }
+
+        // Gate 1 (2026-12-24): equity authority unknown -> no new-risk admission (causal state above already advanced).
+        if (_peakEngine.EquityAuthorityUnknown)
+        {
+            return new CloudBarEvaluationResult(
+                State: State,
+                CanOpenNewRisk: false,
+                HaltReason: _peakEngine.EquityAuthorityUnknownReason,
                 PeakSnapshot: _peakEngine.Snapshot(),
                 FloorGuardCloseIds: sync.FloorGuardCloseIds,
                 Decisions: Array.Empty<CloudEvaluatedDecision>(),
