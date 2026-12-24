@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core | track_c_dev_exp_c2_native_intraday | track_c_dev_exp_c3_native_trend_cadence'
+        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core | track_c_dev_exp_c2_native_intraday | track_c_dev_exp_c3_native_trend_cadence | track_c_dev_exp_q1_attribution'
         required: true
         type: choice
         options:
@@ -28,6 +28,7 @@ on:
           - track_c_dev_exp_c1_native_core
           - track_c_dev_exp_c2_native_intraday
           - track_c_dev_exp_c3_native_trend_cadence
+          - track_c_dev_exp_q1_attribution
       engine:
         description: 'Wave 2 engine (clean_slate_mhtsr | legacy_paired_symmetric | no_offer_census)'
         required: true
@@ -117,6 +118,7 @@ jobs:
               "track_c_dev_exp_c1_native_core",
               "track_c_dev_exp_c2_native_intraday",
               "track_c_dev_exp_c3_native_trend_cadence",
+              "track_c_dev_exp_q1_attribution",
           )
           ALLOWED_ENGINES = ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census")
           ALLOWED_WINDOWS = ("annual_2024_2025", "oos_2025_2026_present")
@@ -156,10 +158,12 @@ jobs:
                   raise SystemExit("MXM_RESEARCH_UNSUPPORTED_STUDY_SCRIPT_FOR_PROFILE")
               study_script = ""
 
-          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence"):
+          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution"):
               if engine != "clean_slate_mhtsr" or window != "annual_2024_2025" or run_raw or oos_end_raw:
                   if profile == "track_c_dev_exp_c3_native_trend_cadence":
                       raise SystemExit("MXM_RESEARCH_TRACK_C3_DEV_ONLY_VIOLATION")
+                  if profile == "track_c_dev_exp_q1_attribution":
+                      raise SystemExit("MXM_RESEARCH_EXP_Q1_DEV_ONLY_VIOLATION")
                   if profile == "track_c_dev_exp_c2_native_intraday":
                       raise SystemExit("MXM_RESEARCH_TRACK_C2_DEV_ONLY_VIOLATION")
                   raise SystemExit("MXM_RESEARCH_TRACK_C_DEV_ONLY_VIOLATION" if profile == "track_c_dev_exp_c1_native_core" else "MXM_RESEARCH_TRACK_B_DEV_ONLY_VIOLATION")
@@ -202,7 +206,7 @@ jobs:
           supp_ids = []
           if supp_raw:
               if (
-                  profile not in ("track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c1_native_core", "wave2_custody_eval")
+                  profile not in ("track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c1_native_core", "wave2_custody_eval")
                   or window != "annual_2024_2025"
                   or engine != "clean_slate_mhtsr"
               ):
@@ -215,14 +219,16 @@ jobs:
               if "49406077996" in supp_ids:
                   raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_BASE_CONFLICT")
               source["supplementalDevCollectionRunIds"] = supp_ids
+          if profile == "track_c_dev_exp_q1_attribution" and supp_ids != ["50680886349", "50712703160", "50712722422"]:
+              raise SystemExit("MXM_RESEARCH_EXP_Q1_UNIVERSE_NOT_PREREGISTERED")
 
-          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence") else "SELF_TEST_AND_CHECK"
+          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution") else "SELF_TEST_AND_CHECK"
           plan = {
               "profile": profile,
               "executionMode": execution_mode,
               "economicQualification": False,
-              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence") else None,
-              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence") else None,
+              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution") else None,
+              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution") else None,
               "source": source,
               "studyScript": study_script,
               "supplementalDevCollectionRunIds": supp_ids,
@@ -236,7 +242,7 @@ jobs:
           PY
       - name: Compile referenced research scripts
         run: |
-          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py
+          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py
   evaluate:
     needs: technical
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
@@ -273,7 +279,7 @@ jobs:
           plan = json.loads(os.environ["MXM_RESEARCH_PLAN"])
           profile = plan["profile"]
           work = os.path.join(os.environ["RUNNER_TEMP"], "unified-eval-private")
-          if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence"):
+          if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution"):
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "prepare", "--work", work], check=True)
           elif profile == "replay_abc_recent_estate":
               subprocess.run([sys.executable, "-m", "research.owner_recent_estate_abc", "prepare", "--work", work], check=True)
@@ -391,6 +397,19 @@ jobs:
                               "--window", "annual_2024_2025",
                               "--work", work,
                               "--output-dir", str(out_dir)], check=True)
+          elif profile == "track_c_dev_exp_q1_attribution":
+              if (
+                  plan.get("window") != "annual_2024_2025"
+                  or plan.get("engine") != "clean_slate_mhtsr"
+                  or plan.get("studyScript", "") != ""
+                  or plan.get("economicQualification") is not False
+              ):
+                  raise SystemExit("MXM_RESEARCH_EXP_Q1_DEV_ONLY_VIOLATION")
+              subprocess.run([sys.executable, "-m", "research.track_c_dev_exp_q1_attribution",
+                              "--run-native",
+                              "--window", "annual_2024_2025",
+                              "--work", work,
+                              "--output-dir", str(out_dir)], check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
               res = subprocess.run(["dotnet", amb_dll, "--check"], capture_output=True, text=True, check=True)
@@ -479,7 +498,7 @@ jobs:
           import json, os, subprocess, sys
           plan = json.loads(os.environ.get("MXM_RESEARCH_PLAN") or "{}")
           work = os.path.join(os.environ["RUNNER_TEMP"], "unified-eval-private")
-          if plan.get("profile") in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence"):
+          if plan.get("profile") in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution"):
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "seal", "--work", work], check=True)
           elif plan.get("profile") == "replay_abc_recent_estate" and os.path.isdir(work):
               import shutil

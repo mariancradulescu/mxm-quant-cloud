@@ -716,7 +716,8 @@ def run_resumable_collection(
                     "resumed": True,
                     "complete": True,
                 })
-                manifest["completedChunks"] = len(manifest["chunks"])
+                # VI.B-2: count only chunks proven complete (an earlier fresh chunk may be incomplete).
+                manifest["completedChunks"] = sum(1 for c in manifest["chunks"] if c.get("complete") is True)
                 _write_collection_checkpoint(out_root, manifest, plan)
                 continue
 
@@ -734,7 +735,9 @@ def run_resumable_collection(
             except BaseException:
                 manifest["failedChunkIndex"] = idx
                 raise
-            contract_specs_captured = True
+            # VI.B-1: contract specs count as captured ONLY when this chunk's sealed status proves termsComplete;
+            # otherwise later chunks must keep collecting them (fail-closed, no silent incomplete specs).
+            contract_specs_captured = contract_specs_captured or _chunk_terms_complete(chunk_dir)
             cstatus = _read_chunk_status(chunk_dir)
             chunk_complete = cstatus.get("complete") is True
             entry = {
@@ -756,7 +759,7 @@ def run_resumable_collection(
                     if s not in manifest["failedSymbols"]:
                         manifest["failedSymbols"].append(s)
             manifest["chunks"].append(entry)
-            manifest["completedChunks"] = sum(1 for c in manifest["chunks"] if c.get("complete", True) is True)
+            manifest["completedChunks"] = sum(1 for c in manifest["chunks"] if c.get("complete") is True)
             _write_collection_checkpoint(out_root, manifest, plan)
         manifest["complete"] = not manifest["incompleteChunks"] and manifest["completedChunks"] == len(plan["chunks"])
     finally:

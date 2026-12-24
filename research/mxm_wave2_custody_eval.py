@@ -202,6 +202,11 @@ CONTRACT_FIELDS = CONTRACT_REQUIRED + ("MinimumCommissionAsset", "SwapCalculatio
                                        "ChargeSwapAtWeekends", "SkipSwapPeriods", "OriginalBrokerAuthenticated")
 
 
+# EXP-Q1 passive per-ID registry (per-trade => private, sealed exactly like cycles.csv; never public).
+EXP_Q1_SCHEMA = "mxm.expq1.passive_attribution.v1"
+EXP_Q1_PRIVATE_FILES = ("exp_q1_opportunities.csv", "exp_q1_executed.csv", "exp_q1_manifest.json")
+
+
 def fail(code: str, out: Path | None = None, extra: dict | None = None, exit_code: int = 1):
     if out is not None:
         write_json(out / "status.json", dict({"status": "FAILED_CLOSED", "code": code}, **(extra or {})))
@@ -2867,7 +2872,7 @@ def evaluate(args) -> int:
     plan = load_plan()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    for stale in ("cycles.csv", "equity_daily.csv", "terms.normalized.json"):
+    for stale in ("cycles.csv", "equity_daily.csv", "terms.normalized.json") + EXP_Q1_PRIVATE_FILES:
         if (out / stale).exists():
             (out / stale).unlink()
     engine_name = (plan or {}).get("engine") or "clean_slate_mhtsr"
@@ -3099,6 +3104,14 @@ def evaluate(args) -> int:
         if signal_engine_mode not in ALLOWED_SIGNAL_ENGINE_MODES:
             fail("INVALID_SIGNAL_ENGINE_MODE", out, {"signalEngineMode": signal_engine_mode})
         cfg_payload["signalEngineMode"] = signal_engine_mode
+    expq1_info = sorted({x for x in (getattr(args, "exp_q1_informational_symbols", None) or []) if x})
+    if expq1_info:
+        unknown = sorted(set(expq1_info) - set(roster))
+        if unknown:
+            fail("EXP_Q1_INFORMATIONAL_SYMBOL_NOT_IN_ROSTER", out, {"symbols": unknown})
+        cfg_payload["expQ1InformationalOnlySymbols"] = expq1_info  # EXP-Q1 arm C' (decision-changing, opt-in)
+    if getattr(args, "exp_q1_residual_horizon_ablation", False):
+        cfg_payload["expQ1ResidualHorizonAblation"] = True  # EXP-Q1 arm D / E180 ablation (decision-changing, opt-in)
     write_json(cfg, cfg_payload)
     dotnet, dll, env = build_native(scratch / "native-build")
     if (scratch / "native-out").exists():
@@ -3108,6 +3121,13 @@ def evaluate(args) -> int:
            "--config", str(cfg), "--out", str(native_out)]
     if gaps_arg is not None:
         cmd += ["--gaps", str(gaps_arg)]
+    expq1_on = bool(getattr(args, "exp_q1_attribution", False))
+    expq1_dir = scratch / "native-exp-q1"
+    if expq1_dir.exists():
+        shutil.rmtree(expq1_dir)  # never seal a stale registry
+    if expq1_on:
+        expq1_dir = private_dir(expq1_dir)
+        cmd += ["--exp-q1-attribution", str(expq1_dir)]
     rc = subprocess.run(cmd, env=env).returncode
     if not (native_out / "native_summary.json").exists():
         code = "NATIVE_FAILED"
@@ -3115,6 +3135,23 @@ def evaluate(args) -> int:
             code = json.loads((native_out / "native_status.json").read_text()).get("code", code)
         fail(code, out, {"nativeExit": rc}, rc if rc in (2, 4, 5) else 2)
     summ = json.loads((native_out / "native_summary.json").read_text(), parse_float=Decimal)
+    expq1_public = {"enabled": expq1_on, "schema": EXP_Q1_SCHEMA if expq1_on else None,
+                    "arms": {"informationalOnlySymbols": expq1_info or None,
+                             "residualHorizonAblation": bool(getattr(args, "exp_q1_residual_horizon_ablation", False)),
+                             "decisionChanging": bool(expq1_info) or bool(getattr(args, "exp_q1_residual_horizon_ablation", False))},
+                    "economicVerdict": "UNDEMONSTRATED"}
+    if expq1_on:
+        from research import expq1_reconcile  # type: ignore
+        missing = [n for n in EXP_Q1_PRIVATE_FILES if not (expq1_dir / n).is_file()]
+        if missing:
+            fail("EXP_Q1_REGISTRY_MISSING", out, {"missing": missing})
+        q1_errs, q1_info = expq1_reconcile.reconcile(native_out, expq1_dir)
+        if q1_errs:
+            fail("EXP_Q1_RECONCILE_FAILED", out, {"errors": q1_errs[:5]})
+        for n in EXP_Q1_PRIVATE_FILES:
+            shutil.move(str(expq1_dir / n), str(priv / n))  # per-trade: private only, sealed by 'seal'
+        expq1_public.update(reconciled=True, positions=q1_info["positions"], opportunities=q1_info["opportunities"],
+                            privateFiles={n: sha256_file(priv / n) for n in EXP_Q1_PRIVATE_FILES})
     for n in ("cycles.csv", "equity_daily.csv"):
         shutil.move(str(native_out / n), str(priv / n))  # B5: private only, sealed by 'seal'
     with open(priv / "cycles.csv", newline="") as f:
@@ -3129,11 +3166,17 @@ def evaluate(args) -> int:
     report, md = compute_report(summ, cycles, data_label, agg, terms_used, provenance, trade_from, end_ms, coverage, canonical, active_days=active_days)
     report["elapsedSeconds"] = round(time.time() - t0, 1)
     report["privateLedgers"] = {n: sha256_file(priv / n) for n in ("cycles.csv", "equity_daily.csv", "terms.normalized.json")}
+    if expq1_on:
+        report["privateLedgers"].update({n: sha256_file(priv / n) for n in EXP_Q1_PRIVATE_FILES})
+    report["expQ1"] = expq1_public
     write_json(out / "wave2_custody_evaluation.json", report)
     (out / "wave2_custody_evaluation.md").write_text(md)
     shutil.copyfile(native_out / "native_summary.json", out / "native_summary.json")
     write_json(out / "status.json", {"status": summ["status"], "economicStatus": report["economicStatus"],
                                      "dataLabel": data_label, "nativeExit": rc})
+    leaked = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name in EXP_Q1_PRIVATE_FILES)
+    if leaked:
+        fail("EXP_Q1_PLAINTEXT_IN_PUBLIC_ARTIFACT", out, {"files": leaked})
     with open(out / "SHA256SUMS", "w") as f:
         for p in sorted(out.iterdir()):
             if p.is_file() and p.name != "SHA256SUMS":
@@ -3232,6 +3275,12 @@ def main(argv=None) -> int:
                    help="optional native Wave2Eval signalEngineMode (default: omit -> CompactAlpha)")
     e.add_argument("--reuse-bars", action="store_true", default=False,
                    help="reuse verified scratch H1/M5 bars when tick inputs SHA-256 match")
+    e.add_argument("--exp-q1-attribution", action="store_true", default=False,
+                   help="EXP-Q1: emit the passive per-ID registry; sealed with the private ledgers, never public")
+    e.add_argument("--exp-q1-informational-symbols", nargs="*", default=None,
+                   help="EXP-Q1 arm C': symbols kept informational only (no monetary admission); decision-changing")
+    e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,
+                   help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
     s = sub.add_parser("seal")
     s.add_argument("--work", required=True)
     i = sub.add_parser("inspect")

@@ -1504,7 +1504,8 @@ internal static class Program
         for (var i = 0; i + 1 < args.Length; i += 2) opt[args[i].TrimStart('-')] = args[i + 1];
         try
         {
-            return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));
+            return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"),
+                opt.GetValueOrDefault("exp-q1-attribution"));
         }
         catch (Wave2Failure f)
         {
@@ -1553,9 +1554,12 @@ internal static class Program
         if (closedMs >= SessionCloseMinMs) g.SessionCloses++;
     }
 
-    private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)
+    private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath,
+        string? expQ1AttributionDir = null)
     {
         Directory.CreateDirectory(outDir);
+        // EXP-Q1: passive observer only (null unless --exp-q1-attribution is given). Never read back by the engine.
+        var q1 = ExpQ1PassiveRecorder.TryCreate(expQ1AttributionDir);
         using var cfgDoc = JsonDocument.Parse(File.ReadAllText(configPath));
         var cfg = cfgDoc.RootElement;
         decimal initialCapital = cfg.GetProperty("initialCapitalEur").GetDecimal();
@@ -1588,6 +1592,7 @@ internal static class Program
         if (h1.Count == 0) throw new Wave2Failure("INPUT_NO_H1_BARS");
         var firstMs = h1.Min(b => b.OpenMs);
         var terms = LoadTerms(termsPath, projectTariff, firstMs);
+        var expQ1Arms = ExpQ1ArmFlags.Parse(cfg, terms.Keys); // EXP-Q1 arms C'/D: opt-in, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -2210,6 +2215,7 @@ internal static class Program
                 executiveLastExecutable = subSet.Partition.ExecutableUniverse.Count;
                 foreach (var ed in subSet.Decisions)
                 {
+                    q1?.Executive("SUB", ed);
                     if (ed.Action == NativeExecutiveAuthority.ActionAdmit) executiveAdmits++;
                     else if (ed.Reason.StartsWith(NativeExecutiveAuthority.ReasonNotExecutable, StringComparison.Ordinal)) executiveNotExecutableRejects++;
                 }
@@ -2243,8 +2249,10 @@ internal static class Program
 
                 foreach (var rs in subSet.ExecutableSignals.OrderByDescending(x => x.ScoreLowerBound).ThenBy(x => x.Symbol, StringComparer.Ordinal))
                 {
-                    void CountSub(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
+                    void CountSub(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; q1?.Decision("SUB", subCloseMs, rs.Symbol, rs.HorizonHours, rs.Direction, reason); }
+                    q1?.Opportunity("SUB", subCloseMs, rs.Symbol, rs.HorizonHours, rs.Direction, rs.FamilyId, rs.Timeframe, rs.PredictedGrossEdgeBps, rs.ScoreLowerBound);
                     if (rs.Direction == 0 || rs.EdgeLcbBps <= 0d || rs.StopDistanceFraction <= 0d) continue;
+                    if (expQ1Arms.IsInformationalOnly(rs.Symbol)) { expQ1Arms.InformationalOnlyRejects++; CountSub(ExpQ1ArmFlags.RejectInformationalOnly); continue; }
                     if (!freshM5.TryGetValue(rs.Symbol, out var mb)) { CountSub("SKIP_NO_FRESH_QUOTE"); continue; }
                     var tSub = terms[rs.Symbol];
                     if (tSub.Exclusion is not null) { CountSub("SKIP_SYMBOL_EXCLUDED_" + tSub.Exclusion); continue; }
@@ -2360,6 +2368,7 @@ internal static class Program
                         InitialExpectedEdgeEur = Math.Max(0m, (candSub.ExpectedGrossPerUnitEur - candSub.ExpectedCostPerUnitEur) * decSub.VolumeUnits),
                         InitialPredictedGrossBps = rs.PredictedGrossEdgeBps, BestUnrealizedNetEur = 0m,
                     });
+                    q1?.Admit("SUB", subCloseMs, rs.Symbol, rs.HorizonHours, rs.Direction, positions[^1].Id, positions[^1].Units, positions[^1].EntryMid, cvSub);
                 }
             };
         }
@@ -2556,6 +2565,7 @@ internal static class Program
             for (var mi = 0; mi < maturedShadow.Count; mi++)
             {
                 var mo = maturedShadow[mi];
+                q1?.ShadowMatured(mo);
                 shadowMaturedCount++;
                 shadowNetBpsSum += mo.NetShadowBps;
                 if (mo.NetShadowBps > 0d) shadowPositiveNetCount++;
@@ -2574,6 +2584,7 @@ internal static class Program
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
+            IReadOnlyList<CausalRlsSignalCandidate> compactManagementSignals = Array.Empty<CausalRlsSignalCandidate>();
             if (isExecutiveSignalMode)
             {
                 var execEquity = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
@@ -2598,10 +2609,13 @@ internal static class Program
                 executiveLastExecutable = executiveSet.Partition.ExecutableUniverse.Count;
                 foreach (var ed in executiveSet.Decisions)
                 {
+                    q1?.Executive("H1", ed);
                     if (ed.Action == NativeExecutiveAuthority.ActionAdmit) executiveAdmits++;
                     else if (ed.Reason.StartsWith(NativeExecutiveAuthority.ReasonNotExecutable, StringComparison.Ordinal)) executiveNotExecutableRejects++;
                 }
                 compactAlphaSignals = executiveSet.ExecutableSignals;
+                // E14/E180: management of EXISTING positions sees all causal candidates (pre-admission); entries unchanged.
+                compactManagementSignals = executiveSet.ManagementSignals;
             }
             var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
@@ -2737,6 +2751,9 @@ internal static class Program
 
             // Val 8 Component E: Enqueue multi-family + MTF rawCandidates into ShadowCounterfactualReplay
             // (including candidates later soft-demoted by CausalUnitEconomicsAdapter so re-admission is 100% causal).
+            if (q1 is not null)
+                foreach (var q1c in rawCandidates)
+                    q1.Opportunity("H1", closeTime, q1c.Symbol, q1c.Horizon, q1c.Direction, q1c.FamilyId, q1c.Timeframe, q1c.MuHatBps, q1c.ScoreLowerBound);
             var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
             foreach (var sigShadow in rawCandidates)
             {
@@ -2777,6 +2794,7 @@ internal static class Program
                     sigShadow.FamilyId, sigShadow.Timeframe, Math.Abs(sigShadow.MuHatBps), shVolRatio)))
                 {
                     shadowEnqueuedCount++;
+                    q1?.ShadowEnqueued(h1StepIndex, closeTime, sigShadow.Symbol, sigShadow.Horizon, sigShadow.Direction);
                 }
             }
 
@@ -2790,6 +2808,7 @@ internal static class Program
             var competingSnapshots = new List<CompetingCandidateSnapshot>(rawCandidates.Count);
             foreach (var sig in rawCandidates)
             {
+                if (expQ1Arms.IsInformationalOnly(sig.Symbol)) continue; // EXP-Q1 C': no monetary role
                 var st = terms[sig.Symbol];
                 if (st.Exclusion is not null) continue;
                 if (!lastH1.TryGetValue(sig.Symbol, out var sb) || sb.OpenMs + Hour != closeTime) continue;
@@ -2867,7 +2886,7 @@ internal static class Program
 
                 if (isExecutiveSignalMode || signalEngineMode == SignalEngineMode.CausalOnlineRls)
                 {
-                    var activeApmSignals = isExecutiveSignalMode ? compactAlphaSignals : rlsSignals;
+                    var activeApmSignals = isExecutiveSignalMode ? compactManagementSignals : rlsSignals;
                     var bestRlsSig = activeApmSignals
                         .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && s.EdgeLcbBps > 0d)
                         .OrderByDescending(s => s.ScoreLowerBound)
@@ -2879,6 +2898,7 @@ internal static class Program
                         (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
                             p.Direction, curSigDir, curSigConf, bestRlsSig.EdgeLcbBps,
                             residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                        (residualEdgeBps, residualEdgeEur) = expQ1Arms.ApplyResidualHorizon(p.Direction, curSigDir, p.Horizon - p.BarsHeld, bestRlsSig.HorizonHours, residualEdgeBps, residualEdgeEur);
                     }
                 }
                 else
@@ -2898,6 +2918,7 @@ internal static class Program
                         (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
                             p.Direction, curSigDir, curSigConf, bestSymSig.MuHatBps,
                             residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                        (residualEdgeBps, residualEdgeEur) = expQ1Arms.ApplyResidualHorizon(p.Direction, curSigDir, p.Horizon - p.BarsHeld, bestSymSig.Horizon, residualEdgeBps, residualEdgeEur);
                     }
                     else if (bestMfSig is not null)
                     {
@@ -2906,6 +2927,7 @@ internal static class Program
                         (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
                             p.Direction, curSigDir, curSigConf, bestMfSig.ExpectedNetEdgeBps,
                             residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                        (residualEdgeBps, residualEdgeEur) = expQ1Arms.ApplyResidualHorizon(p.Direction, curSigDir, p.Horizon - p.BarsHeld, bestMfSig.SuggestedHorizonHours, residualEdgeBps, residualEdgeEur);
                     }
                 }
 
@@ -2982,12 +3004,14 @@ internal static class Program
             foreach (var sig in rawCandidates)
             {
                 signalByKey[(sig.Symbol, sig.Horizon, sig.Direction)] = sig;
+                // EXP-Q1 C': informational only, never ranked or admitted (no-op when the arm is off)
+                if (expQ1Arms.IsInformationalOnly(sig.Symbol)) { expQ1Arms.InformationalOnlyRejects++; decisions[ExpQ1ArmFlags.RejectInformationalOnly] = decisions.GetValueOrDefault(ExpQ1ArmFlags.RejectInformationalOnly) + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, ExpQ1ArmFlags.RejectInformationalOnly); continue; }
                 var st = terms[sig.Symbol];
                 // M31-m4: reject excluded/invalid candidates directly with exact skip reason before RankCandidates (no artificial placeholder).
-                if (st.Exclusion is not null) { decisions["SKIP_SYMBOL_EXCLUDED_" + st.Exclusion] = decisions.GetValueOrDefault("SKIP_SYMBOL_EXCLUDED_" + st.Exclusion) + 1; continue; }
-                if (!lastH1.TryGetValue(sig.Symbol, out var sb) || sb.OpenMs + Hour != closeTime) { decisions["SKIP_NO_FRESH_QUOTE"] = decisions.GetValueOrDefault("SKIP_NO_FRESH_QUOTE") + 1; continue; }
-                if (sb.AskC < sb.BidC || sb.BidC <= 0m) { decisions["SKIP_CROSSED_DECISION_QUOTE"] = decisions.GetValueOrDefault("SKIP_CROSSED_DECISION_QUOTE") + 1; continue; }
-                if (Fx(st.Contract.QuoteAsset) is not { } sfx) { decisions["SKIP_FX_CONVERSION_UNKNOWN"] = decisions.GetValueOrDefault("SKIP_FX_CONVERSION_UNKNOWN") + 1; continue; }
+                if (st.Exclusion is not null) { decisions["SKIP_SYMBOL_EXCLUDED_" + st.Exclusion] = decisions.GetValueOrDefault("SKIP_SYMBOL_EXCLUDED_" + st.Exclusion) + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_SYMBOL_EXCLUDED_" + st.Exclusion); continue; }
+                if (!lastH1.TryGetValue(sig.Symbol, out var sb) || sb.OpenMs + Hour != closeTime) { decisions["SKIP_NO_FRESH_QUOTE"] = decisions.GetValueOrDefault("SKIP_NO_FRESH_QUOTE") + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_NO_FRESH_QUOTE"); continue; }
+                if (sb.AskC < sb.BidC || sb.BidC <= 0m) { decisions["SKIP_CROSSED_DECISION_QUOTE"] = decisions.GetValueOrDefault("SKIP_CROSSED_DECISION_QUOTE") + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_CROSSED_DECISION_QUOTE"); continue; }
+                if (Fx(st.Contract.QuoteAsset) is not { } sfx) { decisions["SKIP_FX_CONVERSION_UNKNOWN"] = decisions.GetValueOrDefault("SKIP_FX_CONVERSION_UNKNOWN") + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_FX_CONVERSION_UNKNOWN"); continue; }
                 var scv = sfx.DebitToEur;
                 var sMinU = st.Contract.MinimumUnits;
                 var sStop = (decimal)sig.StopDistanceFraction * sb.MidC;
@@ -3003,7 +3027,7 @@ internal static class Program
                 var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
                     st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
                     _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime, SwapAccrualRounding.ExactFractional);
-                if (sSwapRaw is not decimal sv) { decisions["SKIP_SWAP_UNPRICEABLE"] = decisions.GetValueOrDefault("SKIP_SWAP_UNPRICEABLE") + 1; continue; }
+                if (sSwapRaw is not decimal sv) { decisions["SKIP_SWAP_UNPRICEABLE"] = decisions.GetValueOrDefault("SKIP_SWAP_UNPRICEABLE") + 1; q1?.Decision("H1", closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_SWAP_UNPRICEABLE"); continue; }
                 var sSwapCost = sv < 0m ? -sv / sMinU : 0m;
                 var sExpCost = sSpread * scv + sEntryComm + sExitComm + sSwapCost + 2m * slippageBps / 10_000m * sb.MidC * scv;
                 var expNetEur = (double)((sGross - sExpCost) * sMinU);
@@ -3017,6 +3041,7 @@ internal static class Program
                 if (!rc.Eligible)
                 {
                     decisions[rc.Reason] = decisions.GetValueOrDefault(rc.Reason) + 1;
+                    q1?.Decision("H1", closeTime, rc.Candidate.Symbol, rc.Candidate.HorizonHours, rc.Candidate.Direction, rc.Reason);
                     continue;
                 }
                 if (signalByKey.TryGetValue((rc.Candidate.Symbol, rc.Candidate.HorizonHours, rc.Candidate.Direction), out var sig))
@@ -3036,7 +3061,7 @@ internal static class Program
 
             foreach (var s in candidates)
             {
-                void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
+                void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; q1?.Decision("H1", closeTime, s.Symbol, s.Horizon, s.Direction, reason); }
                 var t = terms[s.Symbol];
                 if (t.Exclusion is not null) { Count("SKIP_SYMBOL_EXCLUDED_" + t.Exclusion); continue; }
                 if (!PortfolioCandidateRanker.TryValidateSymbolDirection(s.Symbol, s.Direction, activeDirections, out var dirReject))
@@ -3238,13 +3263,16 @@ internal static class Program
             if (ShouldAbortPendingFillsOnUnexecutedCloses(unexecutedActiveCloses, pendingFills.Count))
             {
                 decisions["SKIP_UNEXECUTED_ACTIVE_CLOSE"] = decisions.GetValueOrDefault("SKIP_UNEXECUTED_ACTIVE_CLOSE") + pendingFills.Count;
+                if (q1 is not null)
+                    foreach (var q1pf in pendingFills)
+                        q1.Decision("H1", closeTime, q1pf.Signal.Symbol, q1pf.Signal.Horizon, q1pf.Signal.Direction, "SKIP_UNEXECUTED_ACTIVE_CLOSE");
                 pendingFills.Clear();
             }
 
             // Phase B2: execute admitted entries at the open of each symbol's next executable M5 bar.
             foreach (var pf in pendingFills)
             {
-                void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
+                void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; q1?.Decision("H1", closeTime, pf.Signal.Symbol, pf.Signal.Horizon, pf.Signal.Direction, reason); }
                 var s = pf.Signal;
                 var t = pf.Terms;
                 var next = NextExecutableBar(s.Symbol, closeTime);
@@ -3271,6 +3299,7 @@ internal static class Program
                     FamilyId = s.FamilyId, Timeframe = s.Timeframe, EntryVolatilityBps = entryVolBps,
                     InitialExpectedEdgeEur = pf.ExpectedNetEur, InitialPredictedGrossBps = pf.PredictedGrossBps, BestUnrealizedNetEur = 0m,
                 });
+                q1?.Admit("H1", closeTime, s.Symbol, s.Horizon, s.Direction, positions[^1].Id, positions[^1].Units, positions[^1].EntryMid, pf.Cv);
             }
         }
         if (prevClose != long.MinValue) ProcessM5Window(prevClose, Math.Min(endMs, prevClose + Hour));
@@ -3644,7 +3673,9 @@ internal static class Program
             ["endUtc"] = Iso(endMs),
         };
         WriteLedgers(outDir, closed, equityDaily);
+        if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
+        q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
         return status == "EVALUATED" ? ExitOk : ExitInvalidAdmission;
     }
