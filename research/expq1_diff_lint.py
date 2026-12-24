@@ -56,6 +56,13 @@ EXACT_ADDED |= {
     "RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect",
     'if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();',
 }
+# D2 remediation (2026-12-24): opt-in realizable rejected-candidate calibration feed, identity when absent/false.
+EXACT_ADDED |= {
+    "var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent",
+    "d2Flags.OnH1Closed(closeTime, kv.Value, edgeCalibrator); // D2: identity when off; observations only after the outcome bar closed",
+    "d2Flags.Register(decision.Reason, closeTime, s.Symbol, s.Direction, s.Horizon, bar, stopDistance, slipReserve, CalibratorFamilyKey(t.AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps); // D2: identity when off",
+    'if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry();',
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",

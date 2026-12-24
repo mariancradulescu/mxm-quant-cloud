@@ -54,6 +54,14 @@ NEXT_DEV_ARMS = (
     {"arm_id": "N3_C_hk50_pltr_info", "mode": "CompactAlpha", "info": ("HK50", "PLTR.US"), "roster17": False,
      "role": "C with HK50 and PLTR.US informational only"},
 )
+# PR #1283 paired R1 measurement (opt-in, --r1-pair). Same authentic Dev window, same custodied data, real roster 17.
+# The control must equal N1 (flag absent); the only difference of the second arm is the R1 complete-cycle feed.
+R1_PAIR_ARMS = (
+    {"arm_id": "R1_N1_control", "mode": "CompactAlpha", "info": (), "roster17": True,
+     "role": "control: N1 real roster 17, R1 flag absent (must reproduce N1 when N1 also runs)"},
+    {"arm_id": "R1_N1_cycle_feed", "mode": "CompactAlpha", "info": (), "roster17": True, "r1": True,
+     "role": "N1 + R1 complete-cycle calibration feed (decision-changing, opt-in)"},
+)
 BASE_PRIVATE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json")
 PER_TRADE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json",
                    "exp_q1_opportunities.csv", "exp_q1_executed.csv", "exp_q1_manifest.json")
@@ -540,14 +548,45 @@ def next_dev_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
-def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False) -> dict[str, Any]:
+def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[str, Any]:
+    """Paired descriptive reading N1 vs N1+R1. No verdict, no promotion. Economic UNDEMONSTRATED."""
+    ids = [a["arm_id"] for a in R1_PAIR_ARMS]
+    ev = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
+    econ = {aid: _econ(e) for aid, e in ev.items()}
+    ctl, trt = summaries["R1_N1_control"], summaries["R1_N1_cycle_feed"]
+    if "remediationR1" in ctl or "remediationR1" not in trt:
+        raise SystemExit("MXM_R1_PAIR_FLAG_NOT_ISOLATED")
+    sha = lambda aid: hashlib.sha256((stage / aid / "cycles.csv").read_bytes()).hexdigest()
+    control = {"decisionDigestControl": _find(ctl, "decisionDigestSha256"), "cyclesShaControl": sha("R1_N1_control"),
+               "decisionDigestR1": _find(trt, "decisionDigestSha256"), "cyclesShaR1": sha("R1_N1_cycle_feed")}
+    if "N1_roster17_real" in summaries:
+        control["decisionDigestN1"] = _find(summaries["N1_roster17_real"], "decisionDigestSha256")
+        control["cyclesShaN1"] = sha("N1_roster17_real")
+        control["controlReproducesN1"] = (control["decisionDigestN1"] == control["decisionDigestControl"]
+                                          and control["cyclesShaN1"] == control["cyclesShaControl"])
+        if not control["controlReproducesN1"]:
+            raise SystemExit("MXM_R1_PAIR_CONTROL_NOT_REPRODUCED")
+    a, c = econ["R1_N1_cycle_feed"], econ["R1_N1_control"]
+    g = lambda k: None if a[k] is None or c[k] is None else a[k] - c[k]
+    return {"schema": "mxm.remediation.r1.pair.v1", "optIn": True, "window": DEV_WINDOW,
+            "arms": {x["arm_id"]: x["role"] for x in R1_PAIR_ARMS}, "control": control, "economics": econ,
+            "deltaR1MinusControl": {"deltaGrossEur_BRUT": g("grossMidEur_BRUT"), "deltaCostsEur": g("costsSpreadCommissionSlippageEur"),
+                                    "deltaSwapEur": g("swapEur"), "deltaNetEur_NET": g("netEur_NET"),
+                                    "deltaClosedCycles": g("closedCycles")},
+            "r1Telemetry": trt.get("remediationR1"),
+            "reading": "descriptive only; single paired Dev measurement; no KILL/promotion verdict; economic UNDEMONSTRATED",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
+def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False,
+                    r1_pair: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
     work, out = work.resolve(), out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -563,6 +602,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-q1-residual-horizon-ablation")
         if arm.get("roster17"):
             cmd.append("--exp-q1-roster-17")
+        if arm.get("r1"):
+            cmd.append("--remediation-r1-cycle-feed")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -620,6 +661,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     next_dev = None
     if next_dev_arms:
         next_dev = next_dev_reading(stage, out, summaries)
+    r1_pair_rep = r1_pair_reading(stage, out, summaries) if r1_pair else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -632,6 +674,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     }
     if next_dev is not None:
         report["nextDevExperiment"] = next_dev
+    if r1_pair_rep is not None:
+        report["remediationR1Pair"] = r1_pair_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -669,8 +713,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--run-native", action="store_true", required=True)
     ap.add_argument("--next-dev-arms", action="store_true", default=False,
                    help="opt-in: also run the next Dev arms N0..N3 (control 25, real roster 17, HK50 info, HK50+PLTR info)")
+    ap.add_argument("--r1-pair", action="store_true", default=False,
+                    help="opt-in (PR #1283): paired Dev measurement N1 (roster 17) vs N1 + R1 complete-cycle calibration feed")
     a = ap.parse_args(argv)
-    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms)
+    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0

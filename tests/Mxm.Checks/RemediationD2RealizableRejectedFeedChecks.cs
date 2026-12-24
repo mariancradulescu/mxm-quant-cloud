@@ -1,0 +1,121 @@
+// D2 remediation checks (synthetic, no economic qualification): realizable rejected-candidate observer.
+// Witnesses: eligibility only for REJECT_NO_NET_EDGE; documented stop side (long BID low, short ASK high); gap fill at
+// the open; stop-first within a bar; horizon exit at the executable close side; anti-lookahead (bars before the decision
+// or closing after "now" are never used); one pending per (symbol, horizon, direction); a frozen bucket thaws ONLY when
+// realizable outcomes are positive, with the calibrator configuration unchanged.
+#nullable enable
+using System;
+using System.Linq;
+using Mxm.Core.CleanSlate;
+
+public static class RemediationD2RealizableRejectedFeedChecks
+{
+    private const long H = 3_600_000L;
+
+    private static RejectedCandidateRegistration Reg(string sym, int dir, int hz, long t, decimal bid = 100m, decimal ask = 100.02m,
+        decimal stopDist = 1m, decimal reserve = 0.05m, double pred = 50d) =>
+        new(sym, dir, hz, t, bid, ask, stopDist, reserve, "fx:CA", "H1", CausalVolatilityRegime.Mid, pred);
+
+    private static RealizableBidAskBar Bar(string sym, long open, decimal o, decimal h, decimal l, decimal c, decimal spr = 0.02m) =>
+        new(sym, open, open + H, o, h, l, c, o + spr, h + spr, l + spr, c + spr);
+
+    public static void Run(Action<bool, string> check)
+    {
+        const long T0 = 1_700_000_000_000L;
+        // eligibility
+        var ob = new RealizableRejectedCandidateObserver();
+        check(!ob.TryRegister("REJECT_GRANULARITY_FRONTIER", Reg("EURUSD", 1, 3, T0)), "D2_ONLY_NO_NET_EDGE_ELIGIBLE");
+        check(!ob.TryRegister(null, Reg("EURUSD", 1, 3, T0)), "D2_NULL_REASON_INELIGIBLE");
+        check(!ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 0, 3, T0)), "D2_INVALID_DIRECTION_REFUSED");
+        check(!ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 3, T0, bid: 100m, ask: 99m)), "D2_CROSSED_QUOTE_REFUSED");
+        check(!ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 3, T0, stopDist: 0m)), "D2_ZERO_STOP_REFUSED");
+        check(ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 3, T0)), "D2_ELIGIBLE_REGISTERED");
+        check(!ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 3, T0 + H)), "D2_DUPLICATE_PENDING_REFUSED");
+        check(ob.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", -1, 3, T0 + H)), "D2_OPPOSITE_DIRECTION_SEPARATE");
+
+        // anti-lookahead: the decision bar itself (opened before the decision) and not-yet-closed bars are ignored
+        var a = new RealizableRejectedCandidateObserver();
+        a.TryRegister("REJECT_NO_NET_EDGE", Reg("XAU", 1, 1, T0));
+        check(a.OnBarsClosed(T0, new[] { Bar("XAU", T0 - H, 100m, 120m, 99.5m, 110m) }).Count == 0, "D2_DECISION_BAR_NOT_USED");
+        check(a.OnBarsClosed(T0 + H - 1, new[] { Bar("XAU", T0, 100m, 120m, 99.5m, 110m) }).Count == 0 && a.IgnoredBarsNotYetClosed == 1,
+            "D2_UNCLOSED_BAR_IGNORED_NO_LOOKAHEAD");
+        var ha = a.OnBarsClosed(T0 + H, new[] { Bar("XAU", T0, 100m, 120m, 99.5m, 110m) });
+        check(ha.Count == 1 && ha[0].ExitReason == RealizableRejectedCandidateObserver.ExitHorizon && ha[0].ExitTimeUtcMs == T0 + H &&
+              ha[0].ExitExecPrice == 110m && ha[0].EntryExecPrice == 100.02m, "D2_HORIZON_EXIT_LONG_AT_BID_CLOSE_DATED_AT_BAR_CLOSE");
+        // gross mid: entry mid 100.01, exit mid 110.01 -> +999.9 bps ; executable: (110-100.02)/100.01
+        check(Math.Abs(ha[0].GrossMidBps - (double)(10m / 100.01m * 10_000m)) < 1e-6 &&
+              Math.Abs(ha[0].ExecutableBps - (double)(9.98m / 100.01m * 10_000m)) < 1e-6 && ha[0].ExecutableBps < ha[0].GrossMidBps,
+            "D2_GROSS_MID_AND_EXECUTABLE_BPS");
+        check(ha[0].ToCalibrationObservation().CloseTimeUtcMs == T0 + H && ha[0].ToCalibrationObservation().PredictedGrossEdgeBps == 50d,
+            "D2_CALIBRATION_OBSERVATION_DATED_AT_OUTCOME");
+
+        // stop side long: stop = 100.02 - 1 = 99.02, triggered on BID low; fill = stop - reserve
+        var l = new RealizableRejectedCandidateObserver();
+        l.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 5, T0));
+        var lo = l.OnBarsClosed(T0 + H, new[] { Bar("EURUSD", T0, 100m, 101m, 99.0m, 100.8m) });
+        check(lo.Count == 1 && lo[0].ExitReason == RealizableRejectedCandidateObserver.ExitStop && lo[0].ExitExecPrice == 98.97m,
+            "D2_LONG_STOP_ON_BID_LOW_STOP_FIRST_FILL_MINUS_RESERVE");
+        // long: ASK low touches stop but BID low does not -> no stop (documented side)
+        var l2 = new RealizableRejectedCandidateObserver();
+        l2.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 5, T0));
+        check(l2.OnBarsClosed(T0 + H, new[] { new RealizableBidAskBar("EURUSD", T0, T0 + H, 100m, 101m, 99.03m, 100m, 100.02m, 101.02m, 99.02m, 100.02m) }).Count == 0,
+            "D2_LONG_STOP_NOT_ON_ASK_SIDE");
+        // long gap through stop: fill at BID open if worse than stop - reserve
+        var g = new RealizableRejectedCandidateObserver();
+        g.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 5, T0));
+        var go = g.OnBarsClosed(T0 + 3 * H, new[] { Bar("EURUSD", T0 + 2 * H, 97m, 98m, 96m, 97.5m) });
+        check(go.Count == 1 && go[0].ExitReason == RealizableRejectedCandidateObserver.ExitStopGap && go[0].ExitExecPrice == 97m && go[0].GrossMidBps < -290d,
+            "D2_LONG_GAP_FILL_AT_BID_OPEN");
+        // short: stop = 100 + 1 = 101 triggered on ASK high
+        var sh = new RealizableRejectedCandidateObserver();
+        sh.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", -1, 5, T0));
+        var so = sh.OnBarsClosed(T0 + H, new[] { Bar("EURUSD", T0, 100m, 100.99m, 99m, 99.5m) }); // ASK high = 101.01
+        check(so.Count == 1 && so[0].ExitExecPrice == 101.05m && so[0].GrossMidBps < 0d, "D2_SHORT_STOP_ON_ASK_HIGH_PLUS_RESERVE");
+        var sh2 = new RealizableRejectedCandidateObserver();
+        sh2.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", -1, 2, T0));
+        check(sh2.OnBarsClosed(T0 + H, new[] { Bar("EURUSD", T0, 100m, 100.9m, 99m, 99.5m) }).Count == 0 && sh2.PendingCount == 1, "D2_SHORT_HOLDS_BEFORE_HORIZON");
+        var so2 = sh2.OnBarsClosed(T0 + 2 * H, new[] { Bar("EURUSD", T0 + H, 99.5m, 99.8m, 98m, 98.5m) });
+        check(so2.Count == 1 && so2[0].ExitExecPrice == 98.52m && so2[0].GrossMidBps > 0d && sh2.PendingCount == 0, "D2_SHORT_HORIZON_EXIT_AT_ASK_CLOSE");
+        // same bar replay never advances twice
+        var rp = new RealizableRejectedCandidateObserver();
+        rp.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 2, T0));
+        rp.OnBarsClosed(T0 + H, new[] { Bar("EURUSD", T0, 100m, 100.5m, 99.5m, 100.1m) });
+        check(rp.OnBarsClosed(T0 + H, new[] { Bar("EURUSD", T0, 100m, 100.5m, 99.5m, 100.1m) }).Count == 0 && rp.PendingCount == 1, "D2_SAME_BAR_NOT_COUNTED_TWICE");
+
+        // frozen bucket mechanism: calibrator at zero edge stays frozen without observations, thaws only on positive
+        // realizable outcomes, stays frozen on negative ones; config unchanged.
+        var cfg = new CausalEdgeCalibratorConfig();
+        var calFrozen = new CausalOnlineEdgeCalibrator(cfg);
+        long t = T0;
+        for (var i = 0; i < 40; i++) { t += 24 * H; var pred = 40d + (i % 5) * 10d; calFrozen.ObserveIfMatured(new EdgeCalibrationObservation("fx:CA", "H1", CausalVolatilityRegime.Mid, pred, -0.6d * pred, t), t); }
+        check(calFrozen.CalibrateGrossEdgeBps("fx:CA", "H1", CausalVolatilityRegime.Mid, 60d).CalibratedGrossEdgeBps == 0d, "D2_BUCKET_FROZEN_AT_ZERO");
+        RealizableRejectedCandidateObserver Feed(CausalOnlineEdgeCalibrator cal, bool favorable, ref long tt)
+        {
+            var o = new RealizableRejectedCandidateObserver();
+            for (var i = 0; i < 120; i++)
+            {
+                var pred = 40d + (i % 5) * 10d;
+                o.TryRegister("REJECT_NO_NET_EDGE", Reg("EURUSD", 1, 1, tt, pred: pred));
+                var mv = favorable ? (decimal)(pred * 0.8d) / 100m : -(decimal)(pred * 0.5d) / 100m; // bps of ~100 price
+                var c = 100m + mv;
+                var outs = o.OnBarsClosed(tt + H, new[] { Bar("EURUSD", tt, 100m, Math.Max(100m, c), Math.Min(100m, c) , c) });
+                foreach (var x in outs) cal.ObserveIfMatured(x.ToCalibrationObservation(), tt + H);
+                tt += 24 * H;
+            }
+            return o;
+        }
+        var calUp = new CausalOnlineEdgeCalibrator(cfg); var calDown = new CausalOnlineEdgeCalibrator(cfg);
+        long t1 = T0; long t2 = T0;
+        for (var i = 0; i < 40; i++) { t1 += 24 * H; var pred = 40d + (i % 5) * 10d; calUp.ObserveIfMatured(new EdgeCalibrationObservation("fx:CA", "H1", CausalVolatilityRegime.Mid, pred, -0.6d * pred, t1), t1); }
+        for (var i = 0; i < 40; i++) { t2 += 24 * H; var pred = 40d + (i % 5) * 10d; calDown.ObserveIfMatured(new EdgeCalibrationObservation("fx:CA", "H1", CausalVolatilityRegime.Mid, pred, -0.6d * pred, t2), t2); }
+        var oUp = Feed(calUp, true, ref t1); var oDown = Feed(calDown, false, ref t2);
+        var eUp = calUp.CalibrateGrossEdgeBps("fx:CA", "H1", CausalVolatilityRegime.Mid, 60d);
+        var eDown = calDown.CalibrateGrossEdgeBps("fx:CA", "H1", CausalVolatilityRegime.Mid, 60d);
+        check(oUp.Matured == 120 && oDown.Matured == 120, "D2_FEED_ALL_MATURED");
+        check(eUp.CalibratedGrossEdgeBps > 0d, "D2_POSITIVE_REALIZABLE_OUTCOMES_THAW_BUCKET");
+        check(eDown.CalibratedGrossEdgeBps == 0d, "D2_NEGATIVE_REALIZABLE_OUTCOMES_KEEP_BUCKET_FROZEN");
+        check(cfg == new CausalEdgeCalibratorConfig(), "D2_CALIBRATOR_CONFIG_UNCHANGED");
+        // the shadow policy (A1-bis) remains disabled; the observer does not touch it
+        check(!new ShadowCalibratorFeedPolicy().FeedMidToMidShadowIntoEdgeCalibrator, "D2_MID_TO_MID_SHADOW_FEED_STILL_DISABLED");
+    }
+}
