@@ -281,7 +281,7 @@ class MonthlyCounters(unittest.TestCase):
         feb = int(datetime(2025, 2, 15, tzinfo=timezone.utc).timestamp() * 1000)
         ops = [dict(opp(jan), final_reason="REJECT_NO_NET_EDGE", reason_trail="CANDIDATE|REJECT_NO_NET_EDGE", executive_action="REJECT",
                     executive_reason="NOT_EXECUTABLE"),
-               dict(opp(jan, "SUB"), position_id="P7", final_reason="ADMIT", reason_trail="CANDIDATE|ADMIT|FILLED:P7"),
+               dict(opp(jan, "SUB"), position_id="P7", final_reason="FILLED:P7", reason_trail="CANDIDATE|EXEC:ADMIT:ADMIT_EXECUTABLE_UNIVERSE|FILLED:P7"),
                dict(opp(feb), final_reason="REJECT_BREAKER_SCORE", reason_trail="CANDIDATE|REJECT_BREAKER_SCORE")]
         cycs = [cyc(jan, jan + H1)]
         m = Q.monthly_decision_counters(ops, cycs)
@@ -289,12 +289,16 @@ class MonthlyCounters(unittest.TestCase):
         self.assertEqual(months["2025-01"]["opportunities"], 2)
         self.assertEqual(months["2025-01"]["filled"], 1)
         self.assertEqual(months["2025-01"]["byPath"], {"H1": 1, "SUB": 1})
-        self.assertEqual(months["2025-01"]["finalReason"], {"ADMIT": 1, "REJECT_NO_NET_EDGE": 1})
+        # native value for an executed opportunity is final_reason=FILLED:<positionId>; it must be published as FILLED
+        self.assertEqual(months["2025-01"]["finalReason"], {"FILLED": 1, "REJECT_NO_NET_EDGE": 1})
+        self.assertEqual(months["2025-01"]["reasonTrail"].get("FILLED"), 1)
         self.assertEqual(months["2025-01"]["executiveReason"], {"REJECT:NOT_EXECUTABLE": 1})
         self.assertEqual(months["2025-02"]["opportunities"], 1)
         self.assertEqual(months["2025-02"]["filled"], 0)
         self.assertEqual(months["2025-01"]["closedCyclesByExitMonth"], 1)
-        self.assertNotIn("P7", json.dumps(m))
+        txt = json.dumps(m)
+        self.assertNotIn("P7", txt)
+        self.assertNotIn("FILLED:", txt)
         self.assertTrue(m["passive"] and not m["decisionChanging"])
 
     def test_arm_metrics_includes_counters(self):
@@ -302,6 +306,57 @@ class MonthlyCounters(unittest.TestCase):
             d = Path(td)
             make_ledgers(d, [opp(B, "H1")], [cyc(B - 2 * H1, B)])
             self.assertIn("monthlyDecisionCounters", Q.arm_metrics(d, {}))
+
+
+    def test_native_filled_ids_normalized_in_every_public_counter_field(self):
+        jan = int(datetime(2025, 1, 15, tzinfo=timezone.utc).timestamp() * 1000)
+        ops = [dict(opp(jan), position_id="C12", final_reason="FILLED:C12", reason_trail="CANDIDATE|FILLED:C12",
+                    executive_action="ADMIT", executive_reason="ADMIT_EXECUTABLE_UNIVERSE"),
+               dict(opp(jan, "SUB"), position_id="C130", final_reason="FILLED:C130", reason_trail="CANDIDATE|FILLED:C130",
+                    executive_action="ADMIT", executive_reason="FILLED:C130"),
+               dict(opp(jan, "FILLED:C131"), position_id="", final_reason="REJECT_NO_NET_EDGE", reason_trail="CANDIDATE|REJECT_NO_NET_EDGE")]
+        m = Q.monthly_decision_counters(ops, [])
+        b = m["months"]["2025-01"]
+        self.assertEqual(b["finalReason"], {"FILLED": 2, "REJECT_NO_NET_EDGE": 1})
+        self.assertEqual(b["reasonTrail"]["FILLED"], 2)
+        self.assertEqual(b["executiveReason"], {"ADMIT:ADMIT_EXECUTABLE_UNIVERSE": 1, "ADMIT:FILLED": 1})
+        self.assertEqual(b["byPath"], {"FILLED": 1, "H1": 1, "SUB": 1})
+        self.assertEqual(b["filled"], 2)
+        txt = json.dumps(m)
+        for leak in ("C12", "C130", "C131", "FILLED:"):
+            self.assertNotIn(leak, txt)
+
+
+class EntryMsFailClosed(unittest.TestCase):
+    def test_empty_or_absent_entry_ms_is_unparsable_and_stops_guard(self):
+        for c in ({"entry_ms": "", "exit_ms": str(B - H1)}, {"entry_ms": "   ", "exit_ms": str(B - H1)},
+                  {"exit_ms": str(B - H1)}):
+            with self.subTest(c=c):
+                d = Q.oos_boundary_guard([opp(B - H1)], [c])
+                self.assertTrue(d["offending"])
+                self.assertEqual(d["relation"], "UNPARSABLE")
+                self.assertEqual(d["offendingByKind"], {"entry": ["UNPARSABLE"]})
+                self.assertGreaterEqual(d["unparsableRows"], 1)
+
+    def test_arm_metrics_stops_on_blank_entry_ms(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            make_ledgers(d, [opp(B - H1)], [dict(cyc(B - 2 * H1, B - H1), entry_ms="")])
+            with self.assertRaises(Q.OosRowSeen) as cm:
+                Q.arm_metrics(d, {})
+            self.assertEqual(str(cm.exception), "MXM_EXP_Q1_OOS_ROW_SEEN")
+            self.assertEqual(cm.exception.diagnostic["relation"], "UNPARSABLE")
+
+    def test_boundary_rules_preserved_with_valid_entry_ms(self):
+        g = Q.oos_boundary_guard
+        self.assertFalse(g([opp(B, "SUB")], [])["offending"])
+        self.assertFalse(g([opp(B, "H1")], [])["offending"])
+        self.assertFalse(g([], [cyc(B - 2 * H1, B)])["offending"])
+        self.assertEqual(g([], [cyc(B, B)])["relation"], "EQUAL_BOUNDARY")
+        self.assertTrue(g([opp(B + 1, "SUB")], [])["offending"])
+        self.assertTrue(g([], [cyc(B - H1, B + 1)])["offending"])
+        self.assertTrue(g([], [cyc(B + 1, B + H1)])["offending"])
+        self.assertTrue(g([], [{"entry_ms": "x", "exit_ms": str(B - H1)}])["offending"])
 
 
 class WorkflowOptIn(unittest.TestCase):

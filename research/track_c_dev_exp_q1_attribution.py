@@ -19,6 +19,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -194,20 +195,25 @@ def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> 
                 flag("exit", rel)
             elif rel == "EQUAL_BOUNDARY":
                 d["exitsEqualBoundaryAccepted"] += 1
-        if c.get("entry_ms") not in (None, ""):
-            try:
-                em = int(c["entry_ms"])
-            except (TypeError, ValueError):
-                d["unparsableRows"] += 1
-                flag("entry", "UNPARSABLE")
-                continue
-            rel = _classify(em)
-            if rel == "AFTER_BOUNDARY":
-                d["entriesAfterBoundary"] += 1
-                flag("entry", rel)
-            elif rel == "EQUAL_BOUNDARY":
-                d["entriesEqualBoundary"] += 1
-                flag("entry", rel)
+        raw_entry = c.get("entry_ms")
+        # PR1282-m1: a missing, empty or blank entry_ms cannot prove entry < boundary -> fail closed (UNPARSABLE).
+        if raw_entry is None or (isinstance(raw_entry, str) and raw_entry.strip() == ""):
+            d["unparsableRows"] += 1
+            flag("entry", "UNPARSABLE")
+            continue
+        try:
+            em = int(raw_entry)
+        except (TypeError, ValueError):
+            d["unparsableRows"] += 1
+            flag("entry", "UNPARSABLE")
+            continue
+        rel = _classify(em)
+        if rel == "AFTER_BOUNDARY":
+            d["entriesAfterBoundary"] += 1
+            flag("entry", rel)
+        elif rel == "EQUAL_BOUNDARY":
+            d["entriesEqualBoundary"] += 1
+            flag("entry", rel)
     d["offending"] = bool(relations)
     d["offendingByKind"] = {k: sorted(v) for k, v in sorted(relations.items())}
     allrel = set().union(*relations.values()) if relations else set()
@@ -217,6 +223,15 @@ def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> 
                      else "EQUAL_BOUNDARY" if eq else "UNPARSABLE")
     d["sealedRowsPublished"] = False
     return d
+
+
+_FILLED_ID = re.compile(r"FILLED:[^|:\s]+")
+
+
+def _public_reason(value: str) -> str:
+    """PR1282-M1: the native recorder writes FILLED:<positionId> (ExpQ1PassiveRecorder.Admit). Public aggregate counters
+    keep only the FILLED marker, never the per-trade position id. Applied to every published reason/path key."""
+    return _FILLED_ID.sub("FILLED", value)
 
 
 def monthly_decision_counters(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> dict[str, Any]:
@@ -239,19 +254,20 @@ def monthly_decision_counters(ops: list[dict[str, str]], cyc: list[dict[str, str
             continue
         b = bucket(month(ms))
         b["opportunities"] += 1
-        pth = (o.get("path") or "").strip() or "UNKNOWN"
+        pth = _public_reason((o.get("path") or "").strip() or "UNKNOWN")
         b["byPath"][pth] = b["byPath"].get(pth, 0) + 1
         if (o.get("position_id") or "").strip():
             b["filled"] += 1
-        fr = (o.get("final_reason") or "").strip() or "NO_FINAL_REASON"
+        fr = _public_reason((o.get("final_reason") or "").strip() or "NO_FINAL_REASON")
         b["finalReason"][fr] = b["finalReason"].get(fr, 0) + 1
         er = (o.get("executive_reason") or "").strip()
         if er:
-            key = ((o.get("executive_action") or "").strip() + ":" + er).strip(":")
+            key = _public_reason(((o.get("executive_action") or "").strip() + ":" + er).strip(":"))
             b["executiveReason"][key] = b["executiveReason"].get(key, 0) + 1
         for r in (o.get("reason_trail") or "").split("|"):
             r = r.strip()
-            if r and not r.startswith("FILLED:"):
+            r = _public_reason(r)  # PR1282-M1: FILLED:<id> -> FILLED (count the fill, drop the position id)
+            if r:
                 b["reasonTrail"][r] = b["reasonTrail"].get(r, 0) + 1
     for c in cyc:
         try:
@@ -266,7 +282,7 @@ def monthly_decision_counters(ops: list[dict[str, str]], cyc: list[dict[str, str
         for k in ("byPath", "finalReason", "executiveReason", "reasonTrail"):
             b[k] = dict(sorted(b[k].items()))
     return {"schema": "mxm.expq1.monthly_decision_counters.v1", "passive": True, "decisionChanging": False,
-            "note": "aggregate counts only; FILLED:<id> trail entries are excluded (per-trade ids never public)",
+            "note": "aggregate counts only; a FILLED marker carrying a position id is normalized to FILLED in byPath, finalReason, executiveReason and reasonTrail (per-trade ids never public)",
             "months": dict(sorted(out.items()))}
 
 
