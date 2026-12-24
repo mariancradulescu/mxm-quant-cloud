@@ -1,4 +1,28 @@
 using Mxm.Core;
+if (args is ["--gate1-late-evidence"])
+{
+    Environment.Exit(Gate1LateEvidenceRemedyChecks.RunVerbose() == 0 ? 0 : 1);
+}
+if (args is ["--gate1-preflow-authentic", var gate1TicksGz, var gate1OutJson])
+{
+    Environment.Exit(Gate1AuthenticPreFlowVerify.Run(gate1TicksGz, gate1OutJson));
+}
+if (args is ["--gate1-ia3-m1"])
+{
+    Environment.Exit(Gate1Ia3M1Checks.RunVerbose() == 0 ? 0 : 1);
+}
+if (args is ["--gate1-interval"])
+{
+    Environment.Exit(Gate1PreFlowIntervalChecks.RunVerbose() == 0 ? 0 : 1);
+}
+if (args is ["--gate1-igm"])
+{
+    Environment.Exit(Gate1IgM1M2Checks.RunVerbose() == 0 ? 0 : 1);
+}
+if (args is ["--gate1-cashflow-peak"])
+{
+    Environment.Exit(Gate1CashFlowPeakChecks.RunVerbose() == 0 ? 0 : 1);
+}
 if(args is ["--mature-held-proposals",var heldSource,var heldOutput])
 {
     NativeMatureHeldChecks.ReadFrozen(heldSource,heldOutput);return;
@@ -142,6 +166,11 @@ var wave2ChecksBefore = passed;
 CleanSlateMhTsrChecks.Run(Check);
 CleanSlateDualModeReplayChecks.Run(Check);
 CleanSlateCloudParityChecks.Run(Check);
+Gate1CashFlowPeakChecks.Run(Check);
+Gate1IgM1M2Checks.Run(Check);
+Gate1PreFlowIntervalChecks.Run(Check);
+Gate1LateEvidenceRemedyChecks.Run(Check);
+Gate1Ia3M1Checks.Run(Check);
 CleanSlateVal3QuantCoreChecks.Run(Check);
 Pr1236And1237PortChecks.Run(Check);
 Val3P0HwmAndContractAuthorityChecks.Run(Check);

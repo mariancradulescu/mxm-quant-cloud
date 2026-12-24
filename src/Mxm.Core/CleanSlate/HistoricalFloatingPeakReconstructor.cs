@@ -136,7 +136,9 @@ public sealed record HistoricalFloatingPeakInput(
     IReadOnlyDictionary<string, HistoricalSymbolCoverage> SymbolCoverage,
     long AsOfUtcMs,
     decimal CurrentEquityEur,
-    IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null);
+    IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null,
+    IReadOnlyList<CashFlowExposureWindow>? ExposureWindows = null,
+    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null);
 
 public sealed record HistoricalFloatingPeakResult(
     bool IsValid,
@@ -215,7 +217,12 @@ public static class HistoricalFloatingPeakReconstructor
                     var balBefore = baseEngine.RealizedBalanceEur;
                     var uBefore = baseEngine.Units;
                     var d = sortedDeals[dealIdx++];
-                    baseEngine.ApplyRealizedDeal(d, 0m);
+                    // Gate 1: peak-neutral when another exposure is demonstrably open at the deal moment.
+                    if (input.ExposureWindows is not null &&
+                        CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(input.ExposureWindows, d.TimestampUtcMs, d.AfterSameTimestampCashFlows))
+                        baseEngine.ApplyRealizedDealPeakNeutral(d);
+                    else
+                        baseEngine.ApplyRealizedDeal(d, 0m);
                     checkpoints.Add(new TimelineCheckpoint(d.TimestampUtcMs, true, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
                 }
 
@@ -224,7 +231,12 @@ public static class HistoricalFloatingPeakReconstructor
                     var balBefore = baseEngine.RealizedBalanceEur;
                     var uBefore = baseEngine.Units;
                     var cf = sortedCfs[cfIdx++];
-                    baseEngine.ApplyCashFlow(cf, 0m);
+                    // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated.
+                    if (cf.PreCashFlowEquityEur is null && input.ExposureWindows is not null &&
+                        CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(input.ExposureWindows, cf.TimestampUtcMs))
+                        baseEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, input.PreEquityIntervalResolver?.Invoke(cf));
+                    else
+                        baseEngine.ApplyCashFlow(cf, 0m);
                     txUnitsBounds[cf.TransactionId] = (uBefore, baseEngine.Units);
                     checkpoints.Add(new TimelineCheckpoint(cf.TimestampUtcMs, false, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
                 }
@@ -236,7 +248,12 @@ public static class HistoricalFloatingPeakReconstructor
                     var balBefore = baseEngine.RealizedBalanceEur;
                     var uBefore = baseEngine.Units;
                     var d = sortedDeals[dealIdx++];
-                    baseEngine.ApplyRealizedDeal(d, 0m);
+                    // Gate 1: peak-neutral when another exposure is demonstrably open at the deal moment.
+                    if (input.ExposureWindows is not null &&
+                        CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(input.ExposureWindows, d.TimestampUtcMs, d.AfterSameTimestampCashFlows))
+                        baseEngine.ApplyRealizedDealPeakNeutral(d);
+                    else
+                        baseEngine.ApplyRealizedDeal(d, 0m);
                     checkpoints.Add(new TimelineCheckpoint(d.TimestampUtcMs, true, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
                 }
             }
