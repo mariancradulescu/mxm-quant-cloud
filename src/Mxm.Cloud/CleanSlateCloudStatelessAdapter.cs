@@ -810,8 +810,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         var intents = new List<CloudActiveManagementIntent>();
         if (ledger.OpenPositions is null || ledger.OpenPositions.Count == 0) return intents;
 
-        // Main (0e85f67d) Wave2Eval feeds ExecutableSignals to APM; PR #1276 switches it to ManagementSignals.
-        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ExecutableSignals;
+        // main 5ff3af1f (PR #1276, E14/E180): Wave2Eval feeds executiveSet.ManagementSignals to APM (all causal
+        // candidates before the entry-admission filters). Entries and rotation candidates stay on ExecutableSignals.
+        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ManagementSignals;
 
         var equity = ledger.EquityEur;
         decimal usedMargin = 0m;

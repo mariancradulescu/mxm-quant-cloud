@@ -8,9 +8,9 @@
 //    "R1-M4 (SEM-M1 active in-loop)"): Wave2 anti-churn config, causal residual-edge rule
 //    (ComputeCausalResidualEdge), best strictly-causal management signal per symbol, residual-edge
 //    horizon decay, and the OpenPositionSnapshot fed to CleanSlateActivePositionManager.Evaluate.
-//  * Management signals are supplied by the caller. On main (0e85f67d) Wave2Eval feeds
-//    ExecutiveDecisionSet.ExecutableSignals in executive modes; PR #1276 (E14/E180) switches Wave2Eval to
-//    ExecutiveDecisionSet.ManagementSignals. Callers therefore pass the list explicitly.
+//  * Management signals are supplied by the caller. Since main 5ff3af1f (PR #1276, E14/E180) Wave2Eval feeds
+//    ExecutiveDecisionSet.ManagementSignals in executive modes; Replay and Cloud pass the same list.
+//    Callers pass the list explicitly.
 //  * Competing-candidate snapshots (opportunity rotation) stay surface-built: Wave2Eval prices them with its
 //    own broker-terms commission/swap/FX model; Replay/Cloud price them with the canonical executive
 //    CleanSlateCandidate economics. This is documented as an open parity gap (see report).

@@ -950,8 +950,9 @@ public sealed class CleanSlateCoreSession
         if (_openPositions.Count == 0 || _candidateOverride is not null) return;
         if (_config.SignalMode != ExecutiveSignalMode.NativeExecutiveAuthority) return;
 
-        // Main (0e85f67d) Wave2Eval feeds ExecutableSignals to APM; PR #1276 switches it to ManagementSignals.
-        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ExecutableSignals;
+        // main 5ff3af1f (PR #1276, E14/E180): Wave2Eval feeds executiveSet.ManagementSignals to APM (all causal
+        // candidates before the entry-admission filters). Entries and rotation candidates stay on ExecutableSignals.
+        IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ManagementSignals;
 
         decimal usedMargin = 0m;
         decimal usedRisk = 0m;
