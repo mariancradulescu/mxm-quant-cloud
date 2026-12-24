@@ -307,6 +307,10 @@ public sealed class CleanSlateCloudStatelessAdapter
         _lastBarBySymbol.Clear();
         _observedBarCountBySymbol.Clear();
         _managementBarHistory.Clear();
+        // PR #1279 AUTO-01: the causal rotation gap history is derived state; a restart reconstruction must rebuild it
+        // only from the closed-bar history replayed after reconstruction, never leak gaps observed before the restart.
+        _causalGapBySymbol.Clear();
+        _causalGapAssetClassBySymbol.Clear();
         _ewmaRangeFracBySymbol.Clear();
         _closedBarTimesBySymbol.Clear();
         _activeManagementDecisions.Clear();
