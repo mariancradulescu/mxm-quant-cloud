@@ -25,9 +25,10 @@ from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
 
 class R1PairFake(ND.NextDevFake):
-    def __init__(self, work, leak_flag_into_control=False):
+    def __init__(self, work, leak_flag_into_control=False, leak_d2_into_r1=False):
         super().__init__(work)
         self.leak = leak_flag_into_control
+        self.leak_d2 = leak_d2_into_r1
 
     def __call__(self, cmd, check=False):
         r = super().__call__(cmd, check)
@@ -35,6 +36,10 @@ class R1PairFake(ND.NextDevFake):
         if "--remediation-r1-cycle-feed" in cmd or (self.leak and "R1_N1_control" in str(out)):
             ns = json.loads((out / "native_summary.json").read_text())
             ns["remediationR1"] = {"schema": "mxm.remediation.r1.complete-cycle-calibration-feed.v1", "closesWithPartials": 3}
+            (out / "native_summary.json").write_text(json.dumps(ns))
+        if "--remediation-d2-rejected-feed" in cmd or (self.leak_d2 and "R1_N1_cycle_feed" in str(out) and "R1D2" not in str(out)):
+            ns = json.loads((out / "native_summary.json").read_text())
+            ns["remediationD2"] = {"schema": "mxm.remediation.d2.realizable-rejected-candidate-feed.v1", "matured": 5}
             (out / "native_summary.json").write_text(json.dumps(ns))
         return r
 
@@ -78,6 +83,41 @@ class R1PairArms(unittest.TestCase):
         pub = [p.name for p in (td / "out").rglob("*") if p.name.split("__")[-1] in Q.PER_TRADE_FILES]
         self.assertEqual(pub, [])
 
+    def test_d2_default_off_pair_unchanged(self):
+        rep, fake, _ = self.run_arms(r1_pair=True)
+        self.assertEqual(len(fake.calls), 8)
+        self.assertFalse(any("--remediation-d2-rejected-feed" in c for c in fake.calls))
+        self.assertNotIn("d2Extension", rep["remediationR1Pair"])
+
+    def test_d2_opt_in_adds_exactly_third_arm(self):
+        rep, fake, td = self.run_arms(r1_pair=True, r1_pair_d2=True)
+        self.assertEqual(len(fake.calls), 9)
+        ctl, trt, d2 = fake.calls[6], fake.calls[7], fake.calls[8]
+        self.assertNotIn("--remediation-d2-rejected-feed", ctl)
+        self.assertNotIn("--remediation-d2-rejected-feed", trt)
+        self.assertIn("--remediation-d2-rejected-feed", d2)
+        self.assertIn("--remediation-r1-cycle-feed", d2)
+        strip = lambda c: [x for x in c if x not in ("--remediation-d2-rejected-feed",) and "R1_N1_" not in x and "R1D2_" not in x]
+        self.assertEqual(strip(trt), strip(d2))  # D2 arm = R1 arm + D2 flag only
+        pr = rep["remediationR1Pair"]
+        ext = pr["d2Extension"]
+        self.assertEqual(sorted(ext), ["d2Telemetry", "deltaR1D2MinusControl", "deltaR1D2MinusR1"])
+        self.assertIsNotNone(ext["d2Telemetry"])
+        self.assertIn("R1D2_N1_cycle_feed_rejected_feed", pr["arms"])
+        self.assertEqual(pr["verdict_epistemic"], "UNDEMONSTRATED")
+        pub = [p.name for p in (td / "out").rglob("*") if p.name.split("__")[-1] in Q.PER_TRADE_FILES]
+        self.assertEqual(pub, [])
+
+    def test_d2_requires_r1_pair(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(r1_pair_d2=True)
+        self.assertIn("MXM_R1_PAIR_D2_REQUIRES_R1_PAIR", str(cm.exception))
+
+    def test_d2_flag_leak_into_r1_arm_fails_closed(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(fake_kw={"leak_d2_into_r1": True}, r1_pair=True, r1_pair_d2=True)
+        self.assertIn("MXM_R1_PAIR_D2_FLAG_NOT_ISOLATED", str(cm.exception))
+
     def test_with_next_dev_control_must_reproduce_n1(self):
         rep, fake, _ = self.run_arms(r1_pair=True, next_dev_arms=True)
         self.assertEqual(len(fake.calls), 12)
@@ -102,6 +142,29 @@ class R1PairWorkflow(unittest.TestCase):
         self.assertEqual(o0.split("plan=", 1)[1], o1.split("plan=", 1)[1])
         self.assertEqual(o0.split("plan=", 1)[1], o2.split("plan=", 1)[1])
         self.assertNotIn("remediationR1Pair", json.loads(o0.split("plan=", 1)[1].strip()))
+        p3, o3 = self.plan({"IN_REMEDIATION_R1_PAIR_D2": "false"})
+        self.assertEqual(p3.returncode, 0, p3.stderr)
+        self.assertEqual(o0.split("plan=", 1)[1], o3.split("plan=", 1)[1])
+        self.assertNotIn("remediationR1PairD2", json.loads(o0.split("plan=", 1)[1].strip()))
+
+    def test_d2_opt_in_sets_plan_flag_only_with_r1_pair(self):
+        p, o = self.plan({"IN_REMEDIATION_R1_PAIR": "true", "IN_REMEDIATION_R1_PAIR_D2": "true"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        plan = json.loads(o.split("plan=", 1)[1].strip())
+        self.assertIs(plan["remediationR1Pair"], True)
+        self.assertIs(plan["remediationR1PairD2"], True)
+        p2, o2 = self.plan({"IN_REMEDIATION_R1_PAIR": "true"})
+        self.assertNotIn("remediationR1PairD2", json.loads(o2.split("plan=", 1)[1].strip()))
+
+    def test_d2_rejected_without_pair_outside_dev_or_invalid(self):
+        for over, code in (({"IN_REMEDIATION_R1_PAIR_D2": "true"}, "MXM_RESEARCH_REMEDIATION_R1_PAIR_D2_REQUIRES_R1_PAIR"),
+                           ({"IN_REMEDIATION_R1_PAIR_D2": "true", "IN_REMEDIATION_R1_PAIR": "true",
+                             "IN_PROFILE": "track_c_dev_exp_c3_native_trend_cadence"}, "MXM_RESEARCH_REMEDIATION_R1_PAIR_DEV_ONLY"),
+                           ({"IN_REMEDIATION_R1_PAIR_D2": "on"}, "MXM_RESEARCH_REMEDIATION_R1_PAIR_D2_INVALID")):
+            with self.subTest(over=over):
+                p, _ = self.plan(over)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(code, p.stderr)
 
     def test_opt_in_sets_plan_flag(self):
         p, o = self.plan({"IN_REMEDIATION_R1_PAIR": "true"})
@@ -124,7 +187,9 @@ class R1PairWorkflow(unittest.TestCase):
         self.assertIn('+ (["--r1-pair"] if plan.get("remediationR1Pair") is True else [])', t)
         self.assertIn("environment: mxm-r3-custody-v1", t)
         self.assertIn("github.actor == 'mariancradulescu' && github.actor_id == '322088485'", t)
-        self.assertNotIn("remediation-d2", t)  # D2 is not wired into the protected workflow
+        self.assertIn("      remediation_r1_pair_d2:\n", t)
+        self.assertIn('+ (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else [])', t)
+        self.assertNotIn("FeedMidToMidShadowIntoEdgeCalibrator", t)
         self.assertNotIn("FeedMidToMidShadowIntoEdgeCalibrator = true", t)
 
 

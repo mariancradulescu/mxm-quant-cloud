@@ -62,6 +62,11 @@ R1_PAIR_ARMS = (
     {"arm_id": "R1_N1_cycle_feed", "mode": "CompactAlpha", "info": (), "roster17": True, "r1": True,
      "role": "N1 + R1 complete-cycle calibration feed (decision-changing, opt-in)"},
 )
+# PR #1283 D2 extension (opt-in, --r1-pair-d2, requires --r1-pair): third arm N1 + R1 + D2 realizable rejected-candidate feed.
+R1_PAIR_D2_ARMS = (
+    {"arm_id": "R1D2_N1_cycle_feed_rejected_feed", "mode": "CompactAlpha", "info": (), "roster17": True, "r1": True, "d2": True,
+     "role": "N1 + R1 + D2 realizable REJECT_NO_NET_EDGE calibration feed (decision-changing, opt-in)"},
+)
 BASE_PRIVATE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json")
 PER_TRADE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json",
                    "exp_q1_opportunities.csv", "exp_q1_executed.csv", "exp_q1_manifest.json")
@@ -548,14 +553,16 @@ def next_dev_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
-def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[str, Any]:
-    """Paired descriptive reading N1 vs N1+R1. No verdict, no promotion. Economic UNDEMONSTRATED."""
-    ids = [a["arm_id"] for a in R1_PAIR_ARMS]
+def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: bool = False) -> dict[str, Any]:
+    """Paired descriptive reading N1 vs N1+R1 (and N1+R1+D2 on opt-in). No verdict, no promotion. Economic UNDEMONSTRATED."""
+    ids = [a["arm_id"] for a in R1_PAIR_ARMS] + ([a["arm_id"] for a in R1_PAIR_D2_ARMS] if with_d2 else [])
     ev = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
     econ = {aid: _econ(e) for aid, e in ev.items()}
     ctl, trt = summaries["R1_N1_control"], summaries["R1_N1_cycle_feed"]
     if "remediationR1" in ctl or "remediationR1" not in trt:
         raise SystemExit("MXM_R1_PAIR_FLAG_NOT_ISOLATED")
+    if "remediationD2" in ctl or "remediationD2" in trt:
+        raise SystemExit("MXM_R1_PAIR_D2_FLAG_NOT_ISOLATED")
     sha = lambda aid: hashlib.sha256((stage / aid / "cycles.csv").read_bytes()).hexdigest()
     control = {"decisionDigestControl": _find(ctl, "decisionDigestSha256"), "cyclesShaControl": sha("R1_N1_control"),
                "decisionDigestR1": _find(trt, "decisionDigestSha256"), "cyclesShaR1": sha("R1_N1_cycle_feed")}
@@ -566,27 +573,44 @@ def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[s
                                           and control["cyclesShaN1"] == control["cyclesShaControl"])
         if not control["controlReproducesN1"]:
             raise SystemExit("MXM_R1_PAIR_CONTROL_NOT_REPRODUCED")
-    a, c = econ["R1_N1_cycle_feed"], econ["R1_N1_control"]
-    g = lambda k: None if a[k] is None or c[k] is None else a[k] - c[k]
-    return {"schema": "mxm.remediation.r1.pair.v1", "optIn": True, "window": DEV_WINDOW,
-            "arms": {x["arm_id"]: x["role"] for x in R1_PAIR_ARMS}, "control": control, "economics": econ,
-            "deltaR1MinusControl": {"deltaGrossEur_BRUT": g("grossMidEur_BRUT"), "deltaCostsEur": g("costsSpreadCommissionSlippageEur"),
-                                    "deltaSwapEur": g("swapEur"), "deltaNetEur_NET": g("netEur_NET"),
-                                    "deltaClosedCycles": g("closedCycles")},
+    def dlt(x: str, y: str) -> dict[str, Any]:
+        a, c = econ[x], econ[y]
+        g = lambda k: None if a[k] is None or c[k] is None else a[k] - c[k]
+        return {"deltaGrossEur_BRUT": g("grossMidEur_BRUT"), "deltaCostsEur": g("costsSpreadCommissionSlippageEur"),
+                "deltaSwapEur": g("swapEur"), "deltaNetEur_NET": g("netEur_NET"), "deltaClosedCycles": g("closedCycles")}
+    extra: dict[str, Any] = {}
+    if with_d2:
+        d2id = R1_PAIR_D2_ARMS[0]["arm_id"]
+        d2s = summaries[d2id]
+        if "remediationR1" not in d2s or "remediationD2" not in d2s:
+            raise SystemExit("MXM_R1_PAIR_D2_FLAG_NOT_ISOLATED")
+        control["decisionDigestR1D2"] = _find(d2s, "decisionDigestSha256")
+        control["cyclesShaR1D2"] = sha(d2id)
+        extra = {"deltaR1D2MinusControl": dlt(d2id, "R1_N1_control"), "deltaR1D2MinusR1": dlt(d2id, "R1_N1_cycle_feed"),
+                 "d2Telemetry": d2s.get("remediationD2")}
+    rep = {"schema": "mxm.remediation.r1.pair.v1", "optIn": True, "window": DEV_WINDOW,
+            "arms": {x["arm_id"]: x["role"] for x in R1_PAIR_ARMS + (R1_PAIR_D2_ARMS if with_d2 else ())},
+            "control": control, "economics": econ,
+            "deltaR1MinusControl": dlt("R1_N1_cycle_feed", "R1_N1_control"),
             "r1Telemetry": trt.get("remediationR1"),
             "reading": "descriptive only; single paired Dev measurement; no KILL/promotion verdict; economic UNDEMONSTRATED",
             "verdict_epistemic": "UNDEMONSTRATED"}
+    if with_d2:
+        rep["d2Extension"] = extra
+    return rep
 
 
 def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False,
-                    r1_pair: bool = False) -> dict[str, Any]:
+                    r1_pair: bool = False, r1_pair_d2: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    if r1_pair_d2 and not r1_pair:
+        raise SystemExit("MXM_R1_PAIR_D2_REQUIRES_R1_PAIR")
     work, out = work.resolve(), out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -604,6 +628,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-q1-roster-17")
         if arm.get("r1"):
             cmd.append("--remediation-r1-cycle-feed")
+        if arm.get("d2"):
+            cmd.append("--remediation-d2-rejected-feed")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -661,7 +687,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     next_dev = None
     if next_dev_arms:
         next_dev = next_dev_reading(stage, out, summaries)
-    r1_pair_rep = r1_pair_reading(stage, out, summaries) if r1_pair else None
+    r1_pair_rep = r1_pair_reading(stage, out, summaries, with_d2=r1_pair_d2) if r1_pair else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -715,8 +741,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="opt-in: also run the next Dev arms N0..N3 (control 25, real roster 17, HK50 info, HK50+PLTR info)")
     ap.add_argument("--r1-pair", action="store_true", default=False,
                     help="opt-in (PR #1283): paired Dev measurement N1 (roster 17) vs N1 + R1 complete-cycle calibration feed")
+    ap.add_argument("--r1-pair-d2", action="store_true", default=False,
+                    help="opt-in (PR #1283, requires --r1-pair): add the third arm N1 + R1 + D2 realizable rejected-candidate feed")
     a = ap.parse_args(argv)
-    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair)
+    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
+                          r1_pair_d2=a.r1_pair_d2)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0
