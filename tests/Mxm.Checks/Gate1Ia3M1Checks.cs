@@ -313,6 +313,7 @@ static class Gate1Ia3M1Checks
             var eFault = Gate1AuthenticPreFlowVerify.Run(good, outJ, (t0, sym) => { if (sym == "EURUSD") throw new InvalidOperationException("SELF_CHECK_FAULT"); });
             var eAllFault = Gate1AuthenticPreFlowVerify.Run(good, outJ, (_, _) => throw new InvalidOperationException("SELF_CHECK_FAULT_ALL"));
             log?.Invoke($"IA3M1_V7 harness exits: empty={eEmpty} good={eGood} someScenariosThrow={eFault} allScenariosThrow={eAllFault}");
+            Pf51646FailClosedSelfChecks(check, log, good, outJ, eGood);
             check(eEmpty == Gate1AuthenticPreFlowVerify.ExitNothingEvaluated, "IA3M1_V7_harness_fails_when_nothing_evaluated");
             check(eGood == Gate1AuthenticPreFlowVerify.ExitOk, "IA3M1_V7_harness_passes_on_wellformed_stream");
             check(eFault == Gate1AuthenticPreFlowVerify.ExitScenarioExceptions, "IA3M1_V7_harness_fails_when_some_scenarios_throw");
@@ -322,6 +323,63 @@ static class Gate1Ia3M1Checks
         {
             try { System.IO.Directory.Delete(dir, recursive: true); } catch (System.IO.IOException) { }
         }
+    }
+
+    /// <summary>
+    /// PF51646-m1 (TEAM_DIRECTION 2026-12-24 21:02): the authentic PreFlow harness fails closed when the truth is outside the
+    /// interval, when the plan differs, or when the interval is refused. Aggregate counters of the authentic run 51646895130
+    /// (recorded artifact gate1-preflow-authentic.json, no custody decryption) must still exit 0, including its legitimate
+    /// restart holds; each injected defect must exit with its dedicated non-zero code.
+    /// </summary>
+    private static void Pf51646FailClosedSelfChecks(Action<bool, string> check, Action<string>? log, string good, string outJ, int eGood)
+    {
+        // Aggregate totals recorded by authentic run 51646895130 (main 8657a767), artifact sha256 d409df2f...c158.
+        var auth = new Dictionary<string, long>(StringComparer.Ordinal)
+        {
+            ["ddEqual"] = 1179, ["evaluated"] = 1250, ["intervalDemonstrated"] = 1250, ["liveCanOpen"] = 1179,
+            ["liveEqualsRestartDecision"] = 1250, ["liveFirstExtractionSpansFlow"] = 1250, ["liveHolds"] = 71,
+            ["onBarLiveEqualsRestart"] = 1250,
+            ["onBarLiveHolds:PRE_CASH_FLOW_EQUITY_UNKNOWN_WITH_UNEXCLUDED_EXPOSURE:WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT"] = 14,
+            ["onBarLiveHolds:RESTART_PARITY_HOLD:HISTORICAL_PEAK_COVERAGE_GAP:INTERNAL_BAR_GAP"] = 57,
+            ["onBarLiveNoAdmission:REJECT_INVALID_CANDIDATE"] = 400,
+            ["onBarLiveNoAdmission:UNIVERSE_INELIGIBLE:REJECT_NON_POSITIVE_NET_EDGE"] = 779,
+            ["onBarRestartHolds:PRE_CASH_FLOW_EQUITY_UNKNOWN_WITH_UNEXCLUDED_EXPOSURE:WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT"] = 14,
+            ["onBarRestartNoAdmission:REJECT_INVALID_CANDIDATE"] = 400,
+            ["onBarRestartNoAdmission:UNIVERSE_INELIGIBLE:REJECT_NON_POSITIVE_NET_EDGE"] = 779,
+            ["planExact"] = 1250, ["restartCanOpen"] = 1179, ["restartHolds"] = 71, ["scenarios"] = 1352,
+            ["skip_NO_MARKET_IN_SLOT"] = 102, ["truthInsideInterval"] = 1250,
+        };
+        Dictionary<string, long> With(string key, long v, string? drop = null)
+        {
+            var d = new Dictionary<string, long>(auth, StringComparer.Ordinal) { [key] = v };
+            if (drop is not null) d[drop] = d[drop] - v;
+            return d;
+        }
+        int D(Dictionary<string, long> d) => Gate1AuthenticPreFlowVerify.DecideExit(d);
+        var eAuth = D(auth);
+        var eTruth = D(With("truthOutsideInterval", 1, "truthInsideInterval"));
+        var ePlan = D(With("planMismatch", 1, "planExact"));
+        var eRef = D(With("intervalRefused:MARKET_EVIDENCE_MISSING", 1, "intervalDemonstrated"));
+        // Existing exit codes keep their meaning and precedence over the new ones.
+        var eLooser = D(With("liveLooserThanRestart", 1, "liveEqualsRestartDecision"));
+        var eNone = new Dictionary<string, long>(StringComparer.Ordinal) { ["scenarios"] = 1352, ["skip_NO_MARKET_IN_SLOT"] = 1352, ["truthOutsideInterval"] = 1 };
+        var eExc = With("EXCEPTION:InvalidOperationException", 1);
+        var eNoOnBar = new Dictionary<string, long>(auth, StringComparer.Ordinal) { ["onBarLiveEqualsRestart"] = 0, ["onBarSkipped_noQuote"] = 1250, ["planMismatch"] = 1 };
+        // End-to-end: the synthetic well-formed stream still exits 0 and reports the fail-closed counters explicitly.
+        using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(outJ));
+        var root = doc.RootElement;
+        var reported = root.TryGetProperty("failClosedCounters", out var fc) && fc.GetProperty("truthOutsideInterval").GetInt64() == 0
+            && fc.GetProperty("planMismatch").GetInt64() == 0 && fc.GetProperty("intervalRefused").GetInt64() == 0;
+        log?.Invoke($"PF51646 exits: good={eGood} authentic51646895130={eAuth} truthOutside={eTruth} planMismatch={ePlan} intervalRefused={eRef} looser={eLooser} nothing={D(eNone)} exceptions={D(eExc)} noOnBar={D(eNoOnBar)} reportedZeroCounters={reported}");
+        check(eGood == Gate1AuthenticPreFlowVerify.ExitOk && reported, "PF51646_synthetic_stream_passes_and_reports_fail_closed_counters");
+        check(eAuth == Gate1AuthenticPreFlowVerify.ExitOk, "PF51646_authentic_51646895130_counters_still_exit_0_restart_holds_not_interval_refused");
+        check(eTruth == Gate1AuthenticPreFlowVerify.ExitTruthOutsideInterval && eTruth != 0, "PF51646_fails_closed_on_truth_outside_interval");
+        check(ePlan == Gate1AuthenticPreFlowVerify.ExitPlanMismatch && ePlan != 0, "PF51646_fails_closed_on_plan_mismatch");
+        check(eRef == Gate1AuthenticPreFlowVerify.ExitIntervalRefused && eRef != 0, "PF51646_fails_closed_on_interval_refused");
+        check(eLooser == Gate1AuthenticPreFlowVerify.ExitLiveLooser, "PF51646_exit2_live_looser_preserved");
+        check(D(eNone) == Gate1AuthenticPreFlowVerify.ExitNothingEvaluated, "PF51646_exit3_nothing_evaluated_preserved");
+        check(D(eExc) == Gate1AuthenticPreFlowVerify.ExitScenarioExceptions, "PF51646_exit4_scenario_exceptions_preserved");
+        check(D(eNoOnBar) == Gate1AuthenticPreFlowVerify.ExitNoOnBarComparison, "PF51646_exit5_no_onbar_comparison_preserved");
     }
 
     /// <summary>
