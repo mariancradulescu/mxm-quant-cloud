@@ -273,7 +273,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         decimal? initialBalanceOverrideEur = null,
         IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
         IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null,
-        bool requireHistoricalPeakCoverage = false)
+        bool requireHistoricalPeakCoverage = false,
+        PreFlowMarketEvidence? preFlowEvidence = null)
     {
         // R1-M1: Cleanly reset ALL derived per-session state so stop/restart reconstruction
         // never leaks prior ShadowReplay/CrossMarket/MhTsr state or stale _lastBarTimestampUtcMs.
@@ -300,7 +301,8 @@ public sealed class CleanSlateCloudStatelessAdapter
             _config.Mode,
             ledger,
             initialBalanceOverrideEur,
-            _config.Provenance);
+            _config.Provenance,
+            preFlowEvidence);
 
         if (!outcome.IsValid || outcome.Engine is null)
         {
@@ -337,7 +339,9 @@ public sealed class CleanSlateCloudStatelessAdapter
                 AsOfUtcMs: ledger.CapturedAtUtcMs,
                 CurrentEquityEur: ledger.EquityEur,
                 TransactionFloors: txFloors,
-                ExposureWindows: CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, outcome.OrderedDeals));
+                ExposureWindows: CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, outcome.OrderedDeals),
+                PreEquityIntervalResolver: cf => PreCashFlowEquityIntervalBuilder.Build(
+                    cf, CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(ledger, outcome.OrderedDeals), preFlowEvidence));
 
             var peakResult = HistoricalFloatingPeakReconstructor.Reconstruct(peakInput);
             if (peakResult.PeakNavPerUnit > 0m)
@@ -451,7 +455,8 @@ public sealed class CleanSlateCloudStatelessAdapter
     /// </summary>
     public CloudLedgerSyncResult SynchronizeLiveLedgerDelta(
         CloudBrokerLedgerSnapshot currentLedger,
-        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
+        PreFlowMarketEvidence? preFlowEvidence = null)
     {
         if (State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
         {
@@ -555,6 +560,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             var settledForWitness = new List<BrokerRealizedDeal>(_seenDeals.Values);
             settledForWitness.AddRange(newDeals);
             var exposureWindows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(currentLedger, settledForWitness);
+            var preFlowPositions = CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(currentLedger, settledForWitness);
             int cfIdx = 0;
             int dealIdx = 0;
             while (cfIdx < newCashFlows.Count || dealIdx < newDeals.Count)
@@ -619,7 +625,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                     // otherwise provisional units at last observed NAV + sticky new-risk suspension (protections kept).
                     if (!cf.PreCashFlowEquityEur.HasValue &&
                         CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs))
-                        _peakEngine.ApplyCashFlowWithUnknownPreEquity(cf, CashFlowExposureWitness.UnknownPreEquityReason(cf.TransactionId));
+                        _peakEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence));
                     else
                         _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
                     _seenCashFlows[cf.TransactionId] = cf;

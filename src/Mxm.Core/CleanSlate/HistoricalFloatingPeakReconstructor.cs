@@ -137,7 +137,8 @@ public sealed record HistoricalFloatingPeakInput(
     long AsOfUtcMs,
     decimal CurrentEquityEur,
     IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null,
-    IReadOnlyList<CashFlowExposureWindow>? ExposureWindows = null);
+    IReadOnlyList<CashFlowExposureWindow>? ExposureWindows = null,
+    Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? PreEquityIntervalResolver = null);
 
 public sealed record HistoricalFloatingPeakResult(
     bool IsValid,
@@ -233,7 +234,7 @@ public static class HistoricalFloatingPeakReconstructor
                     // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated.
                     if (cf.PreCashFlowEquityEur is null && input.ExposureWindows is not null &&
                         CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(input.ExposureWindows, cf.TimestampUtcMs))
-                        baseEngine.ApplyCashFlowWithUnknownPreEquity(cf, CashFlowExposureWitness.UnknownPreEquityReason(cf.TransactionId));
+                        baseEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, input.PreEquityIntervalResolver?.Invoke(cf));
                     else
                         baseEngine.ApplyCashFlow(cf, 0m);
                     txUnitsBounds[cf.TransactionId] = (uBefore, baseEngine.Units);

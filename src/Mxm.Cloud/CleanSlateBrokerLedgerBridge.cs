@@ -75,7 +75,9 @@ public sealed record CloudBrokerOpenPositionRaw(
     decimal MarginEur,
     decimal FloatingNetProfitEur,
     int BarsHeld = 0,
-    string? Label = null);
+    string? Label = null,
+    decimal? BrokerSwapEur = null,
+    decimal? BrokerCommissionOneWayEur = null);
 
 public sealed record CloudBrokerLedgerSnapshot(
     string AccountBinding,
@@ -544,7 +546,8 @@ public static class CleanSlateBrokerLedgerBridge
         OperationalCapitalMode mode,
         CloudBrokerLedgerSnapshot ledger,
         decimal? initialBalanceOverrideEur = null,
-        string? provenance = null)
+        string? provenance = null,
+        PreFlowMarketEvidence? preFlowEvidence = null)
     {
         var resolvedProvenance = string.IsNullOrWhiteSpace(provenance)
             ? $"{CloudProvenancePrefix}:{mode}"
@@ -716,6 +719,10 @@ public static class CleanSlateBrokerLedgerBridge
             CashFlowExposureWitness.OtherExposureDemonstratedAtDeal(exposureWindows, d.TimestampUtcMs, d.AfterSameTimestampCashFlows);
         Func<BrokerCashFlowTransaction, bool> isPreEquityExposureUnknown = cf =>
             CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs);
+        // Gate 1 interval: same ledger rows as the exposure windows -> identical [L, H] in live sync and restart.
+        var preFlowPositions = BuildPreFlowPositionEvidence(ledger, resolvedDeals);
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval = cf =>
+            PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence);
 
         // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
         var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
@@ -727,7 +734,8 @@ public static class CleanSlateBrokerLedgerBridge
             resolvedProvenance,
             initialTimestampUtcMs,
             isPeakNeutralDeal,
-            isPreEquityExposureUnknown);
+            isPreEquityExposureUnknown,
+            resolvePreEquityInterval);
 
         if (!verifiedSnapshot.IsValid)
             return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
@@ -743,7 +751,8 @@ public static class CleanSlateBrokerLedgerBridge
                 resolvedProvenance,
                 initialTimestampUtcMs,
                 isPeakNeutralDeal,
-                isPreEquityExposureUnknown);
+                isPreEquityExposureUnknown,
+                resolvePreEquityInterval);
 
             var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
@@ -1006,6 +1015,54 @@ public static class CleanSlateBrokerLedgerBridge
                 var p = ledger.OpenPositions[i];
                 if (p is null) continue;
                 list.Add(new CashFlowExposureWindow(p.EntryTimeUtcMs, null));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Gate 1 interval (2026-12-24): one PreFlowPositionEvidence per ledger exposure row (closed deals + open positions),
+    /// built from exactly the rows used by BuildCashFlowExposureWindows. Missing broker fields stay null (fail-closed in
+    /// PreCashFlowEquityIntervalBuilder). Swap snapshots: deal SwapEur at close time; open Position.Swap at capture time.
+    /// Commission: deal CommissionsEur (total) or 2 x Position.Commissions (documented one-way).
+    /// </summary>
+    public static IReadOnlyList<PreFlowPositionEvidence> BuildPreFlowPositionEvidence(
+        CloudBrokerLedgerSnapshot ledger,
+        IEnumerable<BrokerRealizedDeal>? settledDeals)
+    {
+        var list = new List<PreFlowPositionEvidence>();
+        if (ledger is null) return list;
+        var phase = new Dictionary<long, bool>();
+        if (settledDeals is not null)
+            foreach (var d in settledDeals)
+                if (d is not null) phase[d.DealId] = d.AfterSameTimestampCashFlows;
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null) continue;
+                var after = phase.TryGetValue(d.DealId, out var resolved) ? resolved : d.AfterSameTimestampCashFlows;
+                list.Add(new PreFlowPositionEvidence(
+                    PositionId: $"DEAL-{d.DealId}", Symbol: d.Symbol, Direction: d.Direction, VolumeUnits: d.VolumeUnits,
+                    EntryPrice: d.EntryPrice, EntryTimeUtcMs: d.EntryTimeUtcMs, CloseTimeUtcMs: d.TimestampUtcMs,
+                    ClosedAfterSameTimestampCashFlows: after,
+                    CommissionRoundTripEur: d.CommissionsEur.HasValue ? Math.Abs(d.CommissionsEur.Value) : null,
+                    LaterSwapSnapshots: d.SwapEur.HasValue ? new[] { new PreFlowSwapSnapshot(d.TimestampUtcMs, d.SwapEur.Value) } : null));
+            }
+        }
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                list.Add(new PreFlowPositionEvidence(
+                    PositionId: p.PositionId, Symbol: p.Symbol, Direction: p.Direction, VolumeUnits: p.VolumeUnits,
+                    EntryPrice: p.EntryPrice, EntryTimeUtcMs: p.EntryTimeUtcMs, CloseTimeUtcMs: null,
+                    ClosedAfterSameTimestampCashFlows: false,
+                    CommissionRoundTripEur: p.BrokerCommissionOneWayEur.HasValue ? 2m * Math.Abs(p.BrokerCommissionOneWayEur.Value) : null,
+                    LaterSwapSnapshots: p.BrokerSwapEur.HasValue ? new[] { new PreFlowSwapSnapshot(ledger.CapturedAtUtcMs, p.BrokerSwapEur.Value) } : null));
             }
         }
         return list;

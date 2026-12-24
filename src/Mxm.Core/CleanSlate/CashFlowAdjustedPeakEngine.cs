@@ -361,6 +361,57 @@ public sealed class CashFlowAdjustedPeakEngine
         return Snapshot();
     }
 
+    /// <summary>
+    /// Gate 1 interval (2026-12-24): cash flow with unknown pre-flow equity and unexcluded exposure. If a native
+    /// [L, H] interval is demonstrated, applies the worst-case reanchor; otherwise the provisional + sticky-suspension path.
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithUnknownPreEquityResolved(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval? interval)
+    {
+        if (interval is { IsDemonstrated: true })
+            return ApplyCashFlowWithDemonstratedPreEquityInterval(transaction, interval);
+        var reason = CashFlowExposureWitness.UnknownPreEquityReason(transaction?.TransactionId ?? -1L) +
+                     (interval is null || interval.Refusals.Count == 0 ? "" : ":" + PreCashFlowEquityIntervalBuilder.RefusalPrefix + ":" + interval.RefusalSummary);
+        return ApplyCashFlowWithUnknownPreEquity(transaction!, reason);
+    }
+
+    /// <summary>
+    /// Worst-case reanchor for a demonstrated pre-flow equity interval [L, H] (design: coordinator-gate1-reanchor.md):
+    /// (1) peak candidate H/U0; (2) units issued at L (deposit) or redeemed at H (withdrawal) = maximum possible units;
+    /// (3) equity at the flow instant evaluated with L. DD/floors are then >= those of every possible truth in [L, H].
+    /// If that worst-case DD is already >= the OWNER limit, equity authority stays unknown (suspension, fail-closed floors).
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithDemonstratedPreEquityInterval(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval interval)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (transaction is null)
+            return FailClosedAndThrow("CASH_FLOW_NULL", new ArgumentNullException(nameof(transaction)));
+        if (interval is null || !interval.IsDemonstrated || interval.LowerEur <= 0m || interval.UpperEur < interval.LowerEur)
+            return FailClosedAndThrow("PRE_FLOW_INTERVAL_INVALID", new ArgumentException("Pre-flow equity interval must be demonstrated with 0 < L <= H.", nameof(interval)));
+        if (transaction.PreCashFlowEquityEur.HasValue)
+            return ApplyCashFlow(transaction);
+        decimal peakCandidate;
+        try { peakCandidate = checked(interval.UpperEur / Units); }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException) { return FailClosedAndThrow("CASH_FLOW_NUMERIC_OVERFLOW", ex); }
+        ObserveHistoricalPeakNavPerUnit(peakCandidate);
+        var unitsPreEquity = transaction.Kind == BrokerCashFlowKind.Deposit ? interval.LowerEur : interval.UpperEur;
+        ApplyCashFlow(transaction with { PreCashFlowEquityEur = unitsPreEquity });
+        if (!_isValid) return Snapshot();
+        try
+        {
+            var worstPost = checked(interval.LowerEur + transaction.SignedDeltaEur);
+            if (worstPost <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_WORST_CASE_POST_CASH_FLOW_EQUITY", new InvalidOperationException("L + signed amount must be positive."));
+            CurrentEquityEur = worstPost;
+            NavPerUnit = checked(worstPost / Units);
+            IsEquityObservationStale = true;
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException) { return FailClosedAndThrow("CASH_FLOW_NUMERIC_OVERFLOW", ex); }
+        if (ProvisionalDrawdownFraction >= HardDrawdownLimitFraction)
+            MarkEquityAuthorityUnknown($"REANCHOR_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT:{transaction.TransactionId}");
+        return Snapshot();
+    }
+
     public CashFlowAdjustedPeakSnapshot ApplyCashFlow(BrokerCashFlowTransaction transaction, decimal floatingPnlEur = 0m)
     {
         if (!_isValid)
@@ -837,7 +888,8 @@ public sealed class CashFlowAdjustedPeakEngine
         string provenance,
         long initialTimestampUtcMs = 0L,
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
-        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null)
+        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null)
     {
         if (currentEquityEur <= 0m)
             throw new ArgumentOutOfRangeException(nameof(currentEquityEur), "Current equity must be strictly positive.");
@@ -931,7 +983,7 @@ public sealed class CashFlowAdjustedPeakEngine
                 // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated.
                 var cfNext = cfList[cfIdx++];
                 if (cfNext.PreCashFlowEquityEur is null && isPreEquityExposureUnknown is not null && isPreEquityExposureUnknown(cfNext))
-                    engine.ApplyCashFlowWithUnknownPreEquity(cfNext, CashFlowExposureWitness.UnknownPreEquityReason(cfNext.TransactionId));
+                    engine.ApplyCashFlowWithUnknownPreEquityResolved(cfNext, resolvePreEquityInterval?.Invoke(cfNext));
                 else
                     engine.ApplyCashFlow(cfNext);
             }
@@ -955,11 +1007,12 @@ public sealed class CashFlowAdjustedPeakEngine
         string provenance,
         long initialTimestampUtcMs = 0L,
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
-        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null)
+        Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null)
     {
         try
         {
-            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown);
+            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown, resolvePreEquityInterval);
             return engine.Snapshot();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
