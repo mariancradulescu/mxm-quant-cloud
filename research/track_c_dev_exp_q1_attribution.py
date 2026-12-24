@@ -226,7 +226,9 @@ def displacement_reading_corrected(m: dict[str, dict], dec: dict[str, dict],
     # non-tautological cross-checks: per-ID decomposition and public perSymbol sums must reproduce the arm-NET contrasts
     for key, want in (("C_vs_Bp", d_u1), ("C_vs_Cp", d_u3)):
         if key in dec and dec[key].get("deltaNetEur") is not None:
-            checks["idDecomposition_" + key] = abs(dec[key]["deltaNetEur"] - want) < CENT_EUR
+            # Sign convention: id_decomposition(C, alt).deltaNetEur = sum(alt) - sum(C) = NET(alt) - NET(C).
+            # want is the arm-NET contrast C - alt, so compare like with like: -(alt - C) == C - alt.
+            checks["idDecomposition_" + key] = abs(-dec[key]["deltaNetEur"] - want) < CENT_EUR
     def _psum(x):
         return sum(x["perSymbolNetEur"].values()) if x.get("perSymbolNetEur") else None
     sc, scp, sbp = _psum(pc), _psum(pcp), _psum(pbp)

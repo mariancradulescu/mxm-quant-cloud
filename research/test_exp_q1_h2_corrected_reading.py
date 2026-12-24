@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -124,6 +125,66 @@ class H2Separation(unittest.TestCase):
         self.assertAlmostEqual(a17["breakerMinVolumeShare"], 47 / 72, places=9)
         self.assertAlmostEqual(a25["breakerMinVolumeShare"], 68 / 85, places=9)
         self.assertAlmostEqual(a25["perSymbolNetEur"]["HK50"] - a17["perSymbolNetEur"].get("HK50", 0.0), -23.14, places=2)
+
+
+class QU4IdDecompositionSign(unittest.TestCase):
+    """Regression for the Q-U4 sign error: id_decomposition(C, alt).deltaNetEur = NET(alt) - NET(C).
+
+    The decompositions are produced by the REAL id_decomposition on synthetic ledgers (SYNTHETIC_NOT_BROKER_DATA),
+    so the sign convention is the production one, not a hand-written fixture.
+    """
+    M = H2Separation.M
+    PUB = H2Separation.PUB
+    BASE = H2Separation.D["C_vs_Bp"]
+    # per-ID native NET EUR by opp_key; sums equal the arm NETs C = -38.85, C' = -22.18, B' = +0.96
+    C = {"k1": 5.0, "k2": -15.0, "k3": -28.85, "k4": 0.0}
+    CP = {"k1": -10.0, "k2": -5.0, "k3": -7.18}
+    BP = {"k1": -15.0, "k2": 5.0, "k5": 6.6, "k6": 4.36}
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        self.dirs = {}
+        for name, nets in (("C", self.C), ("Cp", self.CP), ("Bp", self.BP)):
+            d = root / name
+            d.mkdir()
+            opp = ["opp_key,position_id"] + [f"{k},p_{k}" for k in nets] + ["k_not_executed,"]
+            ex = ["position_id,net_eur"] + [f"p_{k},{v!r}" for k, v in nets.items()]
+            (d / "exp_q1_opportunities.csv").write_text("\n".join(opp) + "\n")
+            (d / "exp_q1_executed.csv").write_text("\n".join(ex) + "\n")
+            self.dirs[name] = d
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _dec_real(self):
+        return {"C_vs_Bp": dict(self.BASE, **Q.id_decomposition(self.dirs["C"], self.dirs["Bp"])),
+                "C_vs_Cp": dict(self.BASE, **Q.id_decomposition(self.dirs["C"], self.dirs["Cp"]))}
+
+    def test_real_id_decomposition_sign_is_alt_minus_ref(self):
+        d = self._dec_real()
+        self.assertAlmostEqual(d["C_vs_Bp"]["deltaNetEur"], 0.96 - (-38.85), places=9)   # NET(B') - NET(C) = +39.81
+        self.assertAlmostEqual(d["C_vs_Cp"]["deltaNetEur"], -22.18 - (-38.85), places=9)  # NET(C') - NET(C) = +16.67
+
+    def test_qu4_passes_with_real_id_decomposition_sign(self):
+        hc = Q.displacement_reading_corrected(self.M, self._dec_real(), self.PUB)
+        self.assertIs(hc["Q_U4"]["checks"]["idDecomposition_C_vs_Bp"], True)
+        self.assertIs(hc["Q_U4"]["checks"]["idDecomposition_C_vs_Cp"], True)
+        self.assertIs(hc["Q_U4"]["exactToCent"], True)
+        self.assertNotEqual(hc["displacementVerdict"], "QU4_ADDITIVITY_FAILED_STOP")
+        self.assertEqual(hc["displacementVerdict"], "DISPLACEMENT_IDENTIFIED")
+
+    def test_qu4_still_stops_when_real_decomposition_is_inconsistent(self):
+        d = self._dec_real()
+        d["C_vs_Bp"]["deltaNetEur"] = -d["C_vs_Bp"]["deltaNetEur"]  # wrong sign = inconsistent with arm NETs
+        hc = Q.displacement_reading_corrected(self.M, d, self.PUB)
+        self.assertIs(hc["Q_U4"]["checks"]["idDecomposition_C_vs_Bp"], False)
+        self.assertEqual(hc["displacementVerdict"], "QU4_ADDITIVITY_FAILED_STOP")
+        d = self._dec_real()
+        d["C_vs_Cp"]["deltaNetEur"] += 1.0
+        hc = Q.displacement_reading_corrected(self.M, d, self.PUB)
+        self.assertIs(hc["Q_U4"]["checks"]["idDecomposition_C_vs_Cp"], False)
+        self.assertEqual(hc["displacementVerdict"], "QU4_ADDITIVITY_FAILED_STOP")
 
 
 if __name__ == "__main__":
