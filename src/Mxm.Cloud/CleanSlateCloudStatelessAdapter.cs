@@ -189,6 +189,37 @@ public sealed class CleanSlateCloudStatelessAdapter
     private int _restartParityAdoptionCount;
     private int _restartParityStateAdoptionOnRefusalCount;
     public int RestartParityStateAdoptionOnRefusalCount => _restartParityStateAdoptionOnRefusalCount;
+    // TEAM_ASSIGNMENT 2026-12-24 19:17: non-null while RESTART_PARITY_HOLD is active and live did NOT adopt a restart monetary
+    // state (restart not Operational, invalid restart engine, discontinuous balance, shadow exception, coverage refresh failure).
+    // The REPORTED live state then carries EquityAuthorityUnknown (DD=1, floors=MAX, risk budget 0). Transient by construction:
+    // recomputed at every sync, cleared as soon as the restart on the same inputs is Operational and certifies; the underlying
+    // live engine is never marked unknown by it (no permanent sticky suspension).
+    private string? _restartParityAuthorityUnknownReason;
+    private int _restartParityAuthorityUnknownCount;
+    public string? RestartParityAuthorityUnknownReason => _restartParityAuthorityUnknownReason;
+    public int RestartParityAuthorityUnknownCount => _restartParityAuthorityUnknownCount;
+    /// <summary>Monetary state reported by live (SYNC/OnBar results): the engine snapshot, or the fail-closed unknown-authority
+    /// overlay while the restart-parity hold has no certified restart state to adopt.</summary>
+    public CashFlowAdjustedPeakSnapshot? ReportedPeakSnapshot => _peakEngine is null ? null : BuildReportedPeakSnapshot();
+    private CashFlowAdjustedPeakSnapshot BuildReportedPeakSnapshot()
+    {
+        var s = _peakEngine!.Snapshot();
+        if (_restartParityAuthorityUnknownReason is null || s.EquityAuthorityUnknown)
+            return s;
+        return s with
+        {
+            EquityAuthorityUnknown = true,
+            DrawdownFraction = 1m,
+            FloorEur = decimal.MaxValue,
+            HardLimitFloorEur = decimal.MaxValue,
+            RemainingRiskBudgetEur = 0m,
+        };
+    }
+    private void MarkRestartParityAuthorityUnknown(string reason)
+    {
+        _restartParityAuthorityUnknownReason = reason;
+        _restartParityAuthorityUnknownCount++;
+    }
 
     /// <summary>Live session: newest extracted M1/FX coverage (cBot rebuilds it from the live-updating broker bars). Null ignored.</summary>
     public void UpdateSessionHistoricalCoverage(IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage)
@@ -403,6 +434,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         _restartParityHoldReason = null;
         _restartParityAdoptionCount = 0;
         _restartParityStateAdoptionOnRefusalCount = 0;
+        _restartParityAuthorityUnknownReason = null;
+        _restartParityAuthorityUnknownCount = 0;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
             _config.Mode,
@@ -818,7 +851,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 HaltReason: _peakEngine.EquityAuthorityUnknownReason ?? _restartParityHoldReason,
                 NewCashFlowsApplied: newCashFlows.Count,
                 NewDealsApplied: newDeals.Count,
-                PeakSnapshot: _peakEngine.Snapshot(),
+                PeakSnapshot: BuildReportedPeakSnapshot(),
                 FloorGuardCloseIds: fgCloseIds);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
@@ -946,7 +979,7 @@ public sealed class CleanSlateCloudStatelessAdapter
     {
         ArgumentNullException.ThrowIfNull(bar);
         var floorEur = _peakEngine is { IsValid: true }
-            ? _peakEngine.Snapshot().FloorEur
+            ? BuildReportedPeakSnapshot().FloorEur
             : currentEquityEur;
         return DynamicRuntimeCapitalPolicy.EvaluateSymbolEligibility(
             symbol: bar.Symbol,
@@ -1049,7 +1082,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 State: State,
                 CanOpenNewRisk: false,
                 HaltReason: "FLOOR_GUARD_LIQUIDATION_PENDING",
-                PeakSnapshot: _peakEngine.Snapshot(),
+                PeakSnapshot: BuildReportedPeakSnapshot(),
                 FloorGuardCloseIds: sync.FloorGuardCloseIds,
                 Decisions: Array.Empty<CloudEvaluatedDecision>(),
                 AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
@@ -1064,7 +1097,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 State: State,
                 CanOpenNewRisk: false,
                 HaltReason: _peakEngine.EquityAuthorityUnknownReason ?? _restartParityHoldReason,
-                PeakSnapshot: _peakEngine.Snapshot(),
+                PeakSnapshot: BuildReportedPeakSnapshot(),
                 FloorGuardCloseIds: sync.FloorGuardCloseIds,
                 Decisions: Array.Empty<CloudEvaluatedDecision>(),
                 AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
@@ -1510,11 +1543,13 @@ public sealed class CleanSlateCloudStatelessAdapter
         IReadOnlyDictionary<string, CloudBarQuote> effectiveBars,
         PreFlowMarketEvidence? preFlowEvidence)
     {
+        _restartParityAuthorityUnknownReason = null;
         if (!_restartParityShadowEnabled || _peakEngine is null)
             return;
         if (_liveCoverageRefreshFailure is not null)
         {
             _restartParityHoldReason = "RESTART_PARITY_HOLD:LIVE_COVERAGE_REFRESH_FAILED:" + _liveCoverageRefreshFailure;
+            MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
             return;
         }
         var coverage = _liveHistoricalCoverage ?? _startupHistoricalCoverage;
@@ -1529,6 +1564,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
         {
             _restartParityHoldReason = "RESTART_PARITY_HOLD:SHADOW_EXCEPTION:" + ex.Message;
+            MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
             return;
         }
 
@@ -1553,6 +1589,12 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
                 _restartParityAdoptionCount++;
                 _restartParityStateAdoptionOnRefusalCount++;
+            }
+            else
+            {
+                // TEAM_ASSIGNMENT 19:17: no certified restart monetary state to adopt (restart not Operational, invalid restart
+                // engine, or discontinuous balance) -> the reported live equity authority is UNKNOWN while the hold is active.
+                MarkRestartParityAuthorityUnknown(_restartParityHoldReason);
             }
             return;
         }

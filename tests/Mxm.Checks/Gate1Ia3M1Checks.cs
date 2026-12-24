@@ -21,6 +21,7 @@ static class Gate1Ia3M1Checks
         SessionStartedAfterFlow(check, null);
         CbotPreFlowEvidence(check, null);
         AuthenticHarnessSelfChecks(check, null);
+        RestartNotOperationalAuthority(check, null);
     }
 
     public static int RunVerbose()
@@ -34,6 +35,7 @@ static class Gate1Ia3M1Checks
         try { SessionStartedAfterFlow(C, Console.WriteLine); } catch (Exception ex) { C(false, "V5_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         try { CbotPreFlowEvidence(C, Console.WriteLine); } catch (Exception ex) { C(false, "V6_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         try { AuthenticHarnessSelfChecks(C, Console.WriteLine); } catch (Exception ex) { C(false, "V7_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
+        try { RestartNotOperationalAuthority(C, Console.WriteLine); } catch (Exception ex) { C(false, "V8_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         Console.WriteLine($"GATE1_IA3_M1 passes={passes} failures={failures}");
         return failures;
     }
@@ -320,6 +322,87 @@ static class Gate1Ia3M1Checks
         {
             try { System.IO.Directory.Delete(dir, recursive: true); } catch (System.IO.IOException) { }
         }
+    }
+
+    /// <summary>
+    /// V8 (TEAM_ASSIGNMENT 2026-12-24 19:17): RESTART_PARITY_HOLD with NO certified restart monetary state to adopt (restart not
+    /// Operational: live coverage refresh failure; extracted coverage with a gap) -> the reported live equity authority is UNKNOWN
+    /// (DD=1, floors=MAX, risk budget 0) on SYNC and OnBar, new risk refused; the hold is transient: once the restart on the same
+    /// inputs is Operational and certifies, live reports the certified state again and admits exactly like restart (V0 control).
+    /// </summary>
+    private static void RestartNotOperationalAuthority(Action<bool, string> check, Action<string>? log)
+    {
+        var v = Variants[0];
+        const string tag = "IA3M1_V8";
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage>? Cov(long t) => Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, t), barsOnly: true);
+        bool UnknownState(CashFlowAdjustedPeakSnapshot s) => s.EquityAuthorityUnknown && s.DrawdownFraction == 1m &&
+            s.FloorEur == decimal.MaxValue && s.HardLimitFloorEur == decimal.MaxValue && s.RemainingRiskBudgetEur == 0m;
+        CloudStartupReconstructionResult Restart(CloudBrokerLedgerSnapshot l, IReadOnlyDictionary<string, HistoricalSymbolCoverage>? cov, out CleanSlateCloudStatelessAdapter ad)
+        {
+            ad = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            return ad.ReconstructFromBrokerLedger(l, initialBalanceOverrideEur: 300m, currentBars: Bars(l.CapturedAtUtcMs), historicalCoverage: cov,
+                requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, l.CapturedAtUtcMs));
+        }
+
+        var l1 = Flat300(2000L) with { EquityEur = 245m, MarginEur = 30m, FreeMarginEur = 215m, OpenPositions = [Pos(-55m, null)] };
+        var l2 = l1 with { CapturedAtUtcMs = 3000L, BalanceEur = 400m, EquityEur = 345m, FreeMarginEur = 315m, CashFlows = [Cf] };
+        var l3 = l2 with { CapturedAtUtcMs = 5000L, BalanceEur = v.FinalBal, EquityEur = v.FinalBal, MarginEur = 0m, FreeMarginEur = v.FinalBal,
+            OpenPositions = Array.Empty<CloudBrokerOpenPositionRaw>(), ClosedDeals = [v.CloseDeal] };
+        var cl = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        cl.ReconstructFromBrokerLedger(Flat300(1000L), initialBalanceOverrideEur: 300m, currentBars: Bars(1000L),
+            historicalCoverage: Cov(1000L), requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 1000L));
+        cl.SynchronizeLiveLedgerDelta(l1, Bars(2000L), MarketAt(v, 2000L), Cov(2000L));
+        cl.SynchronizeLiveLedgerDelta(l2, Bars(3000L), MarketAt(v, 3000L), Cov(3000L));
+        var s5 = cl.SynchronizeLiveLedgerDelta(l3, Bars(5000L), MarketAt(v, 5000L), Cov(5000L));
+        log?.Invoke($"{tag} t=5000 live (restart certifies): {S(s5.PeakSnapshot)} canOpen={s5.CanOpenNewRisk}");
+        check(s5.CanOpenNewRisk && !s5.PeakSnapshot.EquityAuthorityUnknown, tag + "_baseline_live_admits_with_known_authority");
+
+        // (A) live coverage refresh failure: the restart would extract nothing -> HaltedFailClosed (no certified state).
+        var rA = Restart(l3 with { CapturedAtUtcMs = 5100L }, null, out _);
+        cl.InvalidateSessionHistoricalCoverage("TEST_REFRESH_FAILED");
+        var sA = cl.SynchronizeLiveLedgerDelta(l3 with { CapturedAtUtcMs = 5100L }, Bars(5100L));
+        var oA = cl.EvaluateClosedBarTimestamp(5200L, Bars(5200L).Values.ToArray(), l3 with { CapturedAtUtcMs = 5200L }, candidateOverride: ForcedLong);
+        log?.Invoke($"{tag}A SYNC live t=5100: {S(sA.PeakSnapshot)} canOpen={sA.CanOpenNewRisk} reason={sA.HaltReason} | restart(no extraction): state={rA.State} canOpen={rA.CanOpenNewRisk} reason={rA.HaltReason}");
+        log?.Invoke($"{tag}A ONBAR live t=5200: {S(oA.PeakSnapshot)} canOpen={oA.CanOpenNewRisk} admitted={oA.Decisions.Count(d => d.Admitted)} intents={oA.AdvisoryOrderIntents.Count}");
+        check(rA.State != CloudStatelessOperationalState.Operational, tag + "A_reference_restart_not_operational");
+        check(!sA.CanOpenNewRisk && UnknownState(sA.PeakSnapshot), tag + "A_sync_reports_unknown_authority_and_refuses");
+        check(!oA.CanOpenNewRisk && UnknownState(oA.PeakSnapshot) && !oA.Decisions.Any(d => d.Admitted) && oA.AdvisoryOrderIntents.Count == 0,
+            tag + "A_onbar_reports_unknown_authority_and_refuses");
+        check(cl.PeakEngine is { EquityAuthorityUnknown: false }, tag + "A_underlying_live_engine_not_sticky_suspended");
+
+        // Recovery: refresh succeeds -> restart Operational and certifies -> live certified again, same state and admission as restart.
+        cl.UpdateSessionHistoricalCoverage(Cov(5300L));
+        var lR = l3 with { CapturedAtUtcMs = 5300L };
+        var sR = cl.SynchronizeLiveLedgerDelta(lR, Bars(5300L), MarketAt(v, 5300L), Cov(5300L));
+        var rR = Restart(lR, Cov(5300L), out var rRad);
+        log?.Invoke($"{tag}A RECOVER live t=5300: {S(sR.PeakSnapshot)} canOpen={sR.CanOpenNewRisk} | restart: state={rR.State} {S(rR.PeakSnapshot)} canOpen={rR.CanOpenNewRisk}");
+        check(sR.CanOpenNewRisk && rR.CanOpenNewRisk && !sR.PeakSnapshot.EquityAuthorityUnknown && cl.RestartParityAuthorityUnknownReason is null &&
+              Math.Abs(sR.PeakSnapshot.DrawdownFraction - rR.PeakSnapshot.DrawdownFraction) <= Tol && Math.Abs(sR.PeakSnapshot.FloorEur - rR.PeakSnapshot.FloorEur) <= 0.01m,
+            tag + "A_hold_is_transient_live_equals_certifying_restart");
+        var lO = l3 with { CapturedAtUtcMs = 5400L };
+        cl.UpdateSessionHistoricalCoverage(Cov(5400L));
+        rRad.UpdateSessionHistoricalCoverage(Cov(5400L));
+        var oL = cl.EvaluateClosedBarTimestamp(5400L, Bars(5400L).Values.ToArray(), lO, candidateOverride: ForcedLong);
+        var oR = rRad.EvaluateClosedBarTimestamp(5400L, Bars(5400L).Values.ToArray(), lO, candidateOverride: ForcedLong);
+        var aL = oL.Decisions.Count(d => d.Admitted); var aR = oR.Decisions.Count(d => d.Admitted);
+        log?.Invoke($"{tag}A RECOVER ONBAR t=5400 live: canOpen={oL.CanOpenNewRisk} admitted={aL} | restart: canOpen={oR.CanOpenNewRisk} admitted={aR}");
+        check(oL.CanOpenNewRisk && oR.CanOpenNewRisk && aL == aR && aL > 0, tag + "A_recovered_onbar_admission_parity_with_restart");
+
+        // (B) extracted coverage with a gap (empty extraction for the traded symbol): restart HaltedFailClosed (coverage gap).
+        var empty = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
+        var lB = l3 with { CapturedAtUtcMs = 5500L };
+        var rB = Restart(lB, empty, out _);
+        var sB = cl.SynchronizeLiveLedgerDelta(lB, Bars(5500L), MarketAt(v, 5500L), empty);
+        var oB = cl.EvaluateClosedBarTimestamp(5600L, Bars(5600L).Values.ToArray(), l3 with { CapturedAtUtcMs = 5600L }, candidateOverride: ForcedLong);
+        log?.Invoke($"{tag}B SYNC live t=5500: {S(sB.PeakSnapshot)} canOpen={sB.CanOpenNewRisk} reason={sB.HaltReason} | restart(gap): state={rB.State} canOpen={rB.CanOpenNewRisk} reason={rB.HaltReason}");
+        log?.Invoke($"{tag}B ONBAR live t=5600: {S(oB.PeakSnapshot)} canOpen={oB.CanOpenNewRisk} admitted={oB.Decisions.Count(d => d.Admitted)}");
+        check(rB.State != CloudStatelessOperationalState.Operational, tag + "B_reference_restart_not_operational");
+        check(!sB.CanOpenNewRisk && UnknownState(sB.PeakSnapshot), tag + "B_sync_reports_unknown_authority_and_refuses");
+        check(!oB.CanOpenNewRisk && UnknownState(oB.PeakSnapshot) && !oB.Decisions.Any(d => d.Admitted), tag + "B_onbar_reports_unknown_authority_and_refuses");
+        var sB2 = cl.SynchronizeLiveLedgerDelta(l3 with { CapturedAtUtcMs = 5700L }, Bars(5700L), MarketAt(v, 5700L), Cov(5700L));
+        log?.Invoke($"{tag}B RECOVER live t=5700: {S(sB2.PeakSnapshot)} canOpen={sB2.CanOpenNewRisk} unknownCount={cl.RestartParityAuthorityUnknownCount}");
+        check(sB2.CanOpenNewRisk && !sB2.PeakSnapshot.EquityAuthorityUnknown && cl.RestartParityAuthorityUnknownReason is null,
+            tag + "B_hold_is_transient_after_coverage_recovers");
     }
 
     private static readonly Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?> ForcedLong = (b, _) => new CleanSlateCandidate(
