@@ -21,6 +21,9 @@ public partial class MxmCloud
     [Parameter("Clean-Slate execution enabled (locked false in W4-A)", DefaultValue = false)]
     public bool EnableCleanSlateExecution { get; set; } = false;
 
+    [Parameter("Clean-Slate multi-symbol evaluation universe (comma separated; blank = read-only research universe)", DefaultValue = "")]
+    public string CleanSlateEvaluationUniverse { get; set; } = "";
+
     private CleanSlateCloudStatelessAdapter? _cleanSlateAdapter;
     private CleanSlateHistoryLoader? _cleanSlateHistoryLoader;
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _cleanSlateHistoricalCoverage;
@@ -540,6 +543,8 @@ public partial class MxmCloud
                 ObservedMarketPrice: terms.Mid,
                 MinimumCommissionEur: terms.MinimumCommissionEur,
                 SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+                DirectionalSwapLongPerUnitEur: terms.SwapLongPerDayPerUnitEur,
+                DirectionalSwapShortPerUnitEur: terms.SwapShortPerDayPerUnitEur,
                 TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
                 PnlConversionFeeRate: terms.PnlConversionFeeRate,
                 QuoteAsset: terms.QuoteAsset,
@@ -647,6 +652,84 @@ public partial class MxmCloud
         return (ledger, currentBars, contractFailure);
     }
 
+    private static List<CloudSeriesBarSample> SampleSeries(Bars? series)
+    {
+        var list = new List<CloudSeriesBarSample>();
+        if (series is null) return list;
+        for (var i = 0; i < series.Count; i++)
+            list.Add(new CloudSeriesBarSample(Stamp(series.OpenTimes[i]), series.OpenPrices[i], series.HighPrices[i], series.LowPrices[i], series.ClosePrices[i]));
+        return list;
+    }
+
+    private IReadOnlyList<string> ResolveCleanSlateUniverse(CloudBrokerLedgerSnapshot? ledger)
+    {
+        var configured = string.IsNullOrWhiteSpace(CleanSlateEvaluationUniverse) ? ReadOnlyResearchUniverse : CleanSlateEvaluationUniverse;
+        return CleanSlateCloudMultiSymbolFeed.ResolveUniverse(
+            SymbolName,
+            configured,
+            ledger?.OpenPositions?.Select(p => p.Symbol),
+            ledger?.PendingOrders?.Select(o => o.Symbol));
+    }
+
+    /// <summary>
+    /// Builds the synchronized CLOSED bar quote of one universe symbol at decisionBarOpenUtcMs (causal: never a forming
+    /// or future bar; absent symbols are omitted). Historical ASK is reconstructed as Bid + CURRENT spread (declared
+    /// approximation, unchanged from the previous single-symbol warmup).
+    /// </summary>
+    private CloudBarQuote? BuildSynchronizedClosedQuote(
+        string symbol, long decisionBarOpenUtcMs, long barPeriodMs, long decisionCloseUtcMs, bool isChartSymbol, Bars chartBars)
+    {
+        if (string.IsNullOrWhiteSpace(symbol) || !Symbols.Exists(symbol)) return null;
+        var series = isChartSymbol ? chartBars : MarketData.GetBars(TimeFrame, symbol);
+        var samples = SampleSeries(series);
+        var idx = CleanSlateCloudMultiSymbolFeed.FindSynchronizedClosedBarIndex(samples, decisionBarOpenUtcMs, barPeriodMs, decisionCloseUtcMs);
+        if (idx < 0) return null;
+        var sym = Symbols.GetSymbol(symbol);
+        var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
+        if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out _, Symbols) || terms is null)
+            return null;
+        var smp = samples[idx];
+        if (!double.IsFinite(smp.Close) || smp.Close <= 0d || !double.IsFinite(smp.High) || !double.IsFinite(smp.Low) || !double.IsFinite(smp.Open))
+            return null;
+        var bid = (decimal)smp.Close;
+        var spread = Math.Max(0m, terms.Ask - terms.Bid);
+        var ask = bid + spread;
+        var cls = PepperstoneSymbolTaxonomy.Classify(symbol, terms.QuoteAsset);
+        return new CloudBarQuote(
+            TimestampUtcMs: decisionBarOpenUtcMs,
+            Symbol: symbol,
+            AssetClass: cls.AssetClassName,
+            Factor: cls.Factor,
+            Family: "CLEAN_SLATE",
+            Bid: bid,
+            Ask: ask,
+            High: Math.Max(ask, (decimal)smp.High),
+            Low: Math.Min(bid, (decimal)smp.Low),
+            EurPerUnitPerPrice: terms.EurPerUnitPerPrice,
+            MarginPerUnitEur: terms.MarginPerUnitEur,
+            EntryCostPerUnitEur: terms.EntryCostPerUnitEur,
+            CloseCostPerUnitEur: terms.CloseCostPerUnitEur,
+            AdverseSlippagePrice: terms.AdverseSlippagePrice,
+            GapFractionQ99: terms.GapFractionQ99,
+            CanCrossClose: terms.CanCrossClose,
+            MinVolumeUnits: terms.MinVolumeUnits,
+            VolumeStepUnits: terms.VolumeStepUnits,
+            MaxVolumeUnits: terms.MaxVolumeUnits,
+            CostBps: terms.CostBps,
+            ObservedMarketPrice: (bid + ask) / 2m,
+            MinimumCommissionEur: terms.MinimumCommissionEur,
+            SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+            DirectionalSwapLongPerUnitEur: terms.SwapLongPerDayPerUnitEur,
+            DirectionalSwapShortPerUnitEur: terms.SwapShortPerDayPerUnitEur,
+            TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
+            PnlConversionFeeRate: terms.PnlConversionFeeRate,
+            QuoteAsset: terms.QuoteAsset,
+            MarketIsOpened: terms.MarketIsOpened,
+            DynamicLeverageTiers: terms.DynamicLeverageTiers,
+            AccountPreciseLeverage: terms.AccountPreciseLeverage,
+            Open: (decimal)smp.Open);
+    }
+
     private void WarmupCleanSlateMhTsrIfNeeded(long asOfUtcMs)
     {
         if (!EnableCleanSlateOnBarDryRun || _cleanSlateAdapter is null || _cleanSlateAdapter.IsMhTsrWarmedUp)
@@ -657,70 +740,36 @@ public partial class MxmCloud
         try
         {
             var symName = SymbolName;
-            if (string.IsNullOrWhiteSpace(symName) || !Symbols.Exists(symName))
+            if (string.IsNullOrWhiteSpace(symName))
                 return;
-            var sym = Symbols.GetSymbol(symName);
-            var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
-            if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out _, Symbols) || terms is null)
-                return;
-
             var bars = Bars;
             if (bars is null || bars.Count < 3)
             {
                 _cleanSlateAdapter.WarmupClosedBars(Array.Empty<(long, IReadOnlyList<CloudBarQuote>)>());
                 return;
             }
+            var barPeriodMs = CleanSlateOrderLabel.ResolveCanonicalTimeFramePeriodMs(TimeFrame?.ToString());
 
             // Strictly causal warmup: only closed bars strictly older than the last closed bar (index Count - 2).
             var lastWarmupIdx = bars.Count - 3;
             var firstWarmupIdx = Math.Max(0, lastWarmupIdx - 256);
+            var universe = ResolveCleanSlateUniverse(null);
             var steps = new List<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)>();
             for (var i = firstWarmupIdx; i <= lastWarmupIdx; i++)
             {
                 var ts = Stamp(bars.OpenTimes[i]);
                 if (ts >= asOfUtcMs)
                     break;
-                var closePx = bars.ClosePrices[i];
-                var highPx = bars.HighPrices[i];
-                var lowPx = bars.LowPrices[i];
-                if (!double.IsFinite(closePx) || closePx <= 0d || !double.IsFinite(highPx) || !double.IsFinite(lowPx))
-                    continue;
-                var bid = (decimal)closePx;
-                var spread = Math.Max(0m, terms.Ask - terms.Bid);
-                var ask = bid + spread;
-                var warmupClass = PepperstoneSymbolTaxonomy.Classify(symName, terms.QuoteAsset);
-                var quote = new CloudBarQuote(
-                    TimestampUtcMs: ts,
-                    Symbol: symName,
-                    AssetClass: warmupClass.AssetClassName,
-                    Factor: warmupClass.Factor,
-                    Family: "CLEAN_SLATE",
-                    Bid: bid,
-                    Ask: ask,
-                    High: Math.Max(ask, (decimal)highPx),
-                    Low: Math.Min(bid, (decimal)lowPx),
-                    EurPerUnitPerPrice: terms.EurPerUnitPerPrice,
-                    MarginPerUnitEur: terms.MarginPerUnitEur,
-                    EntryCostPerUnitEur: terms.EntryCostPerUnitEur,
-                    CloseCostPerUnitEur: terms.CloseCostPerUnitEur,
-                    AdverseSlippagePrice: terms.AdverseSlippagePrice,
-                    GapFractionQ99: terms.GapFractionQ99,
-                    CanCrossClose: terms.CanCrossClose,
-                    MinVolumeUnits: terms.MinVolumeUnits,
-                    VolumeStepUnits: terms.VolumeStepUnits,
-                    MaxVolumeUnits: terms.MaxVolumeUnits,
-                    CostBps: terms.CostBps,
-                    ObservedMarketPrice: (bid + ask) / 2m,
-                    MinimumCommissionEur: terms.MinimumCommissionEur,
-                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
-                    TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
-                    PnlConversionFeeRate: terms.PnlConversionFeeRate,
-                    QuoteAsset: terms.QuoteAsset,
-                    MarketIsOpened: terms.MarketIsOpened,
-                    DynamicLeverageTiers: terms.DynamicLeverageTiers,
-                    AccountPreciseLeverage: terms.AccountPreciseLeverage,
-                    IntrabarRangeObserved: true); // IA-1285-m4: real closed-bar High/Low (MhTsr warmup only; never ledger-synced)
-                steps.Add((ts, new[] { quote }));
+                // The warmup bar ts is closed once the next chart bar opened; decision close = ts + period.
+                var stepClose = ts + barPeriodMs;
+                var quotes = new List<CloudBarQuote>(universe.Count);
+                foreach (var u in universe)
+                {
+                    var q = BuildSynchronizedClosedQuote(u, ts, barPeriodMs, stepClose, string.Equals(u, symName, StringComparison.Ordinal), bars);
+                    if (q is not null) quotes.Add(q);
+                }
+                if (quotes.Count > 0)
+                    steps.Add((ts, quotes));
             }
 
             _cleanSlateAdapter.WarmupClosedBars(steps);
@@ -806,6 +855,8 @@ public partial class MxmCloud
                     ObservedMarketPrice: terms.Mid,
                     MinimumCommissionEur: terms.MinimumCommissionEur,
                     SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+                    DirectionalSwapLongPerUnitEur: terms.SwapLongPerDayPerUnitEur,
+                    DirectionalSwapShortPerUnitEur: terms.SwapShortPerDayPerUnitEur,
                     TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
                     PnlConversionFeeRate: terms.PnlConversionFeeRate,
                     QuoteAsset: terms.QuoteAsset,
@@ -814,6 +865,27 @@ public partial class MxmCloud
                     AccountPreciseLeverage: terms.AccountPreciseLeverage,
                     IntrabarRangeObserved: false); // IA-CP-i2: High/Low = Ask/Bid, no intrabar range
             }
+
+            // Multi-symbol synchronized causal feed: every universe symbol contributes ONLY its bar opened at
+            // closedBarOpenMs and already closed at the decision instant (closedBarOpenMs + barPeriodMs). Symbols without
+            // such a bar (closed market / missing history) are omitted, never carried forward or filled from the future.
+            var decisionCloseUtcMs = closedBarOpenMs + barPeriodMs;
+            var universeQuotes = new List<CloudBarQuote>();
+            foreach (var u in ResolveCleanSlateUniverse(ledger))
+            {
+                try
+                {
+                    var q = BuildSynchronizedClosedQuote(u, closedBarOpenMs, barPeriodMs, decisionCloseUtcMs,
+                        string.Equals(u, symName, StringComparison.Ordinal), bars);
+                    if (q is not null) universeQuotes.Add(q);
+                }
+                catch (Exception)
+                {
+                    // Fail-closed per symbol: an unavailable symbol is omitted from this timestamp.
+                }
+            }
+            if (universeQuotes.Count == 0)
+                universeQuotes.Add(symQuote);
 
             // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
             var eligibility = _cleanSlateAdapter.EvaluateDynamicSymbolEligibility(symQuote, ledger.EquityEur, ledger.FreeMarginEur);
@@ -825,9 +897,32 @@ public partial class MxmCloud
             else _cleanSlateAdapter.UpdateSessionHistoricalCoverage(stepCoverage);
             _cleanSlateAdapter.UpdateSessionPreFlowEvidence(_cleanSlatePreFlowEvidence);
             var intrabarRangeBars = BuildCleanSlateIntrabarRangeBars(closedBarOpenMs, barPeriodMs, bars, symQuote, currentBars, ledger);
+            // IA-CP-M4: OnBar runs when the next bar opens (decision close = fill-bar open). The open of that forming bar is
+            // already known and is exactly the next-open fill price used by Replay/Wave2Eval. Supply it so a held entry decided
+            // on this close is released or abandoned now, at the fill-bar open, not one bar later.
+            var nextBarOpenBySymbol = new Dictionary<string, decimal?>(StringComparer.Ordinal);
+            foreach (var q in universeQuotes)
+            {
+                try
+                {
+                    var series = string.Equals(q.Symbol, symName, StringComparison.Ordinal) ? bars : MarketData.GetBars(TimeFrame, q.Symbol);
+                    if (series is null || series.Count < 1) continue;
+                    var last = series.Count - 1;
+                    if (Stamp(series.OpenTimes[last]) != decisionCloseUtcMs) continue; // no forming bar opened at this decision close
+                    var o = series.OpenPrices[last];
+                    nextBarOpenBySymbol[q.Symbol] = double.IsFinite(o) && o > 0d ? (decimal)o : null;
+                }
+                catch (Exception)
+                {
+                    // Next open unavailable: the symbol is omitted. IA-CP-m6: the adapter defers the planned CLOSE
+                    // resolution (counted in NextOpenFormingBarMissingDeferred) instead of treating it as unexecuted.
+                    // A held entry resolved only at the close of the fill bar expires fail-closed (IA-CP-M5/m7).
+                }
+            }
+
             var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
                 closedBarOpenMs,
-                new[] { symQuote },
+                universeQuotes,
                 ledger,
                 intrabarRangeBars: intrabarRangeBars,
                 postSizingMarginEstimator: (s, dir, vol) =>
@@ -849,7 +944,8 @@ public partial class MxmCloud
                     var liveBid = (decimal)liveSym.Bid;
                     var liveAsk = (decimal)liveSym.Ask;
                     return baseBar with { Bid = liveBid, Ask = liveAsk, ObservedMarketPrice = (liveBid + liveAsk) / 2m };
-                });
+                },
+                nextBarOpenBySymbol: nextBarOpenBySymbol);
             _lastCleanSlateClosedBarMs = closedBarOpenMs;
 
             // R1-M1: Count actual closed bars per open position's symbol (immune to weekends/holidays).
@@ -906,6 +1002,23 @@ public partial class MxmCloud
                 _cleanSlateDryRunGateway.SubmitClose(
                     new CloudCloseExecutionRequest(closedBarOpenMs, hx.PositionId, hx.Symbol, hx.VolumeUnits, hx.Reason),
                     GetPreFlight(hx.Symbol));
+            }
+
+            // Causal HOLD/REDUCE/CLOSE advisories for EXISTING positions -> DryRunExecutionGateway (ZERO real orders).
+            var mgmt = eval.ActiveManagementIntents;
+            if (mgmt is not null)
+            {
+                for (var i = 0; i < mgmt.Count; i++)
+                {
+                    var m = mgmt[i];
+                    if (!m.InputValid || m.CloseVolumeUnits <= 0m) continue;
+                    if (m.Action != ActivePositionAction.Close && m.Action != ActivePositionAction.Reduce) continue;
+                    if (eval.FloorGuardCloseIds.Contains(m.PositionId)) continue;
+                    if (horizonExits.Any(h => string.Equals(h.PositionId, m.PositionId, StringComparison.Ordinal))) continue;
+                    _cleanSlateDryRunGateway.SubmitClose(
+                        new CloudCloseExecutionRequest(closedBarOpenMs, m.PositionId, m.Symbol, m.CloseVolumeUnits, m.ExitReason),
+                        GetPreFlight(m.Symbol));
+                }
             }
 
             if (eligibility.IsEligible && eval.CanOpenNewRisk && eval.AdvisoryOrderIntents.Count > 0)

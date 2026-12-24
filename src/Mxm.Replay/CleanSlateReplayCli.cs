@@ -120,7 +120,7 @@ public static class CleanSlateReplayCli
             var raw = File.ReadAllText(inputPath);
             var parsed = JsonSerializer.Deserialize<CleanSlateReplayCliInput>(raw, JsonOpts)
                 ?? throw new InvalidDataException("Invalid clean-slate-replay JSON input.");
-            bars = parsed.Bars ?? Array.Empty<CleanSlateReplayBar>();
+            bars = CarryDirectionalSwap(parsed.Bars ?? Array.Empty<CleanSlateReplayBar>());
             cashFlows = parsed.CashFlows;
         }
         else if (syntheticSmoke)
@@ -223,6 +223,16 @@ public static class CleanSlateReplayCli
             result.ClosedCycles.Select(c => (c.ExitTimeUtcMs, c.NetPnlEur)));
         return (result.MaxDrawdownFraction, balanceDd);
     }
+
+    /// <summary>Directional swap producer wiring (PR #1279): bars supplied through --input keep the signed directional daily
+    /// swap (EUR per unit, Long/Short) exactly as given in the JSON. A side that is absent stays null, so the rotation keeps
+    /// the legacy worst-case fallback; nothing is derived or invented. Synthetic smoke bars have no directional swap source.</summary>
+    internal static IReadOnlyList<CleanSlateReplayBar> CarryDirectionalSwap(IReadOnlyList<CleanSlateReplayBar> bars) =>
+        bars.Select(b => b is null ? b! : b with
+        {
+            DirectionalSwapLongPerUnitEur = b.DirectionalSwapLongPerUnitEur,
+            DirectionalSwapShortPerUnitEur = b.DirectionalSwapShortPerUnitEur,
+        }).ToArray();
 
     public static IReadOnlyList<CleanSlateReplayBar> BuildDeterministicSyntheticSmokeBars(int barCount = 48)
     {

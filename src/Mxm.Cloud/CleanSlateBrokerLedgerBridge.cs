@@ -137,6 +137,10 @@ public sealed record CloudBarQuote(
     int? ValidHistoryBars = null,
     double M5ToH1RealizedVolRatio = double.NaN,
     CausalIntradayM5Snapshot? IntradayM5Snapshot = null,
+    // Directional swap carried from the caller (Wave2Eval ObservedDailySwapEur, ExactFractional): SIGNED daily swap in EUR per
+    // unit for Long (+1) / Short (-1); negative = cost, positive = credit. Null = not supplied (worst-case fallback).
+    decimal? DirectionalSwapLongPerUnitEur = null,
+    decimal? DirectionalSwapShortPerUnitEur = null,
     // IA-CP-i2 (2026-12-24): true ONLY when High/Low are the real observed range of the closed bar (Replay CleanSlateReplayBar
     // semantics, e.g. cBot MarketData.GetBars High/Low of the bar whose open time equals the step timestamp).
     // IA-1285-m4 (TEAM_DIRECTION_2026-12-24_2337): default FALSE (fail-closed). A quote whose High/Low are only the current Ask/Bid
