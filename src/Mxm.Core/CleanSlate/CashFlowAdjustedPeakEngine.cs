@@ -107,6 +107,17 @@ public sealed record CashFlowAdjustedPeakSnapshot(
 public sealed record ObservedEquityAnchor(long TimestampUtcMs, decimal EquityEur);
 
 /// <summary>
+/// DIRECTOR V4 decision (b)+(c), 2026-12-24: historical pre-flow peak coverage for a cash flow with unknown pre-flow
+/// equity and unexcluded exposure, computed natively (HistoricalFloatingPeakReconstructor on the ledger prefix strictly
+/// before the flow). Not covered => the flow stays suspended (b). Covered => PeakNavPerUnit is injected BEFORE the R2
+/// window gate (c), so the gate reads max(ledger peak, historical pre-flow peak).
+/// </summary>
+public sealed record PreFlowPeakCoverage(bool IsCovered, decimal PeakNavPerUnit, string? Reason)
+{
+    public static PreFlowPeakCoverage Missing(string reason) => new(false, 0m, reason);
+}
+
+/// <summary>
 /// Deterministic, zero-I/O, stateless-reconstructible Dual-Mode Cash-Flow Adjusted Unitized NAV HWM engine.
 /// </summary>
 public sealed class CashFlowAdjustedPeakEngine
@@ -374,6 +385,33 @@ public sealed class CashFlowAdjustedPeakEngine
     /// Gate 1 interval (2026-12-24): cash flow with unknown pre-flow equity and unexcluded exposure. If a native
     /// [L, H] interval is demonstrated, applies the worst-case reanchor; otherwise the provisional + sticky-suspension path.
     /// </summary>
+    public const string PreFlowPeakCoverageMissingPrefix = "PRE_FLOW_PEAK_HISTORICAL_COVERAGE_MISSING";
+
+    /// <summary>
+    /// V4 (b)+(c): same as the two-argument overload, but when a pre-flow peak coverage requirement applies (coverage != null):
+    /// not covered => suspension kept (b); covered => historical pre-flow peak injected before the R2 window gate (c).
+    /// coverage == null means "no requirement" (live-observed flows): unchanged behavior.
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithUnknownPreEquityResolved(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval? interval, PreFlowPeakCoverage? coverage)
+    {
+        if (coverage is not null && interval is { IsDemonstrated: true } && transaction is not null && !transaction.PreCashFlowEquityEur.HasValue)
+        {
+            if (!coverage.IsCovered || coverage.PeakNavPerUnit <= 0m)
+            {
+                // If the R2 gate refuses anyway (no window envelope, or window DD >= limit with the peak already known),
+                // keep that refusal reason (identical to live); (b) only replaces a lift that coverage could not justify.
+                var ddKnown = interval.IsWindowDemonstrated ? WindowWorstCaseDrawdownFraction(transaction, interval) : null;
+                if (!interval.IsWindowDemonstrated || !ddKnown.HasValue || ddKnown.Value >= HardDrawdownLimitFraction)
+                    return ApplyCashFlowWithUnknownPreEquityResolved(transaction, interval);
+                return ApplyCashFlowWithUnknownPreEquity(transaction,
+                    CashFlowExposureWitness.UnknownPreEquityReason(transaction.TransactionId) + ":" + PreFlowPeakCoverageMissingPrefix + ":" + (coverage.Reason ?? "UNKNOWN"));
+            }
+            if (_isValid && !EquityAuthorityUnknown)
+                ObserveHistoricalPeakNavPerUnit(coverage.PeakNavPerUnit);
+        }
+        return ApplyCashFlowWithUnknownPreEquityResolved(transaction!, interval);
+    }
+
     public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithUnknownPreEquityResolved(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval? interval)
     {
         if (interval is { IsDemonstrated: true } && transaction is not null && !transaction.PreCashFlowEquityEur.HasValue)
@@ -942,7 +980,8 @@ public sealed class CashFlowAdjustedPeakEngine
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
         Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
         Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null,
-        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null)
+        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null,
+        Func<BrokerCashFlowTransaction, PreFlowPeakCoverage?>? resolvePreFlowPeakCoverage = null)
     {
         if (currentEquityEur <= 0m)
             throw new ArgumentOutOfRangeException(nameof(currentEquityEur), "Current equity must be strictly positive.");
@@ -1048,7 +1087,14 @@ public sealed class CashFlowAdjustedPeakEngine
                 // Gate 1: floating 0 only when absence of exposure at the cash-flow moment is demonstrated.
                 var cfNext = cfList[cfIdx++];
                 if (cfNext.PreCashFlowEquityEur is null && isPreEquityExposureUnknown is not null && isPreEquityExposureUnknown(cfNext))
-                    engine.ApplyCashFlowWithUnknownPreEquityResolved(cfNext, resolvePreEquityInterval?.Invoke(cfNext));
+                {
+                    var interval = resolvePreEquityInterval?.Invoke(cfNext);
+                    // V4 (b)+(c): coverage is consulted only when a lift is otherwise possible (demonstrated interval).
+                    var coverage = interval is { IsDemonstrated: true } && resolvePreFlowPeakCoverage is not null
+                        ? resolvePreFlowPeakCoverage(cfNext)
+                        : null;
+                    engine.ApplyCashFlowWithUnknownPreEquityResolved(cfNext, interval, coverage);
+                }
                 else
                     engine.ApplyCashFlow(cfNext);
             }
@@ -1105,11 +1151,12 @@ public sealed class CashFlowAdjustedPeakEngine
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
         Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
         Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null,
-        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null)
+        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null,
+        Func<BrokerCashFlowTransaction, PreFlowPeakCoverage?>? resolvePreFlowPeakCoverage = null)
     {
         try
         {
-            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown, resolvePreEquityInterval, observedEquityAnchors);
+            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown, resolvePreEquityInterval, observedEquityAnchors, resolvePreFlowPeakCoverage);
             return engine.Snapshot();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)

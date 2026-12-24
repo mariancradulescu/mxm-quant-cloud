@@ -99,7 +99,10 @@ static class Gate1LateEvidenceRemedyChecks
     private static CloudStartupReconstructionResult Restart(CloudBrokerLedgerSnapshot l, PreFlowMarketEvidence? m)
     {
         var a = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
-        var r = a.ReconstructFromBrokerLedger(l, initialBalanceOverrideEur: 300m, currentBars: Bars(l.CapturedAtUtcMs), preFlowEvidence: m);
+        // V4 (b)+(c), 2026-12-24: paired restart carries native historical coverage of the pre-flow peak (same synthetic ticks);
+        // restart WITHOUT coverage stays suspended (asserted in Gate1Ia3M1Checks, V0-V4).
+        var r = a.ReconstructFromBrokerLedger(l, initialBalanceOverrideEur: 300m, currentBars: Bars(l.CapturedAtUtcMs),
+            historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(m), preFlowEvidence: m);
         if (r.State != CloudStatelessOperationalState.Operational) throw new InvalidOperationException("restart halted: " + r.HaltReason);
         return r;
     }

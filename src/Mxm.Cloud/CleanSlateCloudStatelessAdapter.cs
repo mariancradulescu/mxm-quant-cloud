@@ -173,6 +173,10 @@ public sealed class CleanSlateCloudStatelessAdapter
     // Re-injected into every R1 re-derivation so adoption never discards a live-demonstrated pre-flow equity peak and the
     // R2 window gate reads max(live-known peak, re-derived peak).
     private readonly List<(int CashFlowEpoch, ObservedEquityAnchor Anchor)> _liveObservedEquityAnchors = new();
+    // V4 (b)+(c) (2026-12-24): flows the current session did not observe live (timestamp <= startup capture) require native
+    // historical pre-flow peak coverage, at startup AND in every later R1 re-derivation (otherwise R1 would undo (b)).
+    private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _startupHistoricalCoverage;
+    private long _sessionStartCapturedAtUtcMs = long.MinValue;
     /// <summary>Live-observed broker equity anchors (max per cash-flow epoch) re-injected into R1 re-derivations (diagnostic).</summary>
     public IReadOnlyList<ObservedEquityAnchor> LiveObservedEquityAnchors => _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor);
 
@@ -343,13 +347,17 @@ public sealed class CleanSlateCloudStatelessAdapter
         _lateEvidenceResuspensionCount = 0;
         _liveObservedEquityAnchors.Clear();
         _maxDrawdownFraction = 0m;
+        _startupHistoricalCoverage = historicalCoverage;
+        _sessionStartCapturedAtUtcMs = ledger.CapturedAtUtcMs;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
             _config.Mode,
             ledger,
             initialBalanceOverrideEur,
             _config.Provenance,
-            preFlowEvidence);
+            preFlowEvidence,
+            liveObservedEquityAnchors: null,
+            peakCoverageRequirement: new PreFlowPeakCoverageRequirement(historicalCoverage, _sessionStartCapturedAtUtcMs));
 
         if (!outcome.IsValid || outcome.Engine is null)
         {
@@ -705,7 +713,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 // engine (and its R2 window gate) can never hold a lower pre-flow peak than the one live demonstrated.
                 var retry = CleanSlateBrokerLedgerBridge.ReconstructEngine(
                     _config.Mode, currentLedger, _startupInitialBalanceOverrideEur, _config.Provenance, preFlowEvidence,
-                    _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor));
+                    _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor),
+                    new PreFlowPeakCoverageRequirement(_startupHistoricalCoverage, _sessionStartCapturedAtUtcMs));
                 if (retry.IsValid && retry.Engine is { IsValid: true } re &&
                     Math.Abs(re.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
                 {

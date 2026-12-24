@@ -79,6 +79,15 @@ public sealed record CloudBrokerOpenPositionRaw(
     decimal? BrokerSwapEur = null,
     decimal? BrokerCommissionOneWayEur = null);
 
+/// <summary>
+/// DIRECTOR V4 decision (b)+(c), 2026-12-24: cash flows with unknown pre-flow equity and unexcluded exposure whose timestamp
+/// is &lt;= RequiredForFlowsAtOrBeforeUtcMs (i.e. NOT observed by the current live session) require native historical
+/// pre-flow peak coverage before the R2 gate may lift. Coverage == null => not covered => suspension kept.
+/// </summary>
+public sealed record PreFlowPeakCoverageRequirement(
+    IReadOnlyDictionary<string, HistoricalSymbolCoverage>? Coverage,
+    long RequiredForFlowsAtOrBeforeUtcMs);
+
 public sealed record CloudBrokerLedgerSnapshot(
     string AccountBinding,
     string Currency,
@@ -548,7 +557,8 @@ public static class CleanSlateBrokerLedgerBridge
         decimal? initialBalanceOverrideEur = null,
         string? provenance = null,
         PreFlowMarketEvidence? preFlowEvidence = null,
-        IReadOnlyList<ObservedEquityAnchor>? liveObservedEquityAnchors = null)
+        IReadOnlyList<ObservedEquityAnchor>? liveObservedEquityAnchors = null,
+        PreFlowPeakCoverageRequirement? peakCoverageRequirement = null)
     {
         // IA3-M1 (2026-12-24): liveObservedEquityAnchors is passed ONLY by the live R1 re-derivation (broker equities live
         // observed while its equity authority was known). Stateless restart passes none (it has no intrasession memory).
@@ -727,6 +737,17 @@ public static class CleanSlateBrokerLedgerBridge
         var preFlowBalanceEvents = BuildPreFlowBalanceEvents(ledger);
         Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval = cf =>
             PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence, preFlowBalanceEvents);
+        // V4 (b)+(c): historical pre-flow peak coverage for flows not observed by the current live session (restart: all flows).
+        Func<BrokerCashFlowTransaction, PreFlowPeakCoverage?>? resolvePreFlowPeakCoverage = null;
+        if (peakCoverageRequirement is not null)
+        {
+            var histPositions = ExtractHistoricalPositionIntervals(ledger);
+            var histFloors = ExtractTransactionFloors(ledger);
+            resolvePreFlowPeakCoverage = cf => cf.TimestampUtcMs > peakCoverageRequirement.RequiredForFlowsAtOrBeforeUtcMs
+                ? null
+                : ComputePreFlowPeakCoverage(mode, cf, initialBalanceEur, effectiveCfs, resolvedDeals, histPositions, histFloors,
+                    exposureWindows, peakCoverageRequirement.Coverage, resolvePreEquityInterval);
+        }
 
         // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
         var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
@@ -740,7 +761,8 @@ public static class CleanSlateBrokerLedgerBridge
             isPeakNeutralDeal,
             isPreEquityExposureUnknown,
             resolvePreEquityInterval,
-            liveObservedEquityAnchors);
+            liveObservedEquityAnchors,
+            resolvePreFlowPeakCoverage);
 
         if (!verifiedSnapshot.IsValid)
             return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
@@ -758,7 +780,8 @@ public static class CleanSlateBrokerLedgerBridge
                 isPeakNeutralDeal,
                 isPreEquityExposureUnknown,
                 resolvePreEquityInterval,
-                liveObservedEquityAnchors);
+                liveObservedEquityAnchors,
+                resolvePreFlowPeakCoverage);
 
             var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
@@ -1086,6 +1109,74 @@ public static class CleanSlateBrokerLedgerBridge
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// V4 (b)+(c): native historical peak NAV/unit strictly BEFORE cash flow cf, via HistoricalFloatingPeakReconstructor on the
+    /// ledger prefix (cash flows &lt; t, deals &lt; t or settled before same-timestamp flows, positions clipped at t: still open at t
+    /// =&gt; evaluated up to AsOf = t). Terminal equity point = demonstrated lower bound L of [L, H] (never above the truth).
+    /// Fail-closed: missing coverage, any coverage gap, invalid result or non-demonstrated interval =&gt; not covered.
+    /// </summary>
+    public static PreFlowPeakCoverage ComputePreFlowPeakCoverage(
+        OperationalCapitalMode mode,
+        BrokerCashFlowTransaction cf,
+        decimal initialBalanceEur,
+        IReadOnlyList<BrokerCashFlowTransaction> orderedCashFlows,
+        IReadOnlyList<BrokerRealizedDeal> orderedDeals,
+        IReadOnlyList<HistoricalPositionInterval> positions,
+        IReadOnlyList<HistoricalTransactionFloor> floors,
+        IReadOnlyList<CashFlowExposureWindow> exposureWindows,
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage,
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval)
+    {
+        if (coverage is null || coverage.Count == 0)
+            return PreFlowPeakCoverage.Missing("NO_HISTORICAL_COVERAGE");
+        var t = cf.TimestampUtcMs;
+        var interval = resolvePreEquityInterval(cf);
+        if (interval is not { IsDemonstrated: true } || interval.LowerEur <= 0m)
+            return PreFlowPeakCoverage.Missing("PRE_FLOW_INTERVAL_NOT_DEMONSTRATED");
+        try
+        {
+            var cfs = new List<BrokerCashFlowTransaction>();
+            for (var i = 0; i < orderedCashFlows.Count; i++)
+                if (orderedCashFlows[i].TimestampUtcMs < t) cfs.Add(orderedCashFlows[i]);
+            var deals = new List<BrokerRealizedDeal>();
+            for (var i = 0; i < orderedDeals.Count; i++)
+            {
+                var d = orderedDeals[i];
+                if (d.TimestampUtcMs < t || (d.TimestampUtcMs == t && !d.AfterSameTimestampCashFlows)) deals.Add(d);
+            }
+            var pos = new List<HistoricalPositionInterval>();
+            for (var i = 0; i < positions.Count; i++)
+            {
+                var p = positions[i];
+                if (p is null || p.EntryTimeUtcMs >= t) continue;
+                if (p.ClosingTimeUtcMs.HasValue && p.ClosingTimeUtcMs.Value <= t) pos.Add(p);
+                else pos.Add(p with { ClosingTimeUtcMs = null, ClosingPrice = null });
+            }
+            var fl = new List<HistoricalTransactionFloor>();
+            for (var i = 0; i < floors.Count; i++)
+                if (floors[i] is not null && floors[i].TimestampUtcMs < t) fl.Add(floors[i]);
+            var result = HistoricalFloatingPeakReconstructor.Reconstruct(new HistoricalFloatingPeakInput(
+                Mode: mode,
+                InitialBalanceEur: initialBalanceEur,
+                OrderedCashFlows: cfs,
+                OrderedDeals: deals,
+                Positions: pos,
+                SymbolCoverage: coverage,
+                AsOfUtcMs: t,
+                CurrentEquityEur: interval.LowerEur,
+                TransactionFloors: fl,
+                ExposureWindows: exposureWindows,
+                PreEquityIntervalResolver: resolvePreEquityInterval));
+            if (!result.IsValid || result.HasCoverageGap || !result.CanOpenNewRisk || result.PeakNavPerUnit <= 0m)
+                return PreFlowPeakCoverage.Missing(result.FailureReason ?? (result.CoverageGaps.Count > 0 ? string.Join("|", result.CoverageGaps) : "HISTORICAL_PEAK_INVALID"));
+            return new PreFlowPeakCoverage(true, result.PeakNavPerUnit, null);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            return PreFlowPeakCoverage.Missing("HISTORICAL_PEAK_EXCEPTION:" + ex.Message);
+        }
     }
 
     public static IReadOnlyList<HistoricalPositionInterval> ExtractHistoricalPositionIntervals(

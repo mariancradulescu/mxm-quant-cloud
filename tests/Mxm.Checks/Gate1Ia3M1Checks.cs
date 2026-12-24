@@ -1,7 +1,8 @@
 // MXM Gate 1 IA3-M1 (2026-12-24): on R1 adoption live must NOT discard the broker equity peak it observed before a
 // cash flow with unknown pre-flow equity; the R2 window gate must read max(live-known peak, re-derived peak).
 // Fixtures V0-V4 = internal-audit witness (internal-audit-gate1-late-evidence.md). Synthetic, zero orders, zero I/O.
-// Uses only public API that also exists on 0b1af23d so the same file is a discriminating test there.
+// V4 (b)+(c) (2026-12-24): restart without historical pre-flow peak coverage stays suspended; with coverage the historical
+// peak is injected before the R2 gate. (Coverage checks use APIs added after 0b1af23d.)
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,7 @@ static class Gate1Ia3M1Checks
     public static void Run(Action<bool, string> check)
     {
         foreach (var v in Variants) Scenario(v, check, null);
+        SessionStartedAfterFlow(check, null);
     }
 
     public static int RunVerbose()
@@ -27,12 +29,13 @@ static class Gate1Ia3M1Checks
         {
             try { Scenario(v, C, Console.WriteLine); } catch (Exception ex) { C(false, v.Tag + "_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         }
+        try { SessionStartedAfterFlow(C, Console.WriteLine); } catch (Exception ex) { C(false, "V5_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         Console.WriteLine($"GATE1_IA3_M1 passes={passes} failures={failures}");
         return failures;
     }
 
     private sealed record Variant(string Tag, bool ObservePeak, bool SwapAtFlow, decimal PeakEq, decimal PeakBid, decimal FinalBal,
-        HistoricalTickPoint[] Ticks, CloudBrokerDealRaw CloseDeal);
+        HistoricalTickPoint[] Ticks, CloudBrokerDealRaw CloseDeal, bool LiveMissesSpike = false);
 
     private static readonly HistoricalTickPoint[] Ticks360 =
     {
@@ -44,6 +47,11 @@ static class Gate1Ia3M1Checks
         new(1000L, 1.0939m, 1.0941m), new(1700L, 1.1033m, 1.1035m), new(2000L, 1.0940m, 1.0942m), new(2600L, 1.0941m, 1.0943m),
         new(3000L, 1.0942m, 1.0944m), new(4400L, 1.0900m, 1.0902m), new(4500L, 1.0900m, 1.0902m), new(5000L, 1.0905m, 1.0907m)
     };
+    private static readonly HistoricalTickPoint[] TicksNoSpike =
+    {
+        new(1000L, 1.0939m, 1.0941m), new(2000L, 1.0940m, 1.0942m), new(2600L, 1.0941m, 1.0943m),
+        new(3000L, 1.0942m, 1.0944m), new(5000L, 1.0950m, 1.0952m)
+    };
     private static readonly CloudBrokerDealRaw Close0945 = new(1L, 4500L, "EURUSD", -50.70m, BalanceAfterEur: 349.30m, EntryTimeUtcMs: 1500L,
         EntryPrice: 1.1000m, ClosingPrice: 1.0945m, Direction: 1, VolumeUnits: 10000m, CommissionsEur: -0.70m, SwapEur: 0m);
     private static readonly CloudBrokerDealRaw Close0900 = new(1L, 4500L, "EURUSD", -92.44m, BalanceAfterEur: 307.56m, EntryTimeUtcMs: 1500L,
@@ -51,7 +59,10 @@ static class Gate1Ia3M1Checks
 
     private static readonly Variant[] Variants =
     {
-        new("V0_noPeak_WC", false, false, 360m, 1.1066m, 349.30m, Ticks360, Close0945),
+        new("V0_noPeak_WC", false, false, 360m, 1.1066m, 349.30m, TicksNoSpike, Close0945),
+        // V0b: the market spiked to 1.1066 at t=1700 but live had no sync then (discrete observation). Restart with native
+        // coverage sees the spike (MFE) and stays suspended; live lifts. Documented live limitation, not a parity claim.
+        new("V0b_spikeNotObservedByLive_WC", false, false, 360m, 1.1066m, 349.30m, Ticks360, Close0945, LiveMissesSpike: true),
         new("V1_peak360_WC", true, false, 360m, 1.1066m, 349.30m, Ticks360, Close0945),
         new("V2_peak360_CompleteAtFlow", true, true, 360m, 1.1066m, 349.30m, Ticks360, Close0945),
         new("V3_peak330_WC_close1.0900", true, false, 330m, 1.1033m, 307.56m, Ticks330, Close0900),
@@ -90,6 +101,42 @@ static class Gate1Ia3M1Checks
         (a.EquityAuthorityUnknown && !aCanOpen) ||
         (!b.EquityAuthorityUnknown && a.DrawdownFraction >= b.DrawdownFraction - Tol && a.FloorEur >= b.FloorEur - 0.01m);
 
+    /// <summary>
+    /// V5: a session that STARTS after the flow (restart) must keep (b) in its later R1 re-derivations: without coverage it stays
+    /// suspended at every later sync (R1 must not undo (b)); with coverage (V0 fixture) it lifts at startup and stays lifted.
+    /// </summary>
+    private static void SessionStartedAfterFlow(Action<bool, string> check, Action<string>? log)
+    {
+        var v = Variants[0];
+        var l3 = Flat300(5000L) with
+        {
+            BalanceEur = v.FinalBal, EquityEur = v.FinalBal, FreeMarginEur = v.FinalBal,
+            CashFlows = [Cf], ClosedDeals = [v.CloseDeal],
+        };
+        var l6 = l3 with { CapturedAtUtcMs = 6000L };
+        foreach (var withCoverage in new[] { false, true })
+        {
+            var tag = "IA3M1_V5_sessionStartedAfterFlow_" + (withCoverage ? "withCoverage" : "noCoverage");
+            var a = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            var st = a.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
+                historicalCoverage: withCoverage ? Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L)) : null,
+                preFlowEvidence: MarketAt(v, 5000L));
+            var s6 = a.SynchronizeLiveLedgerDelta(l6, Bars(6000L), MarketAt(v, 6000L));
+            log?.Invoke($"{tag} startup: {S(st.PeakSnapshot)} canOpen={st.CanOpenNewRisk} reason={st.HaltReason}");
+            log?.Invoke($"{tag} sync t=6000: {S(s6.PeakSnapshot)} canOpen={s6.CanOpenNewRisk} reason={s6.HaltReason} reanchors={a.LateEvidenceReanchorCount}");
+            if (!withCoverage)
+            {
+                check(st.PeakSnapshot.EquityAuthorityUnknown && !st.CanOpenNewRisk, tag + "_startup_suspended");
+                check(s6.PeakSnapshot.EquityAuthorityUnknown && !s6.CanOpenNewRisk && a.LateEvidenceReanchorCount == 0, tag + "_R1_does_not_undo_b");
+            }
+            else
+            {
+                check(!st.PeakSnapshot.EquityAuthorityUnknown && st.CanOpenNewRisk, tag + "_startup_lifts");
+                check(!s6.PeakSnapshot.EquityAuthorityUnknown && s6.CanOpenNewRisk && Math.Abs(s6.PeakSnapshot.Units - st.PeakSnapshot.Units) <= Tol, tag + "_stays_lifted");
+            }
+        }
+    }
+
     private static void Scenario(Variant v, Action<bool, string> check, Action<string>? log)
     {
         var tag = "IA3M1_" + v.Tag;
@@ -117,10 +164,15 @@ static class Gate1Ia3M1Checks
         var l3 = l2 with { CapturedAtUtcMs = 5000L, BalanceEur = v.FinalBal, EquityEur = v.FinalBal, MarginEur = 0m, FreeMarginEur = v.FinalBal,
             OpenPositions = Array.Empty<CloudBrokerOpenPositionRaw>(), ClosedDeals = [v.CloseDeal] };
         var s3 = live.SynchronizeLiveLedgerDelta(l3, Bars(5000L), MarketAt(v, 5000L));
+        // Restart WITHOUT historical coverage (V4 decision (b)) and WITH native historical coverage (V4 decision (c)).
         var rAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
         var r3 = rAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L), preFlowEvidence: MarketAt(v, 5000L));
+        var hAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        var h3 = hAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
+            historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L)), preFlowEvidence: MarketAt(v, 5000L));
         log?.Invoke($"{tag} t=5000 live:    {S(s3.PeakSnapshot)} canOpen={s3.CanOpenNewRisk} reason={s3.HaltReason} reanchors={live.LateEvidenceReanchorCount} resusp={live.LateEvidenceResuspensionCount}");
-        log?.Invoke($"{tag} t=5000 restart: {S(r3.PeakSnapshot)} canOpen={r3.CanOpenNewRisk} reason={r3.HaltReason}");
+        log?.Invoke($"{tag} t=5000 restart(no coverage):   {S(r3.PeakSnapshot)} canOpen={r3.CanOpenNewRisk} reason={r3.HaltReason}");
+        log?.Invoke($"{tag} t=5000 restart(hist coverage): state={h3.State} {S(h3.PeakSnapshot)} canOpen={h3.CanOpenNewRisk} reason={h3.HaltReason}");
 
         // Truth band: pre-flow equity E in native [L, H]; U_true = 300 (E + 100) / E; true peak/unit >= observed.
         var iv = PreCashFlowEquityIntervalBuilder.Build(new BrokerCashFlowTransaction(10L, 2500L, BrokerCashFlowKind.Deposit, 100m, 400m),
@@ -140,17 +192,40 @@ static class Gate1Ia3M1Checks
         // Live keeps at least its observed pre-flow peak whenever its equity authority is known.
         if (!s3.PeakSnapshot.EquityAuthorityUnknown)
             check(s3.PeakSnapshot.PeakNavPerUnit >= obsPeakNav - Tol, tag + "_live_lifted_state_keeps_pre_flow_peak");
-        // Live is never less conservative than a restart that lacks intrasession memory.
-        check(AtLeastAsConservative(s3.PeakSnapshot, s3.CanOpenNewRisk, r3.PeakSnapshot, r3.CanOpenNewRisk), tag + "_live_at_least_as_conservative_as_restart");
+        // V4 (b): restart without historical pre-flow peak coverage never lifts a Gate 1 unknown-pre-flow-equity suspension.
+        check(r3.State == CloudStatelessOperationalState.Operational && r3.PeakSnapshot.EquityAuthorityUnknown && !r3.CanOpenNewRisk,
+            tag + "_restart_without_coverage_stays_suspended");
+        check((r3.HaltReason ?? "").Contains(CashFlowAdjustedPeakEngine.PreFlowPeakCoverageMissingPrefix, StringComparison.Ordinal),
+            tag + "_restart_without_coverage_reason_is_coverage_missing");
+        // V4 (c): restart with native coverage is Operational and never less conservative than the OWNER-limit truth.
+        check(h3.State == CloudStatelessOperationalState.Operational, tag + "_restart_with_coverage_operational");
+        if (ddTrueMin >= OwnerLimit)
+        {
+            check(h3.PeakSnapshot.EquityAuthorityUnknown && !h3.CanOpenNewRisk, tag + "_restart_with_coverage_stays_suspended_when_true_dd_at_or_above_limit");
+            check((h3.HaltReason ?? "").Contains(CashFlowAdjustedPeakEngine.WindowDdAtLimitPrefix, StringComparison.Ordinal),
+                tag + "_restart_with_coverage_refusal_is_window_dd_at_limit");
+        }
+        // V4 parity: live and restart-with-coverage take the same admission decision with the same refusal family.
+        if (v.LiveMissesSpike)
+        {
+            check(h3.PeakSnapshot.EquityAuthorityUnknown && !h3.CanOpenNewRisk, tag + "_restart_with_coverage_sees_unobserved_spike_and_stays_suspended");
+            log?.Invoke($"{tag} DOCUMENTED live limitation: live (unknown={s3.PeakSnapshot.EquityAuthorityUnknown}, canOpen={s3.CanOpenNewRisk}) did not observe the spike; restart with coverage is more conservative.");
+            return;
+        }
+        check(s3.PeakSnapshot.EquityAuthorityUnknown == h3.PeakSnapshot.EquityAuthorityUnknown && s3.CanOpenNewRisk == h3.CanOpenNewRisk,
+            tag + "_live_restart_with_coverage_same_decision");
+        // Live is never less conservative than either restart variant.
+        check(AtLeastAsConservative(s3.PeakSnapshot, s3.CanOpenNewRisk, h3.PeakSnapshot, h3.CanOpenNewRisk), tag + "_live_at_least_as_conservative_as_restart_with_coverage");
 
         if (!v.ObservePeak)
         {
-            // V0: no live peak above balance => R1/R2/R4 + IA2-M2 parity preserved exactly (anchors add nothing).
-            check(s3.PeakSnapshot.EquityAuthorityUnknown == r3.PeakSnapshot.EquityAuthorityUnknown &&
-                  Math.Abs(s3.PeakSnapshot.Units - r3.PeakSnapshot.Units) <= Tol &&
-                  Math.Abs(s3.PeakSnapshot.DrawdownFraction - r3.PeakSnapshot.DrawdownFraction) <= Tol &&
-                  Math.Abs(s3.PeakSnapshot.PeakNavPerUnit - r3.PeakSnapshot.PeakNavPerUnit) <= Tol &&
-                  s3.CanOpenNewRisk == r3.CanOpenNewRisk, tag + "_no_peak_live_restart_parity_preserved");
+            // V0: no live peak above balance => live and restart WITH coverage identical (R1/R2/R4 + IA2-M2 parity preserved).
+            check(s3.PeakSnapshot.EquityAuthorityUnknown == h3.PeakSnapshot.EquityAuthorityUnknown &&
+                  Math.Abs(s3.PeakSnapshot.Units - h3.PeakSnapshot.Units) <= Tol &&
+                  Math.Abs(s3.PeakSnapshot.DrawdownFraction - h3.PeakSnapshot.DrawdownFraction) <= Tol &&
+                  Math.Abs(s3.PeakSnapshot.PeakNavPerUnit - h3.PeakSnapshot.PeakNavPerUnit) <= Tol &&
+                  Math.Abs(s3.PeakSnapshot.FloorEur - h3.PeakSnapshot.FloorEur) <= 0.000001m &&
+                  s3.CanOpenNewRisk == h3.CanOpenNewRisk, tag + "_no_peak_live_restart_with_coverage_parity");
         }
         if (v.Tag.StartsWith("V3", StringComparison.Ordinal))
         {
@@ -163,24 +238,6 @@ static class Gate1Ia3M1Checks
             // Pre-flow DD already >= limit (31.94%): a cash flow must never erase a known breach.
             check(preFlowDd >= OwnerLimit && !liveLiftedBelowLimit, tag + "_known_breach_not_erased_by_flow");
         }
-        if (log is not null && v.ObservePeak)
-        {
-            // MEASUREMENT ONLY (IA3-i6, no assertion, no policy change): existing restart route with native historical coverage
-            // (HistoricalFloatingPeakReconstructor) on the same synthetic ticks. It runs AFTER ReconstructEngine's R2 gate.
-            try
-            {
-                var hiBid = v.Ticks.Max(x => x.Bid); var loBid = v.Ticks.Min(x => x.Bid);
-                var cov = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal)
-                {
-                    ["EURUSD"] = new("EURUSD", 0L, new[] { new HistoricalM1Bar(0L, hiBid, loBid, v.Ticks[^1].Bid) }, v.Ticks, FxToEurSymbol: "EURUSD", FxInvert: true),
-                };
-                var hAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
-                var h3 = hAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L), historicalCoverage: cov,
-                    requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 5000L));
-                log($"{tag} MEASURE restart+historicalCoverage: state={h3.State} {S(h3.PeakSnapshot)} canOpen={h3.CanOpenNewRisk} reason={h3.HaltReason}");
-            }
-            catch (Exception ex) { log($"{tag} MEASURE restart+historicalCoverage EXCEPTION {ex.GetType().Name}:{ex.Message}"); }
-        }
-        log?.Invoke($"{tag} SUMMARY preFlowDD={F(preFlowDd)} trueDDmin={F(ddTrueMin)} live(unknown={s3.PeakSnapshot.EquityAuthorityUnknown},DD={F(s3.PeakSnapshot.DrawdownFraction)},Floor={F(s3.PeakSnapshot.FloorEur)}) restart(unknown={r3.PeakSnapshot.EquityAuthorityUnknown},DD={F(r3.PeakSnapshot.DrawdownFraction)},Floor={F(r3.PeakSnapshot.FloorEur)})");
+        log?.Invoke($"{tag} SUMMARY preFlowDD={F(preFlowDd)} trueDDmin={F(ddTrueMin)} live(unknown={s3.PeakSnapshot.EquityAuthorityUnknown},DD={F(s3.PeakSnapshot.DrawdownFraction)},Floor={F(s3.PeakSnapshot.FloorEur)}) restartNoCov(unknown={r3.PeakSnapshot.EquityAuthorityUnknown}) restartCov(unknown={h3.PeakSnapshot.EquityAuthorityUnknown},DD={F(h3.PeakSnapshot.DrawdownFraction)},peak/u={F(h3.PeakSnapshot.PeakNavPerUnit)},Floor={F(h3.PeakSnapshot.FloorEur)})");
     }
 }
