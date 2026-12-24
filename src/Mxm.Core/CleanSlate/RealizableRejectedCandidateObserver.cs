@@ -68,7 +68,7 @@ public sealed class RealizableRejectedCandidateObserver
     private sealed class Pending
     {
         public RejectedCandidateRegistration R;
-        public decimal EntryExec, EntryMid, Stop, EntrySpread;
+        public decimal EntryExec, EntryMid, Stop;
         public int BarsHeld;
         public long LastBarOpenMs = long.MinValue;
     }
@@ -110,8 +110,7 @@ public sealed class RealizableRejectedCandidateObserver
         var entryExec = r.Direction > 0 ? r.EntryAsk : r.EntryBid;
         var stop = r.Direction > 0 ? entryExec - r.StopDistancePrice : entryExec + r.StopDistancePrice;
         if (stop <= 0m) { RejectedInvalid++; return false; }
-        _pending.Add(new Pending { R = r, EntryExec = entryExec, EntryMid = (r.EntryBid + r.EntryAsk) / 2m, Stop = stop,
-            EntrySpread = r.EntryAsk - r.EntryBid });
+        _pending.Add(new Pending { R = r, EntryExec = entryExec, EntryMid = (r.EntryBid + r.EntryAsk) / 2m, Stop = stop });
         Registered++;
         return true;
     }
@@ -156,12 +155,16 @@ public sealed class RealizableRejectedCandidateObserver
                 if (p.BarsHeld >= p.R.HorizonBars) { exit = dir > 0 ? b.BidC : b.AskC; reason = ExitHorizon; }
             }
             if (reason is null) continue;
-            // IA-1283-m1: a stop fill is an intrabar BID (long) / ASK (short) price; the close spread says nothing about the
-            // spread at the stop. Converting it to mid with the close spread let a wide close spread make a stop outcome
-            // LESS negative. For stop exits the half-spread is the SMALLEST known one (entry, bar open, bar close), so the
-            // stop outcome can never be improved by a wider close (or open) spread. Horizon exits fill at the close, so the
-            // close spread is the matching one. Same gross-mid bps scale as executed cycles.
-            var spread = reason == ExitHorizon ? b.AskC - b.BidC : Math.Min(p.EntrySpread, Math.Min(b.AskO - b.BidO, b.AskC - b.BidC));
+            // IA-1283-m3 (supersedes the IA-1283-m1 min convention, by MXM DIRECTOR decision 2026-12-24 22:22 EET):
+            // stop exits (CF_STOP and CF_STOP_GAP alike) convert the BID/ASK fill to mid with max(open spread, close spread)
+            // of the triggering bar, EXACTLY the convention of the executed cycles that feed the same calibrator bucket
+            // (Wave2Eval: Close(p, fill, Math.Max(bar.AskO - bar.BidO, bar.AskC - bar.BidC), c, gap ? "STOP_GAP" : "STOP")).
+            // The executed convention is NOT changed (R1_N1_control stays comparable to authentic N1). Consequence, declared:
+            // this reintroduces the optimistic stop-spread convention removed by m1 (a wider bar spread makes a stop gross-mid
+            // outcome less negative), now SHARED by both calibrator sources instead of biasing D2 alone (IA-1283-i6, executed
+            // convention, out of scope). ExecutableBps and every NET identity are unaffected. Difference that remains: D2 reads
+            // the triggering H1 bar, executed cycles the triggering M5 bar. Horizon exits fill at the close: close spread.
+            var spread = reason == ExitHorizon ? b.AskC - b.BidC : Math.Max(b.AskO - b.BidO, b.AskC - b.BidC);
             var exitMid = dir > 0 ? exit + spread / 2m : exit - spread / 2m;
             var gross = (double)(dir * (exitMid - p.EntryMid) / p.EntryMid * 10_000m);
             var exec = (double)(dir * (exit - p.EntryExec) / p.EntryMid * 10_000m);

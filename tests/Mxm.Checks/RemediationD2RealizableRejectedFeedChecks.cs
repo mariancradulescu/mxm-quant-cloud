@@ -115,24 +115,39 @@ public static class RemediationD2RealizableRejectedFeedChecks
         check(eUp.CalibratedGrossEdgeBps > 0d, "D2_POSITIVE_REALIZABLE_OUTCOMES_THAW_BUCKET");
         check(eDown.CalibratedGrossEdgeBps == 0d, "D2_NEGATIVE_REALIZABLE_OUTCOMES_KEEP_BUCKET_FROZEN");
         check(cfg == new CausalEdgeCalibratorConfig(), "D2_CALIBRATOR_CONFIG_UNCHANGED");
-        // IA-1283-m1 regression (auditor witness W2): same path, same stop, close spread 0.02 vs 0.50.
-        double StopGross(int dir, decimal closeSpread)
+        // IA-1283-m3 (supersedes the m1 min assertion): stop exits use the EXECUTED-cycle convention
+        // max(open spread, close spread) of the triggering bar, for CF_STOP and CF_STOP_GAP alike.
+        // Auditor witness W2: same path, same stop, open spread 0.02, close spread 0.02 vs 0.50.
+        (double Gross, string Reason) StopGross(int dir, decimal openSpread, decimal closeSpread, bool gapOpen = false)
         {
             var o = new RealizableRejectedCandidateObserver();
             o.TryRegister("REJECT_NO_NET_EDGE", Reg("X", dir, 6, T0));
             var bar = dir > 0
-                ? new RealizableBidAskBar("X", T0, T0 + H, 100m, 100.1m, 98.5m, 99.9m, 100.02m, 100.12m, 98.52m, 99.9m + closeSpread)
-                : new RealizableBidAskBar("X", T0, T0 + H, 100m, 101.5m, 99.8m, 100.1m - closeSpread, 100.02m, 101.52m, 99.82m, 100.1m);
+                ? (gapOpen
+                    ? new RealizableBidAskBar("X", T0, T0 + H, 98m, 98.5m, 97.5m, 98.2m, 98m + openSpread, 98.52m, 97.52m, 98.2m + closeSpread)
+                    : new RealizableBidAskBar("X", T0, T0 + H, 100m, 100.1m, 98.5m, 99.9m, 100m + openSpread, 100.12m, 98.52m, 99.9m + closeSpread))
+                : new RealizableBidAskBar("X", T0, T0 + H, 100m - openSpread + 0.02m, 101.5m, 99.8m, 100.1m - closeSpread, 100.02m, 101.52m, 99.82m, 100.1m);
             var r = o.OnBarsClosed(T0 + H, new[] { bar });
-            return r.Count == 1 && r[0].ExitReason != RealizableRejectedCandidateObserver.ExitHorizon ? r[0].GrossMidBps : double.NaN;
+            return r.Count == 1 && r[0].ExitReason != RealizableRejectedCandidateObserver.ExitHorizon ? (r[0].GrossMidBps, r[0].ExitReason) : (double.NaN, "");
         }
-        var w2Narrow = StopGross(1, 0.02m); var w2Wide = StopGross(1, 0.50m);
-        check(double.IsFinite(w2Narrow) && double.IsFinite(w2Wide) && w2Wide <= w2Narrow, "D2_IA1283_M1_W2_LONG_WIDE_CLOSE_SPREAD_NOT_LESS_NEGATIVE");
-        check(w2Wide == w2Narrow && w2Narrow < -100d, "D2_IA1283_M1_W2_LONG_STOP_INDEPENDENT_OF_CLOSE_SPREAD");
-        var w2sNarrow = StopGross(-1, 0.02m); var w2sWide = StopGross(-1, 0.50m);
-        check(double.IsFinite(w2sNarrow) && w2sWide <= w2sNarrow && w2sNarrow < 0d, "D2_IA1283_M1_W2_SHORT_WIDE_CLOSE_SPREAD_NOT_LESS_NEGATIVE");
-        // stop exit mid uses the smallest known half-spread (entry 0.02 here): long fill 98.97 -> mid 98.98 vs entry mid 100.01
-        check(Math.Abs(w2Narrow - (double)((98.98m - 100.01m) / 100.01m * 10_000m)) < 1e-9, "D2_IA1283_M1_STOP_MID_USES_SMALLEST_KNOWN_SPREAD");
+        // executed-cycle formula (Wave2Eval Close): exitMid = fill + dir * max(openSpr, closeSpr) / 2 ; gross = dir * (exitMid - entryMid) / entryMid
+        static double Executed(int dir, decimal fill, decimal openSpr, decimal closeSpr) =>
+            (double)(dir * ((dir > 0 ? fill + Math.Max(openSpr, closeSpr) / 2m : fill - Math.Max(openSpr, closeSpr) / 2m) - 100.01m) / 100.01m * 10_000m);
+        var w2Narrow = StopGross(1, 0.02m, 0.02m); var w2Wide = StopGross(1, 0.02m, 0.50m);
+        check(w2Narrow.Reason == RealizableRejectedCandidateObserver.ExitStop && Math.Abs(w2Narrow.Gross - Executed(1, 98.97m, 0.02m, 0.02m)) < 1e-9,
+            "D2_IA1283_M3_W2_LONG_STOP_MATCHES_EXECUTED_CONVENTION_NARROW");
+        check(Math.Abs(w2Wide.Gross - Executed(1, 98.97m, 0.02m, 0.50m)) < 1e-9 && Math.Abs(w2Wide.Gross - (double)((99.22m - 100.01m) / 100.01m * 10_000m)) < 1e-9,
+            "D2_IA1283_M3_W2_LONG_STOP_MATCHES_EXECUTED_CONVENTION_WIDE_CLOSE");
+        // declared consequence: the shared executed convention is optimistic in the close spread (m1 bias reintroduced, now shared)
+        check(w2Wide.Gross > w2Narrow.Gross, "D2_IA1283_M3_DECLARED_SHARED_OPTIMISTIC_STOP_SPREAD_CONVENTION");
+        var wOpen = StopGross(1, 0.50m, 0.02m);
+        check(Math.Abs(wOpen.Gross - Executed(1, 98.97m, 0.50m, 0.02m)) < 1e-9, "D2_IA1283_M3_LONG_STOP_WIDE_OPEN_USES_MAX");
+        var wShort = StopGross(-1, 0.02m, 0.50m);
+        check(Math.Abs(wShort.Gross - Executed(-1, 101.05m, 0.02m, 0.50m)) < 1e-9, "D2_IA1283_M3_SHORT_STOP_MATCHES_EXECUTED_CONVENTION");
+        // STOP_GAP: executed path uses the same max(open, close) as STOP (no distinction); D2 matches.
+        var wGap = StopGross(1, 0.50m, 0.02m, gapOpen: true);
+        check(wGap.Reason == RealizableRejectedCandidateObserver.ExitStopGap && Math.Abs(wGap.Gross - Executed(1, 98m, 0.50m, 0.02m)) < 1e-9,
+            "D2_IA1283_M3_STOP_GAP_MATCHES_EXECUTED_CONVENTION");
 
         // IA-1283-m2: native read-only minimum-lot feasibility, parity with Evaluate's granularity caps.
         CleanSlateCandidate Cand(decimal stop, decimal marginPerUnit, decimal gross, decimal cost = 0.001m) =>

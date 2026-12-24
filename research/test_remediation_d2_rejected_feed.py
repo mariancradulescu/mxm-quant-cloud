@@ -112,6 +112,11 @@ class RemediationD2RejectedFeed(unittest.TestCase):
             # IA-1283-m2: min-lot feasibility filter present, exclusions counted separately
             self.assertEqual(tel["feasibilityFilter"], "MIN_LOT_WCL_FACTOR_MARGIN_NATIVE")
             self.assertEqual(tel["infeasibleAtMinLotExcluded"], sum(tel["infeasibleAtMinLotByReason"].values()))
+            # IA-1283-m4 wiring identities: every eligible candidate is either excluded or passed; only passed ones reach the observer
+            self.assertEqual(tel["eligibleNoNetEdgeSeen"], tel["feasiblePassedToObserver"] + tel["infeasibleAtMinLotExcluded"], mode)
+            self.assertEqual(tel["registered"] + tel["duplicatePendingSkipped"] + tel["invalidSkipped"] + tel["capacitySkipped"],
+                             tel["feasiblePassedToObserver"], mode)
+            self.assertEqual(tel["stopSpreadConvention"], "MAX_OPEN_CLOSE_SPREAD_OF_TRIGGER_BAR_SAME_AS_EXECUTED_CYCLES")
             # IA-1283-i1: latest outcome exit within the evaluation window
             if tel["matured"] > 0:
                 self.assertIsNotNone(tel["maxOutcomeExitUtcMs"])
@@ -120,6 +125,19 @@ class RemediationD2RejectedFeed(unittest.TestCase):
             self.assertLess(float(s["maxContinuousDrawdownFraction"]), 0.30, mode)
             self.assertEqual(int(s["drawdownBreachEventsAtOrAbove30Pct"]), 0, mode)
             print("D2_SYNTHETIC", mode, json.dumps({k: tel[k] for k in ("registered", "infeasibleAtMinLotExcluded", "matured", "stopExits", "stopGapExits", "horizonExits", "pendingAtEnd", "maxOutcomeExitUtc")}))
+
+    def test_min_lot_feasibility_filter_is_wired_and_excludes(self):
+        # IA-1283-m4 integration test: fails if the D2 minimum-lot feasibility filter is disabled or bypassed.
+        # The CompactAlpha synthetic fixture produces REJECT_NO_NET_EDGE candidates whose minimum lot breaks the caps.
+        tel = self._summary(self.runs[("CompactAlpha", "on")])["remediationD2"]
+        self.assertGreater(tel["eligibleNoNetEdgeSeen"], 0)
+        self.assertGreater(tel["infeasibleAtMinLotExcluded"], 0, "D2 min-lot feasibility filter is not excluding anything")
+        self.assertTrue(set(tel["infeasibleAtMinLotByReason"]) <= {"REJECT_GRANULARITY_WCL", "REJECT_FACTOR_CAP", "REJECT_MARGIN_CAP",
+                                                                   "REJECT_ROUNDING_INVARIANT_FAIL_CLOSED", "REJECT_EQUITY_AT_OR_BELOW_FLOOR",
+                                                                   "REJECT_INVALID_CANDIDATE", "REJECT_DEGRADED_BOOK_FAIL_CLOSED",
+                                                                   "REJECT_PEAK_UNBOUNDED_FAIL_CLOSED"}, tel["infeasibleAtMinLotByReason"])
+        self.assertEqual(tel["registered"] + tel["duplicatePendingSkipped"] + tel["invalidSkipped"] + tel["capacitySkipped"],
+                         tel["eligibleNoNetEdgeSeen"] - tel["infeasibleAtMinLotExcluded"])
 
     def test_r1_and_d2_together(self):
         r = self.runs[("CompactAlpha", "r1d2")]

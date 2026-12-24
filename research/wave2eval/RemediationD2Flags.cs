@@ -16,7 +16,7 @@ internal sealed class RemediationD2Flags
     internal bool Enabled => _observer is not null;
     internal long CalibratorAccepted, CalibratorRefused;
     internal double SumGrossBps, SumExecutableBps;
-    internal long InfeasibleAtMinLotExcluded;
+    internal long InfeasibleAtMinLotExcluded, EligibleSeen, FeasiblePassedToObserver;
     internal readonly SortedDictionary<string, long> InfeasibleByReason = new(StringComparer.Ordinal);
     internal long MaxOutcomeExitMs = long.MinValue;
 
@@ -42,6 +42,7 @@ internal sealed class RemediationD2Flags
         // read-only Mxm.Core MinimumLotFeasibility.Check) may feed the calibrator; the others are counted.
         if (string.Equals(reason, RealizableRejectedCandidateObserver.EligibleReason, StringComparison.Ordinal))
         {
+            EligibleSeen++;
             var feas = minimumLotFeasibility();
             if (!string.Equals(feas, MinimumLotFeasibility.Feasible, StringComparison.Ordinal))
             {
@@ -49,6 +50,7 @@ internal sealed class RemediationD2Flags
                 InfeasibleByReason[feas] = InfeasibleByReason.GetValueOrDefault(feas) + 1;
                 return;
             }
+            FeasiblePassedToObserver++;
         }
         _observer.TryRegister(reason, new RejectedCandidateRegistration(symbol, direction, horizonBars, decisionTimeMs,
             bar.BidC, bar.AskC, stopDistance, stopReserve, familyKey, timeframe, regime, rawGrossBps));
@@ -97,6 +99,9 @@ internal sealed class RemediationD2Flags
             ["meanExecutableBps"] = o.Matured > 0 ? SumExecutableBps / o.Matured : null,
             ["feasibilityFilter"] = "MIN_LOT_WCL_FACTOR_MARGIN_NATIVE",
             ["infeasibleAtMinLotExcluded"] = InfeasibleAtMinLotExcluded,
+            ["eligibleNoNetEdgeSeen"] = EligibleSeen,
+            ["feasiblePassedToObserver"] = FeasiblePassedToObserver,
+            ["stopSpreadConvention"] = "MAX_OPEN_CLOSE_SPREAD_OF_TRIGGER_BAR_SAME_AS_EXECUTED_CYCLES",
             ["infeasibleAtMinLotByReason"] = new SortedDictionary<string, long>(InfeasibleByReason, StringComparer.Ordinal),
             ["maxOutcomeExitUtc"] = MaxOutcomeExitMs == long.MinValue ? null
                 : DateTimeOffset.FromUnixTimeMilliseconds(MaxOutcomeExitMs).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture),
