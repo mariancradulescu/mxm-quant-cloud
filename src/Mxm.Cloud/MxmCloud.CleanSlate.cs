@@ -834,7 +834,9 @@ public partial class MxmCloud
                 }
                 catch (Exception)
                 {
-                    // Unavailable next open: the symbol is omitted (fail-closed, treated as no observed open).
+                    // Next open unavailable: the symbol is omitted. IA-CP-m6: the adapter defers the planned CLOSE
+                    // resolution (counted in NextOpenFormingBarMissingDeferred) instead of treating it as unexecuted.
+                    // A held entry resolved only at the close of the fill bar expires fail-closed (IA-CP-M5/m7).
                 }
             }
 

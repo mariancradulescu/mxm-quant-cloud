@@ -369,6 +369,12 @@ public sealed class CleanSlateCloudStatelessAdapter
     public IReadOnlyList<CloudAdvisoryOrderIntent> AbortedEntryIntents => _cloudAbortedEntryIntents;
     public IReadOnlyList<CloudAdvisoryOrderIntent> ReleasedEntryIntents => _cloudReleasedEntryIntents;
     public int HeldEntryIntentsPending => _cloudHeldEntryIntents.Count;
+    private readonly List<CloudAdvisoryOrderIntent> _cloudExpiredStaleEntryIntents = new();
+    public IReadOnlyList<CloudAdvisoryOrderIntent> ExpiredStaleEntryIntents => _cloudExpiredStaleEntryIntents;
+    /// <summary>IA-CP-M5 / IA-CP-m7: held entry intents whose planned CLOSE was resolved only at the close of the fill bar
+    /// (missing forming-bar open at the decision close, or no next opens supplied). They are expired fail-closed and never
+    /// emitted late with stale decision price/stop/size.</summary>
+    public int DeferredHeldEntryIntentsExpiredStale { get; private set; }
 
     // IA-CP-m4: canonical decision-bar period, observed as the smallest positive spacing between consecutive evaluated
     // closed-bar opens (H1 = 3 600 000 ms on the canonical H1 feed; weekend gaps are larger and never shrink it).
@@ -485,7 +491,15 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _cloudHeldEntryIntents.RemoveAt(k);
                 k--;
                 if (abort) _cloudAbortedEntryIntents.Add(held);
-                else { _cloudReleasedEntryIntents.Add(held); _cloudReleaseThisBar.Add(held); }
+                else if (atDecisionOpen) { _cloudReleasedEntryIntents.Add(held); _cloudReleaseThisBar.Add(held); }
+                else
+                {
+                    // IA-CP-M5 / IA-CP-m7: resolved at the close of the fill bar (open of F+1): the held D intent is stale
+                    // (D price/stop/size) and would be appended after F's decision loop, outside F's risk book. Expire it
+                    // fail-closed; F's own decision loop decides afresh on the current ledger.
+                    _cloudExpiredStaleEntryIntents.Add(held);
+                    DeferredHeldEntryIntentsExpiredStale++;
+                }
             }
             if (!abort) continue;
             PendingEntryIntentsAbortedOnUnexecutedActiveClose++;
@@ -604,6 +618,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         _cloudAbortedEntryIntents.Clear();
         _cloudReleasedEntryIntents.Clear();
         _cloudReleaseThisBar.Clear();
+        _cloudExpiredStaleEntryIntents.Clear();
+        DeferredHeldEntryIntentsExpiredStale = 0;
         NextOpenFormingBarMissingDeferred = 0;
         MissingPositionClosedAtOrAfterFillOpen = 0;
         MissingPositionClosedBeforeFillOpen = 0;
@@ -1961,10 +1977,8 @@ public sealed class CleanSlateCloudStatelessAdapter
             }
         }
 
-        // Released held entries (planned CLOSE executed) are emitted now, at the fill bar, exactly once.
-        foreach (var rl in _cloudReleaseThisBar)
-            if (!intents.Any(x => string.Equals(x.Symbol, rl.Symbol, StringComparison.Ordinal) && x.HorizonBars == rl.HorizonBars && x.TimestampUtcMs == rl.TimestampUtcMs))
-                intents.Add(rl);
+        // IA-CP-M5: nothing is appended after the decision loop here. _cloudReleaseThisBar is only populated by the
+        // atDecisionOpen resolution below (decision close = fill-bar open), which appends its released intents there.
 
         if (candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority)
         {

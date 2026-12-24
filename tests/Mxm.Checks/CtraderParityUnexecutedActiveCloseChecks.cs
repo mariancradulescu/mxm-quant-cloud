@@ -80,7 +80,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream, LedgerAt ledgerAt = LedgerAt.PostFillClose,
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
-        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null)
+        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -125,7 +125,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var source = fillObservation && !observeCloseOfFillBar && ledgerAt == LedgerAt.PreFillOpen ? pre : replay.OpenPositionViews;
             // Disappeared before the fill: absent from the book already at the decision close (= open of F) and at the close of F.
             var dropHere = dropBeforeFillId is not null && (ts == dropAtTs) && (observeCloseOfFillBar || ledgerAt == LedgerAt.PreFillOpen);
-            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropAtDecisionId is not null && ts == DecisionTs && p.Id == dropAtDecisionId)).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
+            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropAtDecisionId is not null && ts == DecisionTs && p.Id == dropAtDecisionId)).Where(p => !(realisticLedgerAtFill && ts >= DecisionTs + HourMs && p.Id == EntryId)).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
             {
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
@@ -278,17 +278,20 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             $"CPR9-15: control, unexecuted REDUCE does not withhold the same-close advisory intent (emittedAtDecision={redImmediate})");
 
         // IA-CP-m6: forming-bar open missing for the CLOSE symbol at D (race) => defer, do not abort; resolve at the evaluation of F.
+        // IA-CP-M5 / IA-CP-m7: a held D intent resolved only at the close of F is expired fail-closed, never emitted late.
         var mRace = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
         var mRaceNoOpen = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
         var mExplicitNull = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true);
-        var raceReleasedLater = mRace.IntentsAt[FillTs].Count(i => H12(i, DecisionTs)) == 1 && !mRace.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)) &&
-            mRace.IntentsAt.Where(kv => kv.Key != FillTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
-        check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 && raceReleasedLater,
-            $"CPR9-16: IA-CP-m6 missing forming-bar open at D defers the planned CLOSE, does not abort the held entry, and releases it exactly once at the evaluation of F (deferred={mRace.Cloud.NextOpenFormingBarMissingDeferred}, aborted={mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, releasedOnceAtF={raceReleasedLater})");
+        var raceStaleNeverEmitted = !mRace.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))) &&
+            mRace.Cloud.ExpiredStaleEntryIntents.Count(i => H12(i, DecisionTs)) == 1 && mRace.Cloud.HeldEntryIntentsPending == 0;
+        check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
+              mRace.Cloud.DeferredHeldEntryIntentsExpiredStale == 1 && raceStaleNeverEmitted,
+            $"CPR9-16: IA-CP-m6 missing forming-bar open at D defers the planned CLOSE and does not abort it; IA-CP-M5/m7 the held D entry resolved at the close of F expires fail-closed and is never emitted late (deferred={mRace.Cloud.NextOpenFormingBarMissingDeferred}, aborted={mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, expiredStale={mRace.Cloud.DeferredHeldEntryIntentsExpiredStale}, staleNeverEmitted={raceStaleNeverEmitted})");
         var explicitAbortedAtDecision = !mExplicitNull.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs)));
         check(mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred == 0 && explicitAbortedAtDecision &&
-              mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1,
-            $"CPR9-17: IA-CP-m6 an explicit unavailable fill open (Open=null) remains unexecuted; a deferred race with Open=null on F is unexecuted at F (explicitAborted={mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, explicitDeferred={mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred}, raceNoOpenAborted={mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose})");
+              mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && mRaceNoOpen.Cloud.DeferredHeldEntryIntentsExpiredStale == 0 &&
+              !mRaceNoOpen.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))),
+            $"CPR9-17: IA-CP-m6 an explicit unavailable fill open (Open=null) remains unexecuted; a deferred race with Open=null on F is unexecuted (aborted) at F (explicitAborted={mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, explicitDeferred={mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred}, raceNoOpenAborted={mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, raceNoOpenExpired={mRaceNoOpen.Cloud.DeferredHeldEntryIntentsExpiredStale})");
 
         // IA-CP-i3: witness E — CS-6 absent from the ledger at D, nextBarOpenBySymbol supplied.
         var eRun = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, dropAtDecisionId: CloseId);
@@ -299,5 +302,25 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             eRun.Cloud.MissingPositionClosingTimeUnavailable == 0 && eRun.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0;
         check(eRun.Halts == 0 && !eRun.LedgerIdsAt[DecisionTs].Contains(CloseId) && eNoPlannedClose && eRun.Cloud.HeldEntryIntentsPending == 0 && eEmitOnce && eCountersZero,
             $"CPR9-18: IA-CP-i3 CS-6 absent from the ledger at D, next opens supplied: no planned CLOSE, h12 emitted immediately at D exactly once, miss counters 0, Operational (noPlannedClose={eNoPlannedClose}, held={eRun.Cloud.HeldEntryIntentsPending}, emittedOnceAtD={eEmitOnce}, countersZero={eCountersZero}, halts={eRun.Halts})");
+
+        // IA-CP-M5: realistic broker ledger at F — CS-6 closed by the broker at the open of F, and the held h12@D intent was
+        // never sent, so the D entry (CS-16) is ABSENT from the broker ledger at F (unlike the Replay-derived ledger).
+        foreach (var (caseName, race, legacy) in new[] { ("CPR9-19", true, false), ("CPR9-20", false, true) })
+        {
+            var g = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, supplyNextOpen: !legacy,
+                omitNextOpenSymbolAtDecision: race ? "EURUSD" : null, realisticLedgerAtFill: true);
+            var fIntents = g.IntentsAt[FillTs];
+            var h12AtF = fIntents.Where(i => i.Symbol == "EURUSD" && i.HorizonBars == 12).ToList();
+            var staleAtF = fIntents.Any(i => i.TimestampUtcMs == DecisionTs);
+            var h12DecF = g.DecisionsAt[FillTs].Where(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && d.Admitted).ToList();
+            var freshOnly = h12AtF.All(i => i.TimestampUtcMs == FillTs) && h12AtF.Sum(i => i.VolumeUnits) == h12DecF.Sum(d => d.VolumeUnits);
+            var allFromLoop = fIntents.All(i => g.DecisionsAt[FillTs].Any(d => d.Admitted && d.Symbol == i.Symbol && d.HorizonBars == i.HorizonBars && i.TimestampUtcMs == FillTs));
+            var expectedDeferred = race ? 1 : 0;
+            check(g.Halts == 0 && !g.LedgerIdsAt[FillTs].Contains(EntryId) && !g.LedgerIdsAt[FillTs].Contains(CloseId) &&
+                  h12AtF.Count <= 1 && !staleAtF && freshOnly && allFromLoop &&
+                  g.Cloud.NextOpenFormingBarMissingDeferred == expectedDeferred && g.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
+                  g.Cloud.DeferredHeldEntryIntentsExpiredStale == 1 && !g.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)),
+                $"{caseName}: IA-CP-M5 realistic ledger at F ({(race ? "cBot deferred-race G5" : "legacy L4, no next opens")}): no doubled EURUSD h12, no stale D intent, F intents only from F's decision loop (ledgerF=[{string.Join(",", g.LedgerIdsAt[FillTs])}], h12IntentsAtF={h12AtF.Count}, h12VolAtF={h12AtF.Sum(i => i.VolumeUnits)}, h12AdmittedVolF={h12DecF.Sum(d => d.VolumeUnits)}, staleAtF={staleAtF}, allFromLoop={allFromLoop}, deferred={g.Cloud.NextOpenFormingBarMissingDeferred}, aborted={g.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, expiredStale={g.Cloud.DeferredHeldEntryIntentsExpiredStale}, intentsF=[{string.Join(";", fIntents.Select(i => i.Symbol + "/h" + i.HorizonBars + "@" + i.TimestampUtcMs + ":" + i.VolumeUnits))}])");
+        }
     }
 }
