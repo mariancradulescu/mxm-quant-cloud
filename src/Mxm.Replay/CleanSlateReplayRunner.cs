@@ -544,6 +544,13 @@ public sealed class CleanSlateCoreSession
                 _openPositions[i].BarsHeld++;
         }
 
+        // 2a. IA-CP-M2: causal HOLD/REDUCE/CLOSE PendingClose orders decided at the PREVIOUS closed bar fill at THIS bar's
+        //     open (Wave2Eval ProcessM5Window step 1b), BEFORE the pessimistic stops of step 3 / Replay step 2b, which
+        //     observe the later part of the bar. A stop reached after the open cannot replace a fill executed at the open.
+        //     Wave2Eval step 1 (latency horizon exit at the open) precedes step 1b: a position whose ex-ante horizon is
+        //     already reached on this bar exits by HORIZON and its pending order is superseded (step 4 below).
+        ExecuteDueActiveManagementFills(timestampUtcMs, barBySymbol, horizonDueSupersedes: true);
+
         // 2b. Check stop-losses on open positions.
         //     MAI-27 R1-B4: realistic gap-through stop fill clamped to observed bar range / Open;
         //     MAI-28 R2-m2: guard exit fill price strictly > 0 under extreme AdverseSlippagePrice.
@@ -681,9 +688,8 @@ public sealed class CleanSlateCoreSession
             }
         }
 
-        // 4d. Causal HOLD/REDUCE/CLOSE: fill PendingClose orders decided at the PREVIOUS closed bar, at this bar's open
-        //     (Wave2Eval Phase B1 latency model). Stop / FloorGuard / horizon exits above supersede a pending order.
-        ExecuteDueActiveManagementFills(timestampUtcMs, barBySymbol);
+        // 4e. Pending active orders whose position disappeared (horizon / FloorGuard / stop) are superseded.
+        CancelSupersededActiveManagementOrders();
 
         // 5. Feed closed bars to CrossMarket, ShadowReplay (causal maturity), and MhTsrEngine.
         _stepBarIndex++;
@@ -834,7 +840,8 @@ public sealed class CleanSlateCoreSession
         return -1;
     }
 
-    private void ExecuteDueActiveManagementFills(long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
+    private void ExecuteDueActiveManagementFills(
+        long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol, bool horizonDueSupersedes = false)
     {
         if (_pendingActiveCloseBook.Count == 0) return;
         var ids = new List<string>();
@@ -856,6 +863,7 @@ public sealed class CleanSlateCoreSession
                 continue;
             }
             if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (horizonDueSupersedes && pos.BarsHeld >= pos.HorizonBars) continue; // horizon exit at this open wins (Wave2Eval step 1)
             if (!bar.Open.HasValue || bar.Open.Value <= 0m)
             {
                 // No observed open price: fail-closed, never substitute the bar close for the next-bar open.
@@ -872,14 +880,18 @@ public sealed class CleanSlateCoreSession
             var fill = Math.Max(0.00000001m, pos.Direction > 0 ? bar.Open.Value : askOpen);
             idx = FindOpenPositionIndex(id);
             if (!po.IsPartial || po.CloseUnits >= pos.VolumeUnits)
-                ClosePosition(idx, timestampUtcMs, fill, po.Reason, barBySymbol);
+                ClosePosition(idx, timestampUtcMs, fill, po.Reason, barBySymbol, applyExitSlippageCost: true);
             else
-                ReducePositionPartial(idx, po.CloseUnits, timestampUtcMs, fill, po.Reason, barBySymbol);
+                ReducePositionPartial(idx, po.CloseUnits, timestampUtcMs, fill, po.Reason, barBySymbol, applyExitSlippageCost: true);
         }
-        // Orders whose position disappeared (stop / FloorGuard / horizon) are superseded.
-        foreach (var id in ids)
-            if (FindOpenPositionIndex(id) < 0 && _pendingActiveCloseBook.IsPending(id))
-                CancelPendingActive(id);
+    }
+
+    private void CancelSupersededActiveManagementOrders()
+    {
+        if (_pendingActiveCloseBook.Count == 0) return;
+        foreach (var kv in _pendingActiveDecisionOpenMs.ToList())
+            if (FindOpenPositionIndex(kv.Key) < 0 && _pendingActiveCloseBook.IsPending(kv.Key))
+                CancelPendingActive(kv.Key);
     }
 
     private void CancelPendingActive(string id)
@@ -891,7 +903,8 @@ public sealed class CleanSlateCoreSession
     /// <summary>Proportional partial reduction (Wave2Eval ReducePartial): realizes the closed fraction, keeps the residual open.</summary>
     private void ReducePositionPartial(
         int index, decimal closeUnits, long exitTimeUtcMs, decimal exitPrice, string exitReason,
-        IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars)
+        IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars,
+        bool applyExitSlippageCost = false)
     {
         var pos = _openPositions[index];
         if (closeUnits <= 0m || closeUnits >= pos.VolumeUnits) return;
@@ -903,7 +916,9 @@ public sealed class CleanSlateCoreSession
         var fullCommission = ComputeRoundTripCommissionEur(pos);
         var commission = fullCommission * ratio;
         var swapCost = ComputeSwapCostEur(pos, exitTimeUtcMs) * ratio;
-        var totalCost = commission + swapCost;
+        // IA-CP-M1: Wave2Eval ReducePartial subtracts exit slippage as an explicit cost on the closed units.
+        var exitSlippage = applyExitSlippageCost ? Math.Max(0m, pos.AdverseSlippagePrice) * closeUnits * liveFx : 0m;
+        var totalCost = commission + swapCost + exitSlippage;
         var netPnl = grossPnl - totalCost;
 
         var dealId = _nextDealId++;
@@ -1624,7 +1639,8 @@ public sealed class CleanSlateCoreSession
         decimal exitPrice,
         string exitReason,
         IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars,
-        bool afterSameTimestampCashFlows = false)
+        bool afterSameTimestampCashFlows = false,
+        bool applyExitSlippageCost = false)
     {
         var pos = _openPositions[index];
         _openPositions.RemoveAt(index);
@@ -1637,7 +1653,9 @@ public sealed class CleanSlateCoreSession
         var grossPnl = pos.Direction * (exitPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
         var commission = ComputeRoundTripCommissionEur(pos);
         var swapCost = ComputeSwapCostEur(pos, exitTimeUtcMs);
-        var totalCost = commission + swapCost;
+        // IA-CP-M1: Wave2Eval Close subtracts exit slippage as an explicit cost (exitSlip = slip × exitExec × units × FX).
+        var exitSlippage = applyExitSlippageCost ? Math.Max(0m, pos.AdverseSlippagePrice) * pos.VolumeUnits * liveFx : 0m;
+        var totalCost = commission + swapCost + exitSlippage;
         var netPnl = grossPnl - totalCost;
 
         var dealId = _nextDealId++;
