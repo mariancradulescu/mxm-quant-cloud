@@ -19,6 +19,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,18 @@ ARMS = (
     {"arm_id": "Bp_info_new8_hk50", "mode": "CompactAlpha", "info": tuple(sorted(NEW_8 + ("HK50",))), "residual": False},
     {"arm_id": "Cp_info_new8", "mode": "CompactAlpha", "info": NEW_8, "residual": False},
     {"arm_id": "D_residual_horizon", "mode": "CompactAlpha", "info": (), "residual": True},
+)
+# Next Dev experiment (opt-in, --next-dev-arms). Same authentic Dev window and same custodied 25-symbol data.
+# D / E180 is NOT repeated (D was identical to C in run 51615752833).
+NEXT_DEV_ARMS = (
+    {"arm_id": "N0_C_control_25", "mode": "CompactAlpha", "info": (), "roster17": False,
+     "role": "control: must reproduce C_control_25 (decision digest + cycles.csv sha)"},
+    {"arm_id": "N1_roster17_real", "mode": "CompactAlpha", "info": (), "roster17": True,
+     "role": "real 17-symbol roster: NEW_8 absent from bars (not the B' informational proxy)"},
+    {"arm_id": "N2_C_hk50_info", "mode": "CompactAlpha", "info": ("HK50",), "roster17": False,
+     "role": "C with HK50 informational only"},
+    {"arm_id": "N3_C_hk50_pltr_info", "mode": "CompactAlpha", "info": ("HK50", "PLTR.US"), "roster17": False,
+     "role": "C with HK50 and PLTR.US informational only"},
 )
 BASE_PRIVATE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json")
 PER_TRADE_FILES = ("cycles.csv", "equity_daily.csv", "terms.normalized.json",
@@ -101,12 +114,185 @@ def bh(pvals: list[float | None], m: int = 3) -> list[float | None]:
     return [None if pvals[i] is None else q[i] for i in range(len(pvals))]
 
 
+H1_MS = 3_600_000
+M5_MS = 300_000
+OOS_BOUNDARY_UTC = "2025-10-01T00:00:00Z"
+
+
+class OosRowSeen(SystemExit):
+    """Fail-closed stop. The message keeps the historical code; `diagnostic` is aggregate-only (no sealed row)."""
+
+    def __init__(self, diagnostic: dict[str, Any]):
+        super().__init__("MXM_EXP_Q1_OOS_ROW_SEEN")
+        self.diagnostic = diagnostic
+
+
+def _classify(ms: int) -> str:
+    if ms > OOS_BOUNDARY_MS:
+        return "AFTER_BOUNDARY"
+    if ms == OOS_BOUNDARY_MS:
+        return "EQUAL_BOUNDARY"
+    return "BEFORE_BOUNDARY"
+
+
+def oos_boundary_guard(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> dict[str, Any]:
+    """EXP-C3 boundary semantics: open/entry < boundary, close/exit <= boundary.
+
+    * decision_ms is a bar CLOSE stamp (Program.cs records H1 opportunities with decision_ms = closeTime, and
+      closeTime = OpenMs + Hour; the loop keeps `closeTime <= endMs`). A decision with decision_ms == boundary is the
+      close of the last Dev H1 bar only if it is on the H1 path (path == "H1") and hour-aligned. Such rows are Dev.
+    * a decision == boundary on path "SUB" is the close of the last Dev sub-hour bar (an M5 close <= endMs) -> accepted.
+    * a decision == boundary on any other/unknown path, or not aligned to its bar grid, is NOT accepted -> offending.
+    * exit_ms == boundary is a close at the boundary (e.g. END_OF_WINDOW) -> allowed, as in EXP-C3.
+    * entry_ms == boundary is an open AT the boundary -> offending (EXP-C3 requires open < boundary).
+    * anything strictly after the boundary is offending (AFTER_BOUNDARY).
+    The returned diagnostic contains only counts and relation labels, never row contents.
+    """
+    d = {"schema": "mxm.expq1.oos_boundary_guard.v1", "boundaryUtc": OOS_BOUNDARY_UTC,
+         "rule": "EXP-C3: open/entry < boundary, close/exit/decision-close <= boundary; decision == boundary accepted as H1 close of the last Dev bar or SUB close of the last Dev sub-hour (M5) bar",
+         "decisionsEqualBoundaryAcceptedH1Close": 0, "decisionsEqualBoundaryAcceptedSubClose": 0, "decisionsEqualBoundaryRejectedNonH1": 0, "decisionsAfterBoundary": 0,
+         "exitsEqualBoundaryAccepted": 0, "exitsAfterBoundary": 0,
+         "entriesEqualBoundary": 0, "entriesAfterBoundary": 0, "unparsableRows": 0}
+    relations: dict[str, set[str]] = {}
+
+    def flag(kind: str, rel: str) -> None:
+        relations.setdefault(kind, set()).add(rel)
+
+    for o in ops:
+        try:
+            ms = int(o["decision_ms"])
+        except (KeyError, TypeError, ValueError):
+            d["unparsableRows"] += 1
+            flag("decision", "UNPARSABLE")
+            continue
+        rel = _classify(ms)
+        if rel == "AFTER_BOUNDARY":
+            d["decisionsAfterBoundary"] += 1
+            flag("decision", rel)
+        elif rel == "EQUAL_BOUNDARY":
+            path = (o.get("path") or "").strip()
+            # H1 close: closeTime = OpenMs + Hour (hour-aligned).
+            # SUB close: ProcessM5Window iterates `for (var c = firstClose; c <= toInclusive; c += M5)` and the final window is
+            # capped at Math.Min(endMs, ...), so a SUB stamp is an M5 close (5-minute aligned) and can be at most endMs.
+            if path == "H1" and ms % H1_MS == 0:
+                d["decisionsEqualBoundaryAcceptedH1Close"] += 1
+            elif path == "SUB" and ms % M5_MS == 0:
+                d["decisionsEqualBoundaryAcceptedSubClose"] += 1
+            else:
+                d["decisionsEqualBoundaryRejectedNonH1"] += 1
+                flag("decision", "EQUAL_BOUNDARY_NOT_DEV_BAR_CLOSE")
+    for c in cyc:
+        try:
+            xm = int(c["exit_ms"])
+        except (KeyError, TypeError, ValueError):
+            d["unparsableRows"] += 1
+            flag("exit", "UNPARSABLE")
+            xm = None
+        if xm is not None:
+            rel = _classify(xm)
+            if rel == "AFTER_BOUNDARY":
+                d["exitsAfterBoundary"] += 1
+                flag("exit", rel)
+            elif rel == "EQUAL_BOUNDARY":
+                d["exitsEqualBoundaryAccepted"] += 1
+        raw_entry = c.get("entry_ms")
+        # PR1282-m1: a missing, empty or blank entry_ms cannot prove entry < boundary -> fail closed (UNPARSABLE).
+        if raw_entry is None or (isinstance(raw_entry, str) and raw_entry.strip() == ""):
+            d["unparsableRows"] += 1
+            flag("entry", "UNPARSABLE")
+            continue
+        try:
+            em = int(raw_entry)
+        except (TypeError, ValueError):
+            d["unparsableRows"] += 1
+            flag("entry", "UNPARSABLE")
+            continue
+        rel = _classify(em)
+        if rel == "AFTER_BOUNDARY":
+            d["entriesAfterBoundary"] += 1
+            flag("entry", rel)
+        elif rel == "EQUAL_BOUNDARY":
+            d["entriesEqualBoundary"] += 1
+            flag("entry", rel)
+    d["offending"] = bool(relations)
+    d["offendingByKind"] = {k: sorted(v) for k, v in sorted(relations.items())}
+    allrel = set().union(*relations.values()) if relations else set()
+    eq = bool(allrel & {"EQUAL_BOUNDARY", "EQUAL_BOUNDARY_NOT_DEV_BAR_CLOSE"})
+    after = "AFTER_BOUNDARY" in allrel
+    d["relation"] = ("NONE" if not allrel else "EQUAL_AND_AFTER_BOUNDARY" if (eq and after) else "AFTER_BOUNDARY" if after
+                     else "EQUAL_BOUNDARY" if eq else "UNPARSABLE")
+    d["sealedRowsPublished"] = False
+    return d
+
+
+_FILLED_ID = re.compile(r"FILLED:[^|:\s]+")
+
+
+def _public_reason(value: str) -> str:
+    """PR1282-M1: the native recorder writes FILLED:<positionId> (ExpQ1PassiveRecorder.Admit). Public aggregate counters
+    keep only the FILLED marker, never the per-trade position id. Applied to every published reason/path key."""
+    return _FILLED_ID.sub("FILLED", value)
+
+
+def monthly_decision_counters(ops: list[dict[str, str]], cyc: list[dict[str, str]]) -> dict[str, Any]:
+    """PASSIVE aggregate: per calendar month (UTC) counts of recorded opportunity outcomes. Reads the already written
+    private recorder ledger after the native run; feeds nothing back. Publishes counts only (no per-trade rows).
+    Months are keyed by the decision month for opportunities and by the exit month for closed cycles."""
+    out: dict[str, Any] = {}
+
+    def month(ms: int) -> str:
+        return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m")
+
+    def bucket(m: str) -> dict[str, Any]:
+        return out.setdefault(m, {"opportunities": 0, "byPath": {}, "filled": 0, "finalReason": {}, "executiveReason": {},
+                                  "reasonTrail": {}, "closedCyclesByExitMonth": 0, "entriesByEntryMonth": 0})
+
+    for o in ops:
+        try:
+            ms = int(o["decision_ms"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        b = bucket(month(ms))
+        b["opportunities"] += 1
+        pth = _public_reason((o.get("path") or "").strip() or "UNKNOWN")
+        b["byPath"][pth] = b["byPath"].get(pth, 0) + 1
+        if (o.get("position_id") or "").strip():
+            b["filled"] += 1
+        fr = _public_reason((o.get("final_reason") or "").strip() or "NO_FINAL_REASON")
+        b["finalReason"][fr] = b["finalReason"].get(fr, 0) + 1
+        er = (o.get("executive_reason") or "").strip()
+        if er:
+            key = _public_reason(((o.get("executive_action") or "").strip() + ":" + er).strip(":"))
+            b["executiveReason"][key] = b["executiveReason"].get(key, 0) + 1
+        for r in (o.get("reason_trail") or "").split("|"):
+            r = r.strip()
+            r = _public_reason(r)  # PR1282-M1: FILLED:<id> -> FILLED (count the fill, drop the position id)
+            if r:
+                b["reasonTrail"][r] = b["reasonTrail"].get(r, 0) + 1
+    for c in cyc:
+        try:
+            bucket(month(int(c["exit_ms"])))["closedCyclesByExitMonth"] += 1
+        except (KeyError, TypeError, ValueError):
+            pass
+        try:
+            bucket(month(int(c["entry_ms"])))["entriesByEntryMonth"] += 1
+        except (KeyError, TypeError, ValueError):
+            pass
+    for b in out.values():
+        for k in ("byPath", "finalReason", "executiveReason", "reasonTrail"):
+            b[k] = dict(sorted(b[k].items()))
+    return {"schema": "mxm.expq1.monthly_decision_counters.v1", "passive": True, "decisionChanging": False,
+            "note": "aggregate counts only; a FILLED marker carrying a position id is normalized to FILLED in byPath, finalReason, executiveReason and reasonTrail (per-trade ids never public)",
+            "months": dict(sorted(out.items()))}
+
+
 def arm_metrics(ledgers: Path, native_summary: dict) -> dict[str, Any]:
     ops = _rows(ledgers / "exp_q1_opportunities.csv")
     cyc = _rows(ledgers / "cycles.csv")
     ex = _rows(ledgers / "exp_q1_executed.csv")
-    if any(int(o["decision_ms"]) >= OOS_BOUNDARY_MS for o in ops) or any(int(c["exit_ms"]) >= OOS_BOUNDARY_MS for c in cyc):
-        raise SystemExit("MXM_EXP_Q1_OOS_ROW_SEEN")
+    guard = oos_boundary_guard(ops, cyc)
+    if guard["offending"]:
+        raise OosRowSeen(guard)
     matured = [(int(o["decision_ms"]), float(o["shadow_net_bps"])) for o in ops if o["shadow_matured"] == "1"]
     executed = [o for o in ops if o["position_id"]]
     s_e = [(int(o["decision_ms"]), float(o["shadow_net_bps"])) for o in executed if o["shadow_matured"] == "1"]
@@ -132,6 +318,8 @@ def arm_metrics(ledgers: Path, native_summary: dict) -> dict[str, Any]:
         "executedOpportunityRotations": _find(native_summary, "executedOpportunityRotations"),
         "maxContinuousDrawdownFraction": _find(native_summary, "maxContinuousDrawdownFraction"),
         "expQ1Arms": native_summary.get("expQ1Arms"),
+        "oosBoundaryGuard": {k: v for k, v in guard.items() if k != "offending"},
+        "monthlyDecisionCounters": monthly_decision_counters(ops, cyc),
     }
 
 
@@ -288,14 +476,79 @@ def preregistered_decisions(m: dict[str, dict], dec: dict[str, dict],
             "H2_corrected": displacement_reading_corrected(m, dec, pub)}
 
 
-def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str, Any]:
+def _econ(arm_eval: dict[str, Any]) -> dict[str, Any]:
+    """Public native aggregates of one arm, kept separate: BRUT, costs, swap, NET, equity, DD, HARD21, recurrence."""
+    pnl = arm_eval.get("pnl") or {}
+    f = lambda k: None if pnl.get(k) is None else float(pnl[k])
+    costs = None
+    if all(f(k) is not None for k in ("spreadCostEur", "commissionEur", "slippageEur")):
+        costs = f("spreadCostEur") + f("commissionEur") + f("slippageEur")
+    per = arm_eval.get("perSymbol") or {}
+    monthly = arm_eval.get("monthly") or {}
+    dd = ((arm_eval.get("drawdown") or {}).get("dualCertification") or {})
+    cons = arm_eval.get("consistency") or {}
+    h21 = arm_eval.get("hard21") or {}
+    cap = arm_eval.get("capital") or {}
+    return {
+        "grossMidEur_BRUT": f("grossMidEur"), "costsSpreadCommissionSlippageEur": costs, "swapEur": f("swapEur"),
+        "netEur_NET": f("netEur"),
+        "finalBalanceEur": None if cap.get("finalBalanceEur") is None else float(cap["finalBalanceEur"]),
+        "maxContinuousDrawdownFraction": (arm_eval.get("drawdown") or {}).get("maxContinuousDrawdownFraction"),
+        "ddCertifiedBelow30Pct": dd.get("ddCertifiedBelow30Pct"),
+        "hard21WeeksWithAtLeast21": h21.get("weeksWithAtLeast21ClosedCycles"), "hard21EligibleWeeks": h21.get("eligibleWeeks"),
+        "inactiveMonths": cons.get("inactiveMonths"), "positiveMonths": cons.get("positiveMonths"),
+        "weeksPositiveNet": cons.get("weeksPositiveNet"),
+        "closedCycles": (arm_eval.get("cycles") or {}).get("closed"),
+        "monthlyClosedCycles": {m: v.get("cycles") for m, v in monthly.items()},
+        "perSymbol": {k: {"cycles": v.get("cycles"), "grossMidEur": float(v["grossMidEur"]), "netEur": float(v["netEur"]),
+                          "winRate": v.get("winRate")} for k, v in per.items() if isinstance(v, dict)},
+        "evaluatedSymbols": sorted((arm_eval.get("aggregation") or {}).get("symbols") or []),
+    }
+
+
+def next_dev_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[str, Any]:
+    """Descriptive contrasts of the opt-in next Dev arms vs C. No verdict, no promotion. Economic UNDEMONSTRATED."""
+    ev = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text())
+          for aid in ["C_control_25"] + [a["arm_id"] for a in NEXT_DEV_ARMS]}
+    econ = {aid: _econ(e) for aid, e in ev.items()}
+    sha = lambda aid: hashlib.sha256((stage / aid / "cycles.csv").read_bytes()).hexdigest()
+    control = {"decisionDigestC": _find(summaries["C_control_25"], "decisionDigestSha256"),
+               "decisionDigestN0": _find(summaries["N0_C_control_25"], "decisionDigestSha256"),
+               "cyclesShaC": sha("C_control_25"), "cyclesShaN0": sha("N0_C_control_25")}
+    control["identical"] = (control["decisionDigestC"] == control["decisionDigestN0"] and control["cyclesShaC"] == control["cyclesShaN0"])
+    if not control["identical"]:
+        raise SystemExit("MXM_EXP_Q1_NEXT_DEV_CONTROL_NOT_REPRODUCED")
+
+    def delta(aid: str) -> dict[str, Any]:
+        a, c = econ[aid], econ["C_control_25"]
+        g = lambda k: None if a[k] is None or c[k] is None else a[k] - c[k]
+        return {"deltaGrossEur_BRUT": g("grossMidEur_BRUT"), "deltaCostsEur": g("costsSpreadCommissionSlippageEur"),
+                "deltaSwapEur": g("swapEur"), "deltaNetEur_NET": g("netEur_NET")}
+
+    contrasts = {aid: delta(aid) for aid in ("N1_roster17_real", "N2_C_hk50_info", "N3_C_hk50_pltr_info")}
+    n2, n3 = econ["N2_C_hk50_info"], econ["N3_C_hk50_pltr_info"]
+    contrasts["N3_minus_N2_pltr_given_hk50_info"] = {
+        k.replace("delta", "delta"): (None if n3[k] is None or n2[k] is None else n3[k] - n2[k])
+        for k in ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur", "netEur_NET")}
+    return {"schema": "mxm.expq1.next_dev.v1", "optIn": True, "window": DEV_WINDOW,
+            "arms": {a["arm_id"]: a["role"] for a in NEXT_DEV_ARMS},
+            "residualHorizonAblationRepeated": False,
+            "controlReproduction": control, "economics": econ, "contrastsVsC": contrasts,
+            "reference": {"C3_17_digest": "c5d6d004 (run 50721079468 arm0_control)",
+                          "note": "N1 is compared with the authentic C3-17 reference only descriptively"},
+            "reading": "descriptive only; no KILL verdict; economic UNDEMONSTRATED",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
+def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
     work, out = work.resolve(), out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    for idx, arm in enumerate(ARMS):
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ())
+    for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
         arm_out.mkdir(parents=True, exist_ok=True)
@@ -306,8 +559,10 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
             cmd.append("--exp-q1-attribution")
         if arm["info"]:
             cmd += ["--exp-q1-informational-symbols", *arm["info"]]
-        if arm["residual"]:
+        if arm.get("residual"):
             cmd.append("--exp-q1-residual-horizon-ablation")
+        if arm.get("roster17"):
+            cmd.append("--exp-q1-roster-17")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -318,6 +573,10 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
         roster = sorted(_find(rep, "roster") or [])
         if tuple(roster) != ROSTER_25:
             raise SystemExit("MXM_EXP_Q1_UNIVERSE_NOT_PREREGISTERED")
+        if arm.get("roster17"):
+            evaluated = sorted(((rep.get("aggregation") or {}).get("symbols")) or [])
+            if tuple(evaluated) != tuple(sorted(ROSTER_17)):
+                raise SystemExit("MXM_EXP_Q1_ROSTER17_NOT_EVALUATED:" + aid)
         if recorder and not (rep.get("expQ1") or {}).get("reconciled"):
             raise SystemExit("MXM_EXP_Q1_REGISTRY_NOT_RECONCILED:" + aid)
         dst = stage / aid
@@ -338,10 +597,29 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
                               and passivity["cyclesShaOn"] == passivity["cyclesShaOff"])
     if not passivity["identical"]:
         raise SystemExit("MXM_EXP_Q1_PASSIVITY_VIOLATION_ON_DEV")
-    metrics = {a["arm_id"]: arm_metrics(stage / a["arm_id"], summaries[a["arm_id"]]) for a in ARMS if a.get("recorder", True)}
+    try:
+        metrics = {a["arm_id"]: arm_metrics(stage / a["arm_id"], summaries[a["arm_id"]]) for a in arms if a.get("recorder", True)}
+    except OosRowSeen as stop:
+        # publish ONLY the aggregate relation (equal to / after the boundary), never sealed rows
+        diag = dict(stop.diagnostic)
+        diag.update({"code": "MXM_EXP_Q1_OOS_ROW_SEEN", "window": window, "verdict_epistemic": "UNDEMONSTRATED"})
+        (out / "exp_q1_oos_guard_diagnostic.json").write_text(json.dumps(diag, indent=1) + "\n")
+        print("MXM_EXP_Q1_OOS_ROW_SEEN relation=%s offending=%s" % (diag["relation"], json.dumps(diag["offendingByKind"], sort_keys=True)))
+        # keep custody: move every staged per-trade file into private-ledgers so the workflow 'seal' step seals them
+        led = work / "private-ledgers"
+        led.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for a in arms:
+            for n in (PER_TRADE_FILES if a.get("recorder", True) else BASE_PRIVATE_FILES):
+                src = stage / a["arm_id"] / n
+                if src.is_file():
+                    shutil.move(str(src), str(led / ("%s__%s" % (a["arm_id"], n))))
+        raise SystemExit("MXM_EXP_Q1_OOS_ROW_SEEN")
     public_agg = {a["arm_id"]: public_arm_aggregates(
         json.loads((out / "arms" / a["arm_id"] / "wave2_custody_evaluation.json").read_text()), summaries[a["arm_id"]])
         for a in ARMS if a.get("recorder", True)}
+    next_dev = None
+    if next_dev_arms:
+        next_dev = next_dev_reading(stage, out, summaries)
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -352,10 +630,12 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW) -> dict[str
         "decisions": preregistered_decisions(metrics, decomp, public_agg),
         "publicArmAggregates": public_agg,
     }
+    if next_dev is not None:
+        report["nextDevExperiment"] = next_dev
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for a in ARMS:
+    for a in arms:
         for n in (PER_TRADE_FILES if a.get("recorder", True) else BASE_PRIVATE_FILES):
             shutil.move(str(stage / a["arm_id"] / n), str(led / ("%s__%s" % (a["arm_id"], n))))
     shutil.rmtree(stage)
@@ -387,8 +667,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work", required=True)
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--run-native", action="store_true", required=True)
+    ap.add_argument("--next-dev-arms", action="store_true", default=False,
+                   help="opt-in: also run the next Dev arms N0..N3 (control 25, real roster 17, HK50 info, HK50+PLTR info)")
     a = ap.parse_args(argv)
-    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window)
+    rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0
