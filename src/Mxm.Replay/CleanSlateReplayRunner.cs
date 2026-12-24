@@ -286,6 +286,8 @@ public sealed class CleanSlateCoreSession
     private readonly Dictionary<string, double> _ewmaRangeFracBySymbol = new(StringComparer.Ordinal);
     private readonly List<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> _activeManagementDecisions = new();
     private int _activeManagementPendingRegistered;
+    private readonly Dictionary<string, long> _pendingActiveDecisionOpenMs = new(StringComparer.Ordinal);
+    private int _activeManagementUnexecuted;
     private readonly CrossMarketIntelligenceEngine _crossMarket;
     private readonly ShadowCounterfactualReplay _shadowReplay;
     private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
@@ -377,6 +379,17 @@ public sealed class CleanSlateCoreSession
     /// <summary>Causal HOLD/REDUCE/CLOSE decisions (one per evaluated open position per closed bar), in evaluation order.</summary>
     public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
     public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
+    /// <summary>PendingClose orders cancelled because no executable bar opened within the Wave2Eval latency window, or no Open price.</summary>
+    public int ActiveManagementUnexecuted => _activeManagementUnexecuted;
+    /// <summary>Canonical decision bar period of CleanSlate Replay/Wave2Eval (H1).</summary>
+    public const long DecisionBarPeriodMs = 3_600_000L;
+
+    /// <summary>
+    /// Wave2Eval NextExecutableBar latency window: a close decided at the close of the H1 bar opened at
+    /// decisionBarOpenMs fills at the open of the first executable bar in [decisionBarOpen + H1, decisionBarOpen + 2*H1).
+    /// </summary>
+    public static bool IsWithinWave2FillWindow(long decisionBarOpenMs, long fillBarOpenMs) =>
+        fillBarOpenMs >= decisionBarOpenMs + DecisionBarPeriodMs && fillBarOpenMs < decisionBarOpenMs + 2L * DecisionBarPeriodMs;
     /// <summary>Read-only view of the open Replay book (parity checks / Cloud ledger mirroring).</summary>
     public IReadOnlyList<CleanSlateReplayOpenPositionView> OpenPositionViews => _openPositions
         .Select(p => new CleanSlateReplayOpenPositionView(p.Id, p.Symbol, p.Factor, p.Direction, p.HorizonBars, p.VolumeUnits,
@@ -828,38 +841,51 @@ public sealed class CleanSlateCoreSession
         for (var i = 0; i < _openPositions.Count; i++) ids.Add(_openPositions[i].Id);
         foreach (var id in ids)
         {
-            var idx = FindOpenPositionIndex(id);
-            if (idx < 0) { _pendingActiveCloseBook.Cancel(id); continue; }
-            var pos = _openPositions[idx];
-            if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
             if (!_pendingActiveCloseBook.IsPending(id)) continue;
+            if (!_pendingActiveDecisionOpenMs.TryGetValue(id, out var decisionOpenMs)) continue;
+            var idx = FindOpenPositionIndex(id);
+            if (idx < 0) { CancelPendingActive(id); continue; }
+            var pos = _openPositions[idx];
+            // Not yet at the decision close (the next bar opens at/after decision close): keep pending.
+            if (timestampUtcMs < decisionOpenMs + DecisionBarPeriodMs) continue;
+            if (!IsWithinWave2FillWindow(decisionOpenMs, timestampUtcMs))
+            {
+                // Wave2Eval: no executable bar within [closeTime, closeTime + H1) -> unexecuted (never a late fill).
+                CancelPendingActive(id);
+                _activeManagementUnexecuted++;
+                continue;
+            }
+            if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (!bar.Open.HasValue || bar.Open.Value <= 0m)
+            {
+                // No observed open price: fail-closed, never substitute the bar close for the next-bar open.
+                CancelPendingActive(id);
+                _activeManagementUnexecuted++;
+                continue;
+            }
             var po = _pendingActiveCloseBook.TakeIfDue(id, timestampUtcMs);
             if (po is null) continue;
+            _pendingActiveDecisionOpenMs.Remove(id);
             var spread = Math.Max(0m, bar.Ask - bar.Bid);
-            decimal fill;
-            if (bar.Open.HasValue && bar.Open.Value > 0m)
-            {
-                var askOpen = bar.AskOpen ?? (bar.Open.Value + spread);
-                fill = pos.Direction > 0 ? bar.Open.Value - pos.AdverseSlippagePrice : askOpen + pos.AdverseSlippagePrice;
-            }
-            else
-            {
-                fill = pos.Direction > 0 ? bar.Bid - pos.AdverseSlippagePrice : bar.Ask + pos.AdverseSlippagePrice;
-            }
-            fill = Math.Max(0.00000001m, fill);
+            // Wave2Eval NextOpenFill(exit): Long exits at BidO, Short exits at AskO (slippage accounted separately as cost).
+            var askOpen = bar.AskOpen ?? (bar.Open.Value + spread);
+            var fill = Math.Max(0.00000001m, pos.Direction > 0 ? bar.Open.Value : askOpen);
+            idx = FindOpenPositionIndex(id);
             if (!po.IsPartial || po.CloseUnits >= pos.VolumeUnits)
-            {
                 ClosePosition(idx, timestampUtcMs, fill, po.Reason, barBySymbol);
-            }
             else
-            {
                 ReducePositionPartial(idx, po.CloseUnits, timestampUtcMs, fill, po.Reason, barBySymbol);
-            }
         }
         // Orders whose position disappeared (stop / FloorGuard / horizon) are superseded.
         foreach (var id in ids)
             if (FindOpenPositionIndex(id) < 0 && _pendingActiveCloseBook.IsPending(id))
-                _pendingActiveCloseBook.Cancel(id);
+                CancelPendingActive(id);
+    }
+
+    private void CancelPendingActive(string id)
+    {
+        _pendingActiveCloseBook.Cancel(id);
+        _pendingActiveDecisionOpenMs.Remove(id);
     }
 
     /// <summary>Proportional partial reduction (Wave2Eval ReducePartial): realizes the closed fraction, keeps the residual open.</summary>
@@ -999,7 +1025,11 @@ public sealed class CleanSlateCoreSession
             else
                 registered = dec.CloseVolume > 0m && dec.CloseVolume < pos.VolumeUnits &&
                     _pendingActiveCloseBook.Register(new PendingCloseOrder(pos.Id, pos.Symbol, due, dec.CloseVolume, true, dec.ExitReason));
-            if (registered) _activeManagementPendingRegistered++;
+            if (registered)
+            {
+                _activeManagementPendingRegistered++;
+                _pendingActiveDecisionOpenMs[pos.Id] = timestampUtcMs;
+            }
         }
         _ = legacySignals;
     }

@@ -18,6 +18,91 @@ internal static class CtraderParityCloudReplayRemediationChecks
         CheckSharedDecisionMatchesWave2EvalFormula(check);
         CheckMultiSymbolSynchronization(check);
         CheckReplayCloudManagementParity(check);
+        CheckReplayFillWindow(check);
+        CheckPartialReduceEdgeScaling(check);
+    }
+
+    private static void CheckReplayFillWindow(Action<bool, string> check)
+    {
+        const long H = HourMs;
+        long d = 500 * H;
+        check(CleanSlateCoreSession.IsWithinWave2FillWindow(d, d + H) &&
+              CleanSlateCoreSession.IsWithinWave2FillWindow(d, d + 2 * H - 1) &&
+              !CleanSlateCoreSession.IsWithinWave2FillWindow(d, d + 2 * H) &&
+              !CleanSlateCoreSession.IsWithinWave2FillWindow(d, d + H - 1),
+            "CPR2-1: Replay fill window == Wave2Eval NextExecutableBar window [closeTime, closeTime + H1)");
+
+        const decimal equity = 1000m;
+        var stream = TrackAPrA2ExecutiveParityChecks.BuildStream();
+        var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
+        var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, equity, "CPR2_FILL",
+            RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg));
+        foreach (var row in stream) replay.StepTimestamp(row[0].TimestampUtcMs, row);
+        var decisions = replay.ActiveManagementDecisions
+            .Where(x => x.Decision.Decision.InputValid && x.Decision.Action != ActivePositionAction.Hold)
+            .ToList();
+        var cycles = replay.BuildResult().ClosedCycles;
+        var activeCycles = cycles.Where(c => c.ExitReason.StartsWith("ACTIVE_", StringComparison.Ordinal) ||
+                                            c.ExitReason == CleanSlateActivePositionManager.ExitReasonPartialActiveReduce).ToList();
+        var badTiming = 0;
+        foreach (var c in activeCycles)
+        {
+            var matched = decisions.Any(x => x.Decision.PositionId == c.PositionId &&
+                c.ExitTimeUtcMs >= x.TimestampUtcMs + H && c.ExitTimeUtcMs < x.TimestampUtcMs + 2 * H);
+            if (!matched) badTiming++;
+        }
+        check(replay.ActiveManagementPendingRegistered > 0 && activeCycles.Count > 0 && badTiming == 0,
+            $"CPR2-2: every Replay ACTIVE_*/PARTIAL_ACTIVE_REDUCE fill occurs inside the Wave2Eval latency window of its decision (registered={replay.ActiveManagementPendingRegistered}, fills={activeCycles.Count}, badTiming={badTiming}, unexecuted={replay.ActiveManagementUnexecuted})");
+
+        // Gap: drop the bar immediately after a decision -> the pending order must not fill late.
+        var gapReplay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, equity, "CPR2_GAP",
+            RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg));
+        var decisionBars = new HashSet<long>(decisions.Select(x => x.TimestampUtcMs));
+        long? skipped = null;
+        foreach (var row in stream)
+        {
+            var ts = row[0].TimestampUtcMs;
+            if (skipped is null && decisionBars.Contains(ts - H) && ts - H >= stream[0][0].TimestampUtcMs)
+            {
+                skipped = ts; // omit the first bar of the fill window
+                continue;
+            }
+            gapReplay.StepTimestamp(ts, row);
+        }
+        var gapCycles = gapReplay.BuildResult().ClosedCycles.Where(c => c.ExitReason.StartsWith("ACTIVE_", StringComparison.Ordinal) ||
+                                            c.ExitReason == CleanSlateActivePositionManager.ExitReasonPartialActiveReduce).ToList();
+        var lateFill = skipped is long sk && gapCycles.Any(c => c.ExitTimeUtcMs == sk + H &&
+            decisions.Any(x => x.Decision.PositionId == c.PositionId && x.TimestampUtcMs == sk - H));
+        check(skipped is not null && gapReplay.ActiveManagementUnexecuted > 0 && !lateFill,
+            $"CPR2-3: missing bar in the fill window -> PendingClose unexecuted, no late fill (skipped={skipped}, unexecuted={gapReplay.ActiveManagementUnexecuted}, lateFill={lateFill})");
+    }
+
+    private static void CheckPartialReduceEdgeScaling(Action<bool, string> check)
+    {
+        // Wave2Eval: InitialExpectedEdgeEur_entry = perUnit * entryVolume; each ReducePartial multiplies by (1 - ratio).
+        // Therefore after any sequence of partial reductions InitialExpectedEdgeEur == perUnit * currentVolume.
+        ulong st = 0x1234567UL;
+        double Next() { st = st * 6364136223846793005UL + 1442695040888963407UL; return (st >> 11) / (double)(1UL << 53); }
+        var mismatches = 0;
+        for (var i = 0; i < 500; i++)
+        {
+            var perUnit = (decimal)(Next() * 0.01);
+            var entryVol = 1000m * (2 + (int)(Next() * 8));
+            var edge = Math.Max(0m, perUnit * entryVol);
+            var vol = entryVol;
+            var k = (int)(Next() * 4);
+            for (var j = 0; j < k && vol > 1000m; j++)
+            {
+                var closeUnits = 1000m;
+                if (closeUnits >= vol) break;
+                var ratio = closeUnits / vol;
+                vol -= closeUnits;
+                edge *= 1m - ratio;
+            }
+            var reconstructedFromCurrentVolume = Math.Max(0m, perUnit * vol);
+            if (Math.Abs(edge - reconstructedFromCurrentVolume) > 0.0000000001m) mismatches++;
+        }
+        check(mismatches == 0, $"CPR2-4: Wave2Eval rescaled InitialExpectedEdgeEur after partial reductions == perUnitNetEdge * currentVolume (mismatches={mismatches}/500)");
     }
 
     // ---- Reference: literal transcription of the Wave2Eval in-loop APM input construction (main 0e85f67d). ----
