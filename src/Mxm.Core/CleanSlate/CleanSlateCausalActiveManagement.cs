@@ -211,7 +211,9 @@ public readonly record struct CleanSlateCompetingCandidateInput(
     int RolloverUtcMinute,
     DayOfWeek TripleSwapWeekday,
     bool ChargeSwapAtWeekends,
-    long DecisionCloseUtcMs);
+    long DecisionCloseUtcMs,
+    decimal? DirectionalSwapLongPerUnitEur = null,
+    decimal? DirectionalSwapShortPerUnitEur = null);
 
 /// <summary>
 /// Opportunity-rotation candidate pricing. Mirrors the Wave2Eval competing-candidate construction
@@ -225,6 +227,23 @@ public static class CleanSlateCompetingCandidatePricing
 {
     /// <summary>Wave2Eval canonical slippageBpsPerSide (research/mxm_wave2_custody_eval.py CANONICAL slippage_bps = 0.5; authentic Dev runs use 0.5).</summary>
     public const decimal Wave2EvalSlippageBpsPerSide = 0.5m;
+
+    /// <summary>
+    /// Rotation swap cost per unit. When the caller supplies BOTH directional signed daily swaps (EUR per unit, negative =
+    /// cost), the candidate direction selects its own side and only an adverse swap is charged, scaled by the same rollover
+    /// day count Wave2Eval accumulates over [closeTime, closeTime + horizon). Otherwise the legacy worst-case daily swap.
+    /// </summary>
+    public static decimal DirectionalRotationSwapCostPerUnitEur(
+        int direction, int swapDays, decimal worstCaseSwapPerDayPerUnitEur,
+        decimal? directionalLongPerUnitEur, decimal? directionalShortPerUnitEur)
+    {
+        if (directionalLongPerUnitEur is decimal l && directionalShortPerUnitEur is decimal sh && direction != 0)
+        {
+            var signed = direction > 0 ? l : sh;
+            return signed < 0m ? -signed * Math.Max(0, swapDays) : 0m;
+        }
+        return Math.Max(0m, worstCaseSwapPerDayPerUnitEur) * swapDays;
+    }
 
     public static decimal Wave2EvalSlippagePrice(decimal mid) => Math.Max(0m, mid) * Wave2EvalSlippageBpsPerSide / 10_000m;
 
@@ -254,7 +273,10 @@ public static class CleanSlateCompetingCandidatePricing
         var swapDays = CausalFinancingCostEstimator.CountRolloverSwapDays(
             b.DecisionCloseUtcMs, horizonEnd, b.RolloverUtcMinute, b.TripleSwapWeekday, b.ChargeSwapAtWeekends);
         // Wave2Eval: adverse swap only (positive swap credit ignored). Bar daily swap is a positive cost per unit.
-        var swapCost = Math.Max(0m, b.SwapPerDayPerUnitEur) * swapDays;
+        // Directional input carried by the bar (Wave2Eval ObservedDailySwapEur over the horizon, ExactFractional, per unit):
+        // adverse cost only, exactly as Wave2Eval sSwapCost = sv < 0 ? -sv / sMinU : 0. Both sides must be supplied.
+        var swapCost = DirectionalRotationSwapCostPerUnitEur(
+            sig.Direction, swapDays, b.SwapPerDayPerUnitEur, b.DirectionalSwapLongPerUnitEur, b.DirectionalSwapShortPerUnitEur);
         var expCost = spread * cv + entryComm + exitComm + swapCost + 2m * slipPrice * cv;
         var expNetEur = (gross - expCost) * minU;
         if (expNetEur <= 0m) return null;

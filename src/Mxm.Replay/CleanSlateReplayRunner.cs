@@ -59,7 +59,12 @@ public sealed record CleanSlateReplayBar(
     bool MarketIsOpened = true,
     int? ValidHistoryBars = null,
     double M5ToH1RealizedVolRatio = double.NaN,
-    CausalIntradayM5Snapshot? IntradayM5Snapshot = null);
+    CausalIntradayM5Snapshot? IntradayM5Snapshot = null,
+    // Directional swap carried from the caller (Wave2Eval ObservedDailySwapEur, ExactFractional): SIGNED daily swap in EUR per
+    // unit for Long (+1) / Short (-1); negative = cost, positive = credit. Null = not supplied: rotation pricing keeps the
+    // worst-case SwapPerDayPerUnitEur x rollover days. Never inferred or invented.
+    decimal? DirectionalSwapLongPerUnitEur = null,
+    decimal? DirectionalSwapShortPerUnitEur = null);
 
 public sealed record CleanSlateReplayPendingOrder(
     string OrderId,
@@ -403,6 +408,8 @@ public sealed class CleanSlateCoreSession
     {
         var set = new SortedSet<(string, int)>();
         foreach (var p in _openPositions) set.Add((p.Symbol, p.HorizonBars));
+        // IA-CP-m2: a held (pending) entry occupies its (symbol, horizon) exactly like the legacy open entry.
+        foreach (var h in _heldEntryFills) set.Add((h.Symbol, h.Position.HorizonBars));
         var list = new List<(string Symbol, int HorizonHours)>(set.Count);
         foreach (var x in set) list.Add(x);
         return list;
@@ -554,6 +561,10 @@ public sealed class CleanSlateCoreSession
                 _openPositions[i].BarsHeld++;
         }
 
+        // IA-CP-m2: entries decided on the same close as a planned full active CLOSE that is still pending are pending entries
+        // until the CLOSE outcome at this open is known (covers a CLOSE registered for that decision).
+        HoldEntriesForPendingFullClose();
+
         // 2a. IA-CP-M2: causal HOLD/REDUCE/CLOSE PendingClose orders decided at the PREVIOUS closed bar fill at THIS bar's
         //     open (Wave2Eval ProcessM5Window step 1b), BEFORE the pessimistic stops of step 3 / Replay step 2b, which
         //     observe the later part of the bar. A stop reached after the open cannot replace a fill executed at the open.
@@ -564,6 +575,10 @@ public sealed class CleanSlateCoreSession
         //     the bar close after the stop check. Horizon exits without a pending active order keep the existing step 4 path.
         ExecuteDueHorizonExitsAtOpenForPendingActive(timestampUtcMs, barBySymbol);
         ExecuteDueActiveManagementFills(timestampUtcMs, barBySymbol, horizonDueSupersedes: true);
+        // IA-CP-m2: Wave2Eval Phase B2 follows Phase B1. Entries held because a planned active CLOSE was decided on the same
+        // close are released (or aborted if that CLOSE is unexecuted) at this open, BEFORE the stops of this bar, so a released
+        // entry sees exactly the same bar path as the legacy same-bar entry.
+        ReleaseOrAbortHeldEntryFills(timestampUtcMs, barBySymbol);
 
         // 2b. Check stop-losses on open positions.
         //     MAI-27 R1-B4: realistic gap-through stop fill clamped to observed bar range / Open;
@@ -771,7 +786,7 @@ public sealed class CleanSlateCoreSession
             // Open (symbol, horizon) pairs were already suppressed inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON).
             foreach (var es in execSet.ExecutableSignals)
             {
-                if (HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
+                if (HasHeldEntryForSymbol(es.Symbol) || HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
                     continue;
                 var ecand = BuildCandidateFromExecutive(ebar, es);
                 if (ecand is null)
@@ -785,7 +800,7 @@ public sealed class CleanSlateCoreSession
             for (var i = 0; i < sortedSymbols.Count; i++)
             {
                 var sym = sortedSymbols[i];
-                if (HasOpenPositionForSymbol(sym) || HasPendingOrderForSymbol(pendingOrders, sym))
+                if (HasOpenPositionForSymbol(sym) || HasHeldEntryForSymbol(sym) || HasPendingOrderForSymbol(pendingOrders, sym))
                     continue;
 
                 var bar = barBySymbol[sym];
@@ -854,6 +869,103 @@ public sealed class CleanSlateCoreSession
         return -1;
     }
 
+    // ---- IA-CP-m2: held entries decided on the same close as a planned active CLOSE ----
+    private sealed record HeldEntryFill(OpenPositionState Position, long DecisionOpenMs, int EmittedIndex)
+    {
+        public string Id => Position.Id;
+        public string Symbol => Position.Symbol;
+        public decimal MarginEur => Position.MarginEur;
+    }
+
+    private readonly List<HeldEntryFill> _heldEntryFills = new();
+    private readonly HashSet<long> _fullCloseDecidedAt = new();
+    private readonly HashSet<string> _pendingFullCloseIds = new(StringComparer.Ordinal);
+    private readonly HashSet<long> _unexecutedFullCloseDecisions = new();
+    public int HeldEntryFillsAbortedOnUnexecutedActiveClose { get; private set; }
+    public int HeldEntryFillsReleased { get; private set; }
+
+    private bool HasFullActiveCloseDecidedAt(long timestampUtcMs) => _fullCloseDecidedAt.Contains(timestampUtcMs);
+
+    // Candidate digest alignment: an entry abandoned by SKIP_UNEXECUTED_ACTIVE_CLOSE is removed from the emitted candidates,
+    // so Replay/Cloud digests only contain entries that were not abandoned. Indices of later held entries are shifted.
+    private readonly List<ExecutiveEmittedCandidate> _abortedEmittedCandidates = new();
+    public IReadOnlyList<ExecutiveEmittedCandidate> AbortedEmittedCandidates => _abortedEmittedCandidates;
+
+    private void AbortEmittedCandidate(HeldEntryFill h)
+    {
+        var idx = h.EmittedIndex;
+        if (idx < 0 || idx >= _executiveEmitted.Count) return;
+        var e = _executiveEmitted[idx];
+        if (e.DecisionTimeUtcMs != h.DecisionOpenMs || !string.Equals(e.Candidate.Symbol, h.Symbol, StringComparison.Ordinal)) return;
+        _executiveEmitted.RemoveAt(idx);
+        _abortedEmittedCandidates.Add(e);
+        for (var k = 0; k < _heldEntryFills.Count; k++)
+            if (_heldEntryFills[k].EmittedIndex > idx)
+                _heldEntryFills[k] = _heldEntryFills[k] with { EmittedIndex = _heldEntryFills[k].EmittedIndex - 1 };
+    }
+
+    private void HoldEntriesForPendingFullClose()
+    {
+        if (_pendingFullCloseIds.Count == 0 || _candidateOverride is not null ||
+            _config.SignalMode != ExecutiveSignalMode.NativeExecutiveAuthority || _config.UsePortfolioCandidateRanking) return;
+        for (var i = 0; i < _openPositions.Count; i++)
+        {
+            var p = _openPositions[i];
+            if (_pendingFullCloseIds.Contains(p.Id)) continue;
+            var planned = _pendingActiveDecisionOpenMs.Any(kv => kv.Value == p.EntryTimeUtcMs && _pendingFullCloseIds.Contains(kv.Key) &&
+                _pendingActiveCloseBook.IsPending(kv.Key));
+            if (!planned) continue;
+            if (_heldEntryFills.Any(h => string.Equals(h.Id, p.Id, StringComparison.Ordinal))) continue;
+            var emitted = -1;
+            for (var k = _executiveEmitted.Count - 1; k >= 0; k--)
+                if (_executiveEmitted[k].DecisionTimeUtcMs == p.EntryTimeUtcMs &&
+                    string.Equals(_executiveEmitted[k].Candidate.Symbol, p.Symbol, StringComparison.Ordinal) &&
+                    _executiveEmitted[k].HorizonHours == p.HorizonBars) { emitted = k; break; }
+            _heldEntryFills.Add(new HeldEntryFill(p, p.EntryTimeUtcMs, emitted));
+            _openPositions.RemoveAt(i);
+            i--;
+        }
+    }
+
+    private bool HasHeldEntryForSymbol(string sym)
+    {
+        foreach (var h in _heldEntryFills)
+            if (string.Equals(h.Symbol, sym, StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    private void ReleaseOrAbortHeldEntryFills(long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
+    {
+        if (_heldEntryFills.Count == 0) return;
+        for (var i = 0; i < _heldEntryFills.Count; i++)
+        {
+            var h = _heldEntryFills[i];
+            if (timestampUtcMs < h.DecisionOpenMs + DecisionBarPeriodMs) continue; // outcome not yet observable
+            foreach (var kv in _pendingActiveDecisionOpenMs)
+                if (kv.Value == h.DecisionOpenMs && _pendingFullCloseIds.Contains(kv.Key) && FindOpenPositionIndex(kv.Key) < 0)
+                    _unexecutedFullCloseDecisions.Add(h.DecisionOpenMs);
+            var stillWaiting = _pendingActiveDecisionOpenMs.Any(kv => kv.Value == h.DecisionOpenMs && _pendingFullCloseIds.Contains(kv.Key) &&
+                FindOpenPositionIndex(kv.Key) >= 0 && IsWithinWave2FillWindow(h.DecisionOpenMs, timestampUtcMs) &&
+                !barBySymbol.ContainsKey(_openPositions[FindOpenPositionIndex(kv.Key)].Symbol));
+            if (stillWaiting) continue;
+            _heldEntryFills.RemoveAt(i);
+            i--;
+            if (_unexecutedFullCloseDecisions.Contains(h.DecisionOpenMs))
+            {
+                HeldEntryFillsAbortedOnUnexecutedActiveClose++;
+                AbortEmittedCandidate(h);
+                continue;
+            }
+            // Released: the stored object is exactly the position the legacy same-bar entry created (EntryTime = decision open,
+            // BarsHeld = 0 at the decision close), so it is exposed to this bar exactly like the legacy entry.
+            var released = h.Position;
+            released.BarsHeld = barBySymbol.ContainsKey(released.Symbol) ? 1 : 0;
+            _openPositions.Add(released);
+            HeldEntryFillsReleased++;
+        }
+        _ = barBySymbol;
+    }
+
     /// <summary>IA-PR1279-m1: horizon exit at the open of the bar where the horizon is due, for positions with a pending active order.</summary>
     private void ExecuteDueHorizonExitsAtOpenForPendingActive(
         long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
@@ -895,6 +1007,7 @@ public sealed class CleanSlateCoreSession
             if (!IsWithinWave2FillWindow(decisionOpenMs, timestampUtcMs))
             {
                 // Wave2Eval: no executable bar within [closeTime, closeTime + H1) -> unexecuted (never a late fill).
+                if (_pendingFullCloseIds.Contains(id)) _unexecutedFullCloseDecisions.Add(decisionOpenMs);
                 CancelPendingActive(id);
                 _activeManagementUnexecuted++;
                 continue;
@@ -904,6 +1017,7 @@ public sealed class CleanSlateCoreSession
             if (!bar.Open.HasValue || bar.Open.Value <= 0m)
             {
                 // No observed open price: fail-closed, never substitute the bar close for the next-bar open.
+                if (_pendingFullCloseIds.Contains(id)) _unexecutedFullCloseDecisions.Add(decisionOpenMs);
                 CancelPendingActive(id);
                 _activeManagementUnexecuted++;
                 continue;
@@ -928,13 +1042,17 @@ public sealed class CleanSlateCoreSession
         if (_pendingActiveCloseBook.Count == 0) return;
         foreach (var kv in _pendingActiveDecisionOpenMs.ToList())
             if (FindOpenPositionIndex(kv.Key) < 0 && _pendingActiveCloseBook.IsPending(kv.Key))
+            {
+                if (_pendingFullCloseIds.Contains(kv.Key)) _unexecutedFullCloseDecisions.Add(kv.Value);
                 CancelPendingActive(kv.Key);
+            }
     }
 
     private void CancelPendingActive(string id)
     {
         _pendingActiveCloseBook.Cancel(id);
         _pendingActiveDecisionOpenMs.Remove(id);
+        _pendingFullCloseIds.Remove(id);
     }
 
     /// <summary>Proportional partial reduction (Wave2Eval ReducePartial): realizes the closed fraction, keeps the residual open.</summary>
@@ -1082,6 +1200,7 @@ public sealed class CleanSlateCoreSession
             {
                 _activeManagementPendingRegistered++;
                 _pendingActiveDecisionOpenMs[pos.Id] = timestampUtcMs;
+                if (dec.Action == ActivePositionAction.Close) { _fullCloseDecidedAt.Add(timestampUtcMs); _pendingFullCloseIds.Add(pos.Id); }
             }
         }
         _ = legacySignals;
@@ -1108,7 +1227,8 @@ public sealed class CleanSlateCoreSession
                 bar.Symbol, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice, bar.MinVolumeUnits, bar.MarginPerUnitEur,
                 bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, _config.MinimumCommissionPerSide ? bar.MinimumCommissionEur : 0m,
                 CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((bar.Bid + bar.Ask) / 2m), RotationGapFractionQ99(bar.Symbol, bar.GapFractionQ99), bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
-                bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs), es);
+                bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs,
+                bar.DirectionalSwapLongPerUnitEur, bar.DirectionalSwapShortPerUnitEur), es);
             if (snap is not null) list.Add(snap);
         }
         return list;
@@ -1352,6 +1472,9 @@ public sealed class CleanSlateCoreSession
         var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
         for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
+        // IA-CP-m2: entries held on this same close lock margin exactly as if already open.
+        foreach (var h in _heldEntryFills)
+            usedMargin += h.MarginEur;
 
         // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
         // using real dynamic capital (currentEquity / EffectivePeak — ZERO hardcoded 300m).
@@ -1650,6 +1773,16 @@ public sealed class CleanSlateCoreSession
             InitialExpectedEdgeEur = Math.Max(0m, (candidate.ExpectedGrossPerUnitEur - candidate.ExpectedCostPerUnitEur) * decision.VolumeUnits),
             BestUnrealizedNetEur = 0m,
         });
+        if (_candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority &&
+            !_config.UsePortfolioCandidateRanking && HasFullActiveCloseDecidedAt(timestampUtcMs))
+        {
+            // IA-CP-m2: a planned active CLOSE decided at this close may fail to execute at the next open. Only entries decided
+            // on the same close wait (as pending entries) until that outcome is known; every other entry keeps the legacy timing.
+            // The held object is exactly the position the legacy same-bar entry created.
+            var legacy = _openPositions[^1];
+            _openPositions.RemoveAt(_openPositions.Count - 1);
+            _heldEntryFills.Add(new HeldEntryFill(legacy, timestampUtcMs, _executiveEmitted.Count - 1));
+        }
         return true;
     }
 
@@ -1832,7 +1965,7 @@ public sealed class CleanSlateCoreSession
         IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders = null)
     {
         var pendingCount = pendingOrders?.Count ?? 0;
-        if (_openPositions.Count == 0 && pendingCount == 0) return Array.Empty<CleanSlateExposure>();
+        if (_openPositions.Count == 0 && pendingCount == 0 && _heldEntryFills.Count == 0) return Array.Empty<CleanSlateExposure>();
         var list = new List<CleanSlateExposure>(_openPositions.Count + pendingCount);
         for (var i = 0; i < _openPositions.Count; i++)
         {
@@ -1856,6 +1989,28 @@ public sealed class CleanSlateCoreSession
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: bar.ObservedMarketPrice));
+        }
+        foreach (var h in _heldEntryFills)
+        {
+            var hp = h.Position;
+            var pb = currentBars.TryGetValue(h.Symbol, out var pbb) ? pbb : _lastBarBySymbol[h.Symbol];
+            list.Add(new CleanSlateExposure(
+                Id: h.Id,
+                Symbol: h.Symbol,
+                Factor: hp.Factor,
+                Family: hp.Family,
+                Kind: CleanSlateExposureKind.Held,
+                VolumeUnits: hp.VolumeUnits,
+                ReferencePrice: hp.Direction > 0 ? pb.Bid : pb.Ask,
+                StopPrice: hp.StopPrice,
+                AdverseSlippagePrice: hp.AdverseSlippagePrice,
+                EurPerUnitPerPrice: hp.EurPerUnitPerPrice,
+                GapFractionQ99: hp.GapFractionQ99,
+                CanCrossClose: hp.CanCrossClose,
+                CloseCostEur: Math.Max(hp.CloseCostEur, hp.MinimumCommissionEur),
+                EntryCostEur: 0m,
+                MarginEur: hp.MarginEur,
+                ObservedMarketPrice: pb.ObservedMarketPrice));
         }
         if (pendingOrders is not null)
         {

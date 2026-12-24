@@ -222,6 +222,74 @@ public sealed class CleanSlateCloudStatelessAdapter
     public string ExecutiveEmittedCandidateDigest => ExecutiveOpenBook.ComputeEmittedCandidateDigest(_executiveEmitted);
     public ExecutiveSignalMode SignalMode => _config.SignalMode;
 
+    // ---- IA-CP-m2: SKIP_UNEXECUTED_ACTIVE_CLOSE parity (Wave2Eval research/wave2eval/Program.cs Phase B1/B2) ----
+    private sealed record CloudPendingFullClose(string PositionId, string Symbol, long DecisionOpenMs, int HorizonBars, long EntryTimeUtcMs);
+    private readonly List<CloudPendingFullClose> _cloudPendingFullCloses = new();
+    private readonly List<(long DecisionOpenMs, string Symbol, int HorizonHours)> _cloudPendingEntries = new();
+    private readonly HashSet<long> _cloudUnexecutedFullCloseDecisions = new();
+    private readonly List<ExecutiveEmittedCandidate> _cloudAbortedEmittedCandidates = new();
+    public int PendingEntryIntentsAbortedOnUnexecutedActiveClose { get; private set; }
+    public IReadOnlyList<ExecutiveEmittedCandidate> AbortedEmittedCandidates => _cloudAbortedEmittedCandidates;
+
+    private void ResolveUnexecutedActiveCloseAbort(
+        long timestampUtcMs, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, CloudBrokerLedgerSnapshot ledger)
+    {
+        if (_cloudPendingFullCloses.Count == 0 && _cloudPendingEntries.Count == 0) return;
+        const long h1 = 3_600_000L;
+        var open = ledger.OpenPositions ?? Array.Empty<CloudBrokerOpenPositionRaw>();
+        foreach (var pc in _cloudPendingFullCloses.ToList())
+        {
+            if (timestampUtcMs < pc.DecisionOpenMs + h1) continue;
+            var pos = open.FirstOrDefault(p => p is not null && string.Equals(p.PositionId, pc.PositionId, StringComparison.Ordinal));
+            var inWindow = timestampUtcMs >= pc.DecisionOpenMs + h1 && timestampUtcMs < pc.DecisionOpenMs + 2L * h1;
+            if (pos is null)
+            {
+                // Position gone: the planned CLOSE filled at the open unless the ex-ante horizon was due on this bar
+                // (Wave2Eval step 1 horizon exit at the open supersedes the pending active order).
+                var hzDue = pc.HorizonBars > 0 && _closedBarTimesBySymbol.TryGetValue(pc.Symbol, out var ht) && ht.Count > 0 &&
+                    CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, timestampUtcMs, ht) >= pc.HorizonBars;
+                if (hzDue) _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
+                _cloudPendingFullCloses.Remove(pc);
+                continue;
+            }
+            if (!inWindow)
+            {
+                // No executable bar within [closeTime, closeTime + H1): unexecuted, never a late fill.
+                _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
+                _cloudPendingFullCloses.Remove(pc);
+                continue;
+            }
+            if (!barBySymbol.TryGetValue(pc.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue; // wait inside window
+            var horizonDue = pc.HorizonBars > 0 &&
+                (_closedBarTimesBySymbol.TryGetValue(pc.Symbol, out var times) && times.Count > 0
+                    ? CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, timestampUtcMs, times)
+                    : pos.BarsHeld) >= pc.HorizonBars;
+            if (!bar.Open.HasValue || bar.Open.Value <= 0m || horizonDue)
+                _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs); // no observed open, or horizon exit at the open wins
+            _cloudPendingFullCloses.Remove(pc);
+        }
+        foreach (var e in _cloudPendingEntries.ToList())
+        {
+            if (timestampUtcMs < e.DecisionOpenMs + h1) continue;
+            var waiting = _cloudPendingFullCloses.Any(pc => pc.DecisionOpenMs == e.DecisionOpenMs);
+            if (waiting) continue;
+            _cloudPendingEntries.Remove(e);
+            if (!_cloudUnexecutedFullCloseDecisions.Contains(e.DecisionOpenMs)) continue;
+            PendingEntryIntentsAbortedOnUnexecutedActiveClose++;
+            for (var k = _executiveEmitted.Count - 1; k >= 0; k--)
+            {
+                var c = _executiveEmitted[k];
+                if (c.DecisionTimeUtcMs == e.DecisionOpenMs && string.Equals(c.Candidate.Symbol, e.Symbol, StringComparison.Ordinal) &&
+                    c.HorizonHours == e.HorizonHours)
+                {
+                    _cloudAbortedEmittedCandidates.Add(c);
+                    _executiveEmitted.RemoveAt(k);
+                    break;
+                }
+            }
+        }
+    }
+
     /// <summary>Canonical executive inputs from a Cloud closed bar (same Core formulas as Mxm.Replay).</summary>
     public static (CausalRlsH1Bar? Bar, ExecutiveInstrumentEconomics Economics) BuildExecutiveInputs(
         CloudBarQuote b, decimal worstStopFraction, bool includeCausalSwap)
@@ -314,6 +382,11 @@ public sealed class CleanSlateCloudStatelessAdapter
         _ewmaRangeFracBySymbol.Clear();
         _closedBarTimesBySymbol.Clear();
         _activeManagementDecisions.Clear();
+        _cloudPendingFullCloses.Clear();
+        _cloudPendingEntries.Clear();
+        _cloudUnexecutedFullCloseDecisions.Clear();
+        _cloudAbortedEmittedCandidates.Clear();
+        PendingEntryIntentsAbortedOnUnexecutedActiveClose = 0;
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
         _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
@@ -853,7 +926,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 cb.Symbol, cb.Bid, cb.Ask, cb.EurPerUnitPerPrice, cb.MinVolumeUnits, cb.MarginPerUnitEur,
                 cb.EntryCostPerUnitEur, cb.CloseCostPerUnitEur, cb.MinimumCommissionEur,
                 CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((cb.Bid + cb.Ask) / 2m), RotationGapFractionQ99(cb.Symbol, cb.GapFractionQ99), cb.SwapPerDayPerUnitEur, cb.RolloverUtcMinute,
-                cb.TripleSwapWeekday, cb.ChargeSwapAtWeekends, timestampUtcMs + 3_600_000L), es);
+                cb.TripleSwapWeekday, cb.ChargeSwapAtWeekends, timestampUtcMs + 3_600_000L,
+                cb.DirectionalSwapLongPerUnitEur, cb.DirectionalSwapShortPerUnitEur), es);
             if (snap is not null) competing.Add(snap);
         }
 
@@ -1055,6 +1129,9 @@ public sealed class CleanSlateCloudStatelessAdapter
             _lastBarBySymbol[b.Symbol] = b;
         }
         RecordManagementBarHistory(timestampUtcMs, barsAtTimestamp);
+        // IA-CP-m2: Wave2Eval Phase B2 — pending entries decided on the previous close are abandoned
+        // (SKIP_UNEXECUTED_ACTIVE_CLOSE) when a planned full active CLOSE of that close is unexecuted at this open.
+        ResolveUnexecutedActiveCloseAbort(timestampUtcMs, barBySymbol, currentLedger);
         foreach (var gb in barsAtTimestamp)
         {
             if (!_causalGapBySymbol.TryGetValue(gb.Symbol, out var gapState))
@@ -1530,6 +1607,21 @@ public sealed class CleanSlateCloudStatelessAdapter
                     MarginEur: addedMargin,
                     ObservedMarketPrice: effectiveBar.ObservedMarketPrice));
             }
+        }
+
+        if (candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority)
+        {
+            foreach (var mi in managementIntents)
+            {
+                if (!mi.InputValid || mi.Action != ActivePositionAction.Close) continue;
+                var mp = currentLedger.OpenPositions?.FirstOrDefault(p => p is not null && string.Equals(p.PositionId, mi.PositionId, StringComparison.Ordinal));
+                var hz = mp is not null && CleanSlateOrderLabel.TryParse(mp.Label, out var ml) && ml is not null ? ml.HorizonBars : 0;
+                _cloudPendingFullCloses.RemoveAll(pc => string.Equals(pc.PositionId, mi.PositionId, StringComparison.Ordinal));
+                _cloudPendingFullCloses.Add(new CloudPendingFullClose(mi.PositionId, mi.Symbol, timestampUtcMs, hz, mp?.EntryTimeUtcMs ?? 0L));
+            }
+            if (managementIntents.Any(mi => mi.InputValid && mi.Action == ActivePositionAction.Close))
+                foreach (var it in intents)
+                    _cloudPendingEntries.Add((timestampUtcMs, it.Symbol, it.HorizonBars));
         }
 
         return new CloudBarEvaluationResult(
