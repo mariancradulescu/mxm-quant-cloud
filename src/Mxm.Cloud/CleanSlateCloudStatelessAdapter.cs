@@ -370,22 +370,66 @@ public sealed class CleanSlateCloudStatelessAdapter
     public IReadOnlyList<CloudAdvisoryOrderIntent> ReleasedEntryIntents => _cloudReleasedEntryIntents;
     public int HeldEntryIntentsPending => _cloudHeldEntryIntents.Count;
 
+    // IA-CP-m4: canonical decision-bar period, observed as the smallest positive spacing between consecutive evaluated
+    // closed-bar opens (H1 = 3 600 000 ms on the canonical H1 feed; weekend gaps are larger and never shrink it).
+    private long _cloudDecisionBarPeriodMs = long.MaxValue;
+    private long DecisionBarPeriodMs => _cloudDecisionBarPeriodMs == long.MaxValue ? 3_600_000L : _cloudDecisionBarPeriodMs;
+
+    /// <summary>IA-CP-m3: outcome of a planned full active CLOSE whose position is missing from the ledger observed at the
+    /// close of the fill bar. ClosingTime (CloudBrokerDealRaw.TimestampUtcMs, broker History) tells whether the position was
+    /// still open at the fill-bar open. Null = ClosingTime evidence unavailable.</summary>
+    public int MissingPositionClosedAtOrAfterFillOpen { get; private set; }
+    public int MissingPositionClosedBeforeFillOpen { get; private set; }
+    public int MissingPositionClosingTimeUnavailable { get; private set; }
+
+    private bool? ClosedAtOrAfterFillOpen(CloudPendingFullClose pc, long fillBarOpenMs, CloudBrokerLedgerSnapshot ledger)
+    {
+        var deals = ledger.ClosedDeals;
+        if (deals is null || deals.Count == 0 || pc.EntryTimeUtcMs <= 0L) return null;
+        long? last = null;
+        foreach (var d in deals)
+        {
+            if (d is null || !string.Equals(d.Symbol, pc.Symbol, StringComparison.Ordinal)) continue;
+            if (d.EntryTimeUtcMs is long et)
+            {
+                if (et != pc.EntryTimeUtcMs) continue;
+                if (d.TimestampUtcMs >= pc.EntryTimeUtcMs && (last is null || d.TimestampUtcMs > last)) last = d.TimestampUtcMs;
+            }
+        }
+        if (last is long l) return l >= fillBarOpenMs;
+        return null; // no closing deal identifiable for this position: ClosingTime unavailable
+    }
+
     private void ResolveUnexecutedActiveCloseAbort(
-        long timestampUtcMs, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, CloudBrokerLedgerSnapshot ledger)
+        long timestampUtcMs, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, CloudBrokerLedgerSnapshot ledger,
+        bool atDecisionOpen = false, IReadOnlyDictionary<string, decimal?>? nextOpenBySymbol = null)
     {
         if (_cloudPendingFullCloses.Count == 0 && _cloudPendingEntries.Count == 0) return;
-        const long h1 = 3_600_000L;
+        var h1 = DecisionBarPeriodMs;
         var open = ledger.OpenPositions ?? Array.Empty<CloudBrokerOpenPositionRaw>();
         foreach (var pc in _cloudPendingFullCloses.ToList())
         {
-            if (timestampUtcMs < pc.DecisionOpenMs + h1) continue;
+            // atDecisionOpen: evaluated at the decision close = fill-bar open; the ledger is the book at the fill open.
+            var fillBarOpenMs = atDecisionOpen ? pc.DecisionOpenMs + h1 : timestampUtcMs;
+            if (!atDecisionOpen && timestampUtcMs < pc.DecisionOpenMs + h1) continue;
+            if (atDecisionOpen && pc.DecisionOpenMs != timestampUtcMs) continue;
             var pos = open.FirstOrDefault(p => p is not null && string.Equals(p.PositionId, pc.PositionId, StringComparison.Ordinal));
-            var inWindow = timestampUtcMs >= pc.DecisionOpenMs + h1 && timestampUtcMs < pc.DecisionOpenMs + 2L * h1;
+            var inWindow = fillBarOpenMs >= pc.DecisionOpenMs + h1 && fillBarOpenMs < pc.DecisionOpenMs + 2L * h1;
             if (pos is null)
             {
-                // Position missing from the broker ledger at the fill bar, before the active CLOSE fill: unexecuted
-                // (Wave2Eval Phase B1: !positions.Contains(ap) -> unexecutedActiveCloses++ for a Close), regardless of horizon.
-                _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
+                if (atDecisionOpen)
+                {
+                    // Book at the fill open, before the fill: missing => disappeared before the fill => unexecuted.
+                    _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
+                }
+                else
+                {
+                    // IA-CP-m3: book observed at the close of the fill bar. Use ClosingTime from broker history.
+                    var after = ClosedAtOrAfterFillOpen(pc, fillBarOpenMs, ledger);
+                    if (after is true) MissingPositionClosedAtOrAfterFillOpen++;
+                    else if (after is false) { MissingPositionClosedBeforeFillOpen++; _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs); }
+                    else { MissingPositionClosingTimeUnavailable++; _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs); }
+                }
                 _cloudPendingFullCloses.Remove(pc);
                 continue;
             }
@@ -396,18 +440,27 @@ public sealed class CleanSlateCloudStatelessAdapter
                 _cloudPendingFullCloses.Remove(pc);
                 continue;
             }
-            if (!barBySymbol.TryGetValue(pc.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue; // wait inside window
+            decimal? fillOpen;
+            if (atDecisionOpen)
+            {
+                if (nextOpenBySymbol is null || !nextOpenBySymbol.TryGetValue(pc.Symbol, out fillOpen)) fillOpen = null;
+            }
+            else
+            {
+                if (!barBySymbol.TryGetValue(pc.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue; // wait inside window
+                fillOpen = bar.Open;
+            }
             var horizonDue = pc.HorizonBars > 0 &&
                 (_closedBarTimesBySymbol.TryGetValue(pc.Symbol, out var times) && times.Count > 0
-                    ? CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, timestampUtcMs, times)
+                    ? CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, fillBarOpenMs, times)
                     : pos.BarsHeld) >= pc.HorizonBars;
-            if (!bar.Open.HasValue || bar.Open.Value <= 0m || horizonDue)
+            if (fillOpen is not decimal fo || fo <= 0m || horizonDue)
                 _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs); // no observed open, or horizon exit at the open wins
             _cloudPendingFullCloses.Remove(pc);
         }
         foreach (var e in _cloudPendingEntries.ToList())
         {
-            if (timestampUtcMs < e.DecisionOpenMs + h1) continue;
+            if (atDecisionOpen ? e.DecisionOpenMs != timestampUtcMs : timestampUtcMs < e.DecisionOpenMs + h1) continue;
             var waiting = _cloudPendingFullCloses.Any(pc => pc.DecisionOpenMs == e.DecisionOpenMs);
             if (waiting) continue;
             _cloudPendingEntries.Remove(e);
@@ -1358,7 +1411,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         CleanSlateBreakerState? breaker = null,
         Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?>? candidateOverride = null,
         Func<string, int, decimal, decimal?>? postSizingMarginEstimator = null,
-        Func<string, CloudBarQuote?>? fillTimeQuoteProvider = null)
+        Func<string, CloudBarQuote?>? fillTimeQuoteProvider = null,
+        IReadOnlyDictionary<string, decimal?>? nextBarOpenBySymbol = null)
     {
         ArgumentNullException.ThrowIfNull(barsAtTimestamp);
         if (barsAtTimestamp.Count == 0)
@@ -1440,6 +1494,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         var execSet = _executive.Decide(new ExecutiveSnapshot(timestampUtcMs, execSlice.Bars, currentLedger.EquityEur, execSlice.Economics,
             ExecutiveOpenBook.FromLabels(openPairs, _executive.HorizonsHours)));
         _executiveDecisions.Add(execSet);
+        if (_lastBarTimestampUtcMs != long.MinValue && timestampUtcMs - _lastBarTimestampUtcMs > 0L &&
+            timestampUtcMs - _lastBarTimestampUtcMs < _cloudDecisionBarPeriodMs)
+            _cloudDecisionBarPeriodMs = timestampUtcMs - _lastBarTimestampUtcMs;
         _lastBarTimestampUtcMs = timestampUtcMs;
 
         // If FloorGuard requires immediate liquidation, block all new risk admissions until flat/settled.
@@ -1833,14 +1890,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                     _observability.RecordShadowEnqueued(shadowEp, decision.Admitted, decision.Reason);
             }
 
-            if (decision.Admitted && decision.VolumeUnits > 0m &&
-                _cloudAbortedEntryIntents.Any(a => a.TimestampUtcMs + 3_600_000L == timestampUtcMs &&
-                    string.Equals(a.Symbol, sym, StringComparison.Ordinal) && a.HorizonBars == Math.Max(1, horizonBars)))
-            {
-                // IA-CP-m2: the same entry was abandoned on this fill bar (SKIP_UNEXECUTED_ACTIVE_CLOSE); never re-admit it.
-                decisions[^1] = decisions[^1] with { Admitted = false, Reason = "SKIP_UNEXECUTED_ACTIVE_CLOSE", VolumeUnits = 0m };
-            }
-            else if (decision.Admitted && decision.VolumeUnits > 0m)
+            if (decision.Admitted && decision.VolumeUnits > 0m)
             {
                 var effectiveHorizon = Math.Max(1, horizonBars);
                 var label = CleanSlateOrderLabel.Format(effectiveHorizon, sym, candidate.Direction, timestampUtcMs);
@@ -1862,8 +1912,10 @@ public sealed class CleanSlateCloudStatelessAdapter
                     // IA-CP-m2: withhold (do not emit) until the planned CLOSE outcome is known at the next open.
                     _cloudHeldEntryIntents.Add((timestampUtcMs, intent));
                 }
-                else if (!_cloudReleaseThisBar.Any(rl => string.Equals(rl.Symbol, sym, StringComparison.Ordinal) && rl.HorizonBars == effectiveHorizon))
+                else
                 {
+                    // IA-CP-M4: a decision taken at this close is a new decision (entry at the next open); it is never
+                    // suppressed by a released intent of the previous decision.
                     intents.Add(intent);
                 }
 
@@ -1913,6 +1965,18 @@ public sealed class CleanSlateCloudStatelessAdapter
             foreach (var (dOpen, held) in _cloudHeldEntryIntents)
                 if (dOpen == timestampUtcMs && !_cloudPendingEntries.Contains((timestampUtcMs, held.Symbol, held.HorizonBars)))
                     _cloudPendingEntries.Add((timestampUtcMs, held.Symbol, held.HorizonBars));
+        }
+
+        // IA-CP-M4: when the caller supplies the opens of the bar that opens at this decision close (cBot OnBar runs at that
+        // open), the planned CLOSE outcome is known now, at the same instant as the Replay entry fill. Released held intents
+        // are emitted in THIS evaluation, i.e. at the fill-bar open; aborted ones are never emitted.
+        if (nextBarOpenBySymbol is not null && (_cloudPendingFullCloses.Count > 0 || _cloudPendingEntries.Count > 0))
+        {
+            ResolveUnexecutedActiveCloseAbort(timestampUtcMs, barBySymbol, currentLedger, atDecisionOpen: true, nextOpenBySymbol: nextBarOpenBySymbol);
+            foreach (var rl in _cloudReleaseThisBar)
+                if (!intents.Any(x => string.Equals(x.Symbol, rl.Symbol, StringComparison.Ordinal) && x.HorizonBars == rl.HorizonBars && x.TimestampUtcMs == rl.TimestampUtcMs))
+                    intents.Add(rl);
+            _cloudReleaseThisBar.Clear();
         }
 
         return new CloudBarEvaluationResult(

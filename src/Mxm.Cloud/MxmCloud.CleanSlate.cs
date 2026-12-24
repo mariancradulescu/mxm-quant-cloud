@@ -817,6 +817,27 @@ public partial class MxmCloud
             if (stepCoverage is null) _cleanSlateAdapter.InvalidateSessionHistoricalCoverage("CBOT_REFRESH_EXCEPTION");
             else _cleanSlateAdapter.UpdateSessionHistoricalCoverage(stepCoverage);
             _cleanSlateAdapter.UpdateSessionPreFlowEvidence(_cleanSlatePreFlowEvidence);
+            // IA-CP-M4: OnBar runs when the next bar opens (decision close = fill-bar open). The open of that forming bar is
+            // already known and is exactly the next-open fill price used by Replay/Wave2Eval. Supply it so a held entry decided
+            // on this close is released or abandoned now, at the fill-bar open, not one bar later.
+            var nextBarOpenBySymbol = new Dictionary<string, decimal?>(StringComparer.Ordinal);
+            foreach (var q in universeQuotes)
+            {
+                try
+                {
+                    var series = string.Equals(q.Symbol, symName, StringComparison.Ordinal) ? bars : MarketData.GetBars(TimeFrame, q.Symbol);
+                    if (series is null || series.Count < 1) continue;
+                    var last = series.Count - 1;
+                    if (Stamp(series.OpenTimes[last]) != decisionCloseUtcMs) continue; // no forming bar opened at this decision close
+                    var o = series.OpenPrices[last];
+                    nextBarOpenBySymbol[q.Symbol] = double.IsFinite(o) && o > 0d ? (decimal)o : null;
+                }
+                catch (Exception)
+                {
+                    // Unavailable next open: the symbol is omitted (fail-closed, treated as no observed open).
+                }
+            }
+
             var eval = _cleanSlateAdapter.EvaluateClosedBarTimestamp(
                 closedBarOpenMs,
                 universeQuotes,
@@ -840,7 +861,8 @@ public partial class MxmCloud
                     var liveBid = (decimal)liveSym.Bid;
                     var liveAsk = (decimal)liveSym.Ask;
                     return baseBar with { Bid = liveBid, Ask = liveAsk, ObservedMarketPrice = (liveBid + liveAsk) / 2m };
-                });
+                },
+                nextBarOpenBySymbol: nextBarOpenBySymbol);
             _lastCleanSlateClosedBarMs = closedBarOpenMs;
 
             // R1-M1: Count actual closed bars per open position's symbol (immune to weekends/holidays).
