@@ -63,6 +63,70 @@ EXACT_ADDED |= {
     "d2Flags.Register(decision.Reason, closeTime, s.Symbol, s.Direction, s.Horizon, bar, stopDistance, slipReserve, CalibratorFamilyKey(t.AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps, () => MinimumLotFeasibility.Check(allocator, equityAtClose, usedMarginAtClose, decisionBook, BuildCandidate(minU))); // D2: identity when off; IA-1283-m2 min-lot feasibility",
     'if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end',
 }
+# EXP-S1 (2026-12-24): opt-in passive realizable attribution + MFE/MAE, identity when absent/false; decision-neutral when on.
+EXACT_ADDED |= {
+    'var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent',
+    's1Flags.OnH1Closed(closeTime, kv.Value); // EXP-S1: passive; identity when off; never forwarded to the calibrator',
+    'if (s1Flags.Enabled)',
+    'var s1Book = decisionBook.ToList(); // EXP-S1: decision-time book snapshot (read-only feasibility label)',
+    'foreach (var s1c in rawCandidates)',
+    'if (!lastH1.TryGetValue(s1c.Symbol, out var s1b) || s1b.OpenMs + Hour != closeTime || s1b.AskC < s1b.BidC || s1b.BidC <= 0m) continue;',
+    'var s1t = terms[s1c.Symbol];',
+    'var s1fx = Fx(s1t.Contract.QuoteAsset);',
+    'var s1cv = s1fx?.DebitToEur ?? 0m;',
+    'var s1minU = s1t.Contract.MinimumUnits;',
+    'var s1notional = s1minU * s1b.MidC * s1cv;',
+    'var s1comm = s1minU > 0m ? Commission(s1t, s1minU, s1b.BidC, s1b.AskC, s1c.Direction > 0, closeTime) + Commission(s1t, s1minU, s1b.BidC, s1b.AskC, s1c.Direction < 0, closeTime) : 0m;',
+    'var s1commBps = s1notional > 0m ? (double)(s1comm / s1notional * 10_000m) : 0d;',
+    'var s1swap = s1fx is null ? null : NativeBrokerContractCosts.ObservedDailySwapEur(s1t.Contract, closeTime, closeTime + s1c.Horizon * Hour, s1c.Direction, s1minU,',
+    's1t.AccountSwapFree, s1t.AccountType, s1t.MoneyDigits, s1t.PriceDigits,',
+    '_ => new NativeObservedRolloverQuote(s1b.BidC, s1fx), closeTime, SwapAccrualRounding.ExactFractional);',
+    'var s1swapBps = s1swap is decimal s1sv && s1sv < 0m && s1notional > 0m ? (double)(-s1sv / s1notional * 10_000m) : 0d;',
+    'var s1stop = (decimal)s1c.StopDistanceFraction * s1b.MidC;',
+    'var s1spread = s1b.AskC - s1b.BidC;',
+    'var s1slip = Math.Max(s1spread, Math.Max(slippageBps / 10_000m * s1b.MidC, Math.Max(0.001m * s1stop, 0.00001m)));',
+    'Func<string>? s1feas = null;',
+    'if (s1fx is not null)',
+    's1feas = () => MinimumLotFeasibility.Check(allocator, equityAtClose, usedMarginAtClose, s1Book, new CleanSlateCandidate(s1c.Symbol, s1t.Factor, s1c.FamilyId, s1c.Direction, s1c.Direction > 0 ? s1b.AskC : s1b.BidC, s1stop, s1slip, s1cv,',
+    'GapQ99(gaps[s1c.Symbol], s1t.AssetClass), CanCross(gaps[s1c.Symbol], closeTime, s1t.AssetClass), Commission(s1t, s1minU, s1b.BidC, s1b.AskC, s1c.Direction > 0, closeTime) / s1minU, Commission(s1t, s1minU, s1b.BidC, s1b.AskC, s1c.Direction < 0, closeTime) / s1minU, 0m, 0m, 0m,',
+    's1t.MarginPerUnitEur, s1minU, s1t.Contract.VolumeStepUnits, s1t.Contract.MaximumUnits, s1c.ScoreLowerBound, s1b.MidC));',
+    's1Flags.Stage(s1c.Symbol, s1c.Direction, s1c.Horizon, closeTime, s1b.BidC, s1b.AskC, s1stop, s1slip, s1commBps, 2d * (double)slippageBps, s1swapBps, s1feas);',
+    'if (s1Flags.Enabled && expQ1Arms.IsInformationalOnly(sig.Symbol)) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, ExpQ1ArmFlags.RejectInformationalOnly); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && st.Exclusion is not null) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_SYMBOL_EXCLUDED_" + st.Exclusion); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (!lastH1.TryGetValue(sig.Symbol, out var s1sb) || s1sb.OpenMs + Hour != closeTime)) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_NO_FRESH_QUOTE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (sb.AskC < sb.BidC || sb.BidC <= 0m)) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_CROSSED_DECISION_QUOTE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && Fx(st.Contract.QuoteAsset) is null) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_FX_CONVERSION_UNKNOWN"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && sSwapRaw is not decimal) s1Flags.Resolve(closeTime, sig.Symbol, sig.Horizon, sig.Direction, "SKIP_SWAP_UNPRICEABLE"); // EXP-S1 passive final reason',
+    's1Flags.Resolve(closeTime, rc.Candidate.Symbol, rc.Candidate.HorizonHours, rc.Candidate.Direction, rc.Reason); // EXP-S1 passive final reason',
+    'void S1Resolve(string reason) { if (s1Flags.Enabled && !reason.StartsWith("ADMIT", StringComparison.Ordinal)) s1Flags.Resolve(closeTime, s.Symbol, s.Horizon, s.Direction, reason); } // EXP-S1 passive; admitted candidates resolved at fill',
+    'if (s1Flags.Enabled && (t.Exclusion is not null)) S1Resolve("SKIP_SYMBOL_EXCLUDED_" + t.Exclusion); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && !PortfolioCandidateRanker.TryValidateSymbolDirection(s.Symbol, s.Direction, activeDirections, out var s1DirReject)) S1Resolve(s1DirReject); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (remainingPositions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon) || pendingSymbolHorizons.Contains((s.Symbol, s.Horizon)))) S1Resolve("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (bar.OpenMs + Hour != closeTime)) S1Resolve("SKIP_NO_FRESH_QUOTE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (bar.AskC < bar.BidC || bar.BidC <= 0m)) S1Resolve("SKIP_CROSSED_DECISION_QUOTE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (fxd is null)) S1Resolve("SKIP_FX_CONVERSION_UNKNOWN"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (stopDistance <= 0m)) S1Resolve("SKIP_ZERO_STOP"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (expectedSwapMinU is not decimal)) S1Resolve("SKIP_SWAP_UNPRICEABLE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (sigmaCycle <= 0m)) S1Resolve("SKIP_ZERO_SIGMA"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (!unitEconAdapter.PassesLiquiditySpreadFilter(s.Symbol, curSpreadBps))) S1Resolve("REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (!adapterEval.Admitted)) S1Resolve(adapterEval.ReasonCode); // EXP-S1 passive final reason',
+    'S1Resolve(string.IsNullOrEmpty(preCapReject) ? CausalUnitEconomicsGovernance.RejectSinglePositionWclCap : preCapReject); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (!double.IsFinite(rawGrossBps))) S1Resolve("REJECT_NON_FINITE_GROSS_PREDICTION"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (!double.IsFinite(stopTailBpsCand) || stopTailBpsCand < 0d)) S1Resolve("REJECT_STOP_TAIL_UNPRICEABLE"); // EXP-S1 passive final reason',
+    'S1Resolve(postTwoTierReject); // EXP-S1 passive final reason',
+    'S1Resolve("REJECT_CAUSAL_FRICTION_TO_VOLATILITY"); // EXP-S1 passive final reason',
+    'S1Resolve(xixaReject); // EXP-S1 passive final reason',
+    'S1Resolve(decision.Reason); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && decision.Reason.StartsWith("ADMIT", StringComparison.Ordinal) && (!decision.Admitted || decision.VolumeUnits <= 0m)) s1Flags.Resolve(closeTime, s.Symbol, s.Horizon, s.Direction, decision.Reason); // EXP-S1 passive: admitted reason without volume',
+    'foreach (var s1pf in pendingFills)',
+    's1Flags.Resolve(closeTime, s1pf.Signal.Symbol, s1pf.Signal.Horizon, s1pf.Signal.Direction, "SKIP_UNEXECUTED_ACTIVE_CLOSE"); // EXP-S1 passive final reason',
+    'void S1ResolveFill(string reason) { s1Flags.Resolve(closeTime, pf.Signal.Symbol, pf.Signal.Horizon, pf.Signal.Direction, reason); } // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (next is null)) S1ResolveFill("SKIP_NO_NEXT_EXECUTABLE_QUOTE"); // EXP-S1 passive final reason',
+    'if (s1Flags.Enabled && (next.AskO < next.BidO || next.BidO <= 0m)) S1ResolveFill("SKIP_CROSSED_FILL_QUOTE"); // EXP-S1 passive final reason',
+    'S1ResolveFill(PassiveRealizableAttributionObserver.ReasonFilled); // EXP-S1 passive: filled',
+    's1Flags.Commit(); // EXP-S1 passive: register staged candidates with their final reason; identity when off',
+    'if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end',
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
@@ -89,10 +153,15 @@ def lint(diff_text):
     for h in _hunks(diff_text):
         removed = list(h["-"])
         added = h["+"]
+        # EXP-S1: structural lines ('{', '}', blank) are permitted only inside a hunk that also adds an EXP-S1 line.
+        s1_context = any("s1" in x.lower() for x in added)
         i = 0
         while i < len(added):
             raw = added[i]
             a = raw.strip()
+            if s1_context and a in ("{", "}", ""):
+                i += 1
+                continue
             if a in EXACT_ADDED or RE_STANDALONE.match(a) or RE_ARM_D.match(a):
                 i += 1
                 continue
