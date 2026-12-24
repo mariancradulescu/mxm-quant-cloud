@@ -1314,7 +1314,9 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                 h.run_resumable_collection(plan, rec, run_sig, chunk_runner=runner_with_sigterm)
             self.assertEqual(cm_sig.exception.code, 143)
             self.assertEqual(checkpoint_verified_mid_run, [1])
-            self.assertEqual(seen_skip_flags, [(100, False), (200, True)])
+            # VI.B-1: chunk-000 status does not prove contractSpecs.termsComplete, so chunk-001 must NOT skip specs
+            # (previously asserted True, which encoded the defect of marking specs captured unconditionally).
+            self.assertEqual(seen_skip_flags, [(100, False), (200, False)])
             h.verify_directory_sha256sums(run_sig)
             m_sig = json.loads((run_sig / "chunk-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(m_sig["terminatedBySignal"], "SIGTERM")
@@ -1329,8 +1331,10 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             def succeed_runner(chunk_plan, _rec, cdir):
                 ran_chunks.append((chunk_plan["startMs"], chunk_plan.get("skipContractSpecs")))
                 cdir.mkdir(parents=True, exist_ok=True)
+                # VI.B-1: a successful chunk that collected specs proves termsComplete (faithful fixture).
+                specs = {"contractSpecs": {"termsComplete": True}} if not chunk_plan.get("skipContractSpecs") else {}
                 (cdir / "manifest.json").write_text(
-                    json.dumps({"sealed": True, "status": {"complete": True, "plan": chunk_plan}}) + "\n",
+                    json.dumps({"sealed": True, "status": dict({"complete": True, "plan": chunk_plan}, **specs)}) + "\n",
                     encoding="utf-8",
                 )
                 (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
@@ -1525,6 +1529,50 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                 h._write_collection_checkpoint(out, manifest2, plan)
             self.assertEqual(seen, ["chunk-manifest.json", "SHA256SUMS"])
             h.verify_directory_sha256sums(out)
+
+    def test_vib1_contract_specs_not_marked_captured_when_terms_incomplete(self):
+        from research import mxm_unified_workflow_helpers as h
+        plan = self._r2_plan(3)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rec = root / "rec"
+            rec.mkdir()
+            skips = []
+
+            def runner(chunk_plan, _rec, cdir):
+                skips.append(chunk_plan["skipContractSpecs"])
+                terms = chunk_plan["startMs"] == 200  # chunk 0 incomplete specs, chunk 1 complete
+                self._r2_write_chunk(h, cdir, chunk_plan,
+                                     {"complete": True, "contractSpecs": {"termsComplete": terms}})
+
+            h.run_resumable_collection(plan, rec, root / "run", chunk_runner=runner)
+            # chunk 1 must NOT skip specs after chunk 0 captured incomplete terms; chunk 2 may skip.
+            self.assertEqual(skips, [False, False, True])
+
+    def test_vib2_completed_chunks_excludes_incomplete_fresh_chunk_on_resume(self):
+        from research import mxm_unified_workflow_helpers as h
+        plan = self._r2_plan(2)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rec = root / "rec"
+            rec.mkdir()
+
+            def run1_runner(chunk_plan, _rec, cdir):
+                status = {"complete": chunk_plan["startMs"] == 200}
+                self._r2_write_chunk(h, cdir, chunk_plan, status)
+
+            run1 = root / "run1"
+            h.run_resumable_collection(plan, rec, run1, chunk_runner=run1_runner)
+
+            def still_partial(chunk_plan, _rec, cdir):
+                self._r2_write_chunk(h, cdir, chunk_plan, {"complete": False, "failedSymbols": ["XAUUSD"]})
+
+            m2 = h.run_resumable_collection(plan, rec, root / "run2", resume_dir=run1, chunk_runner=still_partial)
+            self.assertEqual(m2["incompleteChunks"], [0])
+            self.assertEqual(m2["completedChunks"], 1)
+            self.assertFalse(m2["complete"])
+            disk = json.loads((root / "run2" / "chunk-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(disk["completedChunks"], 1)
 
 
 if __name__ == "__main__":
