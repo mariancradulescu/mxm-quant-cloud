@@ -8,7 +8,9 @@ using Mxm.Core.CleanSlate;
 
 static class Gate1HistoricalCoverageFixture
 {
-    public static IReadOnlyDictionary<string, HistoricalSymbolCoverage>? FromEvidence(PreFlowMarketEvidence? m)
+    /// <param name="barsOnly">true mirrors the cBot CleanSlateHistoryLoader output (M1 Bid bars, Ticks = null).</param>
+    /// <param name="truncated">true mirrors a failed extraction (IsTruncated = true).</param>
+    public static IReadOnlyDictionary<string, HistoricalSymbolCoverage>? FromEvidence(PreFlowMarketEvidence? m, bool barsOnly = false, bool truncated = false)
     {
         if (m is null) return null;
         var d = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
@@ -33,7 +35,8 @@ static class Gate1HistoricalCoverageFixture
                 prev = close;
                 bars.Add(new HistoricalM1Bar(b * 60_000L, hi, lo, close));
             }
-            d[kv.Key] = new HistoricalSymbolCoverage(kv.Key, 0L, bars, ordered, FxToEurSymbol: kv.Key, FxInvert: true);
+            d[kv.Key] = new HistoricalSymbolCoverage(kv.Key, 0L, bars, barsOnly ? null : ordered, FxToEurSymbol: kv.Key, FxInvert: true,
+                IsTruncated: truncated);
         }
         return d.Count == 0 ? null : d;
     }

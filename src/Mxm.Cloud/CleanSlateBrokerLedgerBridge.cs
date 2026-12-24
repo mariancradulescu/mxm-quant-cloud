@@ -1129,8 +1129,11 @@ public static class CleanSlateBrokerLedgerBridge
         IReadOnlyDictionary<string, HistoricalSymbolCoverage>? coverage,
         Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval)
     {
-        if (coverage is null || coverage.Count == 0)
-            return PreFlowPeakCoverage.Missing("NO_HISTORICAL_COVERAGE");
+        // OWNER 17:23 EET: coverage exists once the collected history is extracted (cBot: CleanSlateHistoryLoader, cTrader
+        // MarketData M1 + FX legs). null = extraction not performed => fail-closed. An extracted but EMPTY set is complete
+        // when no pre-flow position needs coverage; otherwise the reconstructor reports MISSING_SYMBOL_COVERAGE (fail-closed).
+        if (coverage is null)
+            return PreFlowPeakCoverage.Missing("HISTORICAL_COVERAGE_NOT_EXTRACTED");
         var t = cf.TimestampUtcMs;
         var interval = resolvePreEquityInterval(cf);
         if (interval is not { IsDemonstrated: true } || interval.LowerEur <= 0m)

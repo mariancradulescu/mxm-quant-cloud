@@ -50,10 +50,12 @@ public partial class MxmCloud
             var intervals = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
             if (intervals.Count == 0)
             {
+                // No position history to collect: the extracted coverage is the (complete) empty set; kept for RESYNC.
+                _cleanSlateHistoricalCoverage = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
                 var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
                     ledger,
                     currentBars: currentBars,
-                    historicalCoverage: new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
+                    historicalCoverage: _cleanSlateHistoricalCoverage,
                     requireHistoricalPeakCoverage: true);
                 EmitCleanSlateStatus(
                     "START",

@@ -135,6 +135,13 @@ static class Gate1Ia3M1Checks
                 check(!s6.PeakSnapshot.EquityAuthorityUnknown && s6.CanOpenNewRisk && Math.Abs(s6.PeakSnapshot.Units - st.PeakSnapshot.Units) <= Tol, tag + "_stays_lifted");
             }
         }
+        // Extraction FAILED (collected history truncated): never lifts (startup halts fail-closed via the global coverage gate).
+        var fAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        var fs = fAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
+            historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L), barsOnly: true, truncated: true),
+            requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 5000L));
+        log?.Invoke($"IA3M1_V5_extractionFailed startup: state={fs.State} canOpen={fs.CanOpenNewRisk} reason={fs.HaltReason}");
+        check(!fs.CanOpenNewRisk, "IA3M1_V5_extractionFailed_never_lifts");
     }
 
     private static void Scenario(Variant v, Action<bool, string> check, Action<string>? log)
@@ -167,11 +174,19 @@ static class Gate1Ia3M1Checks
         // Restart WITHOUT historical coverage (V4 decision (b)) and WITH native historical coverage (V4 decision (c)).
         var rAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
         var r3 = rAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L), preFlowEvidence: MarketAt(v, 5000L));
+        // OWNER 17:23 EET: the normal restart path EXTRACTS the collected history. h3 = extracted coverage (bars + ticks);
+        // c3 = cBot-shaped extraction (CleanSlateHistoryLoader output: M1 Bid bars only, requireHistoricalPeakCoverage = true);
+        // r3 = extraction NOT performed (fail-closed case).
+        var cAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        var c3 = cAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
+            historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L), barsOnly: true),
+            requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 5000L));
         var hAd = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
         var h3 = hAd.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
             historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L)), preFlowEvidence: MarketAt(v, 5000L));
         log?.Invoke($"{tag} t=5000 live:    {S(s3.PeakSnapshot)} canOpen={s3.CanOpenNewRisk} reason={s3.HaltReason} reanchors={live.LateEvidenceReanchorCount} resusp={live.LateEvidenceResuspensionCount}");
-        log?.Invoke($"{tag} t=5000 restart(no coverage):   {S(r3.PeakSnapshot)} canOpen={r3.CanOpenNewRisk} reason={r3.HaltReason}");
+        log?.Invoke($"{tag} t=5000 restart(extraction not performed): {S(r3.PeakSnapshot)} canOpen={r3.CanOpenNewRisk} reason={r3.HaltReason}");
+        log?.Invoke($"{tag} t=5000 restart(cBot-shaped extraction, bars only): state={c3.State} {S(c3.PeakSnapshot)} canOpen={c3.CanOpenNewRisk} reason={c3.HaltReason}");
         log?.Invoke($"{tag} t=5000 restart(hist coverage): state={h3.State} {S(h3.PeakSnapshot)} canOpen={h3.CanOpenNewRisk} reason={h3.HaltReason}");
 
         // Truth band: pre-flow equity E in native [L, H]; U_true = 300 (E + 100) / E; true peak/unit >= observed.
@@ -194,9 +209,13 @@ static class Gate1Ia3M1Checks
             check(s3.PeakSnapshot.PeakNavPerUnit >= obsPeakNav - Tol, tag + "_live_lifted_state_keeps_pre_flow_peak");
         // V4 (b): restart without historical pre-flow peak coverage never lifts a Gate 1 unknown-pre-flow-equity suspension.
         check(r3.State == CloudStatelessOperationalState.Operational && r3.PeakSnapshot.EquityAuthorityUnknown && !r3.CanOpenNewRisk,
-            tag + "_restart_without_coverage_stays_suspended");
+            tag + "_restart_without_extracted_coverage_stays_suspended");
         check((r3.HaltReason ?? "").Contains(CashFlowAdjustedPeakEngine.PreFlowPeakCoverageMissingPrefix, StringComparison.Ordinal),
-            tag + "_restart_without_coverage_reason_is_coverage_missing");
+            tag + "_restart_without_extracted_coverage_reason_is_coverage_missing");
+        // Normal restart path (cBot-shaped extraction) takes the same decision as the extracted-coverage restart.
+        check(c3.State == CloudStatelessOperationalState.Operational &&
+              c3.PeakSnapshot.EquityAuthorityUnknown == h3.PeakSnapshot.EquityAuthorityUnknown && c3.CanOpenNewRisk == h3.CanOpenNewRisk,
+            tag + "_cbot_shaped_extraction_same_decision_as_extracted_coverage");
         // V4 (c): restart with native coverage is Operational and never less conservative than the OWNER-limit truth.
         check(h3.State == CloudStatelessOperationalState.Operational, tag + "_restart_with_coverage_operational");
         if (ddTrueMin >= OwnerLimit)
