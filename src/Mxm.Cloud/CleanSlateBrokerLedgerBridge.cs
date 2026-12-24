@@ -547,8 +547,11 @@ public static class CleanSlateBrokerLedgerBridge
         CloudBrokerLedgerSnapshot ledger,
         decimal? initialBalanceOverrideEur = null,
         string? provenance = null,
-        PreFlowMarketEvidence? preFlowEvidence = null)
+        PreFlowMarketEvidence? preFlowEvidence = null,
+        IReadOnlyList<ObservedEquityAnchor>? liveObservedEquityAnchors = null)
     {
+        // IA3-M1 (2026-12-24): liveObservedEquityAnchors is passed ONLY by the live R1 re-derivation (broker equities live
+        // observed while its equity authority was known). Stateless restart passes none (it has no intrasession memory).
         var resolvedProvenance = string.IsNullOrWhiteSpace(provenance)
             ? $"{CloudProvenancePrefix}:{mode}"
             : provenance.Trim();
@@ -736,7 +739,8 @@ public static class CleanSlateBrokerLedgerBridge
             initialTimestampUtcMs,
             isPeakNeutralDeal,
             isPreEquityExposureUnknown,
-            resolvePreEquityInterval);
+            resolvePreEquityInterval,
+            liveObservedEquityAnchors);
 
         if (!verifiedSnapshot.IsValid)
             return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
@@ -753,7 +757,8 @@ public static class CleanSlateBrokerLedgerBridge
                 initialTimestampUtcMs,
                 isPeakNeutralDeal,
                 isPreEquityExposureUnknown,
-                resolvePreEquityInterval);
+                resolvePreEquityInterval,
+                liveObservedEquityAnchors);
 
             var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)

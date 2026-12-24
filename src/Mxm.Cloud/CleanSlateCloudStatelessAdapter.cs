@@ -168,6 +168,29 @@ public sealed class CleanSlateCloudStatelessAdapter
     /// <summary>Number of live syncs at which re-derivation suspended a previously demonstrated lift (IA2-M2 WD; diagnostic).</summary>
     public int LateEvidenceResuspensionCount => _lateEvidenceResuspensionCount;
     private const decimal RederivationUnitsTolerance = 0.000000001m;
+    // IA3-M1 (2026-12-24): broker equities observed by live while equity authority was known, compressed to the maximum per
+    // ledger cash-flow epoch (units are constant between cash flows). In-memory only (ZERO STORAGE LOCAL), cleared on restart.
+    // Re-injected into every R1 re-derivation so adoption never discards a live-demonstrated pre-flow equity peak and the
+    // R2 window gate reads max(live-known peak, re-derived peak).
+    private readonly List<(int CashFlowEpoch, ObservedEquityAnchor Anchor)> _liveObservedEquityAnchors = new();
+    /// <summary>Live-observed broker equity anchors (max per cash-flow epoch) re-injected into R1 re-derivations (diagnostic).</summary>
+    public IReadOnlyList<ObservedEquityAnchor> LiveObservedEquityAnchors => _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor);
+
+    private void RecordLiveObservedEquityAnchor(CloudBrokerLedgerSnapshot ledger)
+    {
+        if (_peakEngine is null || !_peakEngine.IsValid || _peakEngine.EquityAuthorityUnknown || ledger is null || ledger.EquityEur <= 0m)
+            return;
+        var epoch = ledger.CashFlows?.Count ?? 0;
+        var anchor = new ObservedEquityAnchor(ledger.CapturedAtUtcMs, ledger.EquityEur);
+        for (var i = 0; i < _liveObservedEquityAnchors.Count; i++)
+        {
+            if (_liveObservedEquityAnchors[i].CashFlowEpoch != epoch) continue;
+            if (anchor.EquityEur > _liveObservedEquityAnchors[i].Anchor.EquityEur)
+                _liveObservedEquityAnchors[i] = (epoch, anchor);
+            return;
+        }
+        _liveObservedEquityAnchors.Add((epoch, anchor));
+    }
 
     /// <summary>True when the current ledger holds a cash flow with unknown pre-flow equity and non-excluded exposure.</summary>
     private static bool CashFlowNeedsPreEquityRederivation(CloudBrokerLedgerSnapshot ledger, IReadOnlyList<CashFlowExposureWindow> exposureWindows)
@@ -318,6 +341,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _startupInitialBalanceOverrideEur = initialBalanceOverrideEur;
         _lateEvidenceReanchorCount = 0;
         _lateEvidenceResuspensionCount = 0;
+        _liveObservedEquityAnchors.Clear();
         _maxDrawdownFraction = 0m;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
@@ -411,6 +435,7 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         State = CloudStatelessOperationalState.Operational;
         HaltReason = null;
+        RecordLiveObservedEquityAnchor(ledger);
         RecordMaxDrawdown();
 
         var fgCloseIds = _allocator.FloorGuard(ledger.EquityEur, openExposures);
@@ -671,12 +696,16 @@ public sealed class CleanSlateCloudStatelessAdapter
             //       tick depth lost): live lifted -> re-derivation refuses -> live suspends too (fail-closed in both modes; the
             //       pre-flow evidence is never persisted locally, ZERO STORAGE LOCAL, and never invented).
             // Both suspended: adopted (same balance-basis units, DD = 1, fail-closed floors, identical refusal reason).
-            // Both demonstrated with identical units: live keeps its engine (its extra intrasession equity observations can only
-            // raise the peak, never relax a protection). No R3: live observations never veto or grant a lift on their own.
+            // Both demonstrated with identical units: live keeps its engine. IA3-M1 (2026-12-24): every re-derivation receives the
+            // live-observed broker equity anchors, so an adopted engine (and its R2 gate) never holds a lower pre-flow peak than
+            // live demonstrated. No R3: live observations never grant a lift; they only raise the peak the R2 gate must clear.
             if (CashFlowNeedsPreEquityRederivation(currentLedger, exposureWindows))
             {
+                // IA3-M1: the live-observed broker equity anchors are re-injected at their own timestamps, so the re-derived
+                // engine (and its R2 window gate) can never hold a lower pre-flow peak than the one live demonstrated.
                 var retry = CleanSlateBrokerLedgerBridge.ReconstructEngine(
-                    _config.Mode, currentLedger, _startupInitialBalanceOverrideEur, _config.Provenance, preFlowEvidence);
+                    _config.Mode, currentLedger, _startupInitialBalanceOverrideEur, _config.Provenance, preFlowEvidence,
+                    _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor));
                 if (retry.IsValid && retry.Engine is { IsValid: true } re &&
                     Math.Abs(re.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
                 {
@@ -703,6 +732,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             }
 
             _peakEngine.ObserveEquity(currentLedger.EquityEur);
+            RecordLiveObservedEquityAnchor(currentLedger);
             RecordMaxDrawdown();
 
             var effectiveBars = currentBars ?? _lastBarBySymbol;

@@ -99,6 +99,14 @@ public sealed record CashFlowAdjustedPeakSnapshot(
     decimal? ProvisionalDrawdownFraction = null);
 
 /// <summary>
+/// IA3-M1 (2026-12-24): a broker-reported account equity that the LIVE adapter observed at a sync (ledger capture time)
+/// while its equity authority was known. In-memory only (ZERO STORAGE LOCAL). Re-injected into a stateless re-derivation
+/// at its own timestamp, divided by the re-derived units at that moment, so adoption of a re-derived engine can never
+/// discard a pre-flow equity peak that live has demonstrated from the broker.
+/// </summary>
+public sealed record ObservedEquityAnchor(long TimestampUtcMs, decimal EquityEur);
+
+/// <summary>
 /// Deterministic, zero-I/O, stateless-reconstructible Dual-Mode Cash-Flow Adjusted Unitized NAV HWM engine.
 /// </summary>
 public sealed class CashFlowAdjustedPeakEngine
@@ -933,7 +941,8 @@ public sealed class CashFlowAdjustedPeakEngine
         long initialTimestampUtcMs = 0L,
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
         Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
-        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null)
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null,
+        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null)
     {
         if (currentEquityEur <= 0m)
             throw new ArgumentOutOfRangeException(nameof(currentEquityEur), "Current equity must be strictly positive.");
@@ -980,10 +989,22 @@ public sealed class CashFlowAdjustedPeakEngine
         // MAI-29 R3-B1: Consecutive deals sharing (TimestampUtcMs, AfterSameTimestampCashFlows) form a
         // simultaneous settlement batch and are settled atomically so intermediate realized-only balances
         // never fabricate phantom HWM peaks or inflate drawdown on multi-position liquidations.
+        // IA3-M1 (2026-12-24): live-observed broker equity anchors, applied in causal order. An anchor captured at t
+        // already includes every ledger event with timestamp <= t, so it is applied just before the first event with
+        // timestamp > t. Applied only while the re-derived equity authority is known (suspension floors are fail-closed
+        // and never read the peak); monotone (never lowers PeakNavPerUnit). Restart passes none => unchanged behavior.
+        var anchors = SortAnchors(observedEquityAnchors);
+        int anchorIdx = 0;
         int cfIdx = 0;
         int dealIdx = 0;
         while (cfIdx < cfList.Count || dealIdx < dealList.Count)
         {
+            var nextEventTs = Math.Min(
+                cfIdx < cfList.Count ? cfList[cfIdx].TimestampUtcMs : long.MaxValue,
+                dealIdx < dealList.Count ? dealList[dealIdx].TimestampUtcMs : long.MaxValue);
+            while (anchorIdx < anchors.Count && anchors[anchorIdx].TimestampUtcMs < nextEventTs)
+                engine.ApplyObservedEquityAnchor(anchors[anchorIdx++]);
+
             bool takeDeal;
             if (dealIdx >= dealList.Count)
                 takeDeal = false;
@@ -1033,10 +1054,41 @@ public sealed class CashFlowAdjustedPeakEngine
             }
         }
 
+        while (anchorIdx < anchors.Count)
+            engine.ApplyObservedEquityAnchor(anchors[anchorIdx++]);
+
         engine.ObserveEquity(currentEquityEur);
         if (!engine.IsValid)
             throw new InvalidOperationException($"Reconstruction failed closed: {engine.FailureReason}");
         return engine;
+    }
+
+    private static List<ObservedEquityAnchor> SortAnchors(IReadOnlyList<ObservedEquityAnchor>? anchors)
+    {
+        var list = new List<ObservedEquityAnchor>(anchors?.Count ?? 0);
+        if (anchors is null) return list;
+        for (var i = 0; i < anchors.Count; i++)
+        {
+            var a = anchors[i] ?? throw new ArgumentException($"Null observed equity anchor at index {i}.", nameof(anchors));
+            if (a.EquityEur <= 0m)
+                throw new ArgumentException($"Non-positive observed equity anchor at index {i}.", nameof(anchors));
+            list.Add(a);
+        }
+        list.Sort(static (x, y) => x.TimestampUtcMs.CompareTo(y.TimestampUtcMs));
+        return list;
+    }
+
+    /// <summary>
+    /// IA3-M1: incorporates a live-observed broker equity at the re-derived units of its own timestamp (peak only,
+    /// monotone). Skipped while equity authority is unknown: suspension already forces DD = 1 and fail-closed floors.
+    /// </summary>
+    private void ApplyObservedEquityAnchor(ObservedEquityAnchor anchor)
+    {
+        if (!_isValid || EquityAuthorityUnknown || Units <= 0m) return;
+        decimal nav;
+        try { nav = checked(anchor.EquityEur / Units); }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException) { FailClosedAndThrow("OBSERVED_EQUITY_ANCHOR_NUMERIC_OVERFLOW", ex); return; }
+        ObserveHistoricalPeakNavPerUnit(nav);
     }
 
     /// <summary>
@@ -1052,11 +1104,12 @@ public sealed class CashFlowAdjustedPeakEngine
         long initialTimestampUtcMs = 0L,
         Func<BrokerRealizedDeal, bool>? isPeakNeutralDeal = null,
         Func<BrokerCashFlowTransaction, bool>? isPreEquityExposureUnknown = null,
-        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null)
+        Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?>? resolvePreEquityInterval = null,
+        IReadOnlyList<ObservedEquityAnchor>? observedEquityAnchors = null)
     {
         try
         {
-            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown, resolvePreEquityInterval);
+            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs, isPeakNeutralDeal, isPreEquityExposureUnknown, resolvePreEquityInterval, observedEquityAnchors);
             return engine.Snapshot();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
