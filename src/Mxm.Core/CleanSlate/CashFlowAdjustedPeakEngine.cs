@@ -354,7 +354,8 @@ public sealed class CashFlowAdjustedPeakEngine
         // IG-M1 (2026-12-24): balance-basis provisional unitization. The pre-flow REALIZED balance is ledger-exact and identical
         // in live sync and stateless Reconstruct (the last observed NAV is not reproducible after restart). It is NOT an equity
         // claim: while EquityAuthorityUnknown, DrawdownFraction=1, FloorEur/HardLimitFloorEur=MaxValue, RemainingRiskBudget=0,
-        // FloorGuard fails closed and new risk is suspended, so no protection or admission ever reads these provisional units.
+        // DualModeContinuousRiskAllocator.FloorGuard takes the unknown-peak path (IA2-M1 fix, 2026-12-24) and new risk is suspended,
+        // so no protection or admission reads these provisional units.
         var provisionalPreEquity = RealizedBalanceEur;
         ApplyCashFlow(transaction with { PreCashFlowEquityEur = provisionalPreEquity });
         MarkEquityAuthorityUnknown(reason);
@@ -367,11 +368,54 @@ public sealed class CashFlowAdjustedPeakEngine
     /// </summary>
     public CashFlowAdjustedPeakSnapshot ApplyCashFlowWithUnknownPreEquityResolved(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval? interval)
     {
-        if (interval is { IsDemonstrated: true })
+        if (interval is { IsDemonstrated: true } && transaction is not null && !transaction.PreCashFlowEquityEur.HasValue)
+        {
+            // Late-evidence remedy R2 (2026-12-24): lift only if the worst-case DD over the whole window [t_flow, t_e] stays
+            // strictly below the OWNER limit, using the native equity envelope. Missing envelope => suspension kept.
+            // Live (R1 retry) and restart call this same pure rule on the same ledger rows => identical decision.
+            if (!interval.IsWindowDemonstrated)
+                return ApplyCashFlowWithUnknownPreEquity(transaction,
+                    CashFlowExposureWitness.UnknownPreEquityReason(transaction.TransactionId) + ":" + WindowRefusedPrefix + ":" + interval.WindowRefusalSummary);
+            var windowDd = WindowWorstCaseDrawdownFraction(transaction, interval);
+            if (!windowDd.HasValue || windowDd.Value >= HardDrawdownLimitFraction)
+                return ApplyCashFlowWithUnknownPreEquity(transaction,
+                    CashFlowExposureWitness.UnknownPreEquityReason(transaction.TransactionId) + ":" + WindowDdAtLimitPrefix + ":" +
+                    (windowDd?.ToString("0.######", CultureInfo.InvariantCulture) ?? "UNCOMPUTABLE"));
             return ApplyCashFlowWithDemonstratedPreEquityInterval(transaction, interval);
+        }
         var reason = CashFlowExposureWitness.UnknownPreEquityReason(transaction?.TransactionId ?? -1L) +
                      (interval is null || interval.Refusals.Count == 0 ? "" : ":" + PreCashFlowEquityIntervalBuilder.RefusalPrefix + ":" + interval.RefusalSummary);
         return ApplyCashFlowWithUnknownPreEquity(transaction!, reason);
+    }
+
+    public const string WindowRefusedPrefix = "PRE_FLOW_WINDOW_REFUSED";
+    public const string WindowDdAtLimitPrefix = "WINDOW_WORST_CASE_DD_AT_OR_ABOVE_OWNER_LIMIT";
+
+    /// <summary>
+    /// R2: worst-case DD over [t_flow, t_e] under the worst-case reanchor. U* = maximum possible units (deposit issued at L,
+    /// withdrawal redeemed at H); peak bound P_win = max(current peak/unit, H/U0, E_hi_max/U*); DD_win = 1 - (E_lo_min/U*)/P_win.
+    /// Conservative: global min equity vs global max peak regardless of order. Null if not computable (=> suspension kept).
+    /// </summary>
+    public decimal? WindowWorstCaseDrawdownFraction(BrokerCashFlowTransaction transaction, PreCashFlowEquityInterval interval)
+    {
+        if (transaction is null || interval is null || !interval.IsWindowDemonstrated || Units <= 0m) return null;
+        try
+        {
+            var l = interval.LowerEur; var h = interval.UpperEur; var amount = Math.Abs(transaction.SignedDeltaEur);
+            if (l <= 0m || h < l) return null;
+            var uStar = transaction.Kind == BrokerCashFlowKind.Deposit
+                ? checked(Units * (l + amount) / l)
+                : checked(Units * (h - amount) / h);
+            if (uStar <= 0m) return null;
+            var pWin = Math.Max(PeakNavPerUnit, checked(h / Units));
+            pWin = Math.Max(pWin, checked(interval.WindowEquityUpperEur!.Value / uStar));
+            if (pWin <= 0m) return null;
+            var eLo = interval.WindowEquityLowerEur!.Value;
+            if (eLo <= 0m) return 1m;
+            var dd = 1m - checked(eLo / uStar) / pWin;
+            return dd < 0m ? 0m : dd;
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException) { return null; }
     }
 
     /// <summary>
@@ -1209,7 +1253,10 @@ public sealed class DualModeContinuousRiskAllocator
     {
         _peakEngine.ObserveEquity(equityEur);
         var effectivePeak = _peakEngine.EffectivePeakEquityEur;
-        if (!_peakEngine.IsValid || effectivePeak <= 0m)
+        // IA2-M1 (2026-12-24): while equity authority is unknown the units are provisional (balance basis) and the peak in EUR
+        // is NOT an equity claim, so FloorGuard must take the unknown-peak path (fail-closed: every exposure is returned as a
+        // protective-close candidate), exactly like Evaluate / admission. Never calibrate a protection on provisional units.
+        if (!_peakEngine.IsValid || _peakEngine.EquityAuthorityUnknown || effectivePeak <= 0m)
         {
             var closedAlloc = new NativeContinuousRiskAllocator(
                 ReconstructedPeakState.Unknown(PeakProvenance), Config);

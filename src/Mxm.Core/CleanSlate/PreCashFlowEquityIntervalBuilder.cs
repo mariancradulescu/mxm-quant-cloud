@@ -13,6 +13,14 @@
 //      [last tick <= t - tol, t + tol]).
 //   A3 open-position equity contribution includes commission in [-|round-trip commission|, 0] (any convention covered).
 //   A4 broker cent rounding: +/- 0.01 EUR per open position.
+//   A5 (late-evidence remedy R2) PreFlowQuoteSeries.CoverageEndUtcMs, when set, declares the tick history complete up to that
+//      instant (GetTicks/Bars read at ledger capture); without it, coverage of an instant requires a tick at or after it.
+//
+// Late-evidence remedy (R2/R4, 2026-12-24): besides [L, H] at the flow instant, the builder derives the evidence time t_e
+// (latest instant the interval depends on: flow + tolerance, swap bracket end of every position open at the flow) and a
+// native equity envelope [E_lo_min, E_hi_max] over the whole window [t_flow, t_e], segmented at every ledger event in the
+// window (balance from BalanceAfterEur, floating from bid/ask + FX tick hull per segment, swap hull, commission, rounding).
+// Any missing window source => WindowRefusals non-empty => the engine keeps the suspension (live and restart identically).
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -35,7 +43,10 @@ public sealed record PreFlowPositionEvidence(
     decimal? CommissionRoundTripEur,
     IReadOnlyList<PreFlowSwapSnapshot>? LaterSwapSnapshots);
 
-public sealed record PreFlowQuoteSeries(string Symbol, IReadOnlyList<HistoricalTickPoint>? Ticks, bool IsTruncated = false);
+public sealed record PreFlowQuoteSeries(string Symbol, IReadOnlyList<HistoricalTickPoint>? Ticks, bool IsTruncated = false, long? CoverageEndUtcMs = null);
+
+/// <summary>Ledger balance event (cash flow or realized deal) with the broker BalanceAfter, used for the window envelope.</summary>
+public sealed record PreFlowBalanceEvent(long TimestampUtcMs, decimal? BalanceAfterEur, bool IsCashFlow, long Id);
 
 public enum PreFlowConversionKind
 {
@@ -58,10 +69,20 @@ public sealed record PreCashFlowEquityInterval(
     decimal LowerEur,
     decimal UpperEur,
     IReadOnlyList<string> Refusals,
-    int OpenPositionsCovered)
+    int OpenPositionsCovered,
+    long EvidenceTimeUtcMs = 0L,
+    decimal? WindowEquityLowerEur = null,
+    decimal? WindowEquityUpperEur = null,
+    IReadOnlyList<string>? WindowRefusals = null)
 {
     public static PreCashFlowEquityInterval Refused(IReadOnlyList<string> refusals) => new(false, 0m, 0m, refusals, 0);
     public string RefusalSummary => Refusals.Count == 0 ? "" : string.Join("|", Refusals);
+    /// <summary>True when the native equity envelope over [t_flow, t_e] is demonstrated (R2 prerequisite).</summary>
+    public bool IsWindowDemonstrated => IsDemonstrated && WindowEquityLowerEur.HasValue && WindowEquityUpperEur.HasValue &&
+                                        (WindowRefusals is null || WindowRefusals.Count == 0);
+    public string WindowRefusalSummary => WindowRefusals is null || WindowRefusals.Count == 0
+        ? (WindowEquityLowerEur.HasValue ? "" : "WINDOW_EQUITY_LOWER_BOUND_MISSING")
+        : string.Join("|", WindowRefusals);
 }
 
 public static class PreCashFlowEquityIntervalBuilder
@@ -73,7 +94,8 @@ public static class PreCashFlowEquityIntervalBuilder
     public static PreCashFlowEquityInterval Build(
         BrokerCashFlowTransaction cashFlow,
         IReadOnlyList<PreFlowPositionEvidence>? ledgerPositions,
-        PreFlowMarketEvidence? market)
+        PreFlowMarketEvidence? market,
+        IReadOnlyList<PreFlowBalanceEvent>? balanceEvents = null)
     {
         var refusals = new List<string>();
         if (cashFlow is null) return PreCashFlowEquityInterval.Refused(new[] { "CASH_FLOW_NULL" });
@@ -86,6 +108,8 @@ public static class PreCashFlowEquityIntervalBuilder
 
         decimal lo = 0m, hi = 0m;
         var covered = 0;
+        var tol0 = market!.ClockToleranceMs;
+        var evidenceTime = checked(ts + tol0);
         try
         {
             var balancePre = checked(cashFlow.BalanceAfterEur!.Value - cashFlow.SignedDeltaEur);
@@ -99,8 +123,9 @@ public static class PreCashFlowEquityIntervalBuilder
                 var stillOpen = !p.CloseTimeUtcMs.HasValue || p.CloseTimeUtcMs.Value > ts ||
                                 (p.CloseTimeUtcMs.Value == ts && p.ClosedAfterSameTimestampCashFlows);
                 if (!(openedBefore && stillOpen)) continue;
-                if (!TryPositionInterval(p, ts, market!, refusals, out var pLo, out var pHi)) continue;
+                if (!TryPositionRange(p, ts - tol0, ts + tol0, ts, ts, market!, refusals, "", out var pLo, out var pHi, out var swapEnd)) continue;
                 lo = checked(lo + pLo); hi = checked(hi + pHi); covered++;
+                if (swapEnd > evidenceTime) evidenceTime = swapEnd;
             }
         }
         catch (Exception ex) when (ex is OverflowException or DivideByZeroException or ArgumentOutOfRangeException)
@@ -112,13 +137,103 @@ public static class PreCashFlowEquityIntervalBuilder
         if (lo <= 0m) return PreCashFlowEquityInterval.Refused(new[] { "LOWER_BOUND_NOT_POSITIVE" });
         if (cashFlow.Kind == BrokerCashFlowKind.Withdrawal && lo <= cashFlow.AmountEur)
             return PreCashFlowEquityInterval.Refused(new[] { "WITHDRAWAL_NOT_BELOW_LOWER_BOUND" });
-        return new PreCashFlowEquityInterval(true, lo, hi, Array.Empty<string>(), covered);
+        var windowRefusals = new List<string>();
+        decimal? wLo = null, wHi = null;
+        try
+        {
+            if (TryWindowEnvelope(cashFlow, ledgerPositions!, market!, balanceEvents, evidenceTime, windowRefusals, out var eLo, out var eHi))
+            {
+                wLo = Math.Min(eLo, checked(lo + cashFlow.SignedDeltaEur));
+                wHi = Math.Max(eHi, checked(hi + cashFlow.SignedDeltaEur));
+            }
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException or ArgumentOutOfRangeException)
+        {
+            windowRefusals.Add("WINDOW_NUMERIC_FAILURE:" + ex.GetType().Name);
+        }
+        if (windowRefusals.Count > 0) { wLo = null; wHi = null; }
+        else if (wLo is null) windowRefusals.Add("WINDOW_EQUITY_LOWER_BOUND_MISSING");
+        return new PreCashFlowEquityInterval(true, lo, hi, Array.Empty<string>(), covered, evidenceTime, wLo, wHi, windowRefusals);
     }
 
-    private static bool TryPositionInterval(PreFlowPositionEvidence p, long ts, PreFlowMarketEvidence market, List<string> refusals,
-        out decimal lo, out decimal hi)
+    /// <summary>
+    /// R2: native equity envelope over [t_flow, t_e]. Segments are cut at every entry/close inside the window; per segment the
+    /// realized balance is the broker BalanceAfter of the last ledger event at or before the segment start (flow included),
+    /// and every position open in the segment contributes its floating hull over the segment (ticks + FX + swap + commission).
+    /// Another cash flow inside (t_flow, t_e], a deal at exactly t_flow (ambiguous ordering), a missing BalanceAfter, a
+    /// position overlapping the window without complete evidence, or tick coverage not reaching a segment end => refusal.
+    /// </summary>
+    private static bool TryWindowEnvelope(BrokerCashFlowTransaction cf, IReadOnlyList<PreFlowPositionEvidence> positions,
+        PreFlowMarketEvidence market, IReadOnlyList<PreFlowBalanceEvent>? balanceEvents, long tE, List<string> refusals,
+        out decimal envLo, out decimal envHi)
     {
-        lo = 0m; hi = 0m;
+        envLo = 0m; envHi = 0m;
+        var ts = cf.TimestampUtcMs;
+        var tol = market.ClockToleranceMs;
+        if (balanceEvents is null) { refusals.Add("WINDOW_BALANCE_EVENTS_MISSING"); return false; }
+        var inWindow = new List<PreFlowBalanceEvent>();
+        foreach (var e in balanceEvents)
+        {
+            if (e is null) { refusals.Add("WINDOW_BALANCE_EVENT_NULL"); return false; }
+            if (e.IsCashFlow && e.Id == cf.TransactionId) continue;
+            if (e.TimestampUtcMs == ts && !e.IsCashFlow) { refusals.Add("WINDOW_DEAL_AT_CASH_FLOW_TIMESTAMP:" + e.Id.ToString(CultureInfo.InvariantCulture)); return false; }
+            if (e.TimestampUtcMs < ts || e.TimestampUtcMs > tE) continue;
+            if (e.IsCashFlow) { refusals.Add("WINDOW_CONTAINS_OTHER_CASH_FLOW:" + e.Id.ToString(CultureInfo.InvariantCulture)); return false; }
+            if (!e.BalanceAfterEur.HasValue) { refusals.Add("WINDOW_BALANCE_AFTER_MISSING:" + e.Id.ToString(CultureInfo.InvariantCulture)); return false; }
+            inWindow.Add(e);
+        }
+        inWindow.Sort((a, b) => a.TimestampUtcMs != b.TimestampUtcMs ? a.TimestampUtcMs.CompareTo(b.TimestampUtcMs) : a.Id.CompareTo(b.Id));
+
+        var overlapping = new List<PreFlowPositionEvidence>();
+        var cuts = new SortedSet<long> { ts, tE };
+        for (var i = 0; i < positions.Count; i++)
+        {
+            var p = positions[i];
+            if (p is null) { refusals.Add("WINDOW_POSITION_EVIDENCE_NULL:" + i.ToString(CultureInfo.InvariantCulture)); return false; }
+            var entry = p.EntryTimeUtcMs ?? long.MinValue;            // unknown entry = possibly open over the window
+            var close = p.CloseTimeUtcMs ?? long.MaxValue;
+            var closedBeforeWindow = p.CloseTimeUtcMs.HasValue &&
+                                     (close < ts || (close == ts && !p.ClosedAfterSameTimestampCashFlows));
+            if (closedBeforeWindow || entry > tE) continue;
+            if (!p.EntryTimeUtcMs.HasValue) { refusals.Add("WINDOW_ENTRY_TIME_MISSING:" + (p.PositionId ?? "?")); return false; }
+            overlapping.Add(p);
+            if (entry > ts && entry < tE) cuts.Add(entry);
+            if (close > ts && close < tE) cuts.Add(close);
+        }
+        var points = new List<long>(cuts);
+        var segments = new List<(long A, long B)>();
+        for (var k = 0; k + 1 < points.Count; k++) segments.Add((points[k], points[k + 1]));
+        segments.Add((tE, tE)); // state at t_e after every event at t_e
+
+        var first = true;
+        foreach (var (a, b) in segments)
+        {
+            var balance = cf.BalanceAfterEur!.Value;
+            foreach (var e in inWindow) { if (e.TimestampUtcMs <= a && e.TimestampUtcMs > ts) balance = e.BalanceAfterEur!.Value; else if (e.TimestampUtcMs > a) break; }
+            decimal segLo = balance, segHi = balance;
+            foreach (var p in overlapping)
+            {
+                var entry = p.EntryTimeUtcMs!.Value;
+                var close = p.CloseTimeUtcMs ?? long.MaxValue;
+                var openInSegment = entry <= a && close > a;
+                if (!openInSegment) continue;
+                var to = Math.Min(b, close);
+                var swapStart = Math.Max(entry, ts);
+                var swapEnd = Math.Min(close, tE);
+                if (!TryPositionRange(p, a - tol, to, swapStart, swapEnd, market, refusals, "WINDOW_", out var pLo, out var pHi, out _)) return false;
+                segLo = checked(segLo + pLo); segHi = checked(segHi + pHi);
+            }
+            if (first) { envLo = segLo; envHi = segHi; first = false; }
+            else { envLo = Math.Min(envLo, segLo); envHi = Math.Max(envHi, segHi); }
+        }
+        return true;
+    }
+
+    /// <summary>Floating hull of one position over [quoteFrom, quoteTo] (ticks) with swap bracket around [swapStart, swapEnd].</summary>
+    private static bool TryPositionRange(PreFlowPositionEvidence p, long quoteFrom, long quoteTo, long swapStart, long swapEnd,
+        PreFlowMarketEvidence market, List<string> refusals, string codePrefix, out decimal lo, out decimal hi, out long swapBracketEnd)
+    {
+        lo = 0m; hi = 0m; swapBracketEnd = long.MinValue;
         var id = p.PositionId ?? "?";
         var before = refusals.Count;
         if (!p.EntryTimeUtcMs.HasValue) refusals.Add("ENTRY_TIME_MISSING:" + id);
@@ -129,22 +244,23 @@ public static class PreCashFlowEquityIntervalBuilder
         if (string.IsNullOrWhiteSpace(p.Symbol)) refusals.Add("SYMBOL_MISSING:" + id);
         if (refusals.Count > before) return false;
 
-        // Swap at the flow instant (A1): bracket t1 <= ts <= t2 with t2 - t1 < 24 h; swap(ts) in hull{S1, S2}.
+        // Swap (A1): bracket t1 <= swapStart <= swapEnd <= t2 with t2 - t1 < 24 h; swap over [swapStart, swapEnd] in hull{S1, S2}.
         var snaps = new List<PreFlowSwapSnapshot> { new(p.EntryTimeUtcMs!.Value, 0m) };
         if (p.LaterSwapSnapshots is not null)
             foreach (var s in p.LaterSwapSnapshots) if (s is not null) snaps.Add(s);
         PreFlowSwapSnapshot? s1 = null, s2 = null;
         foreach (var s in snaps)
         {
-            if (s.TimestampUtcMs <= ts && (s1 is null || s.TimestampUtcMs > s1.TimestampUtcMs)) s1 = s;
-            if (s.TimestampUtcMs >= ts && (s2 is null || s.TimestampUtcMs < s2.TimestampUtcMs)) s2 = s;
+            if (s.TimestampUtcMs <= swapStart && (s1 is null || s.TimestampUtcMs > s1.TimestampUtcMs)) s1 = s;
+            if (s.TimestampUtcMs >= swapEnd && (s2 is null || s.TimestampUtcMs < s2.TimestampUtcMs)) s2 = s;
         }
         if (s1 is null || s2 is null || s2.TimestampUtcMs - s1.TimestampUtcMs > SwapBracketMaxSpanMs)
-        { refusals.Add("SWAP_AT_CASH_FLOW_UNDEMONSTRATED:" + id); return false; }
+        { refusals.Add(codePrefix + "SWAP_AT_CASH_FLOW_UNDEMONSTRATED:" + id); return false; }
+        swapBracketEnd = s2.TimestampUtcMs;
         var swapLo = Math.Min(s1.SwapEur, s2.SwapEur);
         var swapHi = Math.Max(s1.SwapEur, s2.SwapEur);
 
-        if (!TryQuoteRange(market, p.Symbol, ts, refusals, out var bidLo, out var bidHi, out var askLo, out var askHi)) return false;
+        if (!TryQuoteRange(market, p.Symbol, quoteFrom, quoteTo, refusals, codePrefix, out var bidLo, out var bidHi, out var askLo, out var askHi)) return false;
         if (!market.ConversionBySymbol.TryGetValue(p.Symbol, out var conv) || conv is null)
         { refusals.Add("FX_CONVERSION_MISSING:" + p.Symbol); return false; }
         decimal fxLo, fxHi;
@@ -154,7 +270,7 @@ public static class PreCashFlowEquityIntervalBuilder
             case PreFlowConversionKind.DirectQuoteToEur:
             case PreFlowConversionKind.InverseEurQuote:
                 if (string.IsNullOrWhiteSpace(conv.FxSymbol)) { refusals.Add("FX_SYMBOL_MISSING:" + p.Symbol); return false; }
-                if (!TryQuoteRange(market, conv.FxSymbol!, ts, refusals, out var fBidLo, out _, out _, out var fAskHi)) return false;
+                if (!TryQuoteRange(market, conv.FxSymbol!, quoteFrom, quoteTo, refusals, codePrefix, out var fBidLo, out _, out _, out var fAskHi)) return false;
                 if (conv.Kind == PreFlowConversionKind.DirectQuoteToEur) { fxLo = fBidLo; fxHi = fAskHi; }
                 else { fxLo = 1m / fAskHi; fxHi = 1m / fBidLo; }
                 break;
@@ -174,29 +290,29 @@ public static class PreCashFlowEquityIntervalBuilder
         return true;
     }
 
-    private static bool TryQuoteRange(PreFlowMarketEvidence market, string symbol, long ts, List<string> refusals,
-        out decimal bidLo, out decimal bidHi, out decimal askLo, out decimal askHi)
+    private static bool TryQuoteRange(PreFlowMarketEvidence market, string symbol, long from, long to, List<string> refusals,
+        string codePrefix, out decimal bidLo, out decimal bidHi, out decimal askLo, out decimal askHi)
     {
         bidLo = bidHi = askLo = askHi = 0m;
         if (!market.QuoteSeries.TryGetValue(symbol, out var series) || series?.Ticks is null || series.Ticks.Count == 0)
-        { refusals.Add("TICKS_MISSING:" + symbol); return false; }
-        if (series.IsTruncated) { refusals.Add("TICKS_TRUNCATED:" + symbol); return false; }
-        var tol = market.ClockToleranceMs;
-        HistoricalTickPoint? baseTick = null; var spansAfter = false;
+        { refusals.Add(codePrefix + "TICKS_MISSING:" + symbol); return false; }
+        if (series.IsTruncated) { refusals.Add(codePrefix + "TICKS_TRUNCATED:" + symbol); return false; }
+        HistoricalTickPoint? baseTick = null;
+        var spansAfter = series.CoverageEndUtcMs.HasValue && series.CoverageEndUtcMs.Value >= to; // A5
         for (var i = 0; i < series.Ticks.Count; i++)
         {
             var t = series.Ticks[i];
             if (t is null || t.Bid <= 0m || t.Ask < t.Bid) { refusals.Add("TICK_INVALID:" + symbol); return false; }
             if (i > 0 && series.Ticks[i - 1] is { } prev && t.TimestampUtcMs < prev.TimestampUtcMs) { refusals.Add("TICKS_UNORDERED:" + symbol); return false; }
-            if (t.TimestampUtcMs <= ts - tol) baseTick = t;
-            if (t.TimestampUtcMs >= ts + tol) spansAfter = true;
+            if (t.TimestampUtcMs <= from) baseTick = t;
+            if (t.TimestampUtcMs >= to) spansAfter = true;
         }
-        if (baseTick is null || !spansAfter) { refusals.Add("TICK_COVERAGE_NOT_SPANNING_CASH_FLOW:" + symbol); return false; }
+        if (baseTick is null || !spansAfter) { refusals.Add(codePrefix + "TICK_COVERAGE_NOT_SPANNING_CASH_FLOW:" + symbol); return false; }
         bidLo = askLo = decimal.MaxValue; bidHi = askHi = decimal.MinValue;
         for (var i = 0; i < series.Ticks.Count; i++)
         {
             var t = series.Ticks[i];
-            if (t.TimestampUtcMs < baseTick.TimestampUtcMs || t.TimestampUtcMs > ts + tol) continue;
+            if (t.TimestampUtcMs < baseTick.TimestampUtcMs || t.TimestampUtcMs > to) continue;
             bidLo = Math.Min(bidLo, t.Bid); bidHi = Math.Max(bidHi, t.Bid);
             askLo = Math.Min(askLo, t.Ask); askHi = Math.Max(askHi, t.Ask);
         }

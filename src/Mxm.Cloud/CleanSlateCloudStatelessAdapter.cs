@@ -159,6 +159,26 @@ public sealed class CleanSlateCloudStatelessAdapter
     private CashFlowAdjustedPeakEngine? _peakEngine;
     private DualModeContinuousRiskAllocator? _allocator;
     private decimal _inferredInitialBalanceEur;
+    // Late-evidence remedy R1 (2026-12-24): startup override kept so the live retry calls the restart path byte-identically.
+    private decimal? _startupInitialBalanceOverrideEur;
+    private int _lateEvidenceReanchorCount;
+    /// <summary>Number of live syncs at which the R1 retry lifted a pre-flow suspension (diagnostic, in-memory only).</summary>
+    public int LateEvidenceReanchorCount => _lateEvidenceReanchorCount;
+    private int _lateEvidenceResuspensionCount;
+    /// <summary>Number of live syncs at which re-derivation suspended a previously demonstrated lift (IA2-M2 WD; diagnostic).</summary>
+    public int LateEvidenceResuspensionCount => _lateEvidenceResuspensionCount;
+    private const decimal RederivationUnitsTolerance = 0.000000001m;
+
+    /// <summary>True when the current ledger holds a cash flow with unknown pre-flow equity and non-excluded exposure.</summary>
+    private static bool CashFlowNeedsPreEquityRederivation(CloudBrokerLedgerSnapshot ledger, IReadOnlyList<CashFlowExposureWindow> exposureWindows)
+    {
+        if (ledger?.CashFlows is null) return false;
+        foreach (var c in ledger.CashFlows)
+            if (c is not null && !c.PreCashFlowEquityEur.HasValue &&
+                CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, c.TimestampUtcMs))
+                return true;
+        return false;
+    }
     private decimal _maxDrawdownFraction;
     private long _lastBarTimestampUtcMs = long.MinValue;
     private long _stepBarIndex;
@@ -295,6 +315,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         _peakEngine = null;
         _allocator = null;
         _inferredInitialBalanceEur = 0m;
+        _startupInitialBalanceOverrideEur = initialBalanceOverrideEur;
+        _lateEvidenceReanchorCount = 0;
+        _lateEvidenceResuspensionCount = 0;
         _maxDrawdownFraction = 0m;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
@@ -341,7 +364,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 TransactionFloors: txFloors,
                 ExposureWindows: CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, outcome.OrderedDeals),
                 PreEquityIntervalResolver: cf => PreCashFlowEquityIntervalBuilder.Build(
-                    cf, CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(ledger, outcome.OrderedDeals), preFlowEvidence));
+                    cf, CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(ledger, outcome.OrderedDeals), preFlowEvidence,
+                    CleanSlateBrokerLedgerBridge.BuildPreFlowBalanceEvents(ledger)));
 
             var peakResult = HistoricalFloatingPeakReconstructor.Reconstruct(peakInput);
             if (peakResult.PeakNavPerUnit > 0m)
@@ -561,6 +585,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             settledForWitness.AddRange(newDeals);
             var exposureWindows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(currentLedger, settledForWitness);
             var preFlowPositions = CleanSlateBrokerLedgerBridge.BuildPreFlowPositionEvidence(currentLedger, settledForWitness);
+            var preFlowBalanceEvents = CleanSlateBrokerLedgerBridge.BuildPreFlowBalanceEvents(currentLedger);
             int cfIdx = 0;
             int dealIdx = 0;
             while (cfIdx < newCashFlows.Count || dealIdx < newDeals.Count)
@@ -625,7 +650,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                     // otherwise provisional units at last observed NAV + sticky new-risk suspension (protections kept).
                     if (!cf.PreCashFlowEquityEur.HasValue &&
                         CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs))
-                        _peakEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence));
+                        _peakEngine.ApplyCashFlowWithUnknownPreEquityResolved(cf, PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence, preFlowBalanceEvents));
                     else
                         _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
                     _seenCashFlows[cf.TransactionId] = cf;
@@ -636,6 +661,46 @@ public sealed class CleanSlateCloudStatelessAdapter
             var balanceDrift = Math.Abs(_peakEngine.RealizedBalanceEur - currentLedger.BalanceEur);
             if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
                 return HaltAndBuildSyncResult(currentLedger, "LIVE_BROKER_BALANCE_MISMATCH");
+
+            // Late-evidence remedy R1 + R4 + IA2-M2 (2026-12-24): while the ledger holds ANY cash flow with unknown pre-flow equity
+            // whose exposure cannot be excluded, live re-derives the monetary state at every sync with the EXACT stateless restart
+            // function on the current ledger + evidence (same rows, same [L, H], same R2 window gate) and adopts it whenever the
+            // decision or the units differ:
+            //   WC (evidence completes after the flow): live suspended -> re-derivation lifts at the first sync >= t_e (R1/R4).
+            //   WD (evidence that live had at the flow is no longer derivable, e.g. Position.Swap now dated >= 24 h after entry, or
+            //       tick depth lost): live lifted -> re-derivation refuses -> live suspends too (fail-closed in both modes; the
+            //       pre-flow evidence is never persisted locally, ZERO STORAGE LOCAL, and never invented).
+            // Both suspended: adopted (same balance-basis units, DD = 1, fail-closed floors, identical refusal reason).
+            // Both demonstrated with identical units: live keeps its engine (its extra intrasession equity observations can only
+            // raise the peak, never relax a protection). No R3: live observations never veto or grant a lift on their own.
+            if (CashFlowNeedsPreEquityRederivation(currentLedger, exposureWindows))
+            {
+                var retry = CleanSlateBrokerLedgerBridge.ReconstructEngine(
+                    _config.Mode, currentLedger, _startupInitialBalanceOverrideEur, _config.Provenance, preFlowEvidence);
+                if (retry.IsValid && retry.Engine is { IsValid: true } re &&
+                    Math.Abs(re.RealizedBalanceEur - currentLedger.BalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+                {
+                    var wasUnknown = _peakEngine.EquityAuthorityUnknown;
+                    var adopt = wasUnknown != re.EquityAuthorityUnknown || re.EquityAuthorityUnknown ||
+                                Math.Abs(re.Units - _peakEngine.Units) > RederivationUnitsTolerance;
+                    if (adopt)
+                    {
+                        _peakEngine = re;
+                        _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+                        if (wasUnknown && !re.EquityAuthorityUnknown) _lateEvidenceReanchorCount++;
+                        if (!wasUnknown && re.EquityAuthorityUnknown) _lateEvidenceResuspensionCount++;
+                    }
+                }
+                else
+                {
+                    // Re-derivation itself failed: never keep a lift that restart could not reproduce.
+                    if (!_peakEngine.EquityAuthorityUnknown)
+                    {
+                        _peakEngine.MarkEquityAuthorityUnknown(CashFlowExposureWitness.UnknownPreEquityReasonPrefix + ":REDERIVATION_FAILED:" + (retry.FailureReason ?? "UNKNOWN"));
+                        _lateEvidenceResuspensionCount++;
+                    }
+                }
+            }
 
             _peakEngine.ObserveEquity(currentLedger.EquityEur);
             RecordMaxDrawdown();

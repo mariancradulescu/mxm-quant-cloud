@@ -721,8 +721,9 @@ public static class CleanSlateBrokerLedgerBridge
             CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(exposureWindows, cf.TimestampUtcMs);
         // Gate 1 interval: same ledger rows as the exposure windows -> identical [L, H] in live sync and restart.
         var preFlowPositions = BuildPreFlowPositionEvidence(ledger, resolvedDeals);
+        var preFlowBalanceEvents = BuildPreFlowBalanceEvents(ledger);
         Func<BrokerCashFlowTransaction, PreCashFlowEquityInterval?> resolvePreEquityInterval = cf =>
-            PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence);
+            PreCashFlowEquityIntervalBuilder.Build(cf, preFlowPositions, preFlowEvidence, preFlowBalanceEvents);
 
         // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
         var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
@@ -1026,6 +1027,20 @@ public static class CleanSlateBrokerLedgerBridge
     /// PreCashFlowEquityIntervalBuilder). Swap snapshots: deal SwapEur at close time; open Position.Swap at capture time.
     /// Commission: deal CommissionsEur (total) or 2 x Position.Commissions (documented one-way).
     /// </summary>
+    /// <summary>Late-evidence remedy R2: ledger balance events (cash flows + closed deals) with broker BalanceAfter.</summary>
+    public static IReadOnlyList<PreFlowBalanceEvent> BuildPreFlowBalanceEvents(CloudBrokerLedgerSnapshot ledger)
+    {
+        var list = new List<PreFlowBalanceEvent>();
+        if (ledger is null) return list;
+        if (ledger.CashFlows is not null)
+            foreach (var c in ledger.CashFlows)
+                if (c is not null) list.Add(new PreFlowBalanceEvent(c.TimestampUtcMs, c.BalanceAfterEur, true, c.TransactionId));
+        if (ledger.ClosedDeals is not null)
+            foreach (var d in ledger.ClosedDeals)
+                if (d is not null) list.Add(new PreFlowBalanceEvent(d.TimestampUtcMs, d.BalanceAfterEur, false, d.DealId));
+        return list;
+    }
+
     public static IReadOnlyList<PreFlowPositionEvidence> BuildPreFlowPositionEvidence(
         CloudBrokerLedgerSnapshot ledger,
         IEnumerable<BrokerRealizedDeal>? settledDeals)
