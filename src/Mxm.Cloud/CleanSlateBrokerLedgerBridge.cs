@@ -136,7 +136,11 @@ public sealed record CloudBarQuote(
     decimal? AccountPreciseLeverage = null,
     int? ValidHistoryBars = null,
     double M5ToH1RealizedVolRatio = double.NaN,
-    CausalIntradayM5Snapshot? IntradayM5Snapshot = null);
+    CausalIntradayM5Snapshot? IntradayM5Snapshot = null,
+    // Directional swap carried from the caller (Wave2Eval ObservedDailySwapEur, ExactFractional): SIGNED daily swap in EUR per
+    // unit for Long (+1) / Short (-1); negative = cost, positive = credit. Null = not supplied (worst-case fallback).
+    decimal? DirectionalSwapLongPerUnitEur = null,
+    decimal? DirectionalSwapShortPerUnitEur = null);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,
