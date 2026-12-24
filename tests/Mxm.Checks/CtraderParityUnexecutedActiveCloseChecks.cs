@@ -79,7 +79,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     // supplyNextOpen: pass the opens of the bar opening at each decision close (cBot supplies the forming bar open).
     private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream, LedgerAt ledgerAt = LedgerAt.PostFillClose,
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
-        long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false)
+        long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
+        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -116,13 +117,15 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                 nextOpen = new Dictionary<string, decimal?>(StringComparer.Ordinal);
                 var ni = stream.FindIndex(r => r[0].TimestampUtcMs == ts) + 1;
                 if (ni < stream.Count && stream[ni][0].TimestampUtcMs == ts + HourMs)
-                    foreach (var nb in stream[ni]) nextOpen[nb.Symbol] = nb.Open;
+                    foreach (var nb in stream[ni])
+                        if (!(omitNextOpenSymbolAtDecision is not null && ts == DecisionTs && nb.Symbol == omitNextOpenSymbolAtDecision))
+                            nextOpen[nb.Symbol] = nb.Open;
             }
             var fillObservation = ts == DecisionTs + HourMs || ts == ReduceTs + HourMs;
             var source = fillObservation && !observeCloseOfFillBar && ledgerAt == LedgerAt.PreFillOpen ? pre : replay.OpenPositionViews;
             // Disappeared before the fill: absent from the book already at the decision close (= open of F) and at the close of F.
             var dropHere = dropBeforeFillId is not null && (ts == dropAtTs) && (observeCloseOfFillBar || ledgerAt == LedgerAt.PreFillOpen);
-            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
+            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropAtDecisionId is not null && ts == DecisionTs && p.Id == dropAtDecisionId)).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
             {
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
@@ -273,5 +276,28 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var redImmediate = oRed.IntentsAt[ReduceTs].Any(i => H12(i, ReduceTs));
         check(redImmediate,
             $"CPR9-15: control, unexecuted REDUCE does not withhold the same-close advisory intent (emittedAtDecision={redImmediate})");
+
+        // IA-CP-m6: forming-bar open missing for the CLOSE symbol at D (race) => defer, do not abort; resolve at the evaluation of F.
+        var mRace = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
+        var mRaceNoOpen = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
+        var mExplicitNull = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true);
+        var raceReleasedLater = mRace.IntentsAt[FillTs].Count(i => H12(i, DecisionTs)) == 1 && !mRace.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)) &&
+            mRace.IntentsAt.Where(kv => kv.Key != FillTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
+        check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 && raceReleasedLater,
+            $"CPR9-16: IA-CP-m6 missing forming-bar open at D defers the planned CLOSE, does not abort the held entry, and releases it exactly once at the evaluation of F (deferred={mRace.Cloud.NextOpenFormingBarMissingDeferred}, aborted={mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, releasedOnceAtF={raceReleasedLater})");
+        var explicitAbortedAtDecision = !mExplicitNull.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs)));
+        check(mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred == 0 && explicitAbortedAtDecision &&
+              mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1,
+            $"CPR9-17: IA-CP-m6 an explicit unavailable fill open (Open=null) remains unexecuted; a deferred race with Open=null on F is unexecuted at F (explicitAborted={mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, explicitDeferred={mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred}, raceNoOpenAborted={mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose})");
+
+        // IA-CP-i3: witness E — CS-6 absent from the ledger at D, nextBarOpenBySymbol supplied.
+        var eRun = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, dropAtDecisionId: CloseId);
+        var eNoPlannedClose = !eRun.Management.Any(m => m.Ts == DecisionTs && m.Intent.PositionId == CloseId && m.Intent.Action == ActivePositionAction.Close);
+        var eEmitOnce = eRun.IntentsAt[DecisionTs].Count(i => H12(i, DecisionTs)) == 1 &&
+            eRun.IntentsAt.Where(kv => kv.Key != DecisionTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
+        var eCountersZero = eRun.Cloud.MissingPositionClosedAtOrAfterFillOpen == 0 && eRun.Cloud.MissingPositionClosedBeforeFillOpen == 0 &&
+            eRun.Cloud.MissingPositionClosingTimeUnavailable == 0 && eRun.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0;
+        check(eRun.Halts == 0 && !eRun.LedgerIdsAt[DecisionTs].Contains(CloseId) && eNoPlannedClose && eRun.Cloud.HeldEntryIntentsPending == 0 && eEmitOnce && eCountersZero,
+            $"CPR9-18: IA-CP-i3 CS-6 absent from the ledger at D, next opens supplied: no planned CLOSE, h12 emitted immediately at D exactly once, miss counters 0, Operational (noPlannedClose={eNoPlannedClose}, held={eRun.Cloud.HeldEntryIntentsPending}, emittedOnceAtD={eEmitOnce}, countersZero={eCountersZero}, halts={eRun.Halts})");
     }
 }

@@ -381,6 +381,10 @@ public sealed class CleanSlateCloudStatelessAdapter
     public int MissingPositionClosedAtOrAfterFillOpen { get; private set; }
     public int MissingPositionClosedBeforeFillOpen { get; private set; }
     public int MissingPositionClosingTimeUnavailable { get; private set; }
+    /// <summary>IA-CP-m6: planned full active CLOSE whose symbol had no forming-bar open in nextBarOpenBySymbol at the decision
+    /// close (race: non-chart symbol has not yet received the opening bar). Resolution is deferred to the evaluation of the
+    /// fill bar (ClosingTime path), never aborted for this reason.</summary>
+    public int NextOpenFormingBarMissingDeferred { get; private set; }
 
     private bool? ClosedAtOrAfterFillOpen(CloudPendingFullClose pc, long fillBarOpenMs, CloudBrokerLedgerSnapshot ledger)
     {
@@ -419,7 +423,10 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 if (atDecisionOpen)
                 {
-                    // Book at the fill open, before the fill: missing => disappeared before the fill => unexecuted.
+                    // Defensive branch (IA-CP-i3): on the cBot path the planned CLOSE and this lookup read the same ledger
+                    // snapshot, so a position missing at D is never planned for CLOSE in the same evaluation and this branch is
+                    // not reached for same-evaluation plans. It stays for a pending close planned on an earlier evaluation whose
+                    // position is missing from the book at the fill open: disappeared before the fill => unexecuted.
                     _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
                 }
                 else
@@ -443,7 +450,12 @@ public sealed class CleanSlateCloudStatelessAdapter
             decimal? fillOpen;
             if (atDecisionOpen)
             {
-                if (nextOpenBySymbol is null || !nextOpenBySymbol.TryGetValue(pc.Symbol, out fillOpen)) fillOpen = null;
+                if (nextOpenBySymbol is null || !nextOpenBySymbol.TryGetValue(pc.Symbol, out fillOpen))
+                {
+                    // IA-CP-m6: forming-bar open missing (race), not an explicit unavailable open: defer, do not abort.
+                    NextOpenFormingBarMissingDeferred++;
+                    continue;
+                }
             }
             else
             {
@@ -454,6 +466,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 (_closedBarTimesBySymbol.TryGetValue(pc.Symbol, out var times) && times.Count > 0
                     ? CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, fillBarOpenMs, times)
                     : pos.BarsHeld) >= pc.HorizonBars;
+            // An explicit unavailable fill open (key present with null / Open=null) remains unexecuted, as before.
             if (fillOpen is not decimal fo || fo <= 0m || horizonDue)
                 _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs); // no observed open, or horizon exit at the open wins
             _cloudPendingFullCloses.Remove(pc);
@@ -591,6 +604,10 @@ public sealed class CleanSlateCloudStatelessAdapter
         _cloudAbortedEntryIntents.Clear();
         _cloudReleasedEntryIntents.Clear();
         _cloudReleaseThisBar.Clear();
+        NextOpenFormingBarMissingDeferred = 0;
+        MissingPositionClosedAtOrAfterFillOpen = 0;
+        MissingPositionClosedBeforeFillOpen = 0;
+        MissingPositionClosingTimeUnavailable = 0;
         PendingEntryIntentsAbortedOnUnexecutedActiveClose = 0;
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
