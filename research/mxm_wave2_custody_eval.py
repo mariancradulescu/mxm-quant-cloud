@@ -3189,6 +3189,10 @@ def evaluate(args) -> int:
         cfg_payload["expQ1InformationalOnlySymbols"] = expq1_info  # EXP-Q1 arm C' (decision-changing, opt-in)
     if getattr(args, "exp_q1_residual_horizon_ablation", False):
         cfg_payload["expQ1ResidualHorizonAblation"] = True  # EXP-Q1 arm D / E180 ablation (decision-changing, opt-in)
+    if getattr(args, "remediation_r1_cycle_feed", False):
+        cfg_payload["remediationCompleteCycleCalibrationFeed"] = True  # R1 remediation (decision-changing, opt-in, Dev)
+    if getattr(args, "remediation_d2_rejected_feed", False):
+        cfg_payload["remediationRealizableRejectedCandidateFeed"] = True  # D2 remediation (decision-changing, opt-in, Dev)
     write_json(cfg, cfg_payload)
     dotnet, dll, env = build_native(scratch / "native-build")
     if (scratch / "native-out").exists():
@@ -3246,6 +3250,12 @@ def evaluate(args) -> int:
     if expq1_on:
         report["privateLedgers"].update({n: sha256_file(priv / n) for n in EXP_Q1_PRIVATE_FILES})
     report["expQ1"] = expq1_public
+    if getattr(args, "remediation_r1_cycle_feed", False) or getattr(args, "remediation_d2_rejected_feed", False):
+        # opt-in only: the key is absent on default runs so default public outputs stay byte-identical
+        report["remediation"] = {"r1CompleteCycleCalibrationFeed": bool(getattr(args, "remediation_r1_cycle_feed", False)),
+                                 "d2RealizableRejectedCandidateFeed": bool(getattr(args, "remediation_d2_rejected_feed", False)),
+                                 "r1Telemetry": summ.get("remediationR1"), "d2Telemetry": summ.get("remediationD2"),
+                                 "decisionChanging": True, "economicVerdict": "UNDEMONSTRATED"}
     write_json(out / "wave2_custody_evaluation.json", report)
     (out / "wave2_custody_evaluation.md").write_text(md)
     shutil.copyfile(native_out / "native_summary.json", out / "native_summary.json")
@@ -3360,6 +3370,10 @@ def main(argv=None) -> int:
                    help="EXP-Q1 next Dev arm: restrict the native evaluation to the real 17-symbol roster (opt-in, Dev-only)")
     e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,
                    help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
+    e.add_argument("--remediation-r1-cycle-feed", action="store_true", default=False,
+                   help="R1 remediation (opt-in, Dev): complete-cycle calibration feed incl. partial legs; decision-changing")
+    e.add_argument("--remediation-d2-rejected-feed", action="store_true", default=False,
+                   help="D2 remediation (opt-in, Dev): realizable REJECT_NO_NET_EDGE candidate calibration feed; decision-changing")
     s = sub.add_parser("seal")
     s.add_argument("--work", required=True)
     i = sub.add_parser("inspect")
