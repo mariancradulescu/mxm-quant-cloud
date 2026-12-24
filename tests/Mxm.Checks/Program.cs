@@ -1,4 +1,8 @@
 using Mxm.Core;
+if (args is ["--gate1-cashflow-peak"])
+{
+    Environment.Exit(Gate1CashFlowPeakChecks.RunVerbose() == 0 ? 0 : 1);
+}
 if(args is ["--mature-held-proposals",var heldSource,var heldOutput])
 {
     NativeMatureHeldChecks.ReadFrozen(heldSource,heldOutput);return;
@@ -142,6 +146,7 @@ var wave2ChecksBefore = passed;
 CleanSlateMhTsrChecks.Run(Check);
 CleanSlateDualModeReplayChecks.Run(Check);
 CleanSlateCloudParityChecks.Run(Check);
+Gate1CashFlowPeakChecks.Run(Check);
 CleanSlateVal3QuantCoreChecks.Run(Check);
 Pr1236And1237PortChecks.Run(Check);
 Val3P0HwmAndContractAuthorityChecks.Run(Check);
