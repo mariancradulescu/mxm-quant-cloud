@@ -300,6 +300,9 @@ public sealed class CleanSlateCoreSession
 
     private readonly List<OpenPositionState> _openPositions = new();
     private readonly Dictionary<string, CleanSlateReplayBar> _lastBarBySymbol = new(StringComparer.Ordinal);
+    // PR #1279 rotation inputs: causal Wave2Eval gap Q99 per symbol, rebuilt from the closed H1 bars observed so far.
+    private readonly Dictionary<string, CleanSlateCausalGapState> _causalGapBySymbol = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _causalGapAssetClassBySymbol = new(StringComparer.Ordinal);
     private readonly List<CleanSlateReplayDecisionRecord> _decisions = new();
     private readonly List<CleanSlateReplayClosedCycle> _closedCycles = new();
     private readonly List<BrokerRealizedDeal> _realizedDeals = new();
@@ -511,6 +514,13 @@ public sealed class CleanSlateCoreSession
             if (!barBySymbol.TryAdd(b.Symbol, b))
                 throw new ArgumentException($"Duplicate symbol {b.Symbol} at timestamp {timestampUtcMs}.");
             _lastBarBySymbol[b.Symbol] = b;
+            if (!_causalGapBySymbol.TryGetValue(b.Symbol, out var gapState))
+            {
+                gapState = new CleanSlateCausalGapState();
+                _causalGapBySymbol[b.Symbol] = gapState;
+                _causalGapAssetClassBySymbol[b.Symbol] = CleanSlateCausalGapReserve.NormalizeAssetClass(b.AssetClass, b.Symbol);
+            }
+            CleanSlateCausalGapReserve.ObserveClosedBar(gapState, b.TimestampUtcMs, b.Open, b.Bid, b.Ask, null, b.AskOpen);
         }
 
         // 1. Canonical tie-breaking (MAI-27 R1-B3, identical to CashFlowAdjustedPeakEngine.Reconstruct):
@@ -1078,6 +1088,14 @@ public sealed class CleanSlateCoreSession
     }
 
     /// <summary>Opportunity-rotation candidates from the executive executable signals, priced with the Wave2Eval competing-candidate formula.</summary>
+    /// <summary>Wave2Eval GapQ99 of the causal H1 gap history; falls back to the bar reserve only if the symbol was never observed.</summary>
+    private decimal RotationGapFractionQ99(string symbol, decimal barGap)
+    {
+        if (!_causalGapBySymbol.TryGetValue(symbol, out var g)) return barGap;
+        // Wave2Eval competing candidates use GapQ99(gaps[sym], assetClass) directly (not the canCross-gated effective reserve).
+        return CleanSlateCausalGapReserve.GapQ99(g, _causalGapAssetClassBySymbol.GetValueOrDefault(symbol, string.Empty));
+    }
+
     private List<CompetingCandidateSnapshot> BuildCompetingSnapshots(
         ExecutiveDecisionSet execSet, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
     {
@@ -1089,7 +1107,7 @@ public sealed class CleanSlateCoreSession
             var snap = CleanSlateCompetingCandidatePricing.FromBarTerms(new CleanSlateCompetingCandidateInput(
                 bar.Symbol, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice, bar.MinVolumeUnits, bar.MarginPerUnitEur,
                 bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, _config.MinimumCommissionPerSide ? bar.MinimumCommissionEur : 0m,
-                bar.AdverseSlippagePrice, bar.GapFractionQ99, bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
+                CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((bar.Bid + bar.Ask) / 2m), RotationGapFractionQ99(bar.Symbol, bar.GapFractionQ99), bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
                 bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs), es);
             if (snap is not null) list.Add(snap);
         }

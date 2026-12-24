@@ -69,7 +69,7 @@ internal static class CtraderParityRemainingChecks
     {
         ulong st = 0xA5A5F00D12345678UL;
         double Next() { st = st * 6364136223846793005UL + 1442695040888963407UL; return (st >> 11) / (double)(1UL << 53); }
-        int compared = 0, mismatch = 0, bothNull = 0, swapNonZero = 0, minCommApplied = 0;
+        int compared = 0, mismatch = 0, bothNull = 0, swapNonZero = 0, minCommApplied = 0, acceptanceDisagreement = 0;
         const int N = 3000;
         for (var i = 0; i < N; i++)
         {
@@ -95,9 +95,12 @@ internal static class CtraderParityRemainingChecks
             var b = Wave2Reference(input, sig, bps);
             if (a is null && b is null) { bothNull++; continue; }
             compared++;
+            // IA-PR1279L-m1: actually compare acceptance and every snapshot field against the Wave2Eval transcription.
+            if (!SameSnapshot(a, b)) mismatch++;
+            if ((a is null) != (b is null)) acceptanceDisagreement++;
         }
-        check(compared > 0 && mismatch == 0,
-            $"CPR5-1: rotation candidate pricing on Replay/Cloud bar terms == Wave2Eval competing-candidate transcription when inputs are equivalent (compared={compared}, mismatches={mismatch}, bothRejected={bothNull}, swapNonZero={swapNonZero}, minCommissionCases={minCommApplied})");
+        check(compared > 0 && bothNull > 0 && mismatch == 0 && acceptanceDisagreement == 0,
+            $"CPR5-1: rotation candidate pricing on Replay/Cloud bar terms == Wave2Eval competing-candidate transcription when inputs are equivalent (compared={compared}, mismatches={mismatch}, acceptanceDisagreements={acceptanceDisagreement}, bothRejected={bothNull}, swapNonZero={swapNonZero}, minCommissionCases={minCommApplied})");
 
         // Old executive-economics pricing differs from Wave2Eval: documents that the previous pricing was not parity.
         var inp = new CleanSlateCompetingCandidateInput("EURUSD", 1.09995m, 1.10005m, 1m, 1000m, 0.0367m, 0.0001m, 0.0001m, 0m,
@@ -197,7 +200,7 @@ internal static class CtraderParityRemainingChecks
         }
         check(samples > 0 && afterReduce > 0 && mismatch == 0,
             $"CPR5-4: IA-CP-m1 real Cloud ReconstructInitialExpectedEdgeEur == Replay InitialExpectedEdgeEur (rescaled by partial reductions) (samples={samples}, afterPartialReduce={afterReduce}, mismatches={mismatch})");
-        check(equityDiffSamples > 0,
+        check(equityDiffSamples > 0 && equityDiffMismatch == 0 && equityDiffNull == 0,
             $"CPR5-5: IA-CP-m1 Cloud reconstruction at equity different from the decision equity (samples={equityDiffSamples}, mismatches={equityDiffMismatch}, unreconstructed={equityDiffNull})");
     }
 

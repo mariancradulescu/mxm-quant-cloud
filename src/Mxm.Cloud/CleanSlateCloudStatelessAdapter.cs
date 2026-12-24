@@ -172,6 +172,9 @@ public sealed class CleanSlateCloudStatelessAdapter
     private readonly Dictionary<long, BrokerCashFlowTransaction> _seenCashFlows = new();
     private readonly Dictionary<long, BrokerRealizedDeal> _seenDeals = new();
     private readonly Dictionary<string, CloudBarQuote> _lastBarBySymbol = new(StringComparer.Ordinal);
+    // PR #1279 rotation inputs: causal Wave2Eval gap Q99 per symbol from the closed H1 bars observed so far.
+    private readonly Dictionary<string, CleanSlateCausalGapState> _causalGapBySymbol = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _causalGapAssetClassBySymbol = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
     // Causal management (HOLD/REDUCE/CLOSE) reconstruction state, rebuilt from fed closed bars (AUTO-01, ZERO LocalStorage).
     private readonly List<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)> _managementBarHistory = new();
@@ -715,6 +718,12 @@ public sealed class CleanSlateCloudStatelessAdapter
         return fed;
     }
 
+    /// <summary>Wave2Eval GapQ99 of the causal H1 gap history; falls back to the bar reserve only if the symbol was never observed.</summary>
+    private decimal RotationGapFractionQ99(string symbol, decimal barGap) =>
+        _causalGapBySymbol.TryGetValue(symbol, out var g)
+            ? CleanSlateCausalGapReserve.GapQ99(g, _causalGapAssetClassBySymbol.GetValueOrDefault(symbol, string.Empty))
+            : barGap;
+
     private void RecordManagementBarHistory(long ts, IReadOnlyList<CloudBarQuote> bars)
     {
         if (bars.Count == 0) return;
@@ -839,7 +848,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             var snap = CleanSlateCompetingCandidatePricing.FromBarTerms(new CleanSlateCompetingCandidateInput(
                 cb.Symbol, cb.Bid, cb.Ask, cb.EurPerUnitPerPrice, cb.MinVolumeUnits, cb.MarginPerUnitEur,
                 cb.EntryCostPerUnitEur, cb.CloseCostPerUnitEur, cb.MinimumCommissionEur,
-                cb.AdverseSlippagePrice, cb.GapFractionQ99, cb.SwapPerDayPerUnitEur, cb.RolloverUtcMinute,
+                CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((cb.Bid + cb.Ask) / 2m), RotationGapFractionQ99(cb.Symbol, cb.GapFractionQ99), cb.SwapPerDayPerUnitEur, cb.RolloverUtcMinute,
                 cb.TripleSwapWeekday, cb.ChargeSwapAtWeekends, timestampUtcMs + 3_600_000L), es);
             if (snap is not null) competing.Add(snap);
         }
@@ -1042,6 +1051,16 @@ public sealed class CleanSlateCloudStatelessAdapter
             _lastBarBySymbol[b.Symbol] = b;
         }
         RecordManagementBarHistory(timestampUtcMs, barsAtTimestamp);
+        foreach (var gb in barsAtTimestamp)
+        {
+            if (!_causalGapBySymbol.TryGetValue(gb.Symbol, out var gapState))
+            {
+                gapState = new CleanSlateCausalGapState();
+                _causalGapBySymbol[gb.Symbol] = gapState;
+                _causalGapAssetClassBySymbol[gb.Symbol] = CleanSlateCausalGapReserve.NormalizeAssetClass(gb.AssetClass, gb.Symbol);
+            }
+            CleanSlateCausalGapReserve.ObserveClosedBar(gapState, gb.TimestampUtcMs, gb.Open, gb.Bid, gb.Ask, null, null);
+        }
 
         var sync = SynchronizeLiveLedgerDelta(currentLedger, _lastBarBySymbol);
         if (sync.State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)

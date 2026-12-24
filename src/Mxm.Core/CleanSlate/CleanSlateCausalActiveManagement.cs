@@ -223,6 +223,11 @@ public readonly record struct CleanSlateCompetingCandidateInput(
 /// </summary>
 public static class CleanSlateCompetingCandidatePricing
 {
+    /// <summary>Wave2Eval canonical slippageBpsPerSide (research/mxm_wave2_custody_eval.py CANONICAL slippage_bps = 0.5; authentic Dev runs use 0.5).</summary>
+    public const decimal Wave2EvalSlippageBpsPerSide = 0.5m;
+
+    public static decimal Wave2EvalSlippagePrice(decimal mid) => Math.Max(0m, mid) * Wave2EvalSlippageBpsPerSide / 10_000m;
+
     public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig)
     {
         if (sig is null || b.Bid <= 0m || b.Ask < b.Bid || b.EurPerUnitPerPrice <= 0m) return null;
