@@ -24,6 +24,10 @@ public partial class MxmCloud
     private CleanSlateCloudStatelessAdapter? _cleanSlateAdapter;
     private CleanSlateHistoryLoader? _cleanSlateHistoryLoader;
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _cleanSlateHistoricalCoverage;
+    private CleanSlateTickHistoryLoader? _cleanSlateTickHistoryLoader;
+    private PreFlowMarketEvidence? _cleanSlatePreFlowEvidence;
+    private CleanSlateTickHistoryLoader? _cleanSlateLiveTickRefreshLoader;
+    private long _cleanSlatePreFlowEvidenceCoverageEndUtcMs = long.MinValue;
     private readonly DryRunExecutionGateway _cleanSlateDryRunGateway = new();
     private long _lastCleanSlateClosedBarMs = long.MinValue;
     private string _lastCleanSlateStatus = "";
@@ -38,6 +42,8 @@ public partial class MxmCloud
             _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
                 CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
             _cleanSlateHistoricalCoverage = null;
+            _cleanSlatePreFlowEvidence = null;
+            _cleanSlatePreFlowEvidenceCoverageEndUtcMs = long.MinValue;
 
             var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
@@ -96,6 +102,127 @@ public partial class MxmCloud
             _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
                 CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
 
+            var (ledger, _, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate contract terms fail-closed after history load: {0}; orders disabled.", contractFailure);
+                return;
+            }
+
+            // Gate 1 (2026-12-24 17:33): extract the broker's native bid/ask tick history for every cash flow with unknown
+            // pre-flow equity so PreCashFlowEquityIntervalBuilder can demonstrate [L, H] at restart. Failure => fail-closed.
+            var traded = CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(ledger);
+            if (traded.Count == 0)
+            {
+                CompleteCleanSlateStartupReconstruction(coverage, null);
+                return;
+            }
+
+            var tradedWindows = new List<(string Symbol, long EarliestEntryUtcMs)>(traded.Count);
+            foreach (var kv in traded) tradedWindows.Add((kv.Key, kv.Value));
+            var plans = CleanSlateSymbolHistoryPlanner.PlanWindows(
+                tradedWindows,
+                s => Symbols.Exists(s) ? Symbols.GetSymbol(s)?.QuoteAsset?.Name : null,
+                s => Symbols.Exists(s),
+                Account.Asset?.Name ?? "EUR");
+            var conversions = CleanSlatePreFlowEvidenceFactory.BuildConversions(plans, traded.Keys);
+            var loads = CleanSlatePreFlowEvidenceFactory.PlanTickLoads(traded, conversions);
+            _cleanSlateAdapter.BeginReconstructing("PRE_FLOW_EVIDENCE_LOADING_NATIVE_TICKS");
+            _cleanSlateTickHistoryLoader = new CleanSlateTickHistoryLoader(MarketData);
+            _cleanSlateTickHistoryLoader.BeginLoad(loads, extracted =>
+            {
+                PreFlowMarketEvidence? evidence = null;
+                try { evidence = CleanSlatePreFlowEvidenceFactory.BuildEvidence(extracted, conversions); }
+                catch (Exception) { evidence = null; } // builder then refuses MARKET_EVIDENCE_MISSING (fail-closed)
+                CompleteCleanSlateStartupReconstruction(coverage, evidence);
+            });
+        }
+        catch (Exception)
+        {
+            _cleanSlateAdapter = null;
+            Print("MXM Clean-Slate stateless MFE startup reconstruction exception; fail-closed, orders disabled.");
+        }
+    }
+
+    private static long LastTickUtcMs(PreFlowMarketEvidence? evidence)
+    {
+        var last = long.MinValue;
+        if (evidence?.QuoteSeries is null) return last;
+        foreach (var kv in evidence.QuoteSeries)
+        {
+            var ticks = kv.Value?.Ticks;
+            if (ticks is { Count: > 0 } && ticks[ticks.Count - 1].TimestampUtcMs > last) last = ticks[ticks.Count - 1].TimestampUtcMs;
+        }
+        return last;
+    }
+
+    /// <summary>
+    /// Continuous operation (TEAM_DIRECTION 2026-12-24 17:35): a cash flow with unknown pre-flow equity that occurs AFTER the
+    /// last extracted tick triggers a bounded, non-blocking native tick re-extraction, so the live session certifies [L, H] from
+    /// the SAME broker evidence a restart would extract. Until it completes, sync keeps reading the previous evidence (which does
+    /// not span the new flow) => the builder refuses and new risk stays suspended (fail-closed, never looser than restart).
+    /// </summary>
+    private void MaybeRefreshCleanSlatePreFlowEvidence(CloudBrokerLedgerSnapshot ledger)
+    {
+        try
+        {
+            if (_cleanSlateLiveTickRefreshLoader is { IsLoading: true } || ledger?.CashFlows is null) return;
+            var needs = false;
+            foreach (var cf in ledger.CashFlows)
+                if (cf is not null && !cf.PreCashFlowEquityEur.HasValue && cf.TimestampUtcMs >= _cleanSlatePreFlowEvidenceCoverageEndUtcMs)
+                    needs = true;
+            if (!needs) return;
+            var traded = CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(ledger);
+            if (traded.Count == 0) return;
+
+            var tradedWindows = new List<(string Symbol, long EarliestEntryUtcMs)>(traded.Count);
+            foreach (var kv in traded) tradedWindows.Add((kv.Key, kv.Value));
+            var plans = CleanSlateSymbolHistoryPlanner.PlanWindows(
+                tradedWindows,
+                s => Symbols.Exists(s) ? Symbols.GetSymbol(s)?.QuoteAsset?.Name : null,
+                s => Symbols.Exists(s),
+                Account.Asset?.Name ?? "EUR");
+            var conversions = CleanSlatePreFlowEvidenceFactory.BuildConversions(plans, traded.Keys);
+            var loads = CleanSlatePreFlowEvidenceFactory.PlanTickLoads(traded, conversions);
+            _cleanSlateLiveTickRefreshLoader ??= new CleanSlateTickHistoryLoader(MarketData);
+            _cleanSlateLiveTickRefreshLoader.BeginLoad(loads, extracted =>
+            {
+                try
+                {
+                    var evidence = CleanSlatePreFlowEvidenceFactory.BuildEvidence(extracted, conversions);
+                    var end = LastTickUtcMs(evidence);
+                    if (end <= _cleanSlatePreFlowEvidenceCoverageEndUtcMs) return; // nothing newer: keep fail-closed, retry later
+                    _cleanSlatePreFlowEvidence = evidence;
+                    _cleanSlatePreFlowEvidenceCoverageEndUtcMs = end;
+                    _cleanSlateAdapter?.UpdateSessionPreFlowEvidence(evidence);
+                }
+                catch (Exception)
+                {
+                    // keep previous evidence; the interval builder keeps refusing the new flow (fail-closed)
+                }
+            });
+        }
+        catch (Exception)
+        {
+            // refresh unavailable: no evidence change, sync stays fail-closed for the uncovered flow
+        }
+    }
+
+    private void CompleteCleanSlateStartupReconstruction(
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage> coverage,
+        PreFlowMarketEvidence? preFlowEvidence)
+    {
+        if (!EnableCleanSlateStatelessObservation)
+            return;
+
+        try
+        {
+            _cleanSlatePreFlowEvidence = preFlowEvidence;
+            _cleanSlatePreFlowEvidenceCoverageEndUtcMs = LastTickUtcMs(preFlowEvidence);
+            _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
+                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+
             var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
             if (contractFailure is not null)
             {
@@ -108,9 +235,10 @@ public partial class MxmCloud
                 ledger,
                 currentBars: currentBars,
                 historicalCoverage: coverage,
-                requireHistoricalPeakCoverage: true);
+                requireHistoricalPeakCoverage: true,
+                preFlowEvidence: preFlowEvidence);
             EmitCleanSlateStatus(
-                "START_MFE",
+                preFlowEvidence is null ? "START_MFE" : "START_MFE_PREFLOW",
                 startup.State,
                 startup.CanOpenNewRisk,
                 startup.HaltReason,
@@ -133,6 +261,7 @@ public partial class MxmCloud
         try
         {
             if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateTickHistoryLoader is { IsLoading: true } ||
                 _cleanSlateAdapter is { State: CloudStatelessOperationalState.Reconstructing })
             {
                 // Fail-closed while bounded historical peak reconstruction is still loading.
@@ -157,7 +286,8 @@ public partial class MxmCloud
                     ledger,
                     currentBars: currentBars,
                     historicalCoverage: _cleanSlateHistoricalCoverage,
-                    requireHistoricalPeakCoverage: true);
+                    requireHistoricalPeakCoverage: true,
+                    preFlowEvidence: _cleanSlatePreFlowEvidence);
                 EmitCleanSlateStatus(
                     "RESYNC",
                     startup.State,
@@ -168,7 +298,8 @@ public partial class MxmCloud
                 return;
             }
 
-            var sync = _cleanSlateAdapter.SynchronizeLiveLedgerDelta(ledger, currentBars: currentBars);
+            MaybeRefreshCleanSlatePreFlowEvidence(ledger);
+            var sync = _cleanSlateAdapter.SynchronizeLiveLedgerDelta(ledger, currentBars: currentBars, preFlowEvidence: _cleanSlatePreFlowEvidence);
             EmitCleanSlateStatus(
                 "SYNC",
                 sync.State,
@@ -495,6 +626,7 @@ public partial class MxmCloud
         try
         {
             if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateTickHistoryLoader is { IsLoading: true } ||
                 _cleanSlateAdapter is null ||
                 _cleanSlateAdapter.State == CloudStatelessOperationalState.Reconstructing)
             {

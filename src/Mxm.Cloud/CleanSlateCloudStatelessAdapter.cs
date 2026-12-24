@@ -177,6 +177,19 @@ public sealed class CleanSlateCloudStatelessAdapter
     // historical pre-flow peak coverage, at startup AND in every later R1 re-derivation (otherwise R1 would undo (b)).
     private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _startupHistoricalCoverage;
     private long _sessionStartCapturedAtUtcMs = long.MinValue;
+    // cBot pre-flow evidence (2026-12-24 17:33): the native tick evidence extracted at startup is reused by every later live
+    // sync that passes none, so the R1 re-derivation reads the SAME evidence restart used (never resuspends for lack of it).
+    private PreFlowMarketEvidence? _sessionPreFlowEvidence;
+
+    /// <summary>
+    /// Live (continuous) session: replaces the session pre-flow evidence with a newer native-tick extraction so continuous
+    /// operation reads the SAME evidence a restart would extract (TEAM_DIRECTION 17:35: no live/restart risk divergence).
+    /// Null is ignored (a failed refresh never discards earlier extracted evidence; the builder stays fail-closed).
+    /// </summary>
+    public void UpdateSessionPreFlowEvidence(PreFlowMarketEvidence? evidence)
+    {
+        if (evidence is not null) _sessionPreFlowEvidence = evidence;
+    }
     /// <summary>Live-observed broker equity anchors (max per cash-flow epoch) re-injected into R1 re-derivations (diagnostic).</summary>
     public IReadOnlyList<ObservedEquityAnchor> LiveObservedEquityAnchors => _liveObservedEquityAnchors.ConvertAll(static x => x.Anchor);
 
@@ -348,6 +361,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         _liveObservedEquityAnchors.Clear();
         _maxDrawdownFraction = 0m;
         _startupHistoricalCoverage = historicalCoverage;
+        _sessionPreFlowEvidence = preFlowEvidence;
         _sessionStartCapturedAtUtcMs = ledger.CapturedAtUtcMs;
 
         var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
@@ -515,6 +529,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
         PreFlowMarketEvidence? preFlowEvidence = null)
     {
+        preFlowEvidence ??= _sessionPreFlowEvidence;
         if (State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
         {
             return BuildHaltedSyncResult(currentLedger, HaltReason ?? "ADAPTER_NOT_OPERATIONAL");

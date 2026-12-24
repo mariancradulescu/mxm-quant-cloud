@@ -1291,6 +1291,92 @@ public sealed record PlannedSymbolHistoryWindow(
     bool FxLeg2Invert = false);
 
 /// <summary>
+/// Gate 1 cBot pre-flow market evidence (DIRECTOR 2026-12-24 17:33): pure, deterministic, zero I/O. Plans which native
+/// bid/ask TICK histories (cTrader MarketData.GetTicks + Ticks.LoadMoreHistory) the restart must extract so that
+/// PreCashFlowEquityIntervalBuilder can demonstrate [L, H], and assembles the extracted ticks into PreFlowMarketEvidence.
+/// No evidence is invented: ticks are the broker's own recorded Bid/Ask; truncated or failed extraction => IsTruncated
+/// (builder refuses, suspension kept); unsupported FX conversion (2-hop) => no conversion entry (builder refuses).
+/// A5 is NOT asserted (CoverageEndUtcMs = null): coverage of an instant requires a recorded tick at or after it.
+/// </summary>
+public static class CleanSlatePreFlowEvidenceFactory
+{
+    public const long DefaultClockToleranceMs = 1000L;
+
+    /// <summary>
+    /// Traded symbols whose tick history is needed, each with the instant at or before which at least one tick must be
+    /// loaded (t_flow - tolerance, minimum over flows). Only cash flows with unknown pre-flow equity and unexcluded exposure
+    /// count; a symbol is included if any of its positions overlaps [t_flow - tolerance, capture]. Empty => nothing needed.
+    /// </summary>
+    public static IReadOnlyDictionary<string, long> PlanTradedSymbolWindows(CloudBrokerLedgerSnapshot ledger, long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        var result = new Dictionary<string, long>(StringComparer.Ordinal);
+        if (ledger?.CashFlows is null || ledger.CashFlows.Count == 0) return result;
+        var windows = CleanSlateBrokerLedgerBridge.BuildCashFlowExposureWindows(ledger, null);
+        var positions = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
+        for (var i = 0; i < ledger.CashFlows.Count; i++)
+        {
+            var raw = ledger.CashFlows[i];
+            if (raw is null || raw.PreCashFlowEquityEur.HasValue) continue;
+            if (!CashFlowExposureWitness.ExposureNotExcludedAtCashFlow(windows, raw.TimestampUtcMs)) continue;
+            var from = raw.TimestampUtcMs - Math.Max(0L, clockToleranceMs);
+            for (var p = 0; p < positions.Count; p++)
+            {
+                var pos = positions[p];
+                if (pos is null || string.IsNullOrWhiteSpace(pos.Symbol)) continue;
+                var end = pos.ClosingTimeUtcMs ?? long.MaxValue;
+                if (pos.EntryTimeUtcMs > ledger.CapturedAtUtcMs || end < from) continue;
+                if (!result.TryGetValue(pos.Symbol, out var cur) || from < cur) result[pos.Symbol] = from;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Maps the R1-B2 planner's own-quote FX resolution to PreFlowConversion. 2-hop (leg2) or unresolved => omitted.</summary>
+    public static IReadOnlyDictionary<string, PreFlowConversion> BuildConversions(
+        IReadOnlyDictionary<string, PlannedSymbolHistoryWindow> plans, IEnumerable<string> tradedSymbols)
+    {
+        var d = new Dictionary<string, PreFlowConversion>(StringComparer.Ordinal);
+        foreach (var s in tradedSymbols)
+        {
+            if (s is null || !plans.TryGetValue(s, out var plan) || plan is null) continue;
+            if (plan.IsQuoteEur) { d[s] = new PreFlowConversion(PreFlowConversionKind.QuoteIsEur); continue; }
+            if (string.IsNullOrWhiteSpace(plan.FxToEurSymbol) || !string.IsNullOrWhiteSpace(plan.FxLeg2ToEurSymbol)) continue;
+            d[s] = new PreFlowConversion(plan.FxInvert ? PreFlowConversionKind.InverseEurQuote : PreFlowConversionKind.DirectQuoteToEur, plan.FxToEurSymbol);
+        }
+        return d;
+    }
+
+    /// <summary>Tick loads = traded symbols plus their single-hop FX-to-EUR symbols, each at the earliest required instant.</summary>
+    public static IReadOnlyDictionary<string, long> PlanTickLoads(
+        IReadOnlyDictionary<string, long> tradedWindows, IReadOnlyDictionary<string, PreFlowConversion> conversions)
+    {
+        var d = new Dictionary<string, long>(tradedWindows, StringComparer.Ordinal);
+        foreach (var kv in tradedWindows)
+        {
+            if (!conversions.TryGetValue(kv.Key, out var c) || string.IsNullOrWhiteSpace(c.FxSymbol)) continue;
+            if (!d.TryGetValue(c.FxSymbol!, out var cur) || kv.Value < cur) d[c.FxSymbol!] = kv.Value;
+        }
+        return d;
+    }
+
+    /// <summary>Assembles extracted native ticks (sorted by time) into PreFlowMarketEvidence; never adds or interpolates ticks.</summary>
+    public static PreFlowMarketEvidence BuildEvidence(
+        IReadOnlyDictionary<string, (IReadOnlyList<HistoricalTickPoint> Ticks, bool IsTruncated)> extracted,
+        IReadOnlyDictionary<string, PreFlowConversion> conversions,
+        long clockToleranceMs = DefaultClockToleranceMs)
+    {
+        var series = new Dictionary<string, PreFlowQuoteSeries>(StringComparer.Ordinal);
+        foreach (var kv in extracted)
+        {
+            var list = new List<HistoricalTickPoint>(kv.Value.Ticks ?? Array.Empty<HistoricalTickPoint>());
+            list.Sort(static (a, b) => a.TimestampUtcMs.CompareTo(b.TimestampUtcMs));
+            series[kv.Key] = new PreFlowQuoteSeries(kv.Key, list, kv.Value.IsTruncated || list.Count == 0, CoverageEndUtcMs: null);
+        }
+        return new PreFlowMarketEvidence(series, new Dictionary<string, PreFlowConversion>(conversions, StringComparer.Ordinal), clockToleranceMs);
+    }
+}
+
+/// <summary>
 /// Pure deterministic planner for M1 + FX history windows (R1-B2).
 /// Every symbol's (IsQuoteEur, FxToEurSymbol, FxInvert) is ALWAYS resolved strictly from that symbol's OWN
 /// QuoteAsset, NEVER contaminated by being registered as an auxiliary FX cross for another traded symbol.

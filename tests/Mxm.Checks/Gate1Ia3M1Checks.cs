@@ -19,6 +19,7 @@ static class Gate1Ia3M1Checks
     {
         foreach (var v in Variants) Scenario(v, check, null);
         SessionStartedAfterFlow(check, null);
+        CbotPreFlowEvidence(check, null);
     }
 
     public static int RunVerbose()
@@ -30,6 +31,7 @@ static class Gate1Ia3M1Checks
             try { Scenario(v, C, Console.WriteLine); } catch (Exception ex) { C(false, v.Tag + "_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         }
         try { SessionStartedAfterFlow(C, Console.WriteLine); } catch (Exception ex) { C(false, "V5_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
+        try { CbotPreFlowEvidence(C, Console.WriteLine); } catch (Exception ex) { C(false, "V6_EXCEPTION:" + ex.GetType().Name + ":" + ex.Message); }
         Console.WriteLine($"GATE1_IA3_M1 passes={passes} failures={failures}");
         return failures;
     }
@@ -142,6 +144,108 @@ static class Gate1Ia3M1Checks
             requireHistoricalPeakCoverage: true, preFlowEvidence: MarketAt(v, 5000L));
         log?.Invoke($"IA3M1_V5_extractionFailed startup: state={fs.State} canOpen={fs.CanOpenNewRisk} reason={fs.HaltReason}");
         check(!fs.CanOpenNewRisk, "IA3M1_V5_extractionFailed_never_lifts");
+    }
+
+    /// <summary>
+    /// V6 (DIRECTOR 17:33 + TEAM_DIRECTION 17:35): the cBot's own pure evidence path (plan -> native tick extraction -> evidence)
+    /// with the planner's real FX resolution. Ticks fed here stand for the broker's recorded GetTicks Bid/Ask (no fabrication).
+    /// Checks: plan content; factory evidence == hand evidence for decisions; extraction failures / M1-only / 2-hop stay
+    /// suspended; live continuous (flow seen live, evidence extracted later) and restart reach the SAME risk decision.
+    /// </summary>
+    private static void CbotPreFlowEvidence(Action<bool, string> check, Action<string>? log)
+    {
+        var v = Variants[0];
+        const long tol = 100L;
+        var l3 = Flat300(5000L) with
+        {
+            BalanceEur = v.FinalBal, EquityEur = v.FinalBal, FreeMarginEur = v.FinalBal,
+            CashFlows = [Cf], ClosedDeals = [v.CloseDeal],
+        };
+        var traded = CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(l3, tol);
+        log?.Invoke("IA3M1_V6 plan: " + string.Join(",", traded.Select(kv => kv.Key + "@" + kv.Value)));
+        check(traded.Count == 1 && traded.TryGetValue("EURUSD", out var req) && req == 2400L, "IA3M1_V6_plan_traded_symbol_at_flow_minus_tol");
+        check(CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(l3 with { CashFlows = [Cf with { PreCashFlowEquityEur = 350m }] }, tol).Count == 0,
+            "IA3M1_V6_plan_empty_when_pre_equity_known");
+        check(CleanSlatePreFlowEvidenceFactory.PlanTradedSymbolWindows(l3 with { CashFlows = [Cf with { TimestampUtcMs = 900L }] }, tol).Count == 0,
+            "IA3M1_V6_plan_empty_when_no_exposure_at_flow");
+
+        var plans = CleanSlateSymbolHistoryPlanner.PlanWindows(
+            traded.Select(kv => (kv.Key, kv.Value)).ToList(), s => s == "EURUSD" ? "USD" : null, s => s == "EURUSD", "EUR");
+        var conv = CleanSlatePreFlowEvidenceFactory.BuildConversions(plans, traded.Keys);
+        log?.Invoke("IA3M1_V6 conversions: " + string.Join(",", conv.Select(kv => kv.Key + "=" + kv.Value.Kind + "/" + kv.Value.FxSymbol)));
+        check(conv.TryGetValue("EURUSD", out var c0) && c0.Kind == PreFlowConversionKind.InverseEurQuote && c0.FxSymbol == "EURUSD",
+            "IA3M1_V6_conversion_from_planner_InverseEurQuote");
+        var loads = CleanSlatePreFlowEvidenceFactory.PlanTickLoads(traded, conv);
+        check(loads.Count == 1 && loads["EURUSD"] == 2400L, "IA3M1_V6_tick_loads_include_fx_symbol_once");
+        var twoHop = CleanSlatePreFlowEvidenceFactory.BuildConversions(
+            new Dictionary<string, PlannedSymbolHistoryWindow>(StringComparer.Ordinal)
+            {
+                ["XAUJPY"] = new("XAUJPY", 2400L, false, "USDJPY", true, "EURUSD", true),
+            }, new[] { "XAUJPY" });
+        check(twoHop.Count == 0, "IA3M1_V6_two_hop_fx_not_converted");
+
+        (IReadOnlyList<HistoricalTickPoint>, bool) Extract(long cap, bool truncated = false) =>
+            (v.Ticks.Where(x => x.TimestampUtcMs <= cap).Reverse().ToArray(), truncated); // reversed: factory must sort
+        PreFlowMarketEvidence Ev(long cap, bool truncated = false, bool m1Only = false) =>
+            CleanSlatePreFlowEvidenceFactory.BuildEvidence(
+                new Dictionary<string, (IReadOnlyList<HistoricalTickPoint> Ticks, bool IsTruncated)>(StringComparer.Ordinal)
+                {
+                    ["EURUSD"] = m1Only ? (Array.Empty<HistoricalTickPoint>(), false) : Extract(cap, truncated),
+                }, conv, tol);
+        var ev5 = Ev(5000L);
+        check(ev5.QuoteSeries["EURUSD"].CoverageEndUtcMs is null && !ev5.QuoteSeries["EURUSD"].IsTruncated &&
+              ev5.QuoteSeries["EURUSD"].Ticks!.Zip(ev5.QuoteSeries["EURUSD"].Ticks!.Skip(1)).All(p => p.First.TimestampUtcMs < p.Second.TimestampUtcMs),
+            "IA3M1_V6_evidence_sorted_no_A5");
+
+        CloudStartupReconstructionResult Restart(PreFlowMarketEvidence? e, out CleanSlateCloudStatelessAdapter ad)
+        {
+            ad = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+            return ad.ReconstructFromBrokerLedger(l3, initialBalanceOverrideEur: 300m, currentBars: Bars(5000L),
+                historicalCoverage: Gate1HistoricalCoverageFixture.FromEvidence(MarketAt(v, 5000L)),
+                requireHistoricalPeakCoverage: true, preFlowEvidence: e);
+        }
+        var rf = Restart(ev5, out var adF);
+        var rh = Restart(MarketAt(v, 5000L), out _);
+        log?.Invoke($"IA3M1_V6 restart factory: {S(rf.PeakSnapshot)} canOpen={rf.CanOpenNewRisk} reason={rf.HaltReason}");
+        log?.Invoke($"IA3M1_V6 restart hand:    {S(rh.PeakSnapshot)} canOpen={rh.CanOpenNewRisk} reason={rh.HaltReason}");
+        check(rf.CanOpenNewRisk == rh.CanOpenNewRisk && Math.Abs(rf.PeakSnapshot.Units - rh.PeakSnapshot.Units) <= Tol &&
+              Math.Abs(rf.PeakSnapshot.DrawdownFraction - rh.PeakSnapshot.DrawdownFraction) <= Tol, "IA3M1_V6_factory_evidence_same_decision_as_reference");
+        check(rf.CanOpenNewRisk && !rf.PeakSnapshot.EquityAuthorityUnknown, "IA3M1_V6_restart_with_extracted_ticks_lifts");
+        var sNo = adF.SynchronizeLiveLedgerDelta(l3 with { CapturedAtUtcMs = 6000L }, Bars(6000L));
+        check(sNo.CanOpenNewRisk && Math.Abs(sNo.PeakSnapshot.Units - rf.PeakSnapshot.Units) <= Tol, "IA3M1_V6_R1_reuses_startup_evidence_stays_lifted");
+
+        foreach (var (tag, e) in new (string, PreFlowMarketEvidence?)[]
+                 {
+                     ("extractionTruncated", Ev(5000L, truncated: true)),
+                     ("m1BarsOnly_noTicks", Ev(5000L, m1Only: true)),
+                     ("noTickAfterFlow", Ev(2450L)),
+                     ("extractionThrew_null", null),
+                 })
+        {
+            var rr = Restart(e, out _);
+            log?.Invoke($"IA3M1_V6 {tag}: canOpen={rr.CanOpenNewRisk} unknown={rr.PeakSnapshot.EquityAuthorityUnknown} reason={rr.HaltReason}");
+            check(!rr.CanOpenNewRisk && rr.PeakSnapshot.EquityAuthorityUnknown, "IA3M1_V6_" + tag + "_stays_suspended");
+        }
+
+        // Continuous live session: flow observed live at t=2500 with no evidence (suspended), then the cBot's live refresh
+        // extracts ticks (t=5000) and passes them; decision must equal the restart decision with the same extraction.
+        var live = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational());
+        live.ReconstructFromBrokerLedger(Flat300(1000L), currentBars: Bars(1000L));
+        var lOpen = Flat300(2000L) with { EquityEur = 299.5m, FreeMarginEur = 269.5m, OpenPositions = [Pos(-0.5m, 0m)] };
+        live.SynchronizeLiveLedgerDelta(lOpen, Bars(2000L));
+        var lFlow = lOpen with { CapturedAtUtcMs = 2600L, BalanceEur = 400m, EquityEur = 399.6m, FreeMarginEur = 369.6m, CashFlows = [Cf] };
+        var atFlow = live.SynchronizeLiveLedgerDelta(lFlow, Bars(2600L));
+        log?.Invoke($"IA3M1_V6 live at flow (no evidence yet): canOpen={atFlow.CanOpenNewRisk} reason={atFlow.HaltReason}");
+        check(!atFlow.CanOpenNewRisk, "IA3M1_V6_live_suspended_until_evidence_extracted");
+        live.UpdateSessionPreFlowEvidence(ev5);
+        var lAfter = live.SynchronizeLiveLedgerDelta(l3, Bars(5000L));
+        log?.Invoke($"IA3M1_V6 live after refresh: {S(lAfter.PeakSnapshot)} canOpen={lAfter.CanOpenNewRisk} reason={lAfter.HaltReason}");
+        log?.Invoke($"IA3M1_V6 restart same ev:    {S(rf.PeakSnapshot)} canOpen={rf.CanOpenNewRisk}");
+        var sameDecision = lAfter.CanOpenNewRisk == rf.CanOpenNewRisk;
+        check(sameDecision, "IA3M1_V6_live_vs_restart_same_canOpen");
+        check(!lAfter.CanOpenNewRisk || AtLeastAsConservative(lAfter.PeakSnapshot, lAfter.CanOpenNewRisk, rf.PeakSnapshot, rf.CanOpenNewRisk),
+            "IA3M1_V6_live_not_looser_than_restart");
+        check(rf.CanOpenNewRisk || !lAfter.CanOpenNewRisk, "IA3M1_V6_restart_never_looser_than_live_suspension");
     }
 
     private static void Scenario(Variant v, Action<bool, string> check, Action<string>? log)
