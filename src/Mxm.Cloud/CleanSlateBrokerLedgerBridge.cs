@@ -136,7 +136,11 @@ public sealed record CloudBarQuote(
     decimal? AccountPreciseLeverage = null,
     int? ValidHistoryBars = null,
     double M5ToH1RealizedVolRatio = double.NaN,
-    CausalIntradayM5Snapshot? IntradayM5Snapshot = null);
+    CausalIntradayM5Snapshot? IntradayM5Snapshot = null,
+    // IA-CP-i2 (2026-12-24): true when High/Low are the observed range of the closed bar (Replay CleanSlateReplayBar semantics).
+    // A quote whose High/Low are only the current Ask/Bid (cBot live capture) must set false: it carries no intrabar range,
+    // so the adapter never derives an intrabar floating peak from it (no invented peak).
+    bool IntrabarRangeObserved = true);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,

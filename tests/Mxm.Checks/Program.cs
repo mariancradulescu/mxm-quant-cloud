@@ -11,6 +11,10 @@ if (args is ["--gate1-ia3-m1"])
 {
     Environment.Exit(Gate1Ia3M1Checks.RunVerbose() == 0 ? 0 : 1);
 }
+if (args is ["--gate1-ia-cp-i2"])
+{
+    Environment.Exit(Gate1IaCpI2IntrabarPeakChecks.RunVerbose() == 0 ? 0 : 1);
+}
 if (args is ["--gate1-interval"])
 {
     Environment.Exit(Gate1PreFlowIntervalChecks.RunVerbose() == 0 ? 0 : 1);
@@ -171,6 +175,7 @@ Gate1IgM1M2Checks.Run(Check);
 Gate1PreFlowIntervalChecks.Run(Check);
 Gate1LateEvidenceRemedyChecks.Run(Check);
 Gate1Ia3M1Checks.Run(Check);
+Gate1IaCpI2IntrabarPeakChecks.Run(Check);
 CleanSlateVal3QuantCoreChecks.Run(Check);
 Pr1236And1237PortChecks.Run(Check);
 Val3P0HwmAndContractAuthorityChecks.Run(Check);

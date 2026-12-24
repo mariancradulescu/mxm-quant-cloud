@@ -154,6 +154,23 @@ public sealed class CleanSlateCloudStatelessAdapter
     private readonly Dictionary<long, BrokerCashFlowTransaction> _seenCashFlows = new();
     private readonly Dictionary<long, BrokerRealizedDeal> _seenDeals = new();
     private readonly Dictionary<string, CloudBarQuote> _lastBarBySymbol = new(StringComparer.Ordinal);
+    // IA-CP-i2: intrabar floating peak observation, enabled only for the ledger sync of a closed-bar step.
+    private bool _observeIntrabarOnThisSync;
+    private int _intrabarPeakObservationCount;
+    private int _intrabarPeakRangeNotObservedCount;
+    private int _intrabarPeakEntryInsideBarCount;
+    private int _intrabarPeakBarMissingCount;
+    private int _intrabarPeakClosedAtBarCloseCount;
+    /// <summary>IA-CP-i2: positions closed at the closing mark of the bar (held through the bar) included in the intrabar peak.</summary>
+    public int IntrabarPeakClosedAtBarCloseCount => _intrabarPeakClosedAtBarCloseCount;
+    /// <summary>IA-CP-i2: closed-bar steps whose intrabar floating peak (Replay ObserveIntrabarFloatingPeak semantics) was observed.</summary>
+    public int IntrabarPeakObservationCount => _intrabarPeakObservationCount;
+    /// <summary>IA-CP-i2: open positions skipped because the bar quote declares no observed intrabar range (no invented peak).</summary>
+    public int IntrabarPeakRangeNotObservedCount => _intrabarPeakRangeNotObservedCount;
+    /// <summary>IA-CP-i2: open positions skipped because they were entered after the open of the bar (range may predate the entry).</summary>
+    public int IntrabarPeakEntryInsideBarCount => _intrabarPeakEntryInsideBarCount;
+    /// <summary>IA-CP-i2: open positions skipped because no bar of their symbol is known.</summary>
+    public int IntrabarPeakBarMissingCount => _intrabarPeakBarMissingCount;
     private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
 
     private CashFlowAdjustedPeakEngine? _peakEngine;
@@ -612,6 +629,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         {
             return BuildHaltedSyncResult(currentLedger, HaltReason ?? "ADAPTER_NOT_OPERATIONAL");
         }
+        var unitsAtSyncStart = _peakEngine.Units;
 
         if (currentLedger is null)
             return HaltAndBuildSyncResult(null, "LEDGER_NULL");
@@ -833,6 +851,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 }
             }
 
+            if (_observeIntrabarOnThisSync)
+                ObserveIntrabarFloatingPeak(currentLedger, currentBars ?? _lastBarBySymbol, unitsAtSyncStart);
             _peakEngine.ObserveEquity(currentLedger.EquityEur);
             RecordLiveObservedEquityAnchor(currentLedger);
             RecordMaxDrawdown();
@@ -1026,7 +1046,10 @@ public sealed class CleanSlateCloudStatelessAdapter
             _lastBarBySymbol[b.Symbol] = b;
         }
 
-        var sync = SynchronizeLiveLedgerDelta(currentLedger, _lastBarBySymbol);
+        CloudLedgerSyncResult sync;
+        _observeIntrabarOnThisSync = true;
+        try { sync = SynchronizeLiveLedgerDelta(currentLedger, _lastBarBySymbol); }
+        finally { _observeIntrabarOnThisSync = false; }
         if (sync.State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
         {
             return new CloudBarEvaluationResult(
@@ -1668,6 +1691,75 @@ public sealed class CleanSlateCloudStatelessAdapter
 
     private static IReadOnlyList<string> CollectAllOpenPositionIds(CloudBrokerLedgerSnapshot? ledger) =>
         CollectAllExposureIds(ledger);
+
+    /// <summary>
+    /// IA-CP-i2 (TEAM_DIRECTION_2026-12-24_2230): Cloud observes the same intrabar floating peak as Replay
+    /// (CleanSlateReplayRunner step 3, ObserveIntrabarFloatingPeak=true: Long at Bar.High, Short at Ask Low = Bar.Low + spread,
+    /// live FX, before the close-of-bar equity). Cloud only has the broker equity E (marked at Bid/Ask, net of costs) and the
+    /// closed bar of each open symbol, so it adds to E the causal excursion from the mark to the intrabar extreme:
+    ///   peak = E + sum dir * (peakPrice - mark) * volume * fx      (mark: Long Bid, Short Ask)
+    /// which is algebraically Replay's realized balance + floating at the intrabar extreme (same costs, same swap instant).
+    /// Only positions held for the whole bar (EntryTimeUtcMs &lt;= bar open) and bars that declare an observed range are used:
+    /// no invented peak. The excursion only raises PeakNavPerUnit (never lowers it, never touches current equity/NAV).
+    /// When cash flows moved the units during this sync, the excursion per unit uses the smaller unit base (conservative).
+    /// </summary>
+    private void ObserveIntrabarFloatingPeak(CloudBrokerLedgerSnapshot ledger, IReadOnlyDictionary<string, CloudBarQuote> bars, decimal unitsAtSyncStart)
+    {
+        if (_peakEngine is not { IsValid: true } engine || ledger.OpenPositions is null)
+            return;
+        decimal excursion = 0m;
+        var used = 0;
+        for (var i = 0; i < ledger.OpenPositions.Count; i++)
+        {
+            var p = ledger.OpenPositions[i];
+            if (p is null) continue;
+            if (!bars.TryGetValue(p.Symbol, out var bar)) { _intrabarPeakBarMissingCount++; continue; }
+            if (!bar.IntrabarRangeObserved) { _intrabarPeakRangeNotObservedCount++; continue; }
+            if (p.EntryTimeUtcMs > bar.TimestampUtcMs) { _intrabarPeakEntryInsideBarCount++; continue; }
+            var mark = p.Direction > 0 ? bar.Bid : bar.Ask;
+            var peakPrice = p.Direction > 0 ? bar.High : bar.Low + Math.Max(0m, bar.Ask - bar.Bid);
+            var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : p.EurPerUnitPerPrice;
+            excursion += p.Direction * (peakPrice - mark) * p.VolumeUnits * fx;
+            used++;
+        }
+        // Positions held through the close of the bar and closed AT its closing mark (end-of-bar exit, e.g. horizon exit) were open
+        // at the intrabar extreme exactly like in Replay (step 3 runs before step 4 horizon exits). Their broker deal carries side,
+        // volume, entry time and closing price, so the same excursion is causal: dir * (peakPrice - closingPrice) * volume * fx.
+        // Deals closed inside the bar (stop-loss, stop-out: closing price != closing mark) are excluded, as in Replay (stops before step 3).
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null || d.Direction is not (1 or -1) || d.VolumeUnits is not > 0m || d.EntryTimeUtcMs is not long entryAt || d.ClosingPrice is not > 0m)
+                    continue;
+                if (!bars.TryGetValue(d.Symbol, out var bar) || !bar.IntrabarRangeObserved) continue;
+                if (d.TimestampUtcMs < bar.TimestampUtcMs || entryAt > bar.TimestampUtcMs) continue;
+                var dir = d.Direction.Value;
+                var closeMark = dir > 0 ? bar.Bid : bar.Ask;
+                if (d.ClosingPrice.Value != closeMark) continue;
+                var peakPrice = dir > 0 ? bar.High : bar.Low + Math.Max(0m, bar.Ask - bar.Bid);
+                var fx = bar.EurPerUnitPerPrice;
+                if (fx <= 0m) continue;
+                excursion += dir * (peakPrice - closeMark) * d.VolumeUnits.Value * fx;
+                used++;
+                _intrabarPeakClosedAtBarCloseCount++;
+            }
+        }
+        if (used == 0) return;
+        var peakEquity = ledger.EquityEur + excursion;
+        if (peakEquity <= 0m) return;
+        var units = engine.Units;
+        decimal peakNav;
+        if (units == unitsAtSyncStart || unitsAtSyncStart <= 0m)
+            peakNav = peakEquity / units;
+        else
+            peakNav = ledger.EquityEur / units + (excursion > 0m ? excursion / Math.Min(units, unitsAtSyncStart) : excursion / Math.Max(units, unitsAtSyncStart));
+        if (peakNav <= 0m) return;
+        engine.ObserveHistoricalPeakNavPerUnit(peakNav);
+        _intrabarPeakObservationCount++;
+        RecordMaxDrawdown();
+    }
 
     private void RecordMaxDrawdown()
     {

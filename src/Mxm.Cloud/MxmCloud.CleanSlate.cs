@@ -468,7 +468,8 @@ public partial class MxmCloud
                 QuoteAsset: terms.QuoteAsset,
                 MarketIsOpened: terms.MarketIsOpened,
                 DynamicLeverageTiers: terms.DynamicLeverageTiers,
-                AccountPreciseLeverage: terms.AccountPreciseLeverage);
+                AccountPreciseLeverage: terms.AccountPreciseLeverage,
+                IntrabarRangeObserved: false); // IA-CP-i2: High/Low = Ask/Bid, no intrabar range
             return terms;
         }
 
@@ -732,7 +733,8 @@ public partial class MxmCloud
                     QuoteAsset: terms.QuoteAsset,
                     MarketIsOpened: terms.MarketIsOpened,
                     DynamicLeverageTiers: terms.DynamicLeverageTiers,
-                    AccountPreciseLeverage: terms.AccountPreciseLeverage);
+                    AccountPreciseLeverage: terms.AccountPreciseLeverage,
+                    IntrabarRangeObserved: false); // IA-CP-i2: High/Low = Ask/Bid, no intrabar range
             }
 
             // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
