@@ -231,6 +231,17 @@ public sealed class CleanSlateCloudStatelessAdapter
     public int PendingEntryIntentsAbortedOnUnexecutedActiveClose { get; private set; }
     public IReadOnlyList<ExecutiveEmittedCandidate> AbortedEmittedCandidates => _cloudAbortedEmittedCandidates;
 
+    // Action path: entries decided on the same close as a planned full active CLOSE are withheld from
+    // AdvisoryOrderIntents (the cBot submits advisory intents immediately to the dry-run gateway) until the CLOSE outcome
+    // at the next open is known. Released intents are emitted then; aborted intents are never emitted.
+    private readonly List<(long DecisionOpenMs, CloudAdvisoryOrderIntent Intent)> _cloudHeldEntryIntents = new();
+    private readonly List<CloudAdvisoryOrderIntent> _cloudAbortedEntryIntents = new();
+    private readonly List<CloudAdvisoryOrderIntent> _cloudReleasedEntryIntents = new();
+    private readonly List<CloudAdvisoryOrderIntent> _cloudReleaseThisBar = new();
+    public IReadOnlyList<CloudAdvisoryOrderIntent> AbortedEntryIntents => _cloudAbortedEntryIntents;
+    public IReadOnlyList<CloudAdvisoryOrderIntent> ReleasedEntryIntents => _cloudReleasedEntryIntents;
+    public int HeldEntryIntentsPending => _cloudHeldEntryIntents.Count;
+
     private void ResolveUnexecutedActiveCloseAbort(
         long timestampUtcMs, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, CloudBrokerLedgerSnapshot ledger)
     {
@@ -244,11 +255,9 @@ public sealed class CleanSlateCloudStatelessAdapter
             var inWindow = timestampUtcMs >= pc.DecisionOpenMs + h1 && timestampUtcMs < pc.DecisionOpenMs + 2L * h1;
             if (pos is null)
             {
-                // Position gone: the planned CLOSE filled at the open unless the ex-ante horizon was due on this bar
-                // (Wave2Eval step 1 horizon exit at the open supersedes the pending active order).
-                var hzDue = pc.HorizonBars > 0 && _closedBarTimesBySymbol.TryGetValue(pc.Symbol, out var ht) && ht.Count > 0 &&
-                    CleanSlateOrderLabel.ComputeBarsHeldFromClosedBarTimes(pc.EntryTimeUtcMs, timestampUtcMs, ht) >= pc.HorizonBars;
-                if (hzDue) _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
+                // Position missing from the broker ledger at the fill bar, before the active CLOSE fill: unexecuted
+                // (Wave2Eval Phase B1: !positions.Contains(ap) -> unexecutedActiveCloses++ for a Close), regardless of horizon.
+                _cloudUnexecutedFullCloseDecisions.Add(pc.DecisionOpenMs);
                 _cloudPendingFullCloses.Remove(pc);
                 continue;
             }
@@ -274,7 +283,17 @@ public sealed class CleanSlateCloudStatelessAdapter
             var waiting = _cloudPendingFullCloses.Any(pc => pc.DecisionOpenMs == e.DecisionOpenMs);
             if (waiting) continue;
             _cloudPendingEntries.Remove(e);
-            if (!_cloudUnexecutedFullCloseDecisions.Contains(e.DecisionOpenMs)) continue;
+            var abort = _cloudUnexecutedFullCloseDecisions.Contains(e.DecisionOpenMs);
+            for (var k = 0; k < _cloudHeldEntryIntents.Count; k++)
+            {
+                var (dOpen, held) = _cloudHeldEntryIntents[k];
+                if (dOpen != e.DecisionOpenMs || !string.Equals(held.Symbol, e.Symbol, StringComparison.Ordinal) || held.HorizonBars != e.HorizonHours) continue;
+                _cloudHeldEntryIntents.RemoveAt(k);
+                k--;
+                if (abort) _cloudAbortedEntryIntents.Add(held);
+                else { _cloudReleasedEntryIntents.Add(held); _cloudReleaseThisBar.Add(held); }
+            }
+            if (!abort) continue;
             PendingEntryIntentsAbortedOnUnexecutedActiveClose++;
             for (var k = _executiveEmitted.Count - 1; k >= 0; k--)
             {
@@ -386,6 +405,10 @@ public sealed class CleanSlateCloudStatelessAdapter
         _cloudPendingEntries.Clear();
         _cloudUnexecutedFullCloseDecisions.Clear();
         _cloudAbortedEmittedCandidates.Clear();
+        _cloudHeldEntryIntents.Clear();
+        _cloudAbortedEntryIntents.Clear();
+        _cloudReleasedEntryIntents.Clear();
+        _cloudReleaseThisBar.Clear();
         PendingEntryIntentsAbortedOnUnexecutedActiveClose = 0;
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
@@ -1131,6 +1154,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         RecordManagementBarHistory(timestampUtcMs, barsAtTimestamp);
         // IA-CP-m2: Wave2Eval Phase B2 — pending entries decided on the previous close are abandoned
         // (SKIP_UNEXECUTED_ACTIVE_CLOSE) when a planned full active CLOSE of that close is unexecuted at this open.
+        _cloudReleaseThisBar.Clear();
         ResolveUnexecutedActiveCloseAbort(timestampUtcMs, barBySymbol, currentLedger);
         foreach (var gb in barsAtTimestamp)
         {
@@ -1568,11 +1592,18 @@ public sealed class CleanSlateCloudStatelessAdapter
                     _observability.RecordShadowEnqueued(shadowEp, decision.Admitted, decision.Reason);
             }
 
-            if (decision.Admitted && decision.VolumeUnits > 0m)
+            if (decision.Admitted && decision.VolumeUnits > 0m &&
+                _cloudAbortedEntryIntents.Any(a => a.TimestampUtcMs + 3_600_000L == timestampUtcMs &&
+                    string.Equals(a.Symbol, sym, StringComparison.Ordinal) && a.HorizonBars == Math.Max(1, horizonBars)))
+            {
+                // IA-CP-m2: the same entry was abandoned on this fill bar (SKIP_UNEXECUTED_ACTIVE_CLOSE); never re-admit it.
+                decisions[^1] = decisions[^1] with { Admitted = false, Reason = "SKIP_UNEXECUTED_ACTIVE_CLOSE", VolumeUnits = 0m };
+            }
+            else if (decision.Admitted && decision.VolumeUnits > 0m)
             {
                 var effectiveHorizon = Math.Max(1, horizonBars);
                 var label = CleanSlateOrderLabel.Format(effectiveHorizon, sym, candidate.Direction, timestampUtcMs);
-                intents.Add(new CloudAdvisoryOrderIntent(
+                var intent = new CloudAdvisoryOrderIntent(
                     TimestampUtcMs: timestampUtcMs,
                     Symbol: sym,
                     Direction: candidate.Direction,
@@ -1582,7 +1613,18 @@ public sealed class CleanSlateCloudStatelessAdapter
                     HorizonBars: effectiveHorizon,
                     Reason: decision.Reason,
                     IdempotentLabel: label,
-                    ExpectedGrossPerUnitEur: candidate.ExpectedGrossPerUnitEur));
+                    ExpectedGrossPerUnitEur: candidate.ExpectedGrossPerUnitEur);
+                var plannedCloseHere = candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority &&
+                    managementIntents.Any(mi => mi.InputValid && mi.Action == ActivePositionAction.Close);
+                if (plannedCloseHere)
+                {
+                    // IA-CP-m2: withhold (do not emit) until the planned CLOSE outcome is known at the next open.
+                    _cloudHeldEntryIntents.Add((timestampUtcMs, intent));
+                }
+                else if (!_cloudReleaseThisBar.Any(rl => string.Equals(rl.Symbol, sym, StringComparison.Ordinal) && rl.HorizonBars == effectiveHorizon))
+                {
+                    intents.Add(intent);
+                }
 
                 // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
                 // and margin immediately using R1-M4 updated effectiveBar (fillQuote when revalidated).
@@ -1609,6 +1651,11 @@ public sealed class CleanSlateCloudStatelessAdapter
             }
         }
 
+        // Released held entries (planned CLOSE executed) are emitted now, at the fill bar, exactly once.
+        foreach (var rl in _cloudReleaseThisBar)
+            if (!intents.Any(x => string.Equals(x.Symbol, rl.Symbol, StringComparison.Ordinal) && x.HorizonBars == rl.HorizonBars && x.TimestampUtcMs == rl.TimestampUtcMs))
+                intents.Add(rl);
+
         if (candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority)
         {
             foreach (var mi in managementIntents)
@@ -1622,6 +1669,9 @@ public sealed class CleanSlateCloudStatelessAdapter
             if (managementIntents.Any(mi => mi.InputValid && mi.Action == ActivePositionAction.Close))
                 foreach (var it in intents)
                     _cloudPendingEntries.Add((timestampUtcMs, it.Symbol, it.HorizonBars));
+            foreach (var (dOpen, held) in _cloudHeldEntryIntents)
+                if (dOpen == timestampUtcMs && !_cloudPendingEntries.Contains((timestampUtcMs, held.Symbol, held.HorizonBars)))
+                    _cloudPendingEntries.Add((timestampUtcMs, held.Symbol, held.HorizonBars));
         }
 
         return new CloudBarEvaluationResult(

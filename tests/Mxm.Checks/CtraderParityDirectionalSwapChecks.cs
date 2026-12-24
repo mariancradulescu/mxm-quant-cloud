@@ -3,6 +3,7 @@
 //            sSwapCost = sSwapRaw < 0 ? -sSwapRaw / minU : 0. SYNTHETIC contract terms only; no authentic swap is invented.
 #nullable enable
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using Mxm.Cloud;
@@ -99,5 +100,47 @@ internal static class CtraderParityDirectionalSwapChecks
               typeof(CloudBarQuote).GetProperty("DirectionalSwapLongPerUnitEur") is not null &&
               typeof(CloudBarQuote).GetProperty("DirectionalSwapShortPerUnitEur") is not null,
             "CPR10-3: Replay and Cloud bars carry optional directional signed daily swap (default null = legacy worst-case)");
+
+
+        // ask-oiqvvc: producer wiring. Replay CLI --input carries synthetic directional values supplied in the JSON.
+        var cliOpts = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
+        var cliSmoke = CleanSlateReplayCli.BuildDeterministicSyntheticSmokeBars(6);
+        var cliJsonDir = System.Text.Json.JsonSerializer.Serialize(new CleanSlateReplayCliInput(
+            cliSmoke.Select(b => b with { DirectionalSwapLongPerUnitEur = -0.000279m, DirectionalSwapShortPerUnitEur = 0.000063m }).ToArray()), cliOpts);
+        var cliJsonNone = System.Text.Json.JsonSerializer.Serialize(new CleanSlateReplayCliInput(cliSmoke), cliOpts);
+        var cliDir = CleanSlateReplayCli.CarryDirectionalSwap(System.Text.Json.JsonSerializer.Deserialize<CleanSlateReplayCliInput>(cliJsonDir, cliOpts)!.Bars);
+        var cliNone = CleanSlateReplayCli.CarryDirectionalSwap(System.Text.Json.JsonSerializer.Deserialize<CleanSlateReplayCliInput>(cliJsonNone, cliOpts)!.Bars);
+        var cliCarried = cliDir.Count == 6 && cliDir.All(b => b.DirectionalSwapLongPerUnitEur == -0.000279m && b.DirectionalSwapShortPerUnitEur == 0.000063m);
+        var cliAbsentNull = cliNone.Count == 6 && cliNone.All(b => b.DirectionalSwapLongPerUnitEur is null && b.DirectionalSwapShortPerUnitEur is null) &&
+            cliSmoke.All(b => b.DirectionalSwapLongPerUnitEur is null && b.DirectionalSwapShortPerUnitEur is null);
+        var cliCost = CleanSlateCompetingCandidatePricing.DirectionalRotationSwapCostPerUnitEur(1, 1, 0.000279m,
+            cliDir[0].DirectionalSwapLongPerUnitEur, cliDir[0].DirectionalSwapShortPerUnitEur);
+        var cliCredit = CleanSlateCompetingCandidatePricing.DirectionalRotationSwapCostPerUnitEur(-1, 1, 0.000279m,
+            cliDir[0].DirectionalSwapLongPerUnitEur, cliDir[0].DirectionalSwapShortPerUnitEur);
+        check(cliCarried && cliAbsentNull && cliCost == 0.000279m && cliCredit == 0m,
+            $"CPR10-4: Replay CLI --input producer carries synthetic directional swap to the rotation (long adverse cost, short credit ignored) and keeps null when absent (carried={cliCarried}, absentNull={cliAbsentNull}, longCost={cliCost}, shortCost={cliCredit})");
+
+        // cBot producers (MxmCloud.CleanSlate.cs) are not compiled into Mxm.Checks: verify each CloudBarQuote producer passes
+        // the resolver's signed directional swap (broker symbol SwapLong/SwapShort converted to EUR per unit).
+        var cbotSrc = FindRepoFile(Path.Combine("src", "Mxm.Cloud", "MxmCloud.CleanSlate.cs"));
+        var cbotText = cbotSrc is null ? string.Empty : File.ReadAllText(cbotSrc);
+        var producers = System.Text.RegularExpressions.Regex.Matches(cbotText, @"new CloudBarQuote\(").Count;
+        var wiredLong = System.Text.RegularExpressions.Regex.Matches(cbotText, @"DirectionalSwapLongPerUnitEur: terms\.SwapLongPerDayPerUnitEur").Count;
+        var wiredShort = System.Text.RegularExpressions.Regex.Matches(cbotText, @"DirectionalSwapShortPerUnitEur: terms\.SwapShortPerDayPerUnitEur").Count;
+        var cliSrc = FindRepoFile(Path.Combine("src", "Mxm.Replay", "CleanSlateReplayCli.cs"));
+        var cliWired = cliSrc is not null && File.ReadAllText(cliSrc).Contains("bars = CarryDirectionalSwap(", StringComparison.Ordinal);
+        check(cbotSrc is not null && producers == 3 && wiredLong == 3 && wiredShort == 3 && cliWired,
+            $"CPR10-5: cBot bar producers wire directional swap from resolved contract terms and Replay CLI input path carries it (cBotProducers={producers}, wiredLong={wiredLong}, wiredShort={wiredShort}, cliWired={cliWired})");
+    }
+
+    private static string? FindRepoFile(string relative)
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+        {
+            var candidate = Path.Combine(d.FullName, relative);
+            if (File.Exists(candidate) && File.Exists(Path.Combine(d.FullName, "docs", "OWNER_SPEC.md"))) return candidate;
+        }
+        var cwd = Path.Combine(Directory.GetCurrentDirectory(), relative);
+        return File.Exists(cwd) ? cwd : null;
     }
 }

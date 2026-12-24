@@ -61,12 +61,19 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
         SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
 
+    // Ledger observation instant. PostFillClose: ledger built from Replay state AFTER StepTimestamp(ts) (positions closed at the
+    // open of bar ts are already gone). PreFillOpen: ledger built from Replay state BEFORE StepTimestamp(ts), i.e. the broker book
+    // at the open of bar ts before any fill of that open (cBot OnBar runs when the new bar opens).
+    private enum LedgerAt { PostFillClose, PreFillOpen }
+
     private sealed record CloudRun(CleanSlateCloudStatelessAdapter Cloud, List<(long Ts, CloudActiveManagementIntent Intent)> Management,
-        int Halts, Dictionary<long, List<string>> LedgerIdsAt);
+        int Halts, Dictionary<long, List<string>> LedgerIdsAt,
+        Dictionary<long, List<CloudAdvisoryOrderIntent>> IntentsAt, Dictionary<long, List<CloudEvaluatedDecision>> DecisionsAt);
 
     /// <summary>Cloud fed with the broker ledger a stateless adapter would observe: positions decided before this close
     /// (entries decided at this close are still pending entries, filled at the next open).</summary>
-    private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream)
+    private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream, LedgerAt ledgerAt = LedgerAt.PostFillClose,
+        string? dropBeforeFillId = null, long dropAtTs = 0)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -76,16 +83,20 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             Array.Empty<CloudBrokerCashFlowRaw>(), Array.Empty<CloudBrokerDealRaw>(), Array.Empty<CloudBrokerOpenPositionRaw>()),
             initialBalanceOverrideEur: Equity);
         var mgmt = new List<(long, CloudActiveManagementIntent)>();
+        var intentsAt = new Dictionary<long, List<CloudAdvisoryOrderIntent>>();
+        var decisionsAt = new Dictionary<long, List<CloudEvaluatedDecision>>();
         var ledgerIds = new Dictionary<long, List<string>>();
         var halts = 0;
         foreach (var row in stream)
         {
             var ts = row[0].TimestampUtcMs;
+            var pre = replay.OpenPositionViews.ToList();
             replay.StepTimestamp(ts, row);
             var eq = replay.ExecutiveDecisions[^1].Partition.EquityEur;
             var deals = replay.BuildResult().BrokerRealizedDeals.Where(d => d.TimestampUtcMs <= ts)
                 .Select(d => new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows)).ToList();
-            var pos = replay.OpenPositionViews.Where(p => p.EntryTimeUtcMs < ts).Select(p =>
+            var source = ledgerAt == LedgerAt.PreFillOpen && (ts == DecisionTs + HourMs || ts == ReduceTs + HourMs) ? pre : replay.OpenPositionViews;
+            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropBeforeFillId is not null && ts == dropAtTs && p.Id == dropBeforeFillId)).Select(p =>
             {
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
@@ -100,8 +111,11 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(ToCloud).ToList(), led);
             if (res.State != CloudStatelessOperationalState.Operational) halts++;
             foreach (var mi in res.ActiveManagementIntents ?? Array.Empty<CloudActiveManagementIntent>()) mgmt.Add((ts, mi));
+            intentsAt[ts] = res.AdvisoryOrderIntents.ToList();
+            decisionsAt[ts] = res.Decisions.ToList();
+
         }
-        return new CloudRun(cloud, mgmt, halts, ledgerIds);
+        return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt);
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
@@ -152,9 +166,10 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             $"CPR9-4: control, unexecuted REDUCE does not abandon the same-close entry (decision={(redDec.Count == 1 ? redDec[0].Decision.Action.ToString() : "none")}, unexecuted={red.ActiveManagementUnexecuted}, entryPresent={redEntry}, aborted={red.HeldEntryFillsAbortedOnUnexecutedActiveClose})");
 
         // Cloud: same fixture, manager CLOSE through the normal Cloud decision path.
-        var cExec = RunCloud(fx);
+        // Executed-CLOSE control observes the ledger at the open of the fill bar (before the fill removes CS-6).
+        var cExec = RunCloud(fx, LedgerAt.PreFillOpen);
         var cUnx = RunCloud(WithoutOpen(fx, DecisionTs + HourMs, "EURUSD"));
-        var cRed = RunCloud(WithoutOpen(fx, ReduceTs + HourMs, "EURUSD"));
+        var cRed = RunCloud(WithoutOpen(fx, ReduceTs + HourMs, "EURUSD"), LedgerAt.PreFillOpen);
         var cClose = cUnx.Management.Where(x => x.Ts == DecisionTs && x.Intent.PositionId == CloseId).ToList();
         check(cExec.Halts == 0 && cUnx.Halts == 0 && cRed.Halts == 0 && cClose.Count == 1 &&
               cClose[0].Intent.Action == ActivePositionAction.Close && cClose[0].Intent.ReasonCode == "CLOSE_EMERGENCY_VOLATILITY_NO_PARTIAL_HEADROOM",
@@ -177,5 +192,48 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             unx.AbortedEmittedCandidates[0].Candidate.Symbol == cUnx.Cloud.AbortedEmittedCandidates[0].Candidate.Symbol;
         check(sameAborted,
             $"CPR9-8: the abandoned emitted candidate is the same (decision, symbol, horizon) in Replay and Cloud (same={sameAborted})");
+
+        // ask-oiqvvc: broker ledger observed at the OPEN of the fill bar, before any fill of that open (cBot OnBar runs when the
+        // new bar opens). A position with an executed planned CLOSE is still in the ledger there; a position missing there
+        // disappeared before the fill.
+        const long FillTs = DecisionTs + HourMs;
+        static bool H12(CloudAdvisoryOrderIntent i, long ts) => i.Symbol == "EURUSD" && i.HorizonBars == 12 && i.TimestampUtcMs == ts;
+        var pExec = RunCloud(fx, LedgerAt.PreFillOpen);
+        var pGone = RunCloud(fx, LedgerAt.PreFillOpen, CloseId, FillTs);
+        var pGoneNoOpen = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), LedgerAt.PreFillOpen, CloseId, FillTs);
+        var pUnx = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), LedgerAt.PreFillOpen);
+        var pRed = RunCloud(WithoutOpen(fx, ReduceTs + HourMs, "EURUSD"), LedgerAt.PreFillOpen);
+        var goneLedgerHasClose = pGone.LedgerIdsAt[FillTs].Contains(CloseId);
+        var execLedgerHasClose = pExec.LedgerIdsAt[FillTs].Contains(CloseId);
+        check(pGone.Halts == 0 && pGoneNoOpen.Halts == 0 && !goneLedgerHasClose && execLedgerHasClose &&
+              pGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && pGoneNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 &&
+              !pGone.Cloud.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == 12) &&
+              pGone.Cloud.ExecutiveEmittedCandidateDigest != pExec.Cloud.ExecutiveEmittedCandidateDigest,
+            $"CPR9-9: Cloud treats a planned active CLOSE as unexecuted when the position is missing from the ledger before the fill, horizon not due, Open present or absent (goneLedgerHasCS6={goneLedgerHasClose}, execLedgerHasCS6={execLedgerHasClose}, abortedGone={pGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, abortedGoneNoOpen={pGoneNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose})");
+
+        // Action path: the entry decided on the same close as a planned full CLOSE is withheld from AdvisoryOrderIntents at the
+        // decision (the cBot submits every advisory intent immediately to DryRunExecutionGateway).
+        var withheld = !pExec.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)) && !pGone.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)) &&
+            !pUnx.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)) &&
+            pExec.DecisionsAt[DecisionTs].Any(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && d.Admitted);
+        check(withheld,
+            $"CPR9-10: Cloud withholds the advisory intent of the same-close entry at the decision while a planned active CLOSE is pending (withheld={withheld}, decisionIntents=[{string.Join(";", pExec.IntentsAt[DecisionTs].Select(i => i.Symbol + "/h" + i.HorizonBars))}])");
+        var goneFillReadmit = pGone.IntentsAt[FillTs].Any(i => i.Symbol == "EURUSD" && i.HorizonBars == 12) ||
+            pGone.DecisionsAt[FillTs].Any(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && d.Admitted);
+        var unxFillReadmit = pUnx.IntentsAt[FillTs].Any(i => i.Symbol == "EURUSD" && i.HorizonBars == 12) ||
+            pUnx.DecisionsAt[FillTs].Any(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && d.Admitted);
+        var unxSkip = pUnx.DecisionsAt[FillTs].Any(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && !d.Admitted && d.Reason == "SKIP_UNEXECUTED_ACTIVE_CLOSE");
+        var goneSkip = pGone.DecisionsAt[FillTs].Any(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && !d.Admitted && d.Reason == "SKIP_UNEXECUTED_ACTIVE_CLOSE");
+        check(!goneFillReadmit && !unxFillReadmit && unxSkip && goneSkip &&
+              pUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1,
+            $"CPR9-11: an abandoned entry is never submitted and is not re-admitted on the fill bar (goneReadmit={goneFillReadmit}, noOpenReadmit={unxFillReadmit}, goneSkip={goneSkip}, noOpenSkip={unxSkip})");
+        var releasedOnce = pExec.IntentsAt[FillTs].Count(i => H12(i, DecisionTs)) == 1 &&
+            pExec.IntentsAt.Where(kv => kv.Key != FillTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
+        check(pExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 && releasedOnce &&
+              pExec.Cloud.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == 12),
+            $"CPR9-12: control, executed active CLOSE releases the withheld advisory intent exactly once at the fill bar (aborted={pExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, releasedOnce={releasedOnce})");
+        var redImmediate = pRed.IntentsAt[ReduceTs].Any(i => H12(i, ReduceTs));
+        check(pRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 && redImmediate,
+            $"CPR9-13: control, unexecuted REDUCE does not withhold or abandon the same-close advisory intent (aborted={pRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, emittedAtDecision={redImmediate})");
     }
 }
