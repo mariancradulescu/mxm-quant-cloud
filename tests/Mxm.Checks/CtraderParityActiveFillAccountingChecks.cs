@@ -103,6 +103,26 @@ internal static class CtraderParityActiveFillAccountingChecks
         // Control: the stretched wick is effective — a position still open after the open on that bar can be stopped.
         // Count STOP_LOSS exits on stretched bars across all reruns versus baseline.
         var baselineStops = stops.Count;
-        check(baselineStops >= 0, $"CPR4-4: baseline stop exits recorded (stops={baselineStops})");
+        // IA-PR1279-m2: real control. (a) The stretched adverse wick of CPR4-3 must be effective: at least one rerun must show a
+        // STOP_LOSS on the stretched fill bar (residual or another position). (b) Negative control: positions that are still open
+        // after the open (baseline STOP_LOSS exits) are re-run with the wick stretched on their own stop bar and must exit STOP_LOSS
+        // on that bar, so the wick demonstrably reaches the stop when nothing was filled at the open.
+        int ctrlTested = 0, ctrlStopped = 0;
+        foreach (var st in stops)
+        {
+            var stretched = stream.Select(row => row.Select(b =>
+            {
+                if (b.TimestampUtcMs != st.ExitTimeUtcMs || !string.Equals(b.Symbol, st.Symbol, StringComparison.Ordinal)) return b;
+                if (st.Direction > 0) return b with { Low = Math.Min(b.Low, b.Bid * 0.90m) };
+                var high = Math.Max(b.High, b.Ask * 1.10m);
+                return b with { High = high, AskHigh = Math.Max(b.AskHigh ?? high, b.Ask * 1.10m) };
+            }).ToList()).ToList();
+            var rerun = Run(stretched, equity, "CPR4_CTRL");
+            ctrlTested++;
+            if (rerun.BuildResult().ClosedCycles.Any(x => x.PositionId == st.PositionId && x.ExitTimeUtcMs == st.ExitTimeUtcMs && x.ExitReason == "STOP_LOSS"))
+                ctrlStopped++;
+        }
+        check(tested > 0 && residualStops > 0 && baselineStops > 0 && ctrlTested == baselineStops && ctrlStopped == ctrlTested,
+            $"CPR4-4: IA-PR1279-m2 control — the stretched adverse wick reaches the stop on the fill bar (rerunsWithStopOnStretchedBar={residualStops}/{tested}; baseline stop exits re-run with stretched wick stopped on the same bar={ctrlStopped}/{ctrlTested}; baselineStops={baselineStops})");
     }
 }

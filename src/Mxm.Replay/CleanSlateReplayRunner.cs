@@ -549,6 +549,10 @@ public sealed class CleanSlateCoreSession
         //     observe the later part of the bar. A stop reached after the open cannot replace a fill executed at the open.
         //     Wave2Eval step 1 (latency horizon exit at the open) precedes step 1b: a position whose ex-ante horizon is
         //     already reached on this bar exits by HORIZON and its pending order is superseded (step 4 below).
+        //     IA-PR1279-m1: when the horizon is due on this bar and an active PendingClose is waiting, the horizon exit is
+        //     executed HERE at this bar's open (Wave2Eval step 1 at the open, before step 1b and before the stops), not at
+        //     the bar close after the stop check. Horizon exits without a pending active order keep the existing step 4 path.
+        ExecuteDueHorizonExitsAtOpenForPendingActive(timestampUtcMs, barBySymbol);
         ExecuteDueActiveManagementFills(timestampUtcMs, barBySymbol, horizonDueSupersedes: true);
 
         // 2b. Check stop-losses on open positions.
@@ -838,6 +842,29 @@ public sealed class CleanSlateCoreSession
             if (string.Equals(_openPositions[i].Id, positionId, StringComparison.Ordinal))
                 return i;
         return -1;
+    }
+
+    /// <summary>IA-PR1279-m1: horizon exit at the open of the bar where the horizon is due, for positions with a pending active order.</summary>
+    private void ExecuteDueHorizonExitsAtOpenForPendingActive(
+        long timestampUtcMs, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
+    {
+        if (_pendingActiveCloseBook.Count == 0) return;
+        for (var i = _openPositions.Count - 1; i >= 0; i--)
+        {
+            var pos = _openPositions[i];
+            if (pos.BarsHeld < pos.HorizonBars) continue;
+            if (!_pendingActiveCloseBook.IsPending(pos.Id)) continue;
+            if (!_pendingActiveDecisionOpenMs.TryGetValue(pos.Id, out var decisionOpenMs)) continue;
+            if (!IsWithinWave2FillWindow(decisionOpenMs, timestampUtcMs)) continue;
+            if (!barBySymbol.TryGetValue(pos.Symbol, out var bar) || bar.Ask < bar.Bid || bar.Bid <= 0m) continue;
+            if (!bar.Open.HasValue || bar.Open.Value <= 0m) continue; // no observed open: existing close-based horizon path
+            var spread = Math.Max(0m, bar.Ask - bar.Bid);
+            var askOpen = bar.AskOpen ?? (bar.Open.Value + spread);
+            var fill = Math.Max(0.00000001m, pos.Direction > 0 ? bar.Open.Value : askOpen);
+            var id = pos.Id;
+            ClosePosition(i, timestampUtcMs, fill, ExitReasonHorizonExit, barBySymbol, applyExitSlippageCost: true);
+            CancelPendingActive(id);
+        }
     }
 
     private void ExecuteDueActiveManagementFills(
