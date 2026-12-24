@@ -1,5 +1,5 @@
 // MXM resume 2026-12-24 — IA-1285 (TEAM_DIRECTION_2026-12-24_2337, internal audit of PR #1285 e4ffc0f2): regression witnesses
-// W2c, W3, W5, W6, W7, W9b. All SYNTHETIC (deterministic fixtures, no broker account, no sealed data, no OOS). Not an economic evaluation.
+// W2c, W3, W5, W6, W7, W9b (updated for IA-1285-M5, see Gate1Ia1285M5SimultaneousPeakChecks). All SYNTHETIC (deterministic fixtures, no broker account, no sealed data, no OOS). Not an economic evaluation.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -197,8 +197,9 @@ internal static class Gate1Ia1285WitnessChecks
         {
             var a = NonShadow();
             var xPos = openX ? new[] { Pos("X", "EURUSD", 1, 10_000m, 8 * H, 1.1000m) } : null;
+            // IA-1285-M5: the X deal is an end-of-bar exit (closed AT the close of bar t10, i.e. t10 + 1 h): a simultaneous leg of bar t10.
             var xDeal = openX ? Array.Empty<CloudBrokerDealRaw>()
-                : new[] { new CloudBrokerDealRaw(1, t10 + 59 * M, "EURUSD", 0m, EntryTimeUtcMs: 8 * H, EntryPrice: 1.1000m, ClosingPrice: 1.1000m, Direction: 1, VolumeUnits: 10_000m) };
+                : new[] { new CloudBrokerDealRaw(1, t10 + H, "EURUSD", 0m, EntryTimeUtcMs: 8 * H, EntryPrice: 1.1000m, ClosingPrice: 1.1000m, Direction: 1, VolumeUnits: 10_000m) };
             Eval(a, t10, new[] { x10, y10 }, Led(t10, E, E, xDeal, xPos));
             var p10 = a.PeakEngine!.EffectivePeakEquityEur; var c10 = a.IntrabarPeakClosedAtBarCloseCount;
             var r = Eval(a, t12, xBarAt12 ? new[] { x12Flat, y12 } : new[] { y12 }, Led(t12, E + 150m, E + 150m, xDeal.Append(yDeal).ToArray(), xPos));
@@ -242,13 +243,14 @@ internal static class Gate1Ia1285WitnessChecks
     internal sealed record ParityOutcome(decimal LivePeak, decimal RestartPeak, decimal LiveDd, decimal RestartDd, bool LiveOpen, bool RestartOpen,
         decimal LivePeakAfterSpike, int Witness, int WitnessAbove, string? LiveHalt, string? RestartHalt);
 
-    internal static ParityOutcome ParityCase(bool twoSymbols, bool restartGrade, bool withCoverage)
+    internal static ParityOutcome ParityCase(bool twoSymbols, bool restartGrade, bool withCoverage, bool hedged = false)
     {
         var cfg = CleanSlateCloudConfig.CreateLiveOperational("IA1285_W9B", requireMatureSignal: false) with { RestartGradeIntrabarPeak = restartGrade };
         var y = OtherSymbol;
         long t9 = Wed + 9 * H, t10 = Wed + 10 * H, t11 = Wed + 11 * H, start = Wed + 8 * H, entry = Wed + 8 * H + 30 * M;
         var pos = new List<CloudBrokerOpenPositionRaw> { Pos("X", "EURUSD", 1, 1000m, entry, 1.1000m) };
         if (twoSymbols) pos.Add(Pos("Y", y, 1, 1000m, entry, 1.1000m));
+        if (hedged) pos.Add(Pos("S", "EURUSD", -1, 1000m, entry, 1.1000m)); // IA-1285-M5: opposite leg on the same symbol
         IReadOnlyDictionary<string, HistoricalSymbolCoverage> CovAt(long lastMinute)
         {
             var d = new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal);
@@ -294,11 +296,13 @@ internal static class Gate1Ia1285WitnessChecks
               one.Witness > 0 && one.WitnessAbove == 0,
             "IA1285-W9b: spike bar t10 then calm bar t11: live peak == restart (Reconstruct + OnBar) peak, live DD == restart DD, same admission (no exit 9 / exit 10 divergence): " + Describe(one));
         var two = ParityCase(twoSymbols: true, restartGrade: true, withCoverage: true);
-        check(two.LivePeak == 1020m && two.RestartPeak == two.LivePeak && two.RestartDd == two.LiveDd && two.LiveOpen == two.RestartOpen && two.WitnessAbove == 0,
-            "IA1285-W9b-2: two positions peaking in different minutes of the same bar: live == restart == Replay sum-of-maxima 1020 (bar-period pass): " + Describe(two));
+        // IA-1285-M5: the true simultaneous portfolio peak. At +20m EURUSD prints 1.1100 while the other symbol's M1 range is
+        // [1.0998, 1.1000] -> certified 1000 + 10 - 0.2 = 1009.8 (<= 1010, never the phantom sum-of-maxima 1020).
+        check(two.LivePeak == 1009.8m && two.LivePeak <= 1010m && two.RestartPeak == two.LivePeak && two.RestartDd == two.LiveDd && two.LiveOpen == two.RestartOpen && two.WitnessAbove == 0,
+            "IA1285-W9b-2: two positions peaking in different minutes of the same bar: live == restart == simultaneous portfolio peak 1009.8 (<= 1010; sum-of-maxima 1020 eliminated): " + Describe(two));
         var noBarPass = ParityCase(twoSymbols: true, restartGrade: false, withCoverage: true);
-        check(noBarPass.LivePeak == noBarPass.RestartPeak && noBarPass.LiveDd == noBarPass.RestartDd && noBarPass.LivePeak == 1010m,
-            "IA1285-W9b-4: control without the restart-grade bar-period pass: still live == restart (bar-quote is witness only), but only the shared-minute bound 1010 < Replay 1020 (the pass is required and active): " + Describe(noBarPass));
+        check(noBarPass.LivePeak == noBarPass.RestartPeak && noBarPass.LiveDd == noBarPass.RestartDd && noBarPass.LivePeak == two.LivePeak,
+            "IA1285-W9b-4: control without the restart-grade bar-period pass: live == restart (bar-quote is witness only) and the shared-minute pass already gives the same simultaneous peak (the bar-period pass adds no phantom): " + Describe(noBarPass));
         var noCov = ParityCase(twoSymbols: false, restartGrade: true, withCoverage: false);
         check(!noCov.LiveOpen && !noCov.RestartOpen,
             "IA1285-W9b-3: restart lacks the historical intrabar coverage => live RESTART_PARITY_HOLD and restart fail-closed: both refuse new risk (no divergence, nothing loosened): " + Describe(noCov));

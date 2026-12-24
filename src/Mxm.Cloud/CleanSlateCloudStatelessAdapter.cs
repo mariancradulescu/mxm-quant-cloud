@@ -37,7 +37,7 @@ public sealed record CleanSlateCloudConfig(
     // closed in (ts, ts + BarPeriodMs]; deals at/before the bar open belong to an earlier bar.
     long BarPeriodMs = 3_600_000L,
     // IA-1285-M3: restart-grade intrabar peak. When true, the stateless restart (ReconstructFromBrokerLedger) and the live
-    // restart-parity shadow add the bar-period (Replay ObserveIntrabarFloatingPeak) pass of HistoricalFloatingPeakReconstructor over the
+    // restart-parity shadow add the bar-period pass (IA-1285-M5 simultaneous rule, as Replay/Cloud) of HistoricalFloatingPeakReconstructor over the
     // authentic M1 coverage, and the OnBar shadow reconstructs up to the close of the evaluated bar. Live and restart then observe the
     // intrabar floating peak through the SAME function on the SAME broker data (no live-only peak source). Opt-in (cBot sets it).
     bool RestartGradeIntrabarPeak = false)
@@ -53,6 +53,19 @@ public sealed record CleanSlateCloudConfig(
             Provenance: provenance,
             RequireMatureSignal: requireMatureSignal,
             MinScoreLowerBound: minScoreLowerBound);
+
+    /// <summary>
+    /// IA-1285-M3/MUT-M3b (TEAM_DIRECTION_2026-12-25_0031): the ONE config of every cBot adapter (START, START_MFE, RESYNC, HALT):
+    /// live operational, chart-timeframe bar period and the restart-grade intrabar peak (RestartGradeIntrabarPeak = true), so a
+    /// continuous session and a restart observe the intrabar floating peak through the same reconstruction. Used by
+    /// MxmCloud.CreateCleanSlateLiveConfig; covered by --gate1-ia-cp-i2.
+    /// </summary>
+    public static CleanSlateCloudConfig CreateCBotLive(string provenance, long barPeriodMs) =>
+        CreateLiveOperational(provenance) with
+        {
+            BarPeriodMs = barPeriodMs > 0L ? barPeriodMs : 3_600_000L,
+            RestartGradeIntrabarPeak = true,
+        };
 
     public static CleanSlateCloudConfig CreateHistoricalQualification(
         string provenance = "CLOUD_STATELESS_HIST_QUAL_300EUR",
@@ -191,6 +204,8 @@ public sealed class CleanSlateCloudStatelessAdapter
     private int _intrabarWitnessAboveRestartCount;
     private decimal _intrabarWitnessMaxExcessNavPerUnit;
     private int _intrabarPeakDealOutsideBarCount;
+    private int _intrabarPeakDealClosedInsideBarCount;
+    private int _intrabarPeakUncertifiableCount;
     /// <summary>IA-1285-M3: closed-bar steps where the bar-quote intrabar peak was computed as a WITNESS only (restart-parity shadow active:
     /// the authoritative intrabar peak is the restart-grade reconstruction shared by live and restart).</summary>
     public int IntrabarPeakWitnessOnlyCount => _intrabarPeakWitnessOnlyCount;
@@ -200,6 +215,10 @@ public sealed class CleanSlateCloudStatelessAdapter
     public decimal IntrabarWitnessMaxExcessNavPerUnit => _intrabarWitnessMaxExcessNavPerUnit;
     /// <summary>IA-1285-M2: closed deals ignored because they were not closed in (open, close] of the current bar (incl. exact bar-open deals).</summary>
     public int IntrabarPeakDealOutsideBarCount => _intrabarPeakDealOutsideBarCount;
+    /// <summary>IA-1285-M5: deals closed strictly inside the bar (or at a non-closing price): realized in E, never a simultaneous intrabar leg.</summary>
+    public int IntrabarPeakDealClosedInsideBarCount => _intrabarPeakDealClosedInsideBarCount;
+    /// <summary>IA-1285-M5: closed-bar steps whose intrabar excursion was refused because an exposure was not certifiable (missing/stale bar, unobserved range, entry inside the bar).</summary>
+    public int IntrabarPeakUncertifiableCount => _intrabarPeakUncertifiableCount;
     private int _intrabarPeakObservationCount;
     private int _intrabarPeakRangeNotObservedCount;
     private int _intrabarPeakEntryInsideBarCount;
@@ -2278,70 +2297,110 @@ public sealed class CleanSlateCloudStatelessAdapter
     private static IReadOnlyList<string> CollectAllOpenPositionIds(CloudBrokerLedgerSnapshot? ledger) =>
         CollectAllExposureIds(ledger);
 
+    /// <summary>IA-1285-M5: result of the simultaneous intrabar excursion of one closed-bar step (pure, testable).</summary>
+    internal readonly record struct IntrabarExcursionResult(
+        decimal? Excursion, int Legs, int Symbols, int BarMissing, int RangeNotObserved, int EntryInsideBar, int DealOutsideBar,
+        int DealClosedInsideBar, int ClosedAtBarClose, bool Blocked);
+
     /// <summary>
-    /// IA-CP-i2 (TEAM_DIRECTION_2026-12-24_2230): Cloud observes the same intrabar floating peak as Replay
-    /// (CleanSlateReplayRunner step 3, ObserveIntrabarFloatingPeak=true: Long at Bar.High, Short at Ask Low = Bar.Low + spread,
-    /// live FX, before the close-of-bar equity). Cloud only has the broker equity E (marked at Bid/Ask, net of costs) and the
-    /// closed bar of each open symbol, so it adds to E the causal excursion from the mark to the intrabar extreme:
-    ///   peak = E + sum dir * (peakPrice - mark) * volume * fx      (mark: Long Bid, Short Ask)
-    /// which is algebraically Replay's realized balance + floating at the intrabar extreme (same costs, same swap instant).
-    /// Only positions held for the whole bar (EntryTimeUtcMs &lt;= bar open) and bars that declare an observed range are used:
-    /// no invented peak. The excursion only raises PeakNavPerUnit (never lowers it, never touches current equity/NAV).
-    /// When cash flows moved the units during this sync, the excursion per unit uses the smaller unit base (conservative).
-    /// IA-1285-M2: only bars whose TimestampUtcMs equals the evaluated step timestamp are read (a symbol without a bar at this step
-    /// contributes nothing: no stale bar re-applied), and a closed deal is included only when it was closed in (open, close] of the
-    /// current bar (TimestampUtcMs > bar open and &lt;= bar open + BarPeriodMs) at the bar closing mark: deals at the exact bar open
-    /// or from earlier bars are never re-included.
-    /// IA-1285-M3: witnessOnly = true (restart-parity shadow active) computes the peak/unit without applying it.
-    /// Returns the observed peak/unit, or null when nothing was observable.
+    /// IA-CP-i2 / IA-1285-M2 / IA-1285-M5 (TEAM_DIRECTION_2026-12-25_0031): simultaneous intrabar excursion of the broker book over the
+    /// closed bar [step, step + BarPeriodMs), relative to the ledger equity E marked at the bar close (Long Bid, Short Ask).
+    /// Legs: open positions held for the whole bar (EntryTimeUtcMs &lt;= bar open) and deals closed AT the bar close
+    /// (TimestampUtcMs == bar open + BarPeriodMs) at the closing mark (end-of-bar exit: open at every intrabar instant, as Replay
+    /// step 3 runs before step 4 horizon exits). Deals closed inside the bar (stop/stop-out, or a closing price != closing mark) stay at
+    /// their realized result inside E, as Replay stops before step 3: never at their floating extreme.
+    /// Per SYMBOL every leg moves to the SAME scenario of the bar: Bid = High (Long at High, Short at High + spread) and Bid = Low
+    /// (Long at Low, Short at Low + spread), so hedged legs never combine Long@High with Short@Low. Across symbols:
+    /// SimultaneousPortfolioPeak.Combine (Best_s + SUM Worst_j; never SUM Best_s), floored at 0 (= E, the close mark).
+    /// Fail-closed to null (no observation, never an invented peak) when any exposure of the bar is not certifiable: its bar is missing
+    /// or stale (TimestampUtcMs != step), its range was not really observed (IntrabarRangeObserved = false), or it entered inside the bar.
+    /// Same rule as Replay ComputeIntrabarPeakEquityEur and Core HistoricalFloatingPeakReconstructor.
+    /// </summary>
+    internal static IntrabarExcursionResult ComputeSimultaneousIntrabarExcursion(CloudBrokerLedgerSnapshot ledger,
+        IReadOnlyDictionary<string, CloudBarQuote> bars, long stepTimestampUtcMs, long barPeriodMs)
+    {
+        if (barPeriodMs <= 0L) barPeriodMs = 3_600_000L;
+        int legs = 0, missing = 0, noRange = 0, entryInside = 0, outside = 0, inside = 0, atClose = 0;
+        var blocked = false;
+        var excBySymbol = new SortedDictionary<string, (decimal AtHigh, decimal AtLow)>(StringComparer.Ordinal);
+        void AddLeg(string symbol, int dir, decimal volume, decimal mark, CloudBarQuote bar, decimal fx)
+        {
+            var spread = Math.Max(0m, bar.Ask - bar.Bid);
+            var pxHigh = dir > 0 ? bar.High : bar.High + spread;
+            var pxLow = dir > 0 ? bar.Low : bar.Low + spread;
+            var excHigh = dir * (pxHigh - mark) * volume * fx;
+            var excLow = dir * (pxLow - mark) * volume * fx;
+            excBySymbol[symbol] = excBySymbol.TryGetValue(symbol, out var acc) ? (acc.AtHigh + excHigh, acc.AtLow + excLow) : (excHigh, excLow);
+            legs++;
+        }
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                if (!bars.TryGetValue(p.Symbol, out var bar) || bar.TimestampUtcMs != stepTimestampUtcMs) { missing++; blocked = true; continue; }
+                if (!bar.IntrabarRangeObserved) { noRange++; blocked = true; continue; }
+                if (p.EntryTimeUtcMs > bar.TimestampUtcMs) { entryInside++; blocked = true; continue; }
+                var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : p.EurPerUnitPerPrice;
+                AddLeg(p.Symbol, p.Direction, p.VolumeUnits, p.Direction > 0 ? bar.Bid : bar.Ask, bar, fx);
+            }
+        }
+        if (ledger.ClosedDeals is not null)
+        {
+            var barCloseUtcMs = stepTimestampUtcMs + barPeriodMs;
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null || d.Direction is not (1 or -1) || d.VolumeUnits is not > 0m || d.EntryTimeUtcMs is not long entryAt || d.ClosingPrice is not > 0m)
+                    continue;
+                if (d.TimestampUtcMs <= stepTimestampUtcMs || d.TimestampUtcMs > barCloseUtcMs) { outside++; continue; }
+                if (d.TimestampUtcMs < barCloseUtcMs) { inside++; continue; } // closed inside the bar: realized in E, not a simultaneous leg
+                if (!bars.TryGetValue(d.Symbol, out var bar) || bar.TimestampUtcMs != stepTimestampUtcMs) { missing++; blocked = true; continue; }
+                if (!bar.IntrabarRangeObserved) { noRange++; blocked = true; continue; }
+                if (entryAt > stepTimestampUtcMs) { entryInside++; blocked = true; continue; }
+                var dir = d.Direction.Value;
+                var closeMark = dir > 0 ? bar.Bid : bar.Ask;
+                if (d.ClosingPrice.Value != closeMark) { inside++; continue; } // stop / stop-out stamped at the close: realized, as Replay step 2
+                var fx = bar.EurPerUnitPerPrice;
+                if (fx <= 0m) { blocked = true; continue; }
+                AddLeg(d.Symbol, dir, d.VolumeUnits.Value, closeMark, bar, fx);
+                atClose++;
+            }
+        }
+        decimal? excursion = null;
+        if (!blocked && legs > 0)
+        {
+            var bounds = new List<(decimal Best, decimal Worst)>(excBySymbol.Count);
+            foreach (var v in excBySymbol.Values)
+                bounds.Add((Math.Max(v.AtHigh, v.AtLow), Math.Min(v.AtHigh, v.AtLow)));
+            var c = SimultaneousPortfolioPeak.Combine(bounds) ?? 0m;
+            excursion = c > 0m ? c : 0m;
+        }
+        return new IntrabarExcursionResult(excursion, legs, excBySymbol.Count, missing, noRange, entryInside, outside, inside, atClose, blocked);
+    }
+
+    /// <summary>
+    /// IA-CP-i2: applies (or, with the restart-parity shadow, only witnesses) the simultaneous intrabar excursion of
+    /// ComputeSimultaneousIntrabarExcursion: peak = E + excursion. The excursion only raises PeakNavPerUnit (never lowers it, never
+    /// touches current equity/NAV). When cash flows moved the units during this sync, the excursion per unit uses the smaller unit base
+    /// (conservative). IA-1285-M3: witnessOnly = true computes the peak/unit without applying it.
+    /// Returns the observed peak/unit, or null when nothing was observable or certifiable.
     /// </summary>
     private decimal? ObserveIntrabarFloatingPeak(CloudBrokerLedgerSnapshot ledger, IReadOnlyDictionary<string, CloudBarQuote> bars, long stepTimestampUtcMs,
         decimal unitsAtSyncStart, bool witnessOnly)
     {
         if (_peakEngine is not { IsValid: true } engine || ledger.OpenPositions is null)
             return null;
-        var barPeriodMs = _config.BarPeriodMs > 0L ? _config.BarPeriodMs : 3_600_000L;
-        decimal excursion = 0m;
-        var used = 0;
-        for (var i = 0; i < ledger.OpenPositions.Count; i++)
-        {
-            var p = ledger.OpenPositions[i];
-            if (p is null) continue;
-            if (!bars.TryGetValue(p.Symbol, out var bar) || bar.TimestampUtcMs != stepTimestampUtcMs) { _intrabarPeakBarMissingCount++; continue; }
-            if (!bar.IntrabarRangeObserved) { _intrabarPeakRangeNotObservedCount++; continue; }
-            if (p.EntryTimeUtcMs > bar.TimestampUtcMs) { _intrabarPeakEntryInsideBarCount++; continue; }
-            var mark = p.Direction > 0 ? bar.Bid : bar.Ask;
-            var peakPrice = p.Direction > 0 ? bar.High : bar.Low + Math.Max(0m, bar.Ask - bar.Bid);
-            var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : p.EurPerUnitPerPrice;
-            excursion += p.Direction * (peakPrice - mark) * p.VolumeUnits * fx;
-            used++;
-        }
-        // Positions held through the close of the bar and closed AT its closing mark (end-of-bar exit, e.g. horizon exit) were open
-        // at the intrabar extreme exactly like in Replay (step 3 runs before step 4 horizon exits). Their broker deal carries side,
-        // volume, entry time and closing price, so the same excursion is causal: dir * (peakPrice - closingPrice) * volume * fx.
-        // Deals closed inside the bar (stop-loss, stop-out: closing price != closing mark) are excluded, as in Replay (stops before step 3).
-        if (ledger.ClosedDeals is not null)
-        {
-            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
-            {
-                var d = ledger.ClosedDeals[i];
-                if (d is null || d.Direction is not (1 or -1) || d.VolumeUnits is not > 0m || d.EntryTimeUtcMs is not long entryAt || d.ClosingPrice is not > 0m)
-                    continue;
-                if (!bars.TryGetValue(d.Symbol, out var bar) || bar.TimestampUtcMs != stepTimestampUtcMs || !bar.IntrabarRangeObserved) continue;
-                if (d.TimestampUtcMs <= bar.TimestampUtcMs || d.TimestampUtcMs > bar.TimestampUtcMs + barPeriodMs) { _intrabarPeakDealOutsideBarCount++; continue; }
-                if (entryAt > bar.TimestampUtcMs) continue;
-                var dir = d.Direction.Value;
-                var closeMark = dir > 0 ? bar.Bid : bar.Ask;
-                if (d.ClosingPrice.Value != closeMark) continue;
-                var peakPrice = dir > 0 ? bar.High : bar.Low + Math.Max(0m, bar.Ask - bar.Bid);
-                var fx = bar.EurPerUnitPerPrice;
-                if (fx <= 0m) continue;
-                excursion += dir * (peakPrice - closeMark) * d.VolumeUnits.Value * fx;
-                used++;
-                _intrabarPeakClosedAtBarCloseCount++;
-            }
-        }
-        if (used == 0) return null;
+        var r = ComputeSimultaneousIntrabarExcursion(ledger, bars, stepTimestampUtcMs, _config.BarPeriodMs);
+        _intrabarPeakBarMissingCount += r.BarMissing;
+        _intrabarPeakRangeNotObservedCount += r.RangeNotObserved;
+        _intrabarPeakEntryInsideBarCount += r.EntryInsideBar;
+        _intrabarPeakDealOutsideBarCount += r.DealOutsideBar;
+        _intrabarPeakDealClosedInsideBarCount += r.DealClosedInsideBar;
+        _intrabarPeakClosedAtBarCloseCount += r.ClosedAtBarClose;
+        if (r.Blocked && r.Legs + r.BarMissing + r.RangeNotObserved + r.EntryInsideBar > 0) _intrabarPeakUncertifiableCount++;
+        if (r.Excursion is not decimal excursion) return null;
         var peakEquity = ledger.EquityEur + excursion;
         if (peakEquity <= 0m) return null;
         var units = engine.Units;

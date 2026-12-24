@@ -233,6 +233,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
 
         CashFlowAndNoInventedPeak(check);
         Gate1Ia1285WitnessChecks.Run(check);
+        Gate1Ia1285M5SimultaneousPeakChecks.Run(check);
     }
 
     // Deterministic single-position scenarios: no invented peak, cash-flow adjusted HWM preserved under intrabar observation.

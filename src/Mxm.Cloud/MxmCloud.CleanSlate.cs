@@ -41,11 +41,7 @@ public partial class MxmCloud
     /// peak through the same reconstruction over the same authentic broker M1 history (no live/restart divergence).
     /// </summary>
     private CleanSlateCloudConfig CreateCleanSlateLiveConfig(string provenance) =>
-        CleanSlateCloudConfig.CreateLiveOperational(provenance) with
-        {
-            BarPeriodMs = CleanSlateOrderLabel.ResolveCanonicalTimeFramePeriodMs(TimeFrame?.ToString()),
-            RestartGradeIntrabarPeak = true,
-        };
+        CleanSlateCloudConfig.CreateCBotLive(provenance, CleanSlateOrderLabel.ResolveCanonicalTimeFramePeriodMs(TimeFrame?.ToString()));
 
     /// <summary>
     /// IA-1285-M1: real closed-bar OHLC for every exposure/roster symbol at the evaluated closed bar. For each symbol (chart symbol,
@@ -85,24 +81,9 @@ public partial class MxmCloud
                     ? chartBars
                     : (Symbols.Exists(s) ? MarketData.GetBars(TimeFrame, s) : null);
                 if (series is null || series.Count < 2) continue;
-                for (var i = series.Count - 2; i >= 0; i--) // closed bars only (index Count - 1 is forming)
-                {
-                    var open = Stamp(series.OpenTimes[i]);
-                    if (open < closedBarOpenMs) break;
-                    if (open != closedBarOpenMs) continue;
-                    var hi = series.HighPrices[i];
-                    var lo = series.LowPrices[i];
-                    if (!double.IsFinite(hi) || !double.IsFinite(lo) || lo <= 0d || hi < lo) break;
-                    result.Add(baseQuote with
-                    {
-                        TimestampUtcMs = closedBarOpenMs,
-                        High = (decimal)hi,
-                        Low = (decimal)lo,
-                        Open = null,
-                        IntrabarRangeObserved = true,
-                    });
-                    break;
-                }
+                var rangeQuote = CleanSlateBrokerLedgerBridge.TryBuildClosedBarRangeQuote(baseQuote, closedBarOpenMs, series.Count,
+                    i => Stamp(series.OpenTimes[i]), i => series.HighPrices[i], i => series.LowPrices[i]);
+                if (rangeQuote is not null) result.Add(rangeQuote);
             }
             catch (Exception)
             {
