@@ -25,10 +25,11 @@ from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
 
 class R1PairFake(ND.NextDevFake):
-    def __init__(self, work, leak_flag_into_control=False, leak_d2_into_r1=False):
+    def __init__(self, work, leak_flag_into_control=False, leak_d2_into_r1=False, d2_exit_offset_ms=0):
         super().__init__(work)
         self.leak = leak_flag_into_control
         self.leak_d2 = leak_d2_into_r1
+        self.d2_exit_offset_ms = d2_exit_offset_ms
 
     def __call__(self, cmd, check=False):
         r = super().__call__(cmd, check)
@@ -39,7 +40,10 @@ class R1PairFake(ND.NextDevFake):
             (out / "native_summary.json").write_text(json.dumps(ns))
         if "--remediation-d2-rejected-feed" in cmd or (self.leak_d2 and "R1_N1_cycle_feed" in str(out) and "R1D2" not in str(out)):
             ns = json.loads((out / "native_summary.json").read_text())
-            ns["remediationD2"] = {"schema": "mxm.remediation.d2.realizable-rejected-candidate-feed.v1", "matured": 5}
+            ns["remediationD2"] = {"schema": "mxm.remediation.d2.realizable-rejected-candidate-feed.v1", "matured": 5,
+                                   "registered": 6, "duplicatePendingSkipped": 1, "invalidSkipped": 0, "capacitySkipped": 0,
+                                   "infeasibleAtMinLotExcluded": 3, "maxOutcomeExitUtc": "2025-10-01T00:00:00Z",
+                                   "maxOutcomeExitUtcMs": Q.OOS_BOUNDARY_MS + self.d2_exit_offset_ms}
             (out / "native_summary.json").write_text(json.dumps(ns))
         return r
 
@@ -101,12 +105,26 @@ class R1PairArms(unittest.TestCase):
         self.assertEqual(strip(trt), strip(d2))  # D2 arm = R1 arm + D2 flag only
         pr = rep["remediationR1Pair"]
         ext = pr["d2Extension"]
-        self.assertEqual(sorted(ext), ["d2Telemetry", "deltaR1D2MinusControl", "deltaR1D2MinusR1"])
+        self.assertEqual(sorted(ext), ["d2InfeasibleAtMinLotExcluded", "d2InfeasibleFraction", "d2MaxOutcomeExitUtc",
+                                       "d2MaxOutcomeExitWithinDev", "d2Telemetry", "deltaR1D2MinusControl", "deltaR1D2MinusR1"])
         self.assertIsNotNone(ext["d2Telemetry"])
         self.assertIn("R1D2_N1_cycle_feed_rejected_feed", pr["arms"])
         self.assertEqual(pr["verdict_epistemic"], "UNDEMONSTRATED")
         pub = [p.name for p in (td / "out").rglob("*") if p.name.split("__")[-1] in Q.PER_TRADE_FILES]
         self.assertEqual(pub, [])
+
+    def test_d2_max_outcome_exit_at_dev_boundary_allowed_and_reported(self):
+        rep, _, _ = self.run_arms(r1_pair=True, r1_pair_d2=True)
+        ext = rep["remediationR1Pair"]["d2Extension"]
+        self.assertEqual(ext["d2MaxOutcomeExitUtc"], "2025-10-01T00:00:00Z")
+        self.assertTrue(ext["d2MaxOutcomeExitWithinDev"])
+        self.assertEqual(ext["d2InfeasibleAtMinLotExcluded"], 3)
+        self.assertAlmostEqual(ext["d2InfeasibleFraction"], 0.3)
+
+    def test_d2_outcome_after_dev_end_fails_closed(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(fake_kw={"d2_exit_offset_ms": 1}, r1_pair=True, r1_pair_d2=True)
+        self.assertIn("MXM_R1_PAIR_D2_OUTCOME_AFTER_DEV_END", str(cm.exception))
 
     def test_d2_requires_r1_pair(self):
         with self.assertRaises(SystemExit) as cm:

@@ -109,9 +109,17 @@ class RemediationD2RejectedFeed(unittest.TestCase):
             self.assertEqual(tel["registered"], tel["matured"] + tel["pendingAtEnd"])
             self.assertEqual(tel["calibratorAccepted"] + tel["calibratorRefused"], tel["matured"])
             self.assertEqual(tel["calibratorRefused"], 0, mode)  # every observation dated <= now (causal gate)
+            # IA-1283-m2: min-lot feasibility filter present, exclusions counted separately
+            self.assertEqual(tel["feasibilityFilter"], "MIN_LOT_WCL_FACTOR_MARGIN_NATIVE")
+            self.assertEqual(tel["infeasibleAtMinLotExcluded"], sum(tel["infeasibleAtMinLotByReason"].values()))
+            # IA-1283-i1: latest outcome exit within the evaluation window
+            if tel["matured"] > 0:
+                self.assertIsNotNone(tel["maxOutcomeExitUtcMs"])
+                self.assertLessEqual(int(tel["maxOutcomeExitUtcMs"]), int(tel["windowEndUtcMs"]))
+            self.assertEqual(int(tel["windowEndUtcMs"]), T.START + DAYS * T.DAY)
             self.assertLess(float(s["maxContinuousDrawdownFraction"]), 0.30, mode)
             self.assertEqual(int(s["drawdownBreachEventsAtOrAbove30Pct"]), 0, mode)
-            print("D2_SYNTHETIC", mode, json.dumps({k: tel[k] for k in ("registered", "matured", "stopExits", "stopGapExits", "horizonExits", "pendingAtEnd")}))
+            print("D2_SYNTHETIC", mode, json.dumps({k: tel[k] for k in ("registered", "infeasibleAtMinLotExcluded", "matured", "stopExits", "stopGapExits", "horizonExits", "pendingAtEnd", "maxOutcomeExitUtc")}))
 
     def test_r1_and_d2_together(self):
         r = self.runs[("CompactAlpha", "r1d2")]

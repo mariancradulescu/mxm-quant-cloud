@@ -553,6 +553,14 @@ def next_dev_reading(stage: Path, out: Path, summaries: dict[str, Any]) -> dict[
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
+def _d2_infeasible_fraction(t: dict[str, Any]) -> float | None:
+    keys = ("infeasibleAtMinLotExcluded", "registered", "duplicatePendingSkipped", "invalidSkipped", "capacitySkipped")
+    if any(t.get(k) is None for k in keys):
+        return None
+    tot = sum(int(t[k]) for k in keys)
+    return None if tot == 0 else int(t["infeasibleAtMinLotExcluded"]) / tot
+
+
 def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: bool = False) -> dict[str, Any]:
     """Paired descriptive reading N1 vs N1+R1 (and N1+R1+D2 on opt-in). No verdict, no promotion. Economic UNDEMONSTRATED."""
     ids = [a["arm_id"] for a in R1_PAIR_ARMS] + ([a["arm_id"] for a in R1_PAIR_D2_ARMS] if with_d2 else [])
@@ -584,10 +592,21 @@ def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: 
         d2s = summaries[d2id]
         if "remediationR1" not in d2s or "remediationD2" not in d2s:
             raise SystemExit("MXM_R1_PAIR_D2_FLAG_NOT_ISOLATED")
+        # IA-1283-i1: D2 counterfactual outcomes are not cycles.csv rows, so the per-trade OOS guard cannot see them.
+        # Their latest exit must be at or before the Dev end (exit exactly at the boundary is allowed; later is OOS).
+        d2t = d2s.get("remediationD2") or {}
+        mx = d2t.get("maxOutcomeExitUtcMs")
+        if mx is not None and int(mx) > OOS_BOUNDARY_MS:
+            raise SystemExit("MXM_R1_PAIR_D2_OUTCOME_AFTER_DEV_END")
+        if "maxOutcomeExitUtcMs" not in d2t:
+            raise SystemExit("MXM_R1_PAIR_D2_MAX_OUTCOME_EXIT_MISSING")
         control["decisionDigestR1D2"] = _find(d2s, "decisionDigestSha256")
         control["cyclesShaR1D2"] = sha(d2id)
         extra = {"deltaR1D2MinusControl": dlt(d2id, "R1_N1_control"), "deltaR1D2MinusR1": dlt(d2id, "R1_N1_cycle_feed"),
-                 "d2Telemetry": d2s.get("remediationD2")}
+                 "d2Telemetry": d2s.get("remediationD2"),
+                 "d2MaxOutcomeExitUtc": d2t.get("maxOutcomeExitUtc"), "d2MaxOutcomeExitWithinDev": True,
+                 "d2InfeasibleAtMinLotExcluded": d2t.get("infeasibleAtMinLotExcluded"),
+                 "d2InfeasibleFraction": _d2_infeasible_fraction(d2t)}
     rep = {"schema": "mxm.remediation.r1.pair.v1", "optIn": True, "window": DEV_WINDOW,
             "arms": {x["arm_id"]: x["role"] for x in R1_PAIR_ARMS + (R1_PAIR_D2_ARMS if with_d2 else ())},
             "control": control, "economics": econ,

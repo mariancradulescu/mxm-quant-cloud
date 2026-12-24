@@ -5,7 +5,8 @@
 // frozen. The existing shadow feed (A1-bis) is mid-to-mid, without stop, margin or de-overlap and stays DISABLED.
 //
 // This observer is NOT that shadow feed. It follows ONLY candidates that passed the executive partition and the risk
-// pre-caps and were then refused by the allocator with REJECT_NO_NET_EDGE, and measures what an executable cycle would
+// pre-caps and were then refused by the allocator with REJECT_NO_NET_EDGE (and, IA-1283-m2, that the caller verified as
+// feasible at the broker minimum lot under the allocator's WCL / factor / margin caps), and measures what an executable cycle would
 // have realized:
 //   * entry at the decision quote side (long ASK, short BID), the candidate's reference price;
 //   * protective stop at the candidate's own stop distance, triggered on the documented side (long BID low <= stop,
@@ -67,7 +68,7 @@ public sealed class RealizableRejectedCandidateObserver
     private sealed class Pending
     {
         public RejectedCandidateRegistration R;
-        public decimal EntryExec, EntryMid, Stop;
+        public decimal EntryExec, EntryMid, Stop, EntrySpread;
         public int BarsHeld;
         public long LastBarOpenMs = long.MinValue;
     }
@@ -109,7 +110,8 @@ public sealed class RealizableRejectedCandidateObserver
         var entryExec = r.Direction > 0 ? r.EntryAsk : r.EntryBid;
         var stop = r.Direction > 0 ? entryExec - r.StopDistancePrice : entryExec + r.StopDistancePrice;
         if (stop <= 0m) { RejectedInvalid++; return false; }
-        _pending.Add(new Pending { R = r, EntryExec = entryExec, EntryMid = (r.EntryBid + r.EntryAsk) / 2m, Stop = stop });
+        _pending.Add(new Pending { R = r, EntryExec = entryExec, EntryMid = (r.EntryBid + r.EntryAsk) / 2m, Stop = stop,
+            EntrySpread = r.EntryAsk - r.EntryBid });
         Registered++;
         return true;
     }
@@ -154,7 +156,12 @@ public sealed class RealizableRejectedCandidateObserver
                 if (p.BarsHeld >= p.R.HorizonBars) { exit = dir > 0 ? b.BidC : b.AskC; reason = ExitHorizon; }
             }
             if (reason is null) continue;
-            var spread = b.AskC - b.BidC;
+            // IA-1283-m1: a stop fill is an intrabar BID (long) / ASK (short) price; the close spread says nothing about the
+            // spread at the stop. Converting it to mid with the close spread let a wide close spread make a stop outcome
+            // LESS negative. For stop exits the half-spread is the SMALLEST known one (entry, bar open, bar close), so the
+            // stop outcome can never be improved by a wider close (or open) spread. Horizon exits fill at the close, so the
+            // close spread is the matching one. Same gross-mid bps scale as executed cycles.
+            var spread = reason == ExitHorizon ? b.AskC - b.BidC : Math.Min(p.EntrySpread, Math.Min(b.AskO - b.BidO, b.AskC - b.BidC));
             var exitMid = dir > 0 ? exit + spread / 2m : exit - spread / 2m;
             var gross = (double)(dir * (exitMid - p.EntryMid) / p.EntryMid * 10_000m);
             var exec = (double)(dir * (exit - p.EntryExec) / p.EntryMid * 10_000m);

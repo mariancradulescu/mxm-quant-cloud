@@ -16,6 +16,9 @@ internal sealed class RemediationD2Flags
     internal bool Enabled => _observer is not null;
     internal long CalibratorAccepted, CalibratorRefused;
     internal double SumGrossBps, SumExecutableBps;
+    internal long InfeasibleAtMinLotExcluded;
+    internal readonly SortedDictionary<string, long> InfeasibleByReason = new(StringComparer.Ordinal);
+    internal long MaxOutcomeExitMs = long.MinValue;
 
     private RemediationD2Flags(bool on) => _observer = on ? new RealizableRejectedCandidateObserver() : null;
 
@@ -31,9 +34,22 @@ internal sealed class RemediationD2Flags
     }
 
     internal void Register(string reason, long decisionTimeMs, string symbol, int direction, int horizonBars, H1Bar bar,
-        decimal stopDistance, decimal stopReserve, string familyKey, string timeframe, CausalVolatilityRegime regime, double rawGrossBps)
+        decimal stopDistance, decimal stopReserve, string familyKey, string timeframe, CausalVolatilityRegime regime, double rawGrossBps,
+        Func<string> minimumLotFeasibility)
     {
         if (_observer is null) return;
+        // IA-1283-m2: only candidates whose broker minimum lot passes the allocator's WCL / factor / margin caps (native,
+        // read-only Mxm.Core MinimumLotFeasibility.Check) may feed the calibrator; the others are counted.
+        if (string.Equals(reason, RealizableRejectedCandidateObserver.EligibleReason, StringComparison.Ordinal))
+        {
+            var feas = minimumLotFeasibility();
+            if (!string.Equals(feas, MinimumLotFeasibility.Feasible, StringComparison.Ordinal))
+            {
+                InfeasibleAtMinLotExcluded++;
+                InfeasibleByReason[feas] = InfeasibleByReason.GetValueOrDefault(feas) + 1;
+                return;
+            }
+        }
         _observer.TryRegister(reason, new RejectedCandidateRegistration(symbol, direction, horizonBars, decisionTimeMs,
             bar.BidC, bar.AskC, stopDistance, stopReserve, familyKey, timeframe, regime, rawGrossBps));
     }
@@ -48,12 +64,15 @@ internal sealed class RemediationD2Flags
             if (calibrator.ObserveIfMatured(o.ToCalibrationObservation(), closeTimeMs)) CalibratorAccepted++; else CalibratorRefused++;
             SumGrossBps += o.GrossMidBps;
             SumExecutableBps += o.ExecutableBps;
+            if (o.ExitTimeUtcMs > MaxOutcomeExitMs) MaxOutcomeExitMs = o.ExitTimeUtcMs;
         }
     }
 
-    internal Dictionary<string, object?> Telemetry()
+    /// <summary>IA-1283-i1: fails closed if any outcome fed to the calibrator exits after the evaluation window end.</summary>
+    internal Dictionary<string, object?> Telemetry(long windowEndMs)
     {
         var o = _observer!;
+        if (MaxOutcomeExitMs != long.MinValue && MaxOutcomeExitMs > windowEndMs) throw new Wave2Failure("D2_OUTCOME_AFTER_WINDOW_END");
         return new()
         {
             ["schema"] = "mxm.remediation.d2.realizable-rejected-candidate-feed.v1",
@@ -76,6 +95,13 @@ internal sealed class RemediationD2Flags
             ["calibratorRefused"] = CalibratorRefused,
             ["meanGrossMidBps"] = o.Matured > 0 ? SumGrossBps / o.Matured : null,
             ["meanExecutableBps"] = o.Matured > 0 ? SumExecutableBps / o.Matured : null,
+            ["feasibilityFilter"] = "MIN_LOT_WCL_FACTOR_MARGIN_NATIVE",
+            ["infeasibleAtMinLotExcluded"] = InfeasibleAtMinLotExcluded,
+            ["infeasibleAtMinLotByReason"] = new SortedDictionary<string, long>(InfeasibleByReason, StringComparer.Ordinal),
+            ["maxOutcomeExitUtc"] = MaxOutcomeExitMs == long.MinValue ? null
+                : DateTimeOffset.FromUnixTimeMilliseconds(MaxOutcomeExitMs).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture),
+            ["maxOutcomeExitUtcMs"] = MaxOutcomeExitMs == long.MinValue ? null : MaxOutcomeExitMs,
+            ["windowEndUtcMs"] = windowEndMs,
         };
     }
 }

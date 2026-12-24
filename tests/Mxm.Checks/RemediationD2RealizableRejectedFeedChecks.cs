@@ -115,6 +115,56 @@ public static class RemediationD2RealizableRejectedFeedChecks
         check(eUp.CalibratedGrossEdgeBps > 0d, "D2_POSITIVE_REALIZABLE_OUTCOMES_THAW_BUCKET");
         check(eDown.CalibratedGrossEdgeBps == 0d, "D2_NEGATIVE_REALIZABLE_OUTCOMES_KEEP_BUCKET_FROZEN");
         check(cfg == new CausalEdgeCalibratorConfig(), "D2_CALIBRATOR_CONFIG_UNCHANGED");
+        // IA-1283-m1 regression (auditor witness W2): same path, same stop, close spread 0.02 vs 0.50.
+        double StopGross(int dir, decimal closeSpread)
+        {
+            var o = new RealizableRejectedCandidateObserver();
+            o.TryRegister("REJECT_NO_NET_EDGE", Reg("X", dir, 6, T0));
+            var bar = dir > 0
+                ? new RealizableBidAskBar("X", T0, T0 + H, 100m, 100.1m, 98.5m, 99.9m, 100.02m, 100.12m, 98.52m, 99.9m + closeSpread)
+                : new RealizableBidAskBar("X", T0, T0 + H, 100m, 101.5m, 99.8m, 100.1m - closeSpread, 100.02m, 101.52m, 99.82m, 100.1m);
+            var r = o.OnBarsClosed(T0 + H, new[] { bar });
+            return r.Count == 1 && r[0].ExitReason != RealizableRejectedCandidateObserver.ExitHorizon ? r[0].GrossMidBps : double.NaN;
+        }
+        var w2Narrow = StopGross(1, 0.02m); var w2Wide = StopGross(1, 0.50m);
+        check(double.IsFinite(w2Narrow) && double.IsFinite(w2Wide) && w2Wide <= w2Narrow, "D2_IA1283_M1_W2_LONG_WIDE_CLOSE_SPREAD_NOT_LESS_NEGATIVE");
+        check(w2Wide == w2Narrow && w2Narrow < -100d, "D2_IA1283_M1_W2_LONG_STOP_INDEPENDENT_OF_CLOSE_SPREAD");
+        var w2sNarrow = StopGross(-1, 0.02m); var w2sWide = StopGross(-1, 0.50m);
+        check(double.IsFinite(w2sNarrow) && w2sWide <= w2sNarrow && w2sNarrow < 0d, "D2_IA1283_M1_W2_SHORT_WIDE_CLOSE_SPREAD_NOT_LESS_NEGATIVE");
+        // stop exit mid uses the smallest known half-spread (entry 0.02 here): long fill 98.97 -> mid 98.98 vs entry mid 100.01
+        check(Math.Abs(w2Narrow - (double)((98.98m - 100.01m) / 100.01m * 10_000m)) < 1e-9, "D2_IA1283_M1_STOP_MID_USES_SMALLEST_KNOWN_SPREAD");
+
+        // IA-1283-m2: native read-only minimum-lot feasibility, parity with Evaluate's granularity caps.
+        CleanSlateCandidate Cand(decimal stop, decimal marginPerUnit, decimal gross, decimal cost = 0.001m) =>
+            new("EURUSD", "FX:EUR", "CA", 1, 1.1m, stop, 0.001m, 0.9m, 0.02m, true, 0.0005m, 0.0005m, gross, cost, 0.002m,
+                marginPerUnit, 1000m, 1000m, 100000m, 1.0d, 1.1m);
+        var book = Array.Empty<CleanSlateExposure>();
+        var cases = new (string Name, decimal Stop, decimal Margin, string Expected)[]
+        {
+            ("FEASIBLE", 0.01m, 0.0333m, MinimumLotFeasibility.Feasible),
+            ("MARGIN", 0.01m, 0.20m, "REJECT_MARGIN_CAP"),
+            ("FACTOR", 0.02m, 0.0333m, "REJECT_FACTOR_CAP"),
+            ("WCL", 0.08m, 0.0333m, "REJECT_GRANULARITY_WCL"),
+        };
+        foreach (var cs in cases)
+        {
+            var alloc = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "synthetic:d2-feasibility"));
+            var peakBefore = alloc.PeakEquityEur;
+            var feasPos = MinimumLotFeasibility.Check(alloc, 300m, 0m, book, Cand(cs.Stop, cs.Margin, 1.0m));
+            var feasNeg = MinimumLotFeasibility.Check(alloc, 300m, 0m, book, Cand(cs.Stop, cs.Margin, 0.0005m)); // edge <= 0
+            MinimumLotFeasibility.Check(alloc, 350m, 0m, book, Cand(cs.Stop, cs.Margin, 0.0005m)); // equity above peak: must not move the peak
+            check(feasPos == cs.Expected, "D2_IA1283_M2_FEASIBILITY_" + cs.Name + "_EXPECTED:" + feasPos);
+            check(feasNeg == feasPos, "D2_IA1283_M2_FEASIBILITY_INDEPENDENT_OF_EDGE_" + cs.Name);
+            check(alloc.PeakEquityEur == peakBefore, "D2_IA1283_M2_FEASIBILITY_READ_ONLY_PEAK_" + cs.Name);
+            var evPos = alloc.Evaluate(300m, 0m, book, Cand(cs.Stop, cs.Margin, 1.0m));
+            var evNeg = alloc.Evaluate(300m, 0m, book, Cand(cs.Stop, cs.Margin, 0.0005m));
+            check(evNeg.Reason == "REJECT_NO_NET_EDGE", "D2_IA1283_M2_NEGATIVE_EDGE_IS_NO_NET_EDGE_" + cs.Name);
+            check(cs.Expected == MinimumLotFeasibility.Feasible ? evPos.Admitted : evPos.Reason == cs.Expected,
+                "D2_IA1283_M2_PARITY_WITH_EVALUATE_" + cs.Name + ":" + evPos.Reason);
+        }
+        check(ContinuousRiskConfig.Canonical == new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "s")).Config,
+            "D2_IA1283_M2_RISK_CONFIG_CANONICAL_UNCHANGED");
+
         // the shadow policy (A1-bis) remains disabled; the observer does not touch it
         check(!new ShadowCalibratorFeedPolicy().FeedMidToMidShadowIntoEdgeCalibrator, "D2_MID_TO_MID_SHADOW_FEED_STILL_DISABLED");
     }

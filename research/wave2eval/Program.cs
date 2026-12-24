@@ -3233,7 +3233,7 @@ internal static class Program
                     }
                 }
                 Count(decision.Reason);
-                d2Flags.Register(decision.Reason, closeTime, s.Symbol, s.Direction, s.Horizon, bar, stopDistance, slipReserve, CalibratorFamilyKey(t.AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps); // D2: identity when off
+                d2Flags.Register(decision.Reason, closeTime, s.Symbol, s.Direction, s.Horizon, bar, stopDistance, slipReserve, CalibratorFamilyKey(t.AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps, () => MinimumLotFeasibility.Check(allocator, equityAtClose, usedMarginAtClose, decisionBook, BuildCandidate(minU))); // D2: identity when off; IA-1283-m2 min-lot feasibility
                 if (!decision.Admitted || decision.VolumeUnits <= 0m) continue;
                 pendingSymbolHorizons.Add((s.Symbol, s.Horizon));
                 activeDirections[s.Symbol] = s.Direction > 0 ? 1 : -1;
@@ -3682,7 +3682,7 @@ internal static class Program
         WriteLedgers(outDir, closed, equityDaily);
         if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
-        if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry();
+        if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
