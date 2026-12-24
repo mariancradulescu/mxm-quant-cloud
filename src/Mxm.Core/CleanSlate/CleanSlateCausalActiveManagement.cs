@@ -194,30 +194,74 @@ public static class CleanSlateCausalActiveManagement
 /// (shared by Replay and Cloud). NOTE: Wave2Eval prices competing candidates with its own broker-terms
 /// commission / swap / FX model, so rotation inputs are economically analogous but not bit-identical.
 /// </summary>
+/// <summary>Market/contract inputs of one competing (rotation) candidate on Replay/Cloud bars.</summary>
+public readonly record struct CleanSlateCompetingCandidateInput(
+    string Symbol,
+    decimal Bid,
+    decimal Ask,
+    decimal EurPerUnitPerPrice,
+    decimal MinVolumeUnits,
+    decimal MarginPerUnitEur,
+    decimal EntryCostPerUnitEur,
+    decimal CloseCostPerUnitEur,
+    decimal MinimumCommissionEur,
+    decimal AdverseSlippagePrice,
+    decimal GapFractionQ99,
+    decimal SwapPerDayPerUnitEur,
+    int RolloverUtcMinute,
+    DayOfWeek TripleSwapWeekday,
+    bool ChargeSwapAtWeekends,
+    long DecisionCloseUtcMs);
+
+/// <summary>
+/// Opportunity-rotation candidate pricing. Mirrors the Wave2Eval competing-candidate construction
+/// (research/wave2eval/Program.cs, "Build competing candidate snapshots for SEM-M1") term by term:
+/// gross at mid, cost = spread + entry/exit commission + adverse swap over the candidate horizon + 2 × slippage,
+/// risk reserve with gap and slippage reserve, rotation cost = expected cost × min units.
+/// Inputs are the per-unit terms carried by Replay/Cloud bars (commission per unit with per-side minimum,
+/// AdverseSlippagePrice as the per-side slippage price, GapFractionQ99, daily swap per unit).
+/// </summary>
 public static class CleanSlateCompetingCandidatePricing
 {
-    public static CompetingCandidateSnapshot? FromExecutiveCandidate(
-        CleanSlateCandidate? cand, CausalRlsSignalCandidate? sig, decimal bid, decimal ask, decimal eurPerUnitPerPrice)
+    public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig)
     {
-        if (cand is null || sig is null || bid <= 0m || ask < bid || eurPerUnitPerPrice <= 0m) return null;
-        var minU = cand.MinVolumeUnits;
+        if (sig is null || b.Bid <= 0m || b.Ask < b.Bid || b.EurPerUnitPerPrice <= 0m) return null;
+        if (sig.Direction == 0 || !double.IsFinite(sig.StopDistanceFraction) || !double.IsFinite(sig.PredictedGrossEdgeBps)) return null;
+        var minU = b.MinVolumeUnits;
         if (minU <= 0m) return null;
-        var mid = (bid + ask) / 2m;
-        var spread = ask - bid;
-        var expNetEur = (cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * minU;
+        var cv = b.EurPerUnitPerPrice;
+        var mid = (b.Bid + b.Ask) / 2m;
+        if (mid <= 0m) return null;
+        var stop = (decimal)sig.StopDistanceFraction * mid;
+        var spread = b.Ask - b.Bid;
+        var slipPrice = Math.Max(0m, b.AdverseSlippagePrice);
+        // Wave2Eval: sSlip = max(spread, slippage price, 0.001 × stop, 0.00001)
+        var slip = Math.Max(spread, Math.Max(slipPrice, Math.Max(0.001m * stop, 0.00001m)));
+        var gap = Math.Max(0m, b.GapFractionQ99);
+        var gross = (decimal)Math.Abs(sig.PredictedGrossEdgeBps) / 10_000m * mid * cv;
+        // Wave2Eval Commission(...)/minU with the per-side minimum enforced by the Replay/Cloud contract terms.
+        var entryComm = Math.Max(Math.Max(0m, b.EntryCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
+        var exitComm = Math.Max(Math.Max(0m, b.CloseCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
+        var horizonHours = Math.Max(0, sig.HorizonHours);
+        long horizonEnd;
+        try { horizonEnd = checked(b.DecisionCloseUtcMs + horizonHours * 3_600_000L); }
+        catch (OverflowException) { return null; }
+        var swapDays = CausalFinancingCostEstimator.CountRolloverSwapDays(
+            b.DecisionCloseUtcMs, horizonEnd, b.RolloverUtcMinute, b.TripleSwapWeekday, b.ChargeSwapAtWeekends);
+        // Wave2Eval: adverse swap only (positive swap credit ignored). Bar daily swap is a positive cost per unit.
+        var swapCost = Math.Max(0m, b.SwapPerDayPerUnitEur) * swapDays;
+        var expCost = spread * cv + entryComm + exitComm + swapCost + 2m * slipPrice * cv;
+        var expNetEur = (gross - expCost) * minU;
         if (expNetEur <= 0m) return null;
-        var notionalEur = minU * mid * eurPerUnitPerPrice;
-        var expNetBps = notionalEur > 0m ? (double)(expNetEur / notionalEur * 10_000m) : 0d;
-        var entryCostBps = notionalEur > 0m
-            ? (double)((spread * eurPerUnitPerPrice / 2m + cand.EntryCostPerUnitEur + cand.AdverseSlippagePrice * eurPerUnitPerPrice) * minU / notionalEur * 10_000m)
-            : 0d;
-        var reqMargin = cand.MarginPerUnitEur * minU;
-        var reqRisk = (Math.Max(cand.StopDistancePrice, mid * cand.GapFractionQ99) + cand.AdverseSlippagePrice) * eurPerUnitPerPrice * minU
-                      + (cand.EntryCostPerUnitEur + cand.CloseCostPerUnitEur) * minU;
-        var rotCost = cand.ExpectedCostPerUnitEur * minU + spread * eurPerUnitPerPrice * minU;
+        var notional = minU * mid * cv;
+        var expNetBps = notional > 0m ? (double)(expNetEur / notional * 10_000m) : 0d;
+        var entryCostBps = notional > 0m ? (double)((spread * cv / 2m + entryComm + slipPrice * cv) * minU / notional * 10_000m) : 0d;
+        var reqMargin = b.MarginPerUnitEur * minU;
+        var reqRisk = (Math.Max(stop, mid * gap) + slip) * cv * minU + (entryComm + exitComm) * minU;
+        var rotCost = expCost * minU;
         if (reqMargin < 0m || reqRisk < 0m || !double.IsFinite(expNetBps) || !double.IsFinite(entryCostBps)) return null;
         return new CompetingCandidateSnapshot(
-            cand.Symbol, sig.FamilyId, sig.Timeframe, cand.Direction,
+            b.Symbol, sig.FamilyId, sig.Timeframe, sig.Direction,
             expNetBps, expNetEur, reqMargin, reqRisk, Math.Max(0m, rotCost), Math.Max(0d, entryCostBps));
     }
 }

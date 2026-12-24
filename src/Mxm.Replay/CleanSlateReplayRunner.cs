@@ -1050,7 +1050,7 @@ public sealed class CleanSlateCoreSession
         _ = legacySignals;
     }
 
-    /// <summary>Opportunity-rotation candidates from the executive executable signals, priced with canonical executive economics.</summary>
+    /// <summary>Opportunity-rotation candidates from the executive executable signals, priced with the Wave2Eval competing-candidate formula.</summary>
     private List<CompetingCandidateSnapshot> BuildCompetingSnapshots(
         ExecutiveDecisionSet execSet, IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol)
     {
@@ -1058,9 +1058,12 @@ public sealed class CleanSlateCoreSession
         foreach (var es in execSet.ExecutableSignals)
         {
             if (es.Direction == 0 || !barBySymbol.TryGetValue(es.Symbol, out var bar)) continue;
-            var cand = BuildCandidateFromExecutive(bar, es);
-            if (cand is null) continue;
-            var snap = CleanSlateCompetingCandidatePricing.FromExecutiveCandidate(cand, es, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice);
+            if (BuildCandidateFromExecutive(bar, es) is null) continue; // same validity gate as before
+            var snap = CleanSlateCompetingCandidatePricing.FromBarTerms(new CleanSlateCompetingCandidateInput(
+                bar.Symbol, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice, bar.MinVolumeUnits, bar.MarginPerUnitEur,
+                bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, _config.MinimumCommissionPerSide ? bar.MinimumCommissionEur : 0m,
+                bar.AdverseSlippagePrice, bar.GapFractionQ99, bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
+                bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs), es);
             if (snap is not null) list.Add(snap);
         }
         return list;

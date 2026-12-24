@@ -835,8 +835,12 @@ public sealed class CleanSlateCloudStatelessAdapter
         foreach (var es in execSet.ExecutableSignals)
         {
             if (es.Direction == 0 || !barBySymbol.TryGetValue(es.Symbol, out var cb)) continue;
-            var cand = CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(cb, es);
-            var snap = CleanSlateCompetingCandidatePricing.FromExecutiveCandidate(cand, es, cb.Bid, cb.Ask, cb.EurPerUnitPerPrice);
+            if (CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(cb, es) is null) continue; // same validity gate as before
+            var snap = CleanSlateCompetingCandidatePricing.FromBarTerms(new CleanSlateCompetingCandidateInput(
+                cb.Symbol, cb.Bid, cb.Ask, cb.EurPerUnitPerPrice, cb.MinVolumeUnits, cb.MarginPerUnitEur,
+                cb.EntryCostPerUnitEur, cb.CloseCostPerUnitEur, cb.MinimumCommissionEur,
+                cb.AdverseSlippagePrice, cb.GapFractionQ99, cb.SwapPerDayPerUnitEur, cb.RolloverUtcMinute,
+                cb.TripleSwapWeekday, cb.ChargeSwapAtWeekends, timestampUtcMs + 3_600_000L), es);
             if (snap is not null) competing.Add(snap);
         }
 
