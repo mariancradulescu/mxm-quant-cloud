@@ -4,6 +4,7 @@
 Accepts ONLY the exact forms of the passive recorder hooks and of the declared opt-in arm (C'/D) lines. Anything else
 (e.g. "if (q1 is not null) positions.Clear();", a statement followed by "// q1", a hook whose arguments call methods or
 assign) is a violation. It is a static guard; passivity evidence remains the byte-identity tests on synthetic data.
+Default BASE_REF = 5ff3af1f (main containing #1276); the former 0e85f67d default flagged the 5 #1276 lines as violations.
 Usage: python3 -m research.expq1_diff_lint [BASE_REF]   (exit 1 on violations)
 """
 import re
@@ -11,6 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+DEFAULT_BASE_REF = "5ff3af1fcf9e8582c42beef60fc236439bca7740"  # main after #1276 (E14/E180 ManagementSignals); EXP-Q1 parent of PR #1280 merge
 HOOKS = r"(?:Executive|Opportunity|Decision|Admit|ShadowEnqueued|ShadowMatured|Write)"
 # hook arguments: comma-separated terms joined by '+'/'-' (identifier paths with optional [^1] / ["literal"] index, or
 # string literals), optionally ending in 'as string ?? ""'. No '(' ')' '=' ';' '{' '}' => no method call, lambda,
@@ -111,7 +113,7 @@ def diff_against(root, base_ref):
 
 
 if __name__ == "__main__":
-    ref = sys.argv[1] if len(sys.argv) > 1 else "0e85f67dcac2513d96cd452a557066eab8f87c34"
+    ref = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE_REF
     v = lint(diff_against(Path(__file__).resolve().parent.parent, ref))
     print("\n".join(v) if v else "EXPQ1_DIFF_LINT_OK")
     sys.exit(1 if v else 0)

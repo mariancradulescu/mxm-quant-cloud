@@ -2,7 +2,7 @@
 
 Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
     python3 -m unittest research.test_exp_q1_passive_attribution -v
-- Builds the instrumented Wave2Eval and a baseline Wave2Eval from MXM_EXPQ1_BASELINE_REF (default main 0e85f67d).
+- Builds the instrumented Wave2Eval and a baseline Wave2Eval from MXM_EXPQ1_BASELINE_REF (default main 5ff3af1f, which contains #1276 E14/E180 ManagementSignals).
 - Proves on synthetic data (SYNTHETIC_NOT_BROKER_DATA) that native_summary.json (incl. decisionDigestSha256), cycles.csv
   and equity_daily.csv are byte-identical to the baseline with the recorder OFF and ON.
 - Never touches Dev/OOS data, sealed collections, GitHub or any network resource. Economic status stays UNDEMONSTRATED.
@@ -26,7 +26,7 @@ from research import expq1_reconcile as rec  # noqa: E402
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "0e85f67dcac2513d96cd452a557066eab8f87c34")
+BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "5ff3af1fcf9e8582c42beef60fc236439bca7740")  # main after #1276
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")

@@ -99,6 +99,8 @@ D2_TICK = struct.Struct("<qq")  # (unix_ms, price * 1e5) per-side D2 full_sessio
 ACCEPTED_D2_LEAVES = frozenset({"VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES"})
 NON_HARD21_TERMINAL_EXIT_REASONS = frozenset({"END_OF_WINDOW", "FLOOR_GUARD_PENDING_AT_END"})
 
+EXP_Q1_ROSTER_17 = frozenset({"AAPL.US", "AMD.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F", "HK50",
+                              "JPN225-F", "NatGas", "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD"})
 ANNUAL_SYMBOLS = ["AAPL.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F",
                   "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD"]
 CACHE_BRANCH = "evidence/annual-prepared-monetary-cache-49406077996"
@@ -3101,6 +3103,37 @@ def evaluate(args) -> int:
                 fail(e.code.replace("MXM_WAVE2_", ""), out)
             raise
 
+    roster17_arm = bool(getattr(args, "exp_q1_roster_17", False))
+    if roster17_arm:
+        # EXP-Q1 next Dev arm "real 17-symbol roster" (opt-in): the native engine sees ONLY the 17 roster symbols,
+        # i.e. the 8 supplemental NEW_8 symbols are absent from bars (not merely informational as in B').
+        # Filtered COPIES are used so the shared --reuse-bars cache (25 symbols) is never modified.
+        if engine_name != "clean_slate_mhtsr" or (plan or {}).get("window") not in (None, "annual_2024_2025"):
+            fail("EXP_Q1_ROSTER17_DEV_ONLY", out)
+        if not set(EXP_Q1_ROSTER_17) <= set(roster):
+            fail("EXP_Q1_ROSTER17_SYMBOLS_MISSING", out, {"missing": sorted(set(EXP_Q1_ROSTER_17) - set(roster))})
+        r17 = private_dir(scratch / "exp-q1-roster17")
+        for src_csv, name in ((h1_csv, "h1_bid_ask.csv"), (m5_csv, "m5_bid_ask.csv")):
+            with open(src_csv, newline="", encoding="utf-8") as fi, open(r17 / name, "w", newline="", encoding="utf-8") as fo:
+                rd = csv.reader(fi)
+                wr = csv.writer(fo)
+                wr.writerow(next(rd))
+                for row in rd:
+                    if row and row[0] in EXP_Q1_ROSTER_17:
+                        wr.writerow(row)
+        h1_csv, m5_csv = r17 / "h1_bid_ask.csv", r17 / "m5_bid_ask.csv"
+        if gaps_arg is not None and Path(gaps_arg).is_file():
+            with open(gaps_arg, newline="", encoding="utf-8") as fi, open(r17 / "gap_events.csv", "w", newline="", encoding="utf-8") as fo:
+                for line in fi:
+                    sym = line.split(",", 1)[0]
+                    if sym == "symbol" or sym in EXP_Q1_ROSTER_17 or not line.strip():
+                        fo.write(line)
+            gaps_arg = r17 / "gap_events.csv"
+        roster = sorted(EXP_Q1_ROSTER_17)
+        if isinstance(agg, dict):
+            agg = dict(agg)
+            agg["symbols"] = list(roster)
+            agg["expQ1Roster17Arm"] = True
     coverage = coverage_check(h1_csv, m5_csv, roster, from_ms, end_ms)
     if not coverage["complete"]:
         fail("INCOMPLETE_COVERAGE", out, {"problems": coverage["problems"]}, 5)
@@ -3323,6 +3356,8 @@ def main(argv=None) -> int:
                    help="EXP-Q1: emit the passive per-ID registry; sealed with the private ledgers, never public")
     e.add_argument("--exp-q1-informational-symbols", nargs="*", default=None,
                    help="EXP-Q1 arm C': symbols kept informational only (no monetary admission); decision-changing")
+    e.add_argument("--exp-q1-roster-17", action="store_true", default=False,
+                   help="EXP-Q1 next Dev arm: restrict the native evaluation to the real 17-symbol roster (opt-in, Dev-only)")
     e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,
                    help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
     s = sub.add_parser("seal")
