@@ -81,6 +81,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_s1_passive_attribution:
+        description: 'EXP-S1 opt-in (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = also run the passive realizable attribution diagnostic S1_N1_control vs S1_N1_passive_attribution (decision-neutral, MFE/MAE). Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -118,6 +123,7 @@ jobs:
           IN_EXPQ1_NEXT_DEV_ARMS: ${{ inputs.exp_q1_next_dev_arms }}
           IN_REMEDIATION_R1_PAIR: ${{ inputs.remediation_r1_pair }}
           IN_REMEDIATION_R1_PAIR_D2: ${{ inputs.remediation_r1_pair_d2 }}
+          IN_EXP_S1_PASSIVE_ATTRIBUTION: ${{ inputs.exp_s1_passive_attribution }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -175,6 +181,12 @@ jobs:
           r1_pair_d2 = r1_pair_d2_raw == "true"
           if r1_pair_d2 and not r1_pair:
               raise SystemExit("MXM_RESEARCH_REMEDIATION_R1_PAIR_D2_REQUIRES_R1_PAIR")
+          exp_s1_raw = os.environ.get("IN_EXP_S1_PASSIVE_ATTRIBUTION", "").strip().lower()
+          if exp_s1_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_S1_PASSIVE_ATTRIBUTION_INVALID")
+          exp_s1 = exp_s1_raw == "true"
+          if exp_s1 and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_S1_PASSIVE_ATTRIBUTION_DEV_ONLY")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -276,6 +288,8 @@ jobs:
               plan["remediationR1Pair"] = True  # PR #1283 opt-in only; absent when false so the default plan is unchanged
           if r1_pair_d2:
               plan["remediationR1PairD2"] = True  # PR #1283 D2 opt-in only (requires remediationR1Pair); absent when false
+          if exp_s1:
+              plan["expS1PassiveAttribution"] = True  # EXP-S1 opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -454,7 +468,8 @@ jobs:
                               "--output-dir", str(out_dir)]
                               + (["--next-dev-arms"] if plan.get("expQ1NextDevArms") is True else [])
                               + (["--r1-pair"] if plan.get("remediationR1Pair") is True else [])
-                              + (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else []),
+                              + (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else [])
+                              + (["--exp-s1-passive"] if plan.get("expS1PassiveAttribution") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"

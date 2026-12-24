@@ -3193,6 +3193,8 @@ def evaluate(args) -> int:
         cfg_payload["remediationCompleteCycleCalibrationFeed"] = True  # R1 remediation (decision-changing, opt-in, Dev)
     if getattr(args, "remediation_d2_rejected_feed", False):
         cfg_payload["remediationRealizableRejectedCandidateFeed"] = True  # D2 remediation (decision-changing, opt-in, Dev)
+    if getattr(args, "exp_s1_passive_attribution", False):
+        cfg_payload["expS1PassiveRealizableAttribution"] = True  # EXP-S1 passive realizable attribution (decision-neutral, opt-in, Dev)
     write_json(cfg, cfg_payload)
     dotnet, dll, env = build_native(scratch / "native-build")
     if (scratch / "native-out").exists():
@@ -3374,6 +3376,8 @@ def main(argv=None) -> int:
                    help="R1 remediation (opt-in, Dev): complete-cycle calibration feed incl. partial legs; decision-changing")
     e.add_argument("--remediation-d2-rejected-feed", action="store_true", default=False,
                    help="D2 remediation (opt-in, Dev): realizable REJECT_NO_NET_EDGE candidate calibration feed; decision-changing")
+    e.add_argument("--exp-s1-passive-attribution", action="store_true", default=False,
+                   help="EXP-S1 (opt-in, Dev): passive realizable attribution + MFE/MAE on all candidates; decision-neutral")
     s = sub.add_parser("seal")
     s.add_argument("--work", required=True)
     i = sub.add_parser("inspect")
