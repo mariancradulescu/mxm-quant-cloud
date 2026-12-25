@@ -21,7 +21,7 @@ namespace Mxm.Wave2Eval;
 /// pipeline (ranker, calibrator, XIX-A, breaker, DD throttle, two-tier caps, allocator, costs) as CompactAlpha candidates.
 /// Economic verdict: UNDEMONSTRATED.
 /// </summary>
-internal sealed class ExpAbFlags
+internal sealed partial class ExpAbFlags
 {
     internal const string ConfigPassive = "expAbPassiveTelemetry";
     internal const string ConfigPistaA = "expAbPistaAAsymmetricExit";
@@ -33,6 +33,11 @@ internal sealed class ExpAbFlags
     // EXP-AB+C1 V1/V2 passive telemetry (opt-in, default OFF): implies the combined passive telemetry and adds
     // symbol x exit-month x exit-reason x family/horizon, the rule-4 evaluation state and the FloorGuard event context.
     internal const string ConfigV1V2 = "expAbC1V1V2PassiveTelemetry";
+    // EXP-AB+C1 V3 (opt-in, default OFF; ExpAbV3.cs): Factor A class x family x horizon pooled soft-demote (OR rule), Factor B
+    // B2 multi-horizon {8, 12, 24}, and the V3 passive telemetry (implies the V1/V2 passive telemetry). Booleans only (fail-closed).
+    internal const string ConfigV3ClassPooling = "expAbV3ClassFamilyHorizonPooling";
+    internal const string ConfigV3B2MultiHorizon = "expAbV3B2MultiHorizon";
+    internal const string ConfigV3Telemetry = "expAbC1V3PassiveTelemetry";
     internal const string Scope = "DEV_WAVE2EVAL_ONLY";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -42,7 +47,10 @@ internal sealed class ExpAbFlags
     internal bool Combined { get; }
     internal bool V1V2 { get; }
     internal CausalAsymmetricTimeStopMode TimeStopMode { get; }
-    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2;
+    internal bool V3A { get; }
+    internal bool V3B { get; }
+    internal bool V3Tel { get; }
+    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel;
 
     private readonly CausalAsymmetricExitConfig _aCfg = CausalAsymmetricExitConfig.Preregistered;
     private readonly Dictionary<string, CausalAsymmetricExitState> _aState = new(StringComparer.Ordinal);
@@ -63,17 +71,24 @@ internal sealed class ExpAbFlags
     private long _rule4Applied, _rule4Suppressed, _rule4PreemptedByPartial;
 
     private ExpAbFlags(bool passive, bool a, bool b, bool combined = false, bool v1v2 = false,
-        CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard)
+        CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard, bool v3a = false, bool v3b = false, bool v3tel = false)
     {
-        V1V2 = v1v2;
+        V3A = v3a;
+        V3B = v3b;
+        V3Tel = v3tel;
+        V1V2 = v1v2 || v3tel; // the V3 profile always carries the V1/V2 passive telemetry
         TimeStopMode = mode;
         Combined = combined || v1v2; // the V1/V2 profile always carries the combined passive telemetry
         Passive = passive || Combined; // the combined profile always carries the decision-neutral passive telemetry
         PistaA = a;
         PistaB = b;
         if (a) ValidatePistaAConfig(_aCfg);
-        if (b) ValidatePistaBConfig(CausalPistaBConfig.Preregistered);
-        _bEngine = b ? new CausalPistaBSignalEngine(CausalPistaBConfig.Preregistered) : null;
+        var bCfg = v3b ? CausalPistaBConfig.PreregisteredV3B2MultiHorizon : CausalPistaBConfig.Preregistered;
+        if (b && v3b) ValidatePistaBV3Config(bCfg);
+        else if (b) ValidatePistaBConfig(bCfg);
+        _bEngine = b ? new CausalPistaBSignalEngine(bCfg) : null;
+        // V3 Factor A pool: SAME configuration as the per-symbol Wave2Eval adapter (new CausalUnitEconomicsAdapter() = Core defaults)
+        _classPool = v3a || v3tel ? new CausalClassPooledAdapterDemotion(new CausalUnitEconomicsAdapterConfig()) : null;
     }
 
     /// <summary>IA-1287-m4: Track A parameters must equal the preregistered literals (fail-closed).</summary>
@@ -110,13 +125,12 @@ internal sealed class ExpAbFlags
         var mode = ReadTimeStopMode(cfg);
         // fail-closed: a non-standard rule-4 mode without Track A would be silently ignored
         if (mode != CausalAsymmetricTimeStopMode.Standard && !a) throw new Wave2Failure("INPUT_EXP_AB_TIME_STOP_MODE_REQUIRES_PISTA_A");
-        return new ExpAbFlags(
-            ReadBool(cfg, ConfigPassive, "INPUT_EXP_AB_PASSIVE_FLAG_INVALID"),
-            a,
-            ReadBool(cfg, ConfigPistaB, "INPUT_EXP_AB_PISTA_B_FLAG_INVALID"),
-            ReadBool(cfg, ConfigCombined, "INPUT_EXP_AB_C1_COMBINED_FLAG_INVALID"),
-            ReadBool(cfg, ConfigV1V2, "INPUT_EXP_AB_C1_V1V2_FLAG_INVALID"),
-            mode);
+        var passive = ReadBool(cfg, ConfigPassive, "INPUT_EXP_AB_PASSIVE_FLAG_INVALID");
+        var b = ReadBool(cfg, ConfigPistaB, "INPUT_EXP_AB_PISTA_B_FLAG_INVALID");
+        var combined = ReadBool(cfg, ConfigCombined, "INPUT_EXP_AB_C1_COMBINED_FLAG_INVALID");
+        var v1v2 = ReadBool(cfg, ConfigV1V2, "INPUT_EXP_AB_C1_V1V2_FLAG_INVALID");
+        var (v3a, v3b, v3tel) = ReadV3(cfg, b);
+        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel);
     }
 
     /// <summary>Absent -> Standard. Only the exact strings "Standard", "Disabled", "AdverseOnly" are accepted (fail-closed).</summary>
@@ -161,8 +175,11 @@ internal sealed class ExpAbFlags
         if (_bEngine is null) return (entry, management);
         var bars = closedBars.OrderBy(b => b.Symbol, StringComparer.Ordinal).Select(b => new CausalRlsH1Bar(
             b.Symbol, b.OpenMs, b.OpenMs + 3_600_000L, (b.BidO + b.AskO) / 2m, (b.BidH + b.AskH) / 2m, (b.BidL + b.AskL) / 2m, b.MidC, 0d, 0d)).ToList();
+        if (V3A) AssertV3ClassMapping(terms); // V3 Factor A: every tradable roster symbol must carry an ex-ante asset class (fail-closed)
+        if (V3Tel) ObserveV3Bars(closeTime, bars);
         var set = _bEngine.OnTimestampClosed(closeTime, bars, s => terms.TryGetValue(s, out var t) ? t.AssetClass : string.Empty);
         _bSteps++;
+        _bB2Events += set.B2EmittedEvents;
         _bB1 += set.B1Emitted; _bB2 += set.B2Emitted; _bRejConf += set.B2RejectedByConfirmation; _bRejStale += set.B2RejectedStaleConfirmation;
         _bFeedAbsent += set.B2RejectedFeedAbsent; _bAbstainExp += set.B2AbstainExpansion;
         var m = Row(_bByMonth, Month(closeTime), 4);
@@ -176,6 +193,7 @@ internal sealed class ExpAbFlags
             if (!partition.IsExecutable(s.Symbol)) { _bInformationalDropped++; m[3]++; sr[2]++; continue; } // INFORMATIONAL_ONLY: never an order
             tradable.Add(s);
             _bTradablePassed++; m[2]++; sr[1]++;
+            if (V3Tel && s.FamilyId == CausalPistaBSignalEngine.FamilyB2) ObserveV3B2Signal(closeTime, s, st?.AssetClass);
         }
         return (tradable, set.Signals);
     }
@@ -190,6 +208,7 @@ internal sealed class ExpAbFlags
     {
         if (!Enabled) return false;
         if (V1V2) _familyById[p.Id] = p.FamilyId; // passive family bookkeeping (observer only)
+        if (V3Tel) ObserveV3Stop(p); // V3 passive: initial D0 and the stop in force (observer only)
         var curPx = p.Direction > 0 ? hb.BidC : hb.AskC;
         if (!_mfe.TryGetValue(p.Id, out var mf)) mf = (p.Direction, p.EntryExec, p.EntryExec, p.EntryMs);
         mf.Best = p.Direction > 0 ? Math.Max(mf.Best, curPx) : Math.Min(mf.Best, curPx);
@@ -210,7 +229,7 @@ internal sealed class ExpAbFlags
         var abar = new CausalAsymmetricExitBar(curPx, p.BarsHeld, p.Horizon, costCover,
             p.Units, st.Contract.MinimumUnits, st.Contract.VolumeStepUnits);
         var dec = CausalAsymmetricExitPolicy.Step(_aCfg, state, abar, TimeStopMode);
-        if (V1V2 && dec.InputValid) ObserveRule4(p, hb.OpenMs + 3_600_000L, state, abar, dec); // passive observer, after the decision, never feeds back
+        if (V1V2 && dec.InputValid) ObserveRule4(p, hb.OpenMs + 3_600_000L, state, abar, dec, hb.MidC); // passive observer, after the decision, never feeds back
         _aEvaluations++;
         if (!dec.InputValid) { _aInvalid++; return false; }
         _aState[p.Id] = dec.NextState;
@@ -222,6 +241,7 @@ internal sealed class ExpAbFlags
             if (!CausalAsymmetricExitPolicy.IsStrictlyTighter(p.Direction, dec.StopForNextBar, p.StopPrice)) throw new Wave2Failure("EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED");
             p.StopPrice = dec.StopForNextBar; // applies from the next M5 bar only
             _aStopTightenings++;
+            if (V3Tel) _v3LastStop[p.Id] = p.StopPrice; // V3 passive: stop in force (observer only)
         }
         if (dec.Action == ActivePositionAction.Hold) return false;
         var partial = dec.Action == ActivePositionAction.Reduce;
@@ -324,8 +344,9 @@ internal sealed class ExpAbFlags
                 ["stop"] = new Dictionary<string, object?> { ["sigmaMultiple"] = bc.StopSigmaMultiple, ["min"] = bc.MinStopFraction, ["max"] = bc.MaxStopFraction },
                 ["universe"] = "ALL_SYMBOLS_IN_THE_RUN_ROSTER (pure 2x2: roster 17 in every factorial arm; universe 25 only in the separate attribution arm); TRADABLE = UniversePartition(E_t).ExecutableUniverse; NO HARDCODED SYMBOL LIST",
                 ["confirmation"] = "FAIL_CLOSED: absent / stale / short / disagreeing feed -> no B2 signal",
-                ["preregisteredLiteralsVerified"] = CausalPistaBConfig.IsPreregistered(bc),
+                ["preregisteredLiteralsVerified"] = CausalPistaBConfig.IsPreregistered(bc) || (V3B && CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(bc)),
             };
+            if (V3B) ((Dictionary<string, object?>)((Dictionary<string, object?>)t["pistaBParameters"]!)["b2"]!)["additionalHorizonsHours"] = bc.B2AdditionalHorizonsHours.ToList();
             t["pistaBCounters"] = new Dictionary<string, object?>
             {
                 ["steps"] = _bSteps, ["b1Emitted"] = _bB1, ["b2Emitted"] = _bB2, ["b2RejectedByConfirmation"] = _bRejConf,
@@ -379,6 +400,7 @@ internal sealed class ExpAbFlags
                 ["events"] = _floorGuard,
             };
         }
+        if (V3A || V3B || V3Tel) AddV3Telemetry(t, closed);
         if (Combined)
         {
             t["combinedPassiveTelemetry"] = true;
@@ -432,7 +454,7 @@ internal sealed class ExpAbFlags
         _familyById[id] = family ?? string.Empty;
     }
 
-    private void ObserveRule4(Position p, long decisionMs, in CausalAsymmetricExitState before, in CausalAsymmetricExitBar bar, CausalAsymmetricExitDecision dec)
+    private void ObserveRule4(Position p, long decisionMs, in CausalAsymmetricExitState before, in CausalAsymmetricExitBar bar, CausalAsymmetricExitDecision dec, decimal closeMid)
     {
         if (!CausalAsymmetricExitPolicy.Rule4Predicate(_aCfg, before, bar, dec.NextState.BreakEvenArmed)) return;
         var dir = before.Direction;
@@ -451,6 +473,7 @@ internal sealed class ExpAbFlags
             ["closeSide"] = signed < 0m ? "ADVERSE" : signed > 0m ? "FAVOURABLE" : "FLAT",
             ["outcome"] = outcome, ["barsHeld"] = p.BarsHeld, ["progressD0"] = before.InitialStopDistance > 0m ? progress / before.InitialStopDistance : 0m,
         });
+        if (V3Tel) ObserveV3Rule4Mid(p, decisionMs, dir, signed, closeMid, outcome); // V3 passive: mid-based counterfactual side, never feeds back
     }
 
     private List<Dictionary<string, object?>> AggregateRule4()
@@ -736,6 +759,7 @@ internal sealed class ExpAbFlags
               t["combinedPassiveTelemetry"] is true && (string)t["pistaATimeStopMode"]! == "AdverseOnly" &&
               !off.ContainsKey("rule4TimeStopState") && !off.ContainsKey("v1v2PassiveTelemetry"),
             $"EXPABC1V1V2_W2E_PASSIVE_RULE4_STATE_AND_FAMILY_HORIZON (suppressed {r4["suppressedByMode"]}, rows {fh.Count})");
+        SelfTestV3(check, canonical, end);
     }
 
     private static NativeObservedContractTerms Contract(decimal minUnits, decimal stepUnits) => new(

@@ -46,6 +46,7 @@ public static class ExpAb2x2Checks
         B1SigmaNoOverlapAndContiguityX07X08(check);
         B1SigmaOverlapDiscriminatingWitnessMinor1(check);
         TimeStopModesV1V2(check);
+        V3Checks(check);
     }
 
     // MINOR-1 (internal audit PR #1289): discriminating witness for mutant X07 (sigma B1 computed up to the current bar, i.e.
@@ -136,6 +137,135 @@ public static class ExpAb2x2Checks
         var bad = CausalAsymmetricExitPolicy.Step(Cfg, s0, adv, (CausalAsymmetricTimeStopMode)7);
         check(!bad.InputValid && bad.Action == ActivePositionAction.Hold && bad.ReasonCode == CausalAsymmetricExitPolicy.ReasonInputInvalid,
             "EXPABC1V1V2_UNKNOWN_MODE_FAILS_CLOSED");
+    }
+
+    // ---------------- EXP-AB+C1 V3 (2026-12-25, ask-5w77ua): Factor B multi-horizon B2 + Factor A class-pooled soft-demote (Core)
+    private static void V3Checks(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        var v3 = CausalPistaBConfig.PreregisteredV3B2MultiHorizon;
+        List<CausalPistaBSignalSet> FeedWith(CausalPistaBConfig cfg, params List<CausalRlsH1Bar>[] paths)
+        {
+            var e = new CausalPistaBSignalEngine(cfg);
+            var outp = new List<CausalPistaBSignalSet>();
+            foreach (var g in paths.SelectMany(p => p).GroupBy(b => b.CloseTimeUtcMs).OrderBy(g => g.Key))
+                outp.Add(e.OnTimestampClosed(g.Key, g.ToList(), AssetClass));
+            return outp;
+        }
+        // B-1: same causal event -> one candidate per H in {8, 12, 24} with the existing formulas; H24 identical to the frozen engine
+        var path = BreakoutPath("EURUSD", t0, 270, 29, 0.005d, 0.0002d, 0.05d);
+        var multi = FeedWith(v3, path);
+        var single = FeedWith(CausalPistaBConfig.Preregistered, path);
+        var m = multi[^1].Signals.Where(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB2).ToList();
+        var s = single[^1].Signals.Where(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB2).ToList();
+        var h24 = m.FirstOrDefault(x => x.HorizonHours == 24);
+        var sig1h = s.Count == 1 ? s[0].SigmaHorizon / Math.Sqrt(24d) : double.NaN;
+        bool FormulaOk(CausalRlsSignalCandidate c) =>
+            Math.Abs(c.PredictedGrossEdgeBps - 0.25d * sig1h * Math.Sqrt(c.HorizonHours) * 10_000d) <= 1e-9d * Math.Max(1d, c.PredictedGrossEdgeBps) &&
+            Math.Abs(c.StopDistanceFraction - Math.Clamp(1.35d * sig1h * Math.Sqrt(c.HorizonHours), 0.0025d, 0.025d)) <= 1e-12d &&
+            c.Timeframe == "H" + c.HorizonHours && c.Direction == s[0].Direction && c.EdgeLcbBps == 0.5d * c.PredictedGrossEdgeBps;
+        check(s.Count == 1 && string.Join(",", m.Select(x => x.HorizonHours)) == "8,12,24" && m.All(FormulaOk) &&
+              h24 is not null && h24.PredictedGrossEdgeBps == s[0].PredictedGrossEdgeBps && h24.StopDistanceFraction == s[0].StopDistanceFraction &&
+              h24.SigmaHorizon == s[0].SigmaHorizon && h24.ScoreLowerBound == s[0].ScoreLowerBound &&
+              multi[^1].B2Emitted == 3 && multi[^1].B2EmittedEvents == 1 && single[^1].B2Emitted == 1 && single[^1].B2EmittedEvents == 1,
+            $"EXPABC1V3_B2_MULTI_HORIZON_8_12_24_SAME_EVENT_EXISTING_FORMULAS (horizons {string.Join(",", m.Select(x => x.HorizonHours))})");
+        // B-2: no B2 before the breakout in either engine (same causal event only), and B1 untouched (horizon 8, family B1)
+        check(multi.Take(multi.Count - 1).All(x => x.Signals.Count == 0) && single.Take(single.Count - 1).All(x => x.Signals.Count == 0),
+            "EXPABC1V3_B2_MULTI_HORIZON_NO_EXTRA_EVENTS");
+        // B-3: confirmation stays fail-closed for EVERY horizon (equity breakout with US500 down / absent -> 0 candidates)
+        var aapl = BreakoutPath("AAPL.US", t0, 270, 29, 0.005d, 0.0002d, 0.05d);
+        int Aapl(List<CausalPistaBSignalSet> x) => x[^1].Signals.Count(y => y.Symbol == "AAPL.US" && y.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+        check(Aapl(FeedWith(v3, aapl, TrendPath("US500", t0, 300, 0.001d))) == 3 && Aapl(FeedWith(v3, aapl, TrendPath("US500", t0, 300, -0.001d))) == 0 &&
+              Aapl(FeedWith(v3, aapl)) == 0, "EXPABC1V3_B2_MULTI_HORIZON_CONFIRMATION_FAIL_CLOSED_ALL_HORIZONS");
+        // B-4: causality (future bars ignored, prefix invariance) on the random multi-symbol stream with the V3 engine
+        var stream = Stream(900, 23);
+        var keys = stream.Keys.OrderBy(k => k).ToList();
+        var e1 = new CausalPistaBSignalEngine(v3);
+        var e2 = new CausalPistaBSignalEngine(v3);
+        var eq = true; var n3 = 0;
+        for (var i = 0; i < keys.Count; i++)
+        {
+            var a1 = e1.OnTimestampClosed(keys[i], stream[keys[i]], AssetClass);
+            var fut = stream[keys[i]].Concat(i + 1 < keys.Count ? stream[keys[i + 1]] : new List<CausalRlsH1Bar>()).ToList();
+            var a2 = e2.OnTimestampClosed(keys[i], fut, AssetClass);
+            if (Sig(a1) != Sig(a2)) eq = false;
+            n3 += a1.Signals.Count(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+        }
+        check(eq && e2.IgnoredFutureBars > 0, $"EXPABC1V3_B2_MULTI_HORIZON_CAUSAL_FUTURE_BARS_IGNORED (b2 candidates {n3})");
+        // B-5: literals: V3 set is NOT the frozen config, frozen config is NOT V3; invalid sets fail closed at construction
+        var bad = new (string Name, IReadOnlyList<int>? Set)[] { ("desc", new[] { 12, 8 }), ("dup24", new[] { 8, 24 }), ("zero", new[] { 0, 8 }), ("dup", new[] { 8, 8 }), ("null", null) };
+        var notThrown = bad.Where(b => !Throws(() => _ = new CausalPistaBSignalEngine(CausalPistaBConfig.Preregistered with { B2AdditionalHorizonsHours = b.Set! }))).Select(b => b.Name).ToList();
+        check(CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(v3) && !CausalPistaBConfig.IsPreregistered(v3) &&
+              !CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(CausalPistaBConfig.Preregistered) &&
+              !CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(v3 with { B2AdditionalHorizonsHours = new[] { 8, 16 } }) &&
+              !CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(v3 with { B2CompressionRatio = 0.85d }) &&
+              !CausalPistaBConfig.IsPreregisteredV3B2MultiHorizon(null) && notThrown.Count == 0 &&
+              string.Join(",", CausalPistaBConfig.Preregistered.B2EmissionHorizonsHours()) == "24",
+            "EXPABC1V3_B2_MULTI_HORIZON_LITERALS_AND_INVALID_SETS_FAIL_CLOSED (" + string.Join(",", notThrown) + ")");
+
+        // A-1: OR rule is never more permissive (exhaustive over admitted/demoted combinations) and keeps the symbol reason
+        var symOk = new TupleEconomicsAssessment(true, false, 0.7d, -1d, 2d, 12d, "ADMIT_ADAPTER_OK");
+        var symRej = new TupleEconomicsAssessment(false, true, 0d, -5d, 1d, 12d, "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED");
+        var symTrust = new TupleEconomicsAssessment(false, false, 0.2d, -1d, 1d, 12d, "REJECT_RECOVERY_MIN_TRUST");
+        var clsOk = new TupleEconomicsAssessment(true, false, 1d, 3d, 1d, 12d, "ADMIT_ADAPTER_OK");
+        var clsRej = new TupleEconomicsAssessment(false, true, 0d, -4d, 1d, 12d, "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED");
+        var never = true;
+        foreach (var sy in new[] { symOk, symRej, symTrust })
+            foreach (var cl in new[] { clsOk, clsRej })
+            {
+                var r = CausalClassPooledAdapterDemotion.CombineOr(sy, cl);
+                if (r.Admitted && !sy.Admitted) never = false;
+                if (r.Admitted && r.TrustMultiplier > sy.TrustMultiplier) never = false;
+                if (!sy.Admitted && !r.Equals(sy)) never = false;
+            }
+        var orRej = CausalClassPooledAdapterDemotion.CombineOr(symOk, clsRej);
+        check(never && CausalClassPooledAdapterDemotion.CombineOr(symOk, clsOk).Equals(symOk) && !orRej.Admitted &&
+              orRej.ReasonCode == CausalClassPooledAdapterDemotion.ReasonClassSoftDemoted && orRej.TrustMultiplier == 0d,
+            "EXPABC1V3_FACTOR_A_OR_RULE_NEVER_MORE_PERMISSIVE");
+        // A-2: pooling detects a class edge that no single symbol can (6 + 6 obs; per-symbol weight < MinObs 10), same Core config
+        var perSym = new CausalUnitEconomicsAdapter();
+        var pool = new CausalClassPooledAdapterDemotion(perSym.Config);
+        for (var i = 1; i <= 12; i++)
+        {
+            var o = new UnitEconomicsObservation(i % 2 == 0 ? "JPN225-F" : "US500", "PISTAB_B2_VOLREGIME", "H24", -12d, -9d, 3d, i * H, true, 24);
+            perSym.ObserveEpisode(o, i * H);
+            pool.Observe("index", o, i * H);
+        }
+        var sJ = perSym.EvaluateTuple("JPN225-F", "PISTAB_B2_VOLREGIME", "H24", 0d, 13 * H);
+        var cJ = pool.EvaluateClass("INDEX ", "PISTAB_B2_VOLREGIME", "H24", 13 * H);
+        var pool2 = new CausalClassPooledAdapterDemotion();
+        for (var i = 1; i <= 12; i++) pool2.Observe("index", new UnitEconomicsObservation("X", "PISTAB_B2_VOLREGIME", "H24", -12d, -9d, 3d, i * H, false), i * H);
+        var cReal = pool2.EvaluateClass("index", "PISTAB_B2_VOLREGIME", "H24", 13 * H);
+        check(sJ.Admitted && !cReal.Admitted && cReal.ReasonCode == "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED" &&
+              pool.Config == new CausalUnitEconomicsAdapterConfig() && pool2.Config == new CausalUnitEconomicsAdapterConfig() &&
+              cJ.EffectiveObservations > 0d && pool.TupleLabels.Contains("CLASS:index|PISTAB_B2_VOLREGIME|H24"),
+            $"EXPABC1V3_FACTOR_A_CLASS_POOL_DEMOTES_WHERE_SYMBOL_CANNOT_SAME_CORE_CONFIG (symbol {sJ.ReasonCode}, class {cReal.ReasonCode}, w {cJ.EffectiveObservations:R})");
+        // A-3: online causality: future observation ignored; before the 12th observation no class demotion (walk-forward)
+        var pool3 = new CausalClassPooledAdapterDemotion();
+        for (var i = 1; i <= 11; i++) pool3.Observe("fx", new UnitEconomicsObservation("EURUSD", "F", "H1", -10d, -8d, 2d, i * H, false), i * H);
+        var fut1 = pool3.Observe("fx", new UnitEconomicsObservation("GBPUSD", "F", "H1", -10d, -8d, 2d, 99 * H, false), 11 * H);
+        var at11 = pool3.EvaluateClass("fx", "F", "H1", 11 * H);
+        pool3.Observe("fx", new UnitEconomicsObservation("GBPUSD", "F", "H1", -10d, -8d, 2d, 12 * H, false), 12 * H);
+        var at12 = pool3.EvaluateClass("fx", "F", "H1", 12 * H);
+        check(!fut1 && pool3.IgnoredFutureObservations == 1 && at11.Admitted && !at12.Admitted, "EXPABC1V3_FACTOR_A_ONLINE_CAUSAL_NO_LOOKAHEAD");
+        // A-4: ZERO symbol list: decisions depend only on (class, family, timeframe); renaming every symbol changes nothing,
+        //      a different class / family / timeframe is a different tuple; unknown / empty / null class fails closed
+        string Run(Func<int, string> sym)
+        {
+            var p = new CausalClassPooledAdapterDemotion();
+            for (var i = 1; i <= 14; i++) p.Observe("energy", new UnitEconomicsObservation(sym(i), "FAM", "H12", i % 3 == 0 ? 4d : -9d, -7d, 2d, i * H, i % 2 == 0, 12), i * H);
+            var a = p.EvaluateClass("energy", "FAM", "H12", 15 * H);
+            return a.Admitted + "|" + a.EwmaMeanNetBps.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "|" + a.EffectiveObservations.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        var r1 = Run(i => i % 2 == 0 ? "SpotBrent" : "NatGas");
+        var r2 = Run(i => "SYM" + i);
+        var unk = new CausalClassPooledAdapterDemotion();
+        check(r1 == r2 && CausalClassPooledAdapterDemotion.ClassKey("FX ") == "CLASS:fx" && CausalClassPooledAdapterDemotion.ClassKey("unknown") is null &&
+              CausalClassPooledAdapterDemotion.ClassKey("") is null && CausalClassPooledAdapterDemotion.ClassKey(null) is null &&
+              !unk.Observe("unknown", new UnitEconomicsObservation("S", "F", "H1", 1d, 1d, 0d, H, true), H) &&
+              !unk.EvaluateClass(null, "F", "H1", H).Admitted &&
+              unk.EvaluateClass("metal", "F", "H1", H).Admitted,
+            $"EXPABC1V3_FACTOR_A_ZERO_SYMBOL_LIST_SYMBOL_INVARIANT_AND_UNMAPPED_FAIL_CLOSED ({r1})");
     }
 
     private static void PolicyRules(Action<bool, string> check)

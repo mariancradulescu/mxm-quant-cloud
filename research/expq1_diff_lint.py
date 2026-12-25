@@ -141,6 +141,16 @@ EXACT_ADDED |= {
 EXACT_ADDED |= {
     'abFlags.ObserveFloorGuard(c, eqAdverse, allocator, book, toClose, id => { var q = positions.FirstOrDefault(x => x.Id == id); return (q?.Symbol ?? "PENDING_OR_UNKNOWN", q is not null && !fresh.ContainsKey(q.Symbol)); }); // EXP-AB+C1 V1/V2: passive FloorGuard context (no-op unless V1/V2 telemetry is on)',
 }
+# EXP-AB+C1 V3 (2026-12-25, scope DEV_WAVE2EVAL_ONLY, DIRECTOR ask-5w77ua): three Factor A lines. The two observers feed the SAME
+# adapter observation into the class x family x horizon pool (no-op unless V3 Factor A or the V3 telemetry is on); the OR-rule
+# line returns its input unchanged unless "expAbV3ClassFamilyHorizonPooling" is true (strictly more restrictive when on).
+# Default-OFF byte identity and V3 telemetry decision-neutrality are proven by research/test_exp_ab_c1_v3.py.
+EXACT_ADDED |= {
+    "abFlags.ObserveClassEpisode(t.AssetClass, new UnitEconomicsObservation(p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false, OverlapHorizonBars: 1), at); // EXP-AB+C1 V3 Factor A: same observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)",
+    "abFlags.ObserveClassEpisode(terms[mo.Symbol].AssetClass, new UnitEconomicsObservation(mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true, OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime); // EXP-AB+C1 V3 Factor A: same shadow observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)",
+    "adapterEval = abFlags.ApplyClassPooling(adapterEval, t.AssetClass, s.Symbol, s.FamilyId, s.Timeframe, closeTime); // EXP-AB+C1 V3 Factor A: OR rule (symbol || class x family x horizon soft-demoted), strictly more restrictive; identity unless V3 A is on",
+}
+
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
