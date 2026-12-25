@@ -41,6 +41,9 @@ public static class ExpAb2x2Checks
         B2ConfirmationFailClosedM10AndM2(check);
         PreregisteredAndProtections(check);
         DynamicRoles(check);
+        ConfirmationNotRequiredWhitelistM1(check);
+        IndexAsiaConfirmationRequiredX05(check);
+        B1SigmaNoOverlapAndContiguityX07X08(check);
     }
 
     private static void PolicyRules(Action<bool, string> check)
@@ -399,6 +402,126 @@ public static class ExpAb2x2Checks
         var xx = O(x: new ExecutionUnitEconomicsConfig { BreakerMinNetEdgeBps = 3.0d });
         check(xx.XixaBreakerRelaxed && !xx.SoftDemotedRelaxed && !xx.RiskLimitsChanged && O(x: new ExecutionUnitEconomicsConfig { NormalGrossToFrictionMultiple = 1.5d }).XixaBreakerRelaxed,
             "EXPAB_PROTECTIONS_XIXA_BREAKER_RELAXATION_DETECTED");
+        // IA-1287R-m2 / X13: the observer must see a changed XIX-A NormalMinNetEdgeBps (relaxing or tightening)
+        var nne = O(x: new ExecutionUnitEconomicsConfig { NormalMinNetEdgeBps = 1.0d });
+        var nne2 = O(x: new ExecutionUnitEconomicsConfig { NormalMinNetEdgeBps = 2.5d });
+        check(nne.XixaBreakerRelaxed && nne2.XixaBreakerRelaxed && nne.Mismatches.Any(m => m.Contains("NormalMinNetEdgeBps", StringComparison.Ordinal)) &&
+              !nne.SoftDemotedRelaxed && !nne.RiskLimitsChanged,
+            "EXPAB_PROTECTIONS_X13_NORMAL_MIN_NET_EDGE_CHANGE_DETECTED (" + string.Join(",", nne.Mismatches) + ")");
+    }
+
+
+    // IA-1287R-m1: NotRequired only for the explicit whitelist (fx, metal) or US500 itself; unknown / empty / null / unmapped
+    // classes ("unknown", "", "indices", "stock", "oil") are rejected fail-closed (counted as absent feed), never emitted unconfirmed.
+    private static List<CausalPistaBSignalSet> FeedCls(Func<string, string> cls, params List<CausalRlsH1Bar>[] paths)
+    {
+        var e = new CausalPistaBSignalEngine();
+        var outp = new List<CausalPistaBSignalSet>();
+        foreach (var g in paths.SelectMany(p => p).GroupBy(b => b.CloseTimeUtcMs).OrderBy(g => g.Key))
+            outp.Add(e.OnTimestampClosed(g.Key, g.ToList(), cls));
+        return outp;
+    }
+
+    private static void ConfirmationNotRequiredWhitelistM1(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        int Last(List<CausalPistaBSignalSet> s, string sym) => s[^1].Signals.Count(x => x.Symbol == sym && x.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+        var res = new List<string>();
+        var ok = true;
+        foreach (var cls in new[] { "unknown", "", "indices", "stock", "oil", "UNKNOWN", "forex", null! })
+        {
+            var sym = cls is "stock" ? "ORCL.US" : cls is "oil" ? "WTI" : "NAS100";
+            var s = FeedCls(_ => cls!, BreakoutPath(sym, t0, 270, 29, 0.005d, 0.0002d, 0.05d));
+            var n = Last(s, sym);
+            if (n != 0 || s[^1].B2RejectedFeedAbsent < 1) ok = false;
+            res.Add((cls ?? "null") + ":" + n + "/" + s[^1].B2RejectedFeedAbsent);
+        }
+        // whitelist: fx and metal emit without any confirmation feed
+        foreach (var (sym, cls) in new[] { ("EURUSD", "fx"), ("USDJPY", "FX"), ("XAUUSD", "metal") })
+        {
+            var s = FeedCls(_ => cls, BreakoutPath(sym, t0, 270, 29, 0.005d, 0.0002d, 0.05d));
+            var n = Last(s, sym);
+            if (n != 1) ok = false;
+            res.Add(sym + "/" + cls + ":" + n);
+        }
+        // US500 itself: NotRequired even with an unmapped class, and as index without its own feed
+        var u1 = FeedCls(_ => "unknown", BreakoutPath("US500", t0, 270, 29, 0.005d, 0.0002d, 0.05d));
+        var u2 = FeedCls(AssetClass, BreakoutPath("US500", t0, 270, 29, 0.005d, 0.0002d, 0.05d));
+        if (Last(u1, "US500") != 1 || Last(u2, "US500") != 1) ok = false;
+        res.Add("US500:" + Last(u1, "US500") + "/" + Last(u2, "US500"));
+        check(ok, "EXPAB_B2_M1R_NOT_REQUIRED_ONLY_FOR_WHITELIST_FX_METAL_US500_UNKNOWN_FAILS_CLOSED (" + string.Join(", ", res) + ")");
+    }
+
+    // IA-1287R-m2 / X05: index_asia (HK50, JPN225-F) requires the US500 confirmation, fail-closed when absent / disagreeing.
+    private static void IndexAsiaConfirmationRequiredX05(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        var detail = new List<string>();
+        var ok = true;
+        foreach (var sym in new[] { "HK50", "JPN225-F" })
+        {
+            var path = BreakoutPath(sym, t0, 270, 29, 0.005d, 0.0002d, 0.05d);
+            int N(List<CausalPistaBSignalSet> s) => s[^1].Signals.Count(x => x.Symbol == sym && x.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+            var absent = FeedCls(_ => "index_asia", path);
+            var down = FeedCls(s => s == "US500" ? "index_eu_us" : "index_asia", path, TrendPath("US500", t0, 300, -0.001d));
+            var up = FeedCls(s => s == "US500" ? "index_eu_us" : "index_asia", path, TrendPath("US500", t0, 300, 0.001d));
+            if (!(N(absent) == 0 && absent[^1].B2RejectedFeedAbsent >= 1 && N(down) == 0 && down[^1].B2RejectedByConfirmation >= 1 && N(up) == 1)) ok = false;
+            detail.Add(sym + ": absent " + N(absent) + ", disagree " + N(down) + ", confirmed " + N(up));
+        }
+        check(ok, "EXPAB_B2_X05_INDEX_ASIA_CONFIRMATION_REQUIRED (" + string.Join("; ", detail) + ")");
+    }
+
+    // B1 synthetic: leader/follower quiet alternating path; at the end the leader jumps by 'leaderJump' (log) over the last 4 bars
+    // while the follower stays flat. Optional gap: one hour removed inside the leader's 4-bar move window.
+    private static (List<CausalRlsH1Bar> L, List<CausalRlsH1Bar> F) B1Paths(long t0, int n, double quiet, double leaderJump, int gapAtFromEnd = -1)
+    {
+        var L = new List<CausalRlsH1Bar>();
+        var F = new List<CausalRlsH1Bar>();
+        decimal pl = 100m, pf = 100m;
+        for (var i = 0; i < n; i++)
+        {
+            var t = t0 + (i + 1) * H;
+            var k = n - 1 - i; // bars from the end
+            if (k < 4) pl *= (decimal)Math.Exp(leaderJump / 4d); else pl *= 1m + (decimal)(i % 2 == 0 ? quiet : -quiet);
+            pf *= 1m + (decimal)(i % 2 == 0 ? quiet : -quiet);
+            if (gapAtFromEnd >= 0 && k == gapAtFromEnd) t += 0; // placeholder (gap handled below)
+            L.Add(Bar("BTCUSD", t, Math.Round(pl, 6), Math.Round(pl + 0.01m, 6), Math.Round(pl - 0.01m, 6)));
+            F.Add(Bar("ETHUSD", t, Math.Round(pf, 6), Math.Round(pf + 0.01m, 6), Math.Round(pf - 0.01m, 6)));
+        }
+        return (L, F);
+    }
+
+    private static int B1Count(List<CausalRlsH1Bar> l, List<CausalRlsH1Bar> f) =>
+        Feed(l, f).Sum(s => s.Signals.Count(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB1));
+
+    // IA-1287R-m2 / X07 + X08: B1 sigma windows end BEFORE the 4-bar move (no overlap) and the move must be contiguous H1.
+    private static void B1SigmaNoOverlapAndContiguityX07X08(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        // X07: quiet sigma ~ quiet; a leader move of ~2.5 sigma(quiet) over 4 bars -> signal. If sigma included the move, the
+        // move inflates sigma and z falls below 1 -> no signal.
+        var detail = new List<string>();
+        var found = 0;
+        foreach (var jump in new[] { 0.002d, 0.003d, 0.004d, 0.005d, 0.006d, 0.008d })
+        {
+            var (l, f) = B1Paths(t0, 140, 0.001d, jump);
+            var c = B1Count(l, f);
+            if (c > 0) found++;
+            detail.Add(jump + ":" + c);
+        }
+        // baseline: no leader jump -> no B1 signal
+        var (l0, f0) = B1Paths(t0, 140, 0.001d, 0d);
+        var c0 = B1Count(l0, f0);
+        check(found >= 1 && c0 == 0, "EXPAB_B1_X07_SIGMA_EXCLUDES_MEASURED_MOVE (" + string.Join(", ", detail) + ", noJump " + c0 + ")");
+
+        // X08: same emitting case, but the leader misses one H1 bar inside the 4-bar move (a 2h gap) -> no B1 signal.
+        var (l1, f1) = B1Paths(t0, 140, 0.001d, 0.004d);
+        var baseC = B1Count(l1, f1);
+        // remove the leader bar 2 bars before the end and shift nothing: the timestamps then jump by 2h inside the window
+        var lg = l1.Where((b, i) => i != l1.Count - 3).ToList();
+        var fg = f1.Where((b, i) => i != f1.Count - 3).ToList();
+        var gapC = B1Count(lg, fg);
+        check(baseC >= 1 && gapC == 0, "EXPAB_B1_X08_MOVE_MUST_BE_CONTIGUOUS_H1 (contiguous " + baseC + ", gap " + gapC + ")");
     }
 
     private static void DynamicRoles(Action<bool, string> check)

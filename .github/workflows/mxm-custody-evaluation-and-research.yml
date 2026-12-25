@@ -91,6 +91,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_ab_c1_combined:
+        description: 'EXP-AB+C1 combined opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = run the 4 combined arms N1_control, B_pistaA_C1off, B_pistaA_C1on, B_legacyExit_C1on (Track B + Track A/legacy exit x EXP-C1, roster 17, no U25) with preregistered gates and passive symbol x month x exit-reason telemetry. Exclusive with exp_ab_2x2. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -130,6 +135,7 @@ jobs:
           IN_REMEDIATION_R1_PAIR_D2: ${{ inputs.remediation_r1_pair_d2 }}
           IN_EXP_S1_PASSIVE_ATTRIBUTION: ${{ inputs.exp_s1_passive_attribution }}
           IN_EXP_AB_2X2: ${{ inputs.exp_ab_2x2 }}
+          IN_EXP_AB_C1_COMBINED: ${{ inputs.exp_ab_c1_combined }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -199,6 +205,14 @@ jobs:
           exp_ab = exp_ab_raw == "true"
           if exp_ab and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
               raise SystemExit("MXM_RESEARCH_EXP_AB_2X2_DEV_ONLY")
+          exp_ab_c1_raw = os.environ.get("IN_EXP_AB_C1_COMBINED", "").strip().lower()
+          if exp_ab_c1_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_COMBINED_INVALID")
+          exp_ab_c1 = exp_ab_c1_raw == "true"
+          if exp_ab_c1 and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_COMBINED_DEV_ONLY")
+          if exp_ab_c1 and exp_ab:
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -304,6 +318,8 @@ jobs:
               plan["expS1PassiveAttribution"] = True  # EXP-S1 opt-in only; absent when false so the default plan is unchanged
           if exp_ab:
               plan["expAb2x2"] = True  # EXP-AB 2x2 opt-in only; absent when false so the default plan is unchanged
+          if exp_ab_c1:
+              plan["expAbC1Combined"] = True  # EXP-AB+C1 combined opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -484,7 +500,8 @@ jobs:
                               + (["--r1-pair"] if plan.get("remediationR1Pair") is True else [])
                               + (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else [])
                               + (["--exp-s1-passive"] if plan.get("expS1PassiveAttribution") is True else [])
-                              + (["--exp-ab-2x2"] if plan.get("expAb2x2") is True else []),
+                              + (["--exp-ab-2x2"] if plan.get("expAb2x2") is True else [])
+                              + (["--exp-ab-c1-combined"] if plan.get("expAbC1Combined") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"

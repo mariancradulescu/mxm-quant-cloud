@@ -26,13 +26,16 @@ internal sealed class ExpAbFlags
     internal const string ConfigPassive = "expAbPassiveTelemetry";
     internal const string ConfigPistaA = "expAbPistaAAsymmetricExit";
     internal const string ConfigPistaB = "expAbPistaBSignalEngine";
+    // EXP-AB+C1 combined Dev profile (opt-in, default OFF): passive symbol x exit-month x exit-reason aggregates. Observer only.
+    internal const string ConfigCombined = "expAbC1CombinedPassiveTelemetry";
     internal const string Scope = "DEV_WAVE2EVAL_ONLY";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     internal bool Passive { get; }
     internal bool PistaA { get; }
     internal bool PistaB { get; }
-    internal bool Enabled => Passive || PistaA || PistaB;
+    internal bool Combined { get; }
+    internal bool Enabled => Passive || PistaA || PistaB || Combined;
 
     private readonly CausalAsymmetricExitConfig _aCfg = CausalAsymmetricExitConfig.Preregistered;
     private readonly Dictionary<string, CausalAsymmetricExitState> _aState = new(StringComparer.Ordinal);
@@ -46,9 +49,10 @@ internal sealed class ExpAbFlags
     private readonly SortedDictionary<string, long[]> _bByMonth = new(StringComparer.Ordinal); // [B1 emitted, B2 emitted, tradable passed, informational dropped]
     private readonly SortedDictionary<string, long[]> _bBySymbol = new(StringComparer.Ordinal); // [emitted, tradable passed, informational dropped]
 
-    private ExpAbFlags(bool passive, bool a, bool b)
+    private ExpAbFlags(bool passive, bool a, bool b, bool combined = false)
     {
-        Passive = passive;
+        Combined = combined;
+        Passive = passive || combined; // the combined profile always carries the decision-neutral passive telemetry
         PistaA = a;
         PistaB = b;
         if (a) ValidatePistaAConfig(_aCfg);
@@ -87,7 +91,8 @@ internal sealed class ExpAbFlags
     internal static ExpAbFlags Parse(JsonElement cfg) => new(
         ReadBool(cfg, ConfigPassive, "INPUT_EXP_AB_PASSIVE_FLAG_INVALID"),
         ReadBool(cfg, ConfigPistaA, "INPUT_EXP_AB_PISTA_A_FLAG_INVALID"),
-        ReadBool(cfg, ConfigPistaB, "INPUT_EXP_AB_PISTA_B_FLAG_INVALID"));
+        ReadBool(cfg, ConfigPistaB, "INPUT_EXP_AB_PISTA_B_FLAG_INVALID"),
+        ReadBool(cfg, ConfigCombined, "INPUT_EXP_AB_C1_COMBINED_FLAG_INVALID"));
 
     private static string Month(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime.ToString("yyyy-MM", Inv);
 
@@ -285,7 +290,50 @@ internal sealed class ExpAbFlags
                     ["informationalOnlyDropped"] = kv.Value[2] }).ToList(),
             };
         }
+        if (Combined)
+        {
+            t["combinedPassiveTelemetry"] = true;
+            t["symbolMonthExitReason"] = new Dictionary<string, object?>
+            {
+                ["schema"] = "mxm.expab-c1.symbol-month-exit-reason.v1",
+                ["decisionNeutral"] = true,
+                ["monthBasis"] = "EXIT_MONTH_UTC",
+                ["rows"] = SymbolMonthExitReason(closed),
+            };
+        }
         return t;
+    }
+
+    /// <summary>
+    /// EXP-AB+C1 passive telemetry (strictly decision-neutral observer): aggregates the CLOSED legs per (symbol, exit month,
+    /// exit reason): legs, distinct positions, BRUT (mid-to-mid), spread, commission, slippage, swap (signed), NET. Reads the
+    /// finished ledger only; nothing here feeds back into signals, sizing, entries or exits. Aggregates only (no per-trade rows).
+    /// </summary>
+    internal static List<Dictionary<string, object?>> SymbolMonthExitReason(IReadOnlyList<ClosedCycle> closed)
+    {
+        var agg = new SortedDictionary<(string Symbol, string Month, string Reason), decimal[]>(Comparer<(string, string, string)>.Create((x, y) =>
+        {
+            var c = string.CompareOrdinal(x.Item1, y.Item1);
+            if (c != 0) return c;
+            c = string.CompareOrdinal(x.Item2, y.Item2);
+            return c != 0 ? c : string.CompareOrdinal(x.Item3, y.Item3);
+        }));
+        var ids = new Dictionary<(string, string, string), HashSet<string>>();
+        foreach (var c in closed)
+        {
+            var k = (c.Symbol, Month(c.ExitMs), c.ExitReason ?? string.Empty);
+            if (!agg.TryGetValue(k, out var r)) { agg[k] = r = new decimal[8]; ids[k] = new HashSet<string>(StringComparer.Ordinal); }
+            r[0]++; r[1] += c.GrossMidEur; r[2] += c.SpreadCostEur; r[3] += c.CommissionEur; r[4] += c.SlippageEur; r[5] += c.SwapEur; r[6] += c.NetEur;
+            ids[k].Add(c.Id);
+        }
+        return agg.Select(kv => new Dictionary<string, object?>
+        {
+            ["symbol"] = kv.Key.Symbol, ["month"] = kv.Key.Month, ["exitReason"] = kv.Key.Reason,
+            ["legs"] = (long)kv.Value[0], ["positions"] = (long)ids[kv.Key].Count,
+            ["grossMidEur_BRUT"] = kv.Value[1], ["spreadCostEur"] = kv.Value[2], ["commissionEur"] = kv.Value[3],
+            ["slippageEur"] = kv.Value[4], ["swapEur"] = kv.Value[5],
+            ["costsSpreadCommissionSlippageEur"] = kv.Value[2] + kv.Value[3] + kv.Value[4], ["netEur_NET"] = kv.Value[6],
+        }).ToList();
     }
 
     /// <summary>
@@ -362,6 +410,87 @@ internal sealed class ExpAbFlags
               risk["riskLimitsChanged"] is true && risk["softDemotedRelaxed"] is false && (string)tCanon["scope"]! == Scope &&
               tCanon["replayCloudParityClaimed"] is false, "EXPAB_W2E_PROTECTION_FLAGS_OBSERVED_FROM_RUNTIME_CONFIG");
         check(Fails(() => pas.Telemetry(end, atEnd, null!), "EXP_AB_PROTECTIONS_NOT_OBSERVED"), "EXPAB_W2E_PROTECTIONS_REQUIRED");
+
+        // 6. IA-1287R-m2 / X11: the Track A cost cover includes the ADVERSE accrued swap (negative swap), never a positive swap.
+        decimal ArmStop(decimal swap)
+        {
+            var f = P("{\"expAbPistaAAsymmetricExit\": true}");
+            var q = new Position { Id = "S", Symbol = "SYN", Direction = 1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 99m, Horizon = 24, BarsHeld = 1, SwapEur = swap };
+            var pend = new List<(Position Pos, ActivePositionDecision Decision)>();
+            f.ApplyPistaA(q, st, new H1Bar { Symbol = "SYN", BidC = 101m, AskC = 101.02m }, 0.01m, 0.01m, 1m, pend);
+            return q.StopPrice;
+        }
+        var s0 = ArmStop(0m); var sAdv = ArmStop(-20m); var sFav = ArmStop(20m);
+        check(s0 > 100m && sAdv > s0 && Math.Abs((sAdv - s0) - 20m / 1000m) < 0.0000001m && sFav == s0,
+            $"EXPAB_W2E_X11_COST_COVER_INCLUDES_ADVERSE_SWAP (swap0 {s0}, adverse {sAdv}, favourable {sFav})");
+
+        // 7. IA-1287R-m2 / X18: a position whose stop in force is not entry -/+ D0 is NOT initialised by Track A (fail-closed,
+        //    legacy management only, stop untouched, counted in initMismatchSkipped).
+        var mism = P("{\"expAbPistaAAsymmetricExit\": true}");
+        var pm = new Position { Id = "M", Symbol = "SYN", Direction = 1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 98.5m, Horizon = 24, BarsHeld = 1 };
+        var pendM = new List<(Position Pos, ActivePositionDecision Decision)>();
+        var actedM = mism.ApplyPistaA(pm, st, new H1Bar { Symbol = "SYN", BidC = 101.5m, AskC = 101.52m }, 0m, 0m, 1m, pendM);
+        var tm = mism.Telemetry(end, atEnd, canonical);
+        var ok = P("{\"expAbPistaAAsymmetricExit\": true}");
+        var po = new Position { Id = "O", Symbol = "SYN", Direction = 1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 99m, Horizon = 24, BarsHeld = 1 };
+        ok.ApplyPistaA(po, st, new H1Bar { Symbol = "SYN", BidC = 101.5m, AskC = 101.52m }, 0m, 0m, 1m, pendM);
+        var to = ok.Telemetry(end, atEnd, canonical);
+        check(!actedM && pm.StopPrice == 98.5m && pendM.Count == 0 && (long)((Dictionary<string, object?>)tm["pistaACounters"]!)["initMismatchSkipped"]! == 1 &&
+              po.StopPrice > 99m && (long)((Dictionary<string, object?>)to["pistaACounters"]!)["initMismatchSkipped"]! == 0,
+            $"EXPAB_W2E_X18_INITIAL_STOP_MISMATCH_SKIPS_PISTA_A (mismatch stop {pm.StopPrice}, consistent stop {po.StopPrice})");
+
+        // 8. IA-1287R-m3 / X10: INFORMATIONAL_ONLY signals are never an order. A B2 breakout on EURUSD (fx) emitted by the real
+        //    Track B engine passes to the entry pipeline only when the canonical partition says the symbol is executable.
+        static H1Bar HB(string sym, long close, decimal c) => new() { Symbol = sym, OpenMs = close - 3_600_000L, BidO = c, BidH = c + 0.01m, BidL = c - 0.01m, BidC = c, AskO = c, AskH = c + 0.01m, AskL = c - 0.01m, AskC = c };
+        static List<List<H1Bar>> Breakout()
+        {
+            var steps = new List<List<H1Bar>>();
+            var px = 100m; var t = 1_700_000_000_000L / 3_600_000L * 3_600_000L; var i = 0;
+            for (; i < 270; i++) { px *= 1m + (i % 2 == 0 ? 0.005m : -0.005m); t += 3_600_000L; steps.Add(new List<H1Bar> { HB("EURUSD", t, Math.Round(px, 6)) }); }
+            for (var j = 0; j < 29; j++, i++) { px *= 1m + (j % 2 == 0 ? 0.0002m : -0.0002m); t += 3_600_000L; steps.Add(new List<H1Bar> { HB("EURUSD", t, Math.Round(px, 6)) }); }
+            var c = Math.Round(px * 1.05m, 6); t += 3_600_000L; steps.Add(new List<H1Bar> { HB("EURUSD", t, c) });
+            return steps;
+        }
+        var termsFx = new Dictionary<string, SymbolTerms>(StringComparer.Ordinal) { ["EURUSD"] = new SymbolTerms { Symbol = "EURUSD", AssetClass = "fx", Contract = Contract(1000m, 1000m) } };
+        (int Entry, long Dropped, long Passed) RunRole(bool executable)
+        {
+            var f = P("{\"expAbPistaBSignalEngine\": true}");
+            var part = executable ? new UniversePartition(300m, Array.Empty<string>(), new[] { "EURUSD" }, Array.Empty<UniverseExclusion>())
+                                  : new UniversePartition(300m, new[] { "EURUSD" }, Array.Empty<string>(), new[] { new UniverseExclusion("EURUSD", "REJECT_MIN_LOT_WCL_OVER_EQUITY_FRACTION") });
+            var entryCount = 0;
+            foreach (var bars in Breakout())
+            {
+                var res = f.PistaBSignals(bars[0].OpenMs + 3_600_000L, bars, termsFx, part, Array.Empty<CausalRlsSignalCandidate>(), Array.Empty<CausalRlsSignalCandidate>());
+                entryCount += res.Entry.Count(x => x.Symbol == "EURUSD");
+            }
+            var tt = (Dictionary<string, object?>)f.Telemetry(end, atEnd, canonical)["pistaBCounters"]!;
+            return (entryCount, (long)tt["informationalOnlySignalsNeverOrdered"]!, (long)tt["tradableSignalsPassedToPipeline"]!);
+        }
+        var info = RunRole(false); var trad = RunRole(true);
+        check(info.Entry == 0 && info.Dropped >= 1 && info.Passed == 0 && trad.Entry >= 1 && trad.Passed == trad.Entry && trad.Dropped == 0,
+            $"EXPAB_W2E_M3_INFORMATIONAL_ONLY_SIGNAL_NEVER_ORDERED (informational entry {info.Entry}, dropped {info.Dropped}; tradable entry {trad.Entry})");
+
+        // 9. EXP-AB+C1 combined passive telemetry: default OFF emits no key; ON aggregates symbol x exit month x exit reason and
+        //    is otherwise identical to the passive telemetry; invalid value fails closed.
+        var comb = P("{\"expAbC1CombinedPassiveTelemetry\": true}");
+        var legs = new List<ClosedCycle>
+        {
+            new() { Id = "a", Symbol = "EURUSD", ExitMs = end - 40L * 86_400_000L, ExitReason = "STOP", GrossMidEur = 1m, SpreadCostEur = 0.2m, CommissionEur = 0.1m, SlippageEur = 0.05m, SwapEur = -0.01m, NetEur = 0.64m },
+            new() { Id = "a", Symbol = "EURUSD", ExitMs = end - 40L * 86_400_000L, ExitReason = "PARTIAL_ACTIVE_REDUCE", GrossMidEur = 2m, SpreadCostEur = 0.1m, NetEur = 1.9m },
+            new() { Id = "b", Symbol = "EURUSD", ExitMs = end - 40L * 86_400_000L, ExitReason = "STOP", GrossMidEur = -1m, SpreadCostEur = 0.2m, NetEur = -1.2m },
+            new() { Id = "c", Symbol = "AMD.US", ExitMs = end - 3L * 86_400_000L, ExitReason = "HORIZON", GrossMidEur = 0.5m, NetEur = 0.5m },
+        };
+        var tc = comb.Telemetry(end, legs, canonical);
+        var tp = pas.Telemetry(end, legs, canonical);
+        var rows = (List<Dictionary<string, object?>>)((Dictionary<string, object?>)tc["symbolMonthExitReason"]!)["rows"]!;
+        var stop = rows.FirstOrDefault(r => (string)r["symbol"]! == "EURUSD" && (string)r["exitReason"]! == "STOP");
+        tc.Remove("symbolMonthExitReason"); tc.Remove("combinedPassiveTelemetry");
+        check(comb.Enabled && comb.Passive && !comb.PistaA && !comb.PistaB && !tp.ContainsKey("symbolMonthExitReason") && rows.Count == 3 &&
+              stop is not null && (long)stop["legs"]! == 2 && (long)stop["positions"]! == 2 && (decimal)stop["grossMidEur_BRUT"]! == 0m &&
+              (decimal)stop["netEur_NET"]! == -0.56m && (decimal)stop["swapEur"]! == -0.01m && (string)rows[0]["symbol"]! == "AMD.US" &&
+              JsonSerializer.Serialize(tc) == JsonSerializer.Serialize(tp) &&
+              Fails(() => P("{\"expAbC1CombinedPassiveTelemetry\": \"true\"}"), "INPUT_EXP_AB_C1_COMBINED_FLAG_INVALID"),
+            $"EXPABC1_W2E_COMBINED_SYMBOL_MONTH_EXIT_REASON_PASSIVE_AGGREGATES (rows {rows.Count})");
     }
 
     private static NativeObservedContractTerms Contract(decimal minUnits, decimal stepUnits) => new(
