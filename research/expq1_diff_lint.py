@@ -136,6 +136,11 @@ EXACT_ADDED |= {
     'if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config',
     "ExpAbFlags.SelfTest(Check); // EXP-AB behavioural selftest (IA-1287-m6)",
 }
+# EXP-AB+C1 V1/V2 (2026-12-25, scope DEV_WAVE2EVAL_ONLY): one passive FloorGuard context observer line; a no-op unless the
+# opt-in V1/V2 telemetry is on (reads only, returns void). Decision-neutrality is proven by research/test_exp_ab_c1_v1v2.py.
+EXACT_ADDED |= {
+    'abFlags.ObserveFloorGuard(c, eqAdverse, allocator, book, toClose, id => { var q = positions.FirstOrDefault(x => x.Id == id); return (q?.Symbol ?? "PENDING_OR_UNKNOWN", q is not null && !fresh.ContainsKey(q.Symbol)); }); // EXP-AB+C1 V1/V2: passive FloorGuard context (no-op unless V1/V2 telemetry is on)',
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",

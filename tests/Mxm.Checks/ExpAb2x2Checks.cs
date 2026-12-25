@@ -44,6 +44,98 @@ public static class ExpAb2x2Checks
         ConfirmationNotRequiredWhitelistM1(check);
         IndexAsiaConfirmationRequiredX05(check);
         B1SigmaNoOverlapAndContiguityX07X08(check);
+        B1SigmaOverlapDiscriminatingWitnessMinor1(check);
+        TimeStopModesV1V2(check);
+    }
+
+    // MINOR-1 (internal audit PR #1289): discriminating witness for mutant X07 (sigma B1 computed up to the current bar, i.e.
+    // including the measured 4-bar move). Four large alternating leader returns sit exactly in the L returns that belong to the
+    // correct window (ending before the move) but NOT to the overlapping window. Correct sigma is inflated by them -> z < 1 ->
+    // no B1 signal. The overlapping sigma drops them -> z > 1 -> B1 signal. So the mutant emits where the correct code is silent.
+    private static void B1SigmaOverlapDiscriminatingWitnessMinor1(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        const int n = 140;
+        var L = new List<CausalRlsH1Bar>();
+        var F = new List<CausalRlsH1Bar>();
+        decimal pl = 100m, pf = 100m;
+        for (var i = 0; i < n; i++)
+        {
+            var t = t0 + (i + 1) * H;
+            var k = n - 1 - i;
+            if (i > 0)
+            {
+                if (k < 4) pl *= (decimal)Math.Exp(0.004d / 4d);
+                else if (i >= 16 && i <= 19) pl *= (decimal)Math.Exp(i % 2 == 0 ? 0.02d : -0.02d);
+                else pl *= 1m + (decimal)(i % 2 == 0 ? 0.001d : -0.001d);
+                pf *= 1m + (decimal)(i % 2 == 0 ? 0.001d : -0.001d);
+            }
+            L.Add(Bar("BTCUSD", t, Math.Round(pl, 6), Math.Round(pl + 0.01m, 6), Math.Round(pl - 0.01m, 6)));
+            F.Add(Bar("ETHUSD", t, Math.Round(pf, 6), Math.Round(pf + 0.01m, 6), Math.Round(pf - 0.01m, 6)));
+        }
+        var c = B1Count(L, F);
+        // control: same spikes but no leader move -> no signal either way
+        check(c == 0, "EXPAB_B1_X07_MINOR1_SIGMA_OVERLAP_DISCRIMINATING_WITNESS (signals " + c + ", expected 0: correct sigma includes bars 16..19)");
+    }
+
+    // EXP-AB+C1 V1/V2: rule-4 ablation modes are distinct and leave BE / chandelier / partial / monotonic stop intact.
+    private static void TimeStopModesV1V2(Action<bool, string> check)
+    {
+        var S = CausalAsymmetricTimeStopMode.Standard;
+        var D = CausalAsymmetricTimeStopMode.Disabled;
+        var A = CausalAsymmetricTimeStopMode.AdverseOnly;
+        var s0 = CausalAsymmetricExitPolicy.Initial(1, 100m, 1m);
+        // long, held 12/24, best progress 0.4 < 0.5 D0, close 100.4 favourable -> Standard closes, V1 and V2 hold
+        var fav = B(100.4m, held: 12, horizon: 24);
+        var fS = CausalAsymmetricExitPolicy.Step(Cfg, s0, fav, S);
+        var fD = CausalAsymmetricExitPolicy.Step(Cfg, s0, fav, D);
+        var fA = CausalAsymmetricExitPolicy.Step(Cfg, s0, fav, A);
+        var fDef = CausalAsymmetricExitPolicy.Step(Cfg, s0, fav);
+        check(fS.ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop && fDef.ReasonCode == fS.ReasonCode &&
+              fD.Action == ActivePositionAction.Hold && fA.Action == ActivePositionAction.Hold,
+            "EXPABC1V1V2_RULE4_FAVOURABLE_CLOSE_STANDARD_CLOSES_V1_V2_HOLD");
+        // flat close == entry: V2 holds (strictly adverse required), Standard closes
+        var flat = CausalAsymmetricExitPolicy.Step(Cfg, s0, B(100m, held: 12, horizon: 24), A);
+        check(flat.Action == ActivePositionAction.Hold && CausalAsymmetricExitPolicy.Step(Cfg, s0, B(100m, held: 12, horizon: 24), S).ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop,
+            "EXPABC1V1V2_RULE4_FLAT_CLOSE_V2_HOLDS");
+        // adverse close 99.7: Standard and V2 close, V1 holds
+        var adv = B(99.7m, held: 12, horizon: 24);
+        check(CausalAsymmetricExitPolicy.Step(Cfg, s0, adv, S).ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop &&
+              CausalAsymmetricExitPolicy.Step(Cfg, s0, adv, A).ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop &&
+              CausalAsymmetricExitPolicy.Step(Cfg, s0, adv, D).Action == ActivePositionAction.Hold,
+            "EXPABC1V1V2_RULE4_ADVERSE_CLOSE_STANDARD_V2_CLOSE_V1_HOLDS");
+        // short symmetric: entry 100, close 99.6 favourable for short (progress 0.4) -> V2 holds; close 100.3 adverse -> V2 closes
+        var sh = CausalAsymmetricExitPolicy.Initial(-1, 100m, 1m);
+        check(CausalAsymmetricExitPolicy.Step(Cfg, sh, B(99.6m, held: 12, horizon: 24), S).ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop &&
+              CausalAsymmetricExitPolicy.Step(Cfg, sh, B(99.6m, held: 12, horizon: 24), A).Action == ActivePositionAction.Hold &&
+              CausalAsymmetricExitPolicy.Step(Cfg, sh, B(100.3m, held: 12, horizon: 24), A).ReasonCode == CausalAsymmetricExitPolicy.ReasonTimeStop &&
+              CausalAsymmetricExitPolicy.Step(Cfg, sh, B(100.3m, held: 12, horizon: 24), D).Action == ActivePositionAction.Hold,
+            "EXPABC1V1V2_RULE4_SHORT_SYMMETRIC");
+        // before half horizon nothing fires in any mode
+        check(new[] { S, D, A }.All(m => CausalAsymmetricExitPolicy.Step(Cfg, s0, B(99.7m, held: 11, horizon: 24), m).Action == ActivePositionAction.Hold),
+            "EXPABC1V1V2_RULE4_BEFORE_HALF_HORIZON_HOLD_ALL_MODES");
+        // BE + partial identical across modes (volume 4000 >= 2 min lot)
+        var arms = new[] { S, D, A }.Select(m => CausalAsymmetricExitPolicy.Step(Cfg, s0, B(101m, vol: 4000m), m)).ToList();
+        check(arms.All(d => d.BreakEvenArmedNow && d.Action == ActivePositionAction.Reduce && d.CloseVolume == 2000m &&
+                            d.ReasonCode == CausalAsymmetricExitPolicy.ReasonPartialAtBreakEven && d.StopForNextBar == arms[0].StopForNextBar),
+            "EXPABC1V1V2_BREAKEVEN_AND_PARTIAL_IDENTICAL_ALL_MODES");
+        // chandelier identical across modes and never relaxed
+        var ch = new[] { S, D, A }.Select(m =>
+        {
+            var a1 = CausalAsymmetricExitPolicy.Step(Cfg, s0, B(101m), m);
+            var a2 = CausalAsymmetricExitPolicy.Step(Cfg, a1.NextState, B(103m, 2), m);
+            var a3 = CausalAsymmetricExitPolicy.Step(Cfg, a2.NextState, B(102.2m, 13), m);
+            return (a2.StopForNextBar, a3.StopForNextBar, a3.Action);
+        }).ToList();
+        check(ch.All(x => x == ch[0]) && ch[0].Item1 == 102m && ch[0].Item2 == 102m,
+            "EXPABC1V1V2_CHANDELIER_AND_MONOTONIC_STOP_IDENTICAL_ALL_MODES (" + ch[0] + ")");
+        // initial stop untouched by the mode: no arming, below half horizon -> stop stays entry - D0
+        check(new[] { S, D, A }.All(m => CausalAsymmetricExitPolicy.Step(Cfg, s0, B(99.7m, held: 3, horizon: 24), m).StopForNextBar == 99m),
+            "EXPABC1V1V2_INITIAL_STOP_UNTOUCHED_ALL_MODES");
+        // invalid mode fails closed
+        var bad = CausalAsymmetricExitPolicy.Step(Cfg, s0, adv, (CausalAsymmetricTimeStopMode)7);
+        check(!bad.InputValid && bad.Action == ActivePositionAction.Hold && bad.ReasonCode == CausalAsymmetricExitPolicy.ReasonInputInvalid,
+            "EXPABC1V1V2_UNKNOWN_MODE_FAILS_CLOSED");
     }
 
     private static void PolicyRules(Action<bool, string> check)

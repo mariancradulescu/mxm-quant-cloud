@@ -3203,6 +3203,10 @@ def evaluate(args) -> int:
         cfg_payload["expAbPistaBSignalEngine"] = True  # EXP-AB Track B B1+B2 entry engine (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_c1_combined_passive_telemetry", False):
         cfg_payload["expAbC1CombinedPassiveTelemetry"] = True  # EXP-AB+C1 combined: passive symbol x exit-month x exit-reason aggregates (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_v1v2_passive_telemetry", False):
+        cfg_payload["expAbC1V1V2PassiveTelemetry"] = True  # EXP-AB+C1 V1/V2: passive family/horizon, rule-4 state and FloorGuard context (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
+        cfg_payload["expAbPistaATimeStopMode"] = args.exp_ab_pista_a_time_stop_mode  # EXP-AB+C1 V1/V2 rule-4 mode (decision-changing, opt-in, Dev)
     if getattr(args, "exp_c1_causal_constraint_cleanup", False):
         cfg_payload["expC1CausalConstraintCleanup"] = True  # EXP-C1 causal constraint cleanup (decision-changing, opt-in, Dev)
     write_json(cfg, cfg_payload)
@@ -3396,6 +3400,10 @@ def main(argv=None) -> int:
                    help="EXP-AB 2x2 Track B (opt-in, Dev): B1 lead-lag + B2 vol-regime entry engine, dynamic monetary roles; decision-changing")
     e.add_argument("--exp-ab-c1-combined-passive-telemetry", action="store_true", default=False,
                    help="EXP-AB+C1 combined (opt-in, Dev): passive symbol x exit-month x exit-reason aggregates; decision-neutral")
+    e.add_argument("--exp-ab-c1-v1v2-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 V1/V2 (opt-in, Dev): passive family/horizon, rule-4 state and FloorGuard context telemetry; decision-neutral")
+    e.add_argument("--exp-ab-pista-a-time-stop-mode", choices=("Standard", "Disabled", "AdverseOnly"), default="Standard",
+                   help="EXP-AB+C1 V1/V2 (opt-in, Dev, requires --exp-ab-pista-a): rule-4 time-stop mode; Standard = frozen behaviour")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

@@ -2000,6 +2000,7 @@ internal static class Program
                     if (toClose.Count > 0)
                     {
                         floorGuardEvents++;
+                        abFlags.ObserveFloorGuard(c, eqAdverse, allocator, book, toClose, id => { var q = positions.FirstOrDefault(x => x.Id == id); return (q?.Symbol ?? "PENDING_OR_UNKNOWN", q is not null && !fresh.ContainsKey(q.Symbol)); }); // EXP-AB+C1 V1/V2: passive FloorGuard context (no-op unless V1/V2 telemetry is on)
                         foreach (var id in toClose)
                         {
                             var p = positions.FirstOrDefault(x => x.Id == id);

@@ -78,6 +78,19 @@ public sealed record CausalAsymmetricExitDecision(
     string ReasonCode,
     bool InputValid);
 
+/// <summary>
+/// EXP-AB+C1 V1/V2 preregistered ablation of rule 4 (PISTAA_NO_PROGRESS_TIME_STOP) only (team/quant-51799411516-combined-postmortem.md
+/// sha256 2bda271f...cc30, section 3.1). Standard = the frozen behaviour; Disabled = V1 (rule 4 never closes); AdverseOnly = V2
+/// (rule 4 closes only when the current executable close is adverse to the entry: dir*(close - entry) &lt; 0, threshold = the sign).
+/// Rules 1, 2, 3 and 5 (break-even + costs, chandelier, strict monotonicity, partial) are identical in every mode.
+/// </summary>
+public enum CausalAsymmetricTimeStopMode
+{
+    Standard = 0,
+    Disabled = 1,
+    AdverseOnly = 2,
+}
+
 public static class CausalAsymmetricExitPolicy
 {
     /// <summary>Declared scope of this PR: Dev evaluator (Wave2Eval) only; no Replay/Cloud wiring and no parity claim.</summary>
@@ -98,6 +111,26 @@ public static class CausalAsymmetricExitPolicy
         return new CausalAsymmetricExitState(direction, entryPrice, initialStopDistance, stop0, stop0, entryPrice, false, false, 0);
     }
 
+    /// <summary>Rule-4 gate by mode. Standard: always (frozen). Disabled (V1): never. AdverseOnly (V2): only if dir*(close-entry) &lt; 0.</summary>
+    public static bool Rule4Applies(CausalAsymmetricTimeStopMode mode, int dir, decimal executableClose, decimal entryPrice) => mode switch
+    {
+        CausalAsymmetricTimeStopMode.Standard => true,
+        CausalAsymmetricTimeStopMode.Disabled => false,
+        CausalAsymmetricTimeStopMode.AdverseOnly => dir * (executableClose - entryPrice) < 0m,
+        _ => false,
+    };
+
+    /// <summary>True when the frozen rule-4 predicate holds (independent of the mode): used by the passive V1/V2 telemetry only.</summary>
+    public static bool Rule4Predicate(CausalAsymmetricExitConfig config, in CausalAsymmetricExitState stateBefore, in CausalAsymmetricExitBar bar,
+        bool armedAfter)
+    {
+        if (!CausalAsymmetricExitConfig.IsValid(config) || !ValidState(stateBefore) || !ValidBar(bar)) return false;
+        var best = stateBefore.Direction > 0 ? Math.Max(stateBefore.BestClose, bar.ExecutableClose) : Math.Min(stateBefore.BestClose, bar.ExecutableClose);
+        var progress = stateBefore.Direction * (best - stateBefore.EntryPrice);
+        return !armedAfter && bar.BarsHeld >= config.TimeStopHorizonFraction * bar.HorizonBars &&
+               progress < config.TimeStopMinProgressD0Multiple * stateBefore.InitialStopDistance;
+    }
+
     private static bool Tighter(int dir, decimal candidate, decimal current) => dir > 0 ? candidate > current : candidate < current;
 
     private static bool ValidState(in CausalAsymmetricExitState s) =>
@@ -111,8 +144,15 @@ public static class CausalAsymmetricExitPolicy
     /// One causal step at the close of a decision bar. Precondition: the caller already applied the stop in force for this
     /// bar intrabar (adverse first); the position is still open. The returned StopForNextBar applies from bar t+1 only.
     /// </summary>
-    public static CausalAsymmetricExitDecision Step(CausalAsymmetricExitConfig config, CausalAsymmetricExitState state, CausalAsymmetricExitBar bar)
+    public static CausalAsymmetricExitDecision Step(CausalAsymmetricExitConfig config, CausalAsymmetricExitState state, CausalAsymmetricExitBar bar) =>
+        Step(config, state, bar, CausalAsymmetricTimeStopMode.Standard);
+
+    /// <summary>Same causal step with the preregistered rule-4 ablation mode. Standard is exactly the frozen behaviour.</summary>
+    public static CausalAsymmetricExitDecision Step(CausalAsymmetricExitConfig config, CausalAsymmetricExitState state, CausalAsymmetricExitBar bar,
+        CausalAsymmetricTimeStopMode timeStopMode)
     {
+        if (timeStopMode is not (CausalAsymmetricTimeStopMode.Standard or CausalAsymmetricTimeStopMode.Disabled or CausalAsymmetricTimeStopMode.AdverseOnly))
+            return new CausalAsymmetricExitDecision(state, state.CurrentStop, false, false, false, ActivePositionAction.Hold, 0m, ReasonInputInvalid, false);
         if (!CausalAsymmetricExitConfig.IsValid(config) || !ValidState(state) || !ValidBar(bar))
             return new CausalAsymmetricExitDecision(state, state.CurrentStop, false, false, false, ActivePositionAction.Hold, 0m, ReasonInputInvalid, false);
         var dir = state.Direction;
@@ -157,7 +197,8 @@ public static class CausalAsymmetricExitPolicy
             }
         }
         else if (!armed && bar.BarsHeld >= config.TimeStopHorizonFraction * bar.HorizonBars &&
-                 progress < config.TimeStopMinProgressD0Multiple * d0)
+                 progress < config.TimeStopMinProgressD0Multiple * d0 &&
+                 Rule4Applies(timeStopMode, dir, close, state.EntryPrice))
         {
             action = ActivePositionAction.Close;
             closeVol = bar.VolumeUnits;
