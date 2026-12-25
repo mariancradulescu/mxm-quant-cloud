@@ -13,6 +13,10 @@
 //  * Confirmation is FAIL-CLOSED (IA-1287-m2): when a required confirmation feed is absent, stale/short or disagrees, B2 emits
 //    NOTHING for that symbol (never an unconfirmed signal). IA-1287R-m1: NotRequired only for the explicit whitelist fx / metal
 //    (or US500 itself); an unknown, empty or null asset class is rejected fail-closed.
+//  * EXP-AB+C1 V3 Factor B (opt-in, default OFF): B2AdditionalHorizonsHours (default EMPTY = frozen single-horizon B2 at
+//    B2HorizonHours) lets the SAME causal B2 event (compression + close beyond the channel + confirmation) emit one candidate
+//    per horizon in {additional} U {B2HorizonHours}, each with the existing formulas pred = 0.25*sigmaS*sqrt(H) and
+//    stop = clamp(1.35*sigmaS*sqrt(H); 0.25%; 2.5%). Only the pinned set {8, 12} is accepted (IsPreregisteredV3B2MultiHorizon).
 //  * SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M3): wired only into research/wave2eval (opt-in, default OFF); not wired into Mxm.Replay
 //    or Mxm.Cloud and no Replay/Cloud parity is claimed. A port happens later, only if the mechanism passes the Dev gates.
 #nullable enable
@@ -50,13 +54,33 @@ public sealed record CausalPistaBConfig
     public double MinStopFraction { get; init; } = 0.0025d;
     public double MaxStopFraction { get; init; } = 0.025d;
 
+    /// <summary>
+    /// EXP-AB+C1 V3 Factor B (opt-in): extra B2 horizons emitted for the same causal B2 event, strictly ascending, positive and
+    /// distinct from B2HorizonHours. Default EMPTY = frozen single-horizon B2 (identity).
+    /// </summary>
+    public IReadOnlyList<int> B2AdditionalHorizonsHours { get; init; } = Array.Empty<int>();
+
     public static CausalPistaBConfig Preregistered { get; } = new();
+
+    /// <summary>EXP-AB+C1 V3 Factor B preregistered set: B2 at {8, 12} in addition to the frozen 24 (all other literals frozen).</summary>
+    public static CausalPistaBConfig PreregisteredV3B2MultiHorizon { get; } = new() { B2AdditionalHorizonsHours = new[] { 8, 12 } };
 
     /// <summary>
     /// IA-1287-m4: true only when EVERY parameter equals the value preregistered before any Dev measurement (pinned literals,
     /// not the mutable defaults). Any change is a new hypothesis and must fail closed (PARAMETERS_NOT_PREREGISTERED).
     /// </summary>
     public static bool IsPreregistered(CausalPistaBConfig? c) =>
+        BaseLiteralsPreregistered(c) && c!.B2AdditionalHorizonsHours is { Count: 0 };
+
+    /// <summary>EXP-AB+C1 V3 Factor B: every frozen literal unchanged AND the additional B2 horizons are exactly {8, 12}.</summary>
+    public static bool IsPreregisteredV3B2MultiHorizon(CausalPistaBConfig? c) =>
+        BaseLiteralsPreregistered(c) && c!.B2AdditionalHorizonsHours is { Count: 2 } h && h[0] == 8 && h[1] == 12;
+
+    /// <summary>B2 emission horizons, ascending: B2AdditionalHorizonsHours U {B2HorizonHours}. Default = {B2HorizonHours}.</summary>
+    public IReadOnlyList<int> B2EmissionHorizonsHours() =>
+        (B2AdditionalHorizonsHours ?? Array.Empty<int>()).Append(B2HorizonHours).Distinct().OrderBy(x => x).ToArray();
+
+    private static bool BaseLiteralsPreregistered(CausalPistaBConfig? c) =>
         c is not null &&
         c.LeaderSymbol == "BTCUSD" && c.FollowerSymbol == "ETHUSD" && c.B1LookbackBars == 4 && c.B1VolWindowBars == 120 &&
         c.B1LeaderMinZ == 1.0d && c.B1FollowerMaxReplicationRatio == 0.5d && c.B1HorizonHours == 8 && c.B1CatchUpFraction == 0.5d &&
@@ -79,7 +103,8 @@ public sealed record CausalPistaBSignalSet(
     int B2RejectedByConfirmation,
     int B2RejectedStaleConfirmation,
     int B2RejectedFeedAbsent,
-    int B2AbstainExpansion);
+    int B2AbstainExpansion,
+    int B2EmittedEvents = 0);
 
 /// <summary>Causal B1+B2 engine. One instance per evaluation; feed every closed H1 timestamp in order.</summary>
 public sealed class CausalPistaBSignalEngine
@@ -99,8 +124,24 @@ public sealed class CausalPistaBSignalEngine
         if (_cfg.B1LookbackBars <= 0 || _cfg.B1VolWindowBars < 8 || _cfg.B2ShortVolBars < 4 || _cfg.B2LongVolBars <= _cfg.B2ShortVolBars ||
             _cfg.B2ChannelBars <= 0 || _cfg.B1HorizonHours <= 0 || _cfg.B2HorizonHours <= 0 || _cfg.ConfirmLookbackBars <= 0 ||
             !(_cfg.MinStopFraction > 0d) || !(_cfg.MaxStopFraction >= _cfg.MinStopFraction) || !(_cfg.B1LeaderMinZ > 0d) ||
-            !(_cfg.B2CompressionRatio > 0d) || !(_cfg.B2ExpansionRatio > _cfg.B2CompressionRatio))
+            !(_cfg.B2CompressionRatio > 0d) || !(_cfg.B2ExpansionRatio > _cfg.B2CompressionRatio) || !ValidAdditionalHorizons(_cfg))
             throw new ArgumentException("Invalid CausalPistaBConfig (fail-closed).", nameof(config));
+        _b2Horizons = _cfg.B2EmissionHorizonsHours();
+    }
+
+    private readonly IReadOnlyList<int> _b2Horizons;
+
+    /// <summary>V3 Factor B: additional B2 horizons must be non-null, strictly ascending, positive and != B2HorizonHours (fail-closed).</summary>
+    private static bool ValidAdditionalHorizons(CausalPistaBConfig c)
+    {
+        if (c.B2AdditionalHorizonsHours is null) return false;
+        var prev = 0;
+        foreach (var h in c.B2AdditionalHorizonsHours)
+        {
+            if (h <= prev || h == c.B2HorizonHours) return false;
+            prev = h;
+        }
+        return true;
     }
 
     public CausalPistaBConfig Config => _cfg;
@@ -125,20 +166,20 @@ public sealed class CausalPistaBSignalEngine
         }
         var signals = new List<CausalRlsSignalCandidate>();
         var b1 = EvaluateB1(decisionTimeUtcMs, fresh, signals);
-        int b2 = 0, rejConf = 0, rejStale = 0, absent = 0, abstainExp = 0;
+        int b2 = 0, b2Events = 0, rejConf = 0, rejStale = 0, absent = 0, abstainExp = 0;
         foreach (var sym in fresh)
         {
-            var r = EvaluateB2(decisionTimeUtcMs, sym, assetClassOf(sym) ?? string.Empty, out var conf, out var expansion);
+            var emitted = EvaluateB2(decisionTimeUtcMs, sym, assetClassOf(sym) ?? string.Empty, signals, out var conf, out var expansion);
             if (expansion) abstainExp++;
-            if (r is null)
+            if (emitted == 0)
             {
                 if (conf == CausalPistaBConfirmation.Rejected) rejConf++;
                 else if (conf == CausalPistaBConfirmation.FeedStaleOrShort) rejStale++;
                 else if (conf == CausalPistaBConfirmation.FeedAbsent) absent++;
                 continue;
             }
-            signals.Add(r);
-            b2++;
+            b2 += emitted; // one candidate per emission horizon (default: exactly one, H = B2HorizonHours)
+            b2Events++;
         }
         signals.Sort((x, y) =>
         {
@@ -147,7 +188,7 @@ public sealed class CausalPistaBSignalEngine
             c = x.HorizonHours.CompareTo(y.HorizonHours);
             return c != 0 ? c : string.CompareOrdinal(x.FamilyId, y.FamilyId);
         });
-        return new CausalPistaBSignalSet(decisionTimeUtcMs, signals, b1, b2, rejConf, rejStale, absent, abstainExp);
+        return new CausalPistaBSignalSet(decisionTimeUtcMs, signals, b1, b2, rejConf, rejStale, absent, abstainExp, b2Events);
     }
 
     private static double LogRet(CausalRlsH1Bar a, CausalRlsH1Bar b) => Math.Log((double)b.CloseMid / (double)a.CloseMid);
@@ -245,30 +286,42 @@ public sealed class CausalPistaBSignalEngine
         return CausalPistaBConfirmation.FeedAbsent;
     }
 
-    private CausalRlsSignalCandidate? EvaluateB2(long t, string symbol, string assetClass, out CausalPistaBConfirmation conf, out bool expansion)
+    /// <summary>Evaluates one B2 event; appends one candidate per emission horizon (default {B2HorizonHours}); returns the count.</summary>
+    private int EvaluateB2(long t, string symbol, string assetClass, List<CausalRlsSignalCandidate> outSignals, out CausalPistaBConfirmation conf, out bool expansion)
     {
         conf = CausalPistaBConfirmation.NotRequired;
         expansion = false;
         var h = _hist[symbol];
         var need = _cfg.B2LongVolBars + 1;
-        if (h.Count < Math.Max(need, _cfg.B2ChannelBars + 1)) return null;
+        if (h.Count < Math.Max(need, _cfg.B2ChannelBars + 1)) return 0;
         var sS = Sigma(h, h.Count - 1, _cfg.B2ShortVolBars); // windows end at t-1: the breakout bar is not in its own regime estimate
         var sL = Sigma(h, h.Count - 1, _cfg.B2LongVolBars);
-        if (!double.IsFinite(sS) || !double.IsFinite(sL) || sL <= 0d) return null;
+        if (!double.IsFinite(sS) || !double.IsFinite(sL) || sL <= 0d) return 0;
         var ratio = sS / sL;
-        if (ratio > _cfg.B2ExpansionRatio) { expansion = true; return null; }
-        if (ratio >= _cfg.B2CompressionRatio) return null;
+        if (ratio > _cfg.B2ExpansionRatio) { expansion = true; return 0; }
+        if (ratio >= _cfg.B2CompressionRatio) return 0;
         decimal hi = decimal.MinValue, lo = decimal.MaxValue;
         for (var i = h.Count - 1 - _cfg.B2ChannelBars; i < h.Count - 1; i++) { hi = Math.Max(hi, h[i].HighMid); lo = Math.Min(lo, h[i].LowMid); }
         var c = h[^1].CloseMid;
         var dir = c > hi ? 1 : c < lo ? -1 : 0;
-        if (dir == 0) return null;
+        if (dir == 0) return 0;
         conf = Confirm(symbol, assetClass, dir, t);
         // fail-closed: only Confirmed or NotRequired may emit (absent / stale / short / disagreeing feed -> no signal)
-        if (conf is not (CausalPistaBConfirmation.Confirmed or CausalPistaBConfirmation.NotRequired)) return null;
-        var pred = _cfg.B2DriftSigmaFraction * sS * Math.Sqrt(_cfg.B2HorizonHours) * 10_000d;
-        if (!(pred > 0d) || !double.IsFinite(pred)) return null;
-        return Candidate(symbol, FamilyB2, _cfg.B2HorizonHours, dir, pred, sS, new[] { ratio, (double)dir }, _cfg.B2LongVolBars);
+        if (conf is not (CausalPistaBConfirmation.Confirmed or CausalPistaBConfirmation.NotRequired)) return 0;
+        // pred_H = 0.25*sigmaS*sqrt(H) is positive and finite for every H or for none (same sigmaS > 0): all-or-nothing per event
+        var n = 0;
+        foreach (var hz in _b2Horizons)
+        {
+            var pred = _cfg.B2DriftSigmaFraction * sS * Math.Sqrt(hz) * 10_000d;
+            if (!(pred > 0d) || !double.IsFinite(pred)) return 0;
+        }
+        foreach (var hz in _b2Horizons)
+        {
+            var pred = _cfg.B2DriftSigmaFraction * sS * Math.Sqrt(hz) * 10_000d;
+            outSignals.Add(Candidate(symbol, FamilyB2, hz, dir, pred, sS, new[] { ratio, (double)dir }, _cfg.B2LongVolBars));
+            n++;
+        }
+        return n;
     }
 }
 

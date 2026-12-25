@@ -3236,6 +3236,12 @@ def evaluate(args) -> int:
         cfg_payload["expAbC1CombinedPassiveTelemetry"] = True  # EXP-AB+C1 combined: passive symbol x exit-month x exit-reason aggregates (decision-neutral, opt-in, Dev)
     if getattr(args, "exp_ab_c1_v1v2_passive_telemetry", False):
         cfg_payload["expAbC1V1V2PassiveTelemetry"] = True  # EXP-AB+C1 V1/V2: passive family/horizon, rule-4 state and FloorGuard context (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_v3_passive_telemetry", False):
+        cfg_payload["expAbC1V3PassiveTelemetry"] = True  # EXP-AB+C1 V3: passive mid time-stop / session / D0 / B2 confirmation / class adapter telemetry (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_v3_class_family_horizon_pooling", False):
+        cfg_payload["expAbV3ClassFamilyHorizonPooling"] = True  # EXP-AB+C1 V3 Factor A: XIX-A OR class x family x horizon pooling (decision-changing, strictly more restrictive, opt-in, Dev)
+    if getattr(args, "exp_ab_v3_b2_multi_horizon", False):
+        cfg_payload["expAbV3B2MultiHorizon"] = True  # EXP-AB+C1 V3 Factor B: B2 emits at H {8, 12, 24} (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
         cfg_payload["expAbPistaATimeStopMode"] = args.exp_ab_pista_a_time_stop_mode  # EXP-AB+C1 V1/V2 rule-4 mode (decision-changing, opt-in, Dev)
     if getattr(args, "exp_c1_causal_constraint_cleanup", False):
@@ -3437,6 +3443,12 @@ def main(argv=None) -> int:
                    help="EXP-AB+C1 V1/V2 (opt-in, Dev): passive family/horizon, rule-4 state and FloorGuard context telemetry; decision-neutral")
     e.add_argument("--exp-ab-pista-a-time-stop-mode", choices=("Standard", "Disabled", "AdverseOnly"), default="Standard",
                    help="EXP-AB+C1 V1/V2 (opt-in, Dev, requires --exp-ab-pista-a): rule-4 time-stop mode; Standard = frozen behaviour")
+    e.add_argument("--exp-ab-c1-v3-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 V3 (opt-in, Dev): passive mid time-stop / entry session / D0 / B2 confirmation / class adapter telemetry; decision-neutral")
+    e.add_argument("--exp-ab-v3-class-family-horizon-pooling", action="store_true", default=False,
+                   help="EXP-AB+C1 V3 Factor A (opt-in, Dev, requires --exp-ab-pista-b): XIX-A OR rule with class x family x horizon pooling; strictly more restrictive")
+    e.add_argument("--exp-ab-v3-b2-multi-horizon", action="store_true", default=False,
+                   help="EXP-AB+C1 V3 Factor B (opt-in, Dev, requires --exp-ab-pista-b): B2 emits at horizons {8, 12, 24} instead of {24}")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

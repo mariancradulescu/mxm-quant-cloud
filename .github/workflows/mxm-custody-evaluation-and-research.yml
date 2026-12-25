@@ -101,6 +101,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_ab_c1_v3:
+        description: 'EXP-AB+C1 V3 2x2 opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = run the 4 arms V2_control, V3A, V3B, V3AB on top of V2 (Track B + Track A rule 4 AdverseOnly + EXP-C1, roster 17, no U25; Factor A = XIX-A OR class x family x horizon causal pooling, Factor B = B2 at H 8/12/24) with preregistered gates P0-P8, Holm-Bonferroni over 3 variants, kill-switches and passive V3 telemetry. Exclusive with exp_ab_2x2, exp_ab_c1_combined, exp_ab_c1_v1v2 and exp_universe_supplement_dev. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
       exp_universe_supplement_dev:
         description: 'EXP-UX Dev universe supplement opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_ab_c1_v1v2=true): true = accept the 3 preregistered supplemental Dev run ids 50680886349,50712703160,50712722422 as a prefix plus additional validated Dev supplemental run ids, and add the separate extended-universe arm UX_V2_C1on (V2_timeStopAdverseOnly + EXP-C1, no roster17 filter) beside the roster17 reference arms. Default false = unchanged.'
         required: false
@@ -147,6 +152,7 @@ jobs:
           IN_EXP_AB_2X2: ${{ inputs.exp_ab_2x2 }}
           IN_EXP_AB_C1_COMBINED: ${{ inputs.exp_ab_c1_combined }}
           IN_EXP_AB_C1_V1V2: ${{ inputs.exp_ab_c1_v1v2 }}
+          IN_EXP_AB_C1_V3: ${{ inputs.exp_ab_c1_v3 }}
           IN_EXP_UNIVERSE_SUPPLEMENT_DEV: ${{ inputs.exp_universe_supplement_dev }}
         run: |
           python - <<'PY'
@@ -233,10 +239,20 @@ jobs:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_DEV_ONLY")
           if exp_ab_v and (exp_ab or exp_ab_c1):
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_EXCLUDES_EXP_AB_2X2_AND_COMBINED")
+          exp_ab_v3_raw = os.environ.get("IN_EXP_AB_C1_V3", "").strip().lower()
+          if exp_ab_v3_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V3_INVALID")
+          exp_ab_v3 = exp_ab_v3_raw == "true"
+          if exp_ab_v3 and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V3_DEV_ONLY")
+          if exp_ab_v3 and (exp_ab or exp_ab_c1 or exp_ab_v):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V3_EXCLUDES_EXP_AB_2X2_COMBINED_AND_V1V2")
           exp_ux_raw = os.environ.get("IN_EXP_UNIVERSE_SUPPLEMENT_DEV", "").strip().lower()
           if exp_ux_raw not in ("", "false", "true"):
               raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_INVALID")
           exp_ux = exp_ux_raw == "true"
+          if exp_ab_v3 and exp_ux:
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V3_EXCLUDES_EXP_UNIVERSE_SUPPLEMENT_DEV")
           # EXP-UX requires exp_ab_c1_v1v2, which is itself restricted to the EXP-Q1 profile and the Dev window above.
           if exp_ux and not exp_ab_v:
               raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_REQUIRES_EXP_AB_C1_V1V2")
@@ -355,6 +371,8 @@ jobs:
               plan["expAbC1Combined"] = True  # EXP-AB+C1 combined opt-in only; absent when false so the default plan is unchanged
           if exp_ab_v:
               plan["expAbC1V1V2"] = True  # EXP-AB+C1 V1/V2 opt-in only; absent when false so the default plan is unchanged
+          if exp_ab_v3:
+              plan["expAbC1V3"] = True  # EXP-AB+C1 V3 2x2 opt-in only; absent when false so the default plan is unchanged
           if exp_ux:
               plan["expUniverseSupplementDev"] = True  # EXP-UX opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
@@ -540,6 +558,7 @@ jobs:
                               + (["--exp-ab-2x2"] if plan.get("expAb2x2") is True else [])
                               + (["--exp-ab-c1-combined"] if plan.get("expAbC1Combined") is True else [])
                               + (["--exp-ab-c1-v1v2"] if plan.get("expAbC1V1V2") is True else [])
+                              + (["--exp-ab-c1-v3"] if plan.get("expAbC1V3") is True else [])
                               + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":

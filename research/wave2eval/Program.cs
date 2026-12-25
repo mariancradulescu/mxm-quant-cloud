@@ -1793,6 +1793,7 @@ internal static class Program
                     unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
                         p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false,
                         OverlapHorizonBars: 1), at);
+                    abFlags.ObserveClassEpisode(t.AssetClass, new UnitEconomicsObservation(p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false, OverlapHorizonBars: 1), at); // EXP-AB+C1 V3 Factor A: same observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)
                 }
             }
             positions.Remove(p);
@@ -2596,6 +2597,7 @@ internal static class Program
                 unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
                     mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true,
                     OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime);
+                abFlags.ObserveClassEpisode(terms[mo.Symbol].AssetClass, new UnitEconomicsObservation(mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true, OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime); // EXP-AB+C1 V3 Factor A: same shadow observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
@@ -3172,6 +3174,7 @@ internal static class Program
                 var trueCostBps = edgeCalibrator.ComputeTrueRoundTripCostBps(curSpreadBps, commBpsMinU, swapBpsMinU, (double)slippageBps, s.Symbol);
 
                 var adapterEval = unitEconAdapter.EvaluateTuple(s.Symbol, s.FamilyId, s.Timeframe, ddThrottle.MinAdapterTrustMultiplier, closeTime);
+                adapterEval = abFlags.ApplyClassPooling(adapterEval, t.AssetClass, s.Symbol, s.FamilyId, s.Timeframe, closeTime); // EXP-AB+C1 V3 Factor A: OR rule (symbol || class x family x horizon soft-demoted), strictly more restrictive; identity unless V3 A is on
                 if (s1Flags.Enabled && (!adapterEval.Admitted)) S1Resolve(adapterEval.ReasonCode); // EXP-S1 passive final reason
                 if (!adapterEval.Admitted)
                 { val8AdapterSoftDemoteRejects++; Count(adapterEval.ReasonCode); continue; }
