@@ -135,17 +135,19 @@ EXACT_REMOVED = {
 # EXP-C1 Causal Constraint Cleanup (2026-12-25, DIRECTOR ask-bvubmb): opt-in "expC1CausalConstraintCleanup", identity when
 # absent/false (every ExpC1Flags method returns its input / does nothing). Default-OFF byte identity is proven by
 # research/test_exp_c1_constraint_cleanup.py against a full baseline tree (Core included).
+# IA-1288 remediation: the EXP-C1 gap layer is a Bid-only bounded window fed from the H1 bars (no gapsPath, no GapState), real
+# slippage in the inputs, and the 0.20 execution friction check is skipped only when the engine gate is <= 0.20 (CompactAlpha).
 EXACT_ADDED |= {
     "var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent",
     "var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig, c1Flags.Enabled);",
-    "c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, gaps[sym], stSub.AssetClass, subCloseMs); // EXP-C1: identity when off",
+    "c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, stSub.AssetClass, subCloseMs, slippageBps / 10_000m * midSub); // EXP-C1: identity when off",
     "var subSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen), Math.Max(peakEquity, subEqClose), positions.Sum(p => p.MarginEur)));",
     "subTwoTierCaps = c1Flags.UnifiedCaps(subTwoTierCaps, subEqClose, subEffectivePeak, subDdThrottle.WclCapMultiplier); // EXP-C1: identity when off",
-    "c1Flags.OnH1Closed(closeTime, kv.Value); // EXP-C1: observed close calendar; identity when off",
-    "c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, gaps[eb.Symbol], et.AssetClass, closeTime); // EXP-C1: identity when off",
+    "c1Flags.OnH1Closed(closeTime, kv.Value, terms); // EXP-C1: Bid-only bounded gap window + gap-layer digest; identity when off",
+    "c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, et.AssetClass, closeTime, slippageBps / 10_000m * ehb.MidC); // EXP-C1: identity when off",
     "var executiveSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen), Math.Max(peakEquity, execEquity), positions.Sum(p => p.MarginEur)));",
     "twoTierCaps = c1Flags.UnifiedCaps(twoTierCaps, equityAtClose, effectivePeakAtClose, ddThrottle.WclCapMultiplier); // EXP-C1: identity when off",
-    "if (!c1Flags.SkipDuplicateFrictionFilter() && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
+    "if (!c1Flags.SkipDuplicateFrictionFilter(macroMicroConfig?.MaxFrictionToVolatilityRatio ?? (isExecutiveSignalMode && intradayConfig is null ? compactAlphaConfig.MaxFrictionToVolatilityRatio : double.PositiveInfinity)) && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
     "if (c1Flags.Enabled) summary[\"expC1ConstraintCleanup\"] = c1Flags.Telemetry();",
 }
 EXACT_REMOVED |= {

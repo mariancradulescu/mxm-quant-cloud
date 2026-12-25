@@ -7,6 +7,12 @@ Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
 - Flag absent and flag explicitly false: native_summary.json (incl. decisionDigestSha256), cycles.csv and
   equity_daily.csv are byte-identical to the baseline.
 - Flag on: run succeeds, DD < 30%, telemetry declares decisionChanging=true / allocatorUnchanged=true / UNDEMONSTRATED.
+- W03 (IA-1288-m6): a high-friction fixture (slippage FRICTION_SLIPPAGE_BPS) where the execution-time friction/volatility
+  filter (Program.cs, SkipDuplicateFrictionFilter line) actually rejects in OFF; absent/false stay byte-identical to the baseline.
+- IA-1288-m4: ON keeps the 0.20 execution check for MacroMicro/intraday (frictionFilterKept > 0) and skips it only for
+  CompactAlpha (true duplicate of its own 0.20 gate).
+- IA-1288-M1: the Wave2Eval executable ON, Replay ON and Cloud ON (Mxm.Checks --exp-c1-parity on the SAME H1 CSV) produce the
+  identical EXP-C1 gap-layer digest (Bid-only gaps, close-time FirstSeen, bounded 256 h causal window, per-close records).
 - An invalid flag value fails closed (non-zero exit).
 - Never touches Dev/OOS data, sealed collections, GitHub or any network resource. Economic status stays UNDEMONSTRATED.
 """
@@ -34,6 +40,7 @@ NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
 FLAG = "expC1CausalConstraintCleanup"
 TELEMETRY = "expC1ConstraintCleanup"
 DAYS = 70
+FRICTION_SLIPPAGE_BPS = float(os.environ.get("MXM_EXPC1_FRICTION_SLIPPAGE_BPS", "18"))
 
 
 def _dotnet():
@@ -47,6 +54,15 @@ def _build(project_dir: Path, out: Path):
     if p.returncode != 0:
         raise RuntimeError("build failed: " + p.stdout[-2000:])
     return out / "Wave2Eval.dll"
+
+
+def _build_checks(out: Path):
+    env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
+    p = subprocess.run([_dotnet(), "build", str(ROOT / "tests" / "Mxm.Checks"), "-c", "Release", "-p:TreatWarningsAsErrors=true", "-o", str(out), "-nologo"],
+                       env=env, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError("Mxm.Checks build failed: " + p.stdout[-2000:])
+    return out / "Mxm.Checks.dll"
 
 
 class ExpC1ConstraintCleanup(unittest.TestCase):
@@ -76,6 +92,10 @@ class ExpC1ConstraintCleanup(unittest.TestCase):
             cls.runs[(mode, "absent")] = cls._run(cls.dll, mode, "absent", None)
             cls.runs[(mode, "false")] = cls._run(cls.dll, mode, "false", False)
             cls.runs[(mode, "on")] = cls._run(cls.dll, mode, "on", True)
+            cls.runs[(mode, "base-fr")] = cls._run(cls.base_dll, mode, "base-fr", None, FRICTION_SLIPPAGE_BPS)
+            cls.runs[(mode, "absent-fr")] = cls._run(cls.dll, mode, "absent-fr", None, FRICTION_SLIPPAGE_BPS)
+            cls.runs[(mode, "false-fr")] = cls._run(cls.dll, mode, "false-fr", False, FRICTION_SLIPPAGE_BPS)
+            cls.runs[(mode, "on-fr")] = cls._run(cls.dll, mode, "on-fr", True, FRICTION_SLIPPAGE_BPS)
         cls.runs[("CompactAlpha", "invalid")] = cls._run(cls.dll, "CompactAlpha", "invalid", "yes")
 
     @classmethod
@@ -83,10 +103,10 @@ class ExpC1ConstraintCleanup(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     @classmethod
-    def _run(cls, dll, mode, variant, flag):
+    def _run(cls, dll, mode, variant, flag, slippage=0.5):
         out = cls.tmp / ("out-%s-%s" % (mode, variant))
         cfg = cls.tmp / ("cfg-%s-%s.json" % (mode, variant))
-        body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
+        body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": slippage, "requireMature": False,
                 "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
                 "projectCurrentTariffBackward": True, "signalEngineMode": mode}
         if flag is not None:
@@ -121,6 +141,51 @@ class ExpC1ConstraintCleanup(unittest.TestCase):
             self.assertTrue(tel["allocatorUnchanged"])
             self.assertEqual(tel["economicVerdict"], "UNDEMONSTRATED")
             self.assertGreater(tel["snapshotsWithInputs"], 0, mode)
+
+    def test_w03_friction_filter_off_byte_identical_and_exercised(self):
+        exercised = 0
+        for mode in MODES:
+            base = self.runs[(mode, "base-fr")]
+            self.assertEqual(base["rc"], 0, (mode, base["stdout"]))
+            exercised += int(self._summary(base)["val8Governance"]["frictionToVolatilityRejects"])
+            for variant in ("absent-fr", "false-fr"):
+                r = self.runs[(mode, variant)]
+                self.assertEqual(r["rc"], 0, (mode, variant, r["stdout"]))
+                for name in NATIVE_FILES:
+                    self.assertTrue(filecmp.cmp(base["out"] / name, r["out"] / name, shallow=False), (mode, variant, name))
+        self.assertGreater(exercised, 0, "W03 fixture must exercise the execution-time friction/volatility filter in OFF")
+
+    def test_m4_friction_dedupe_keeps_effective_020_threshold(self):
+        tel = {mode: self._summary(self.runs[(mode, "on-fr")])[TELEMETRY] for mode in MODES}
+        self.assertGreater(tel["CompactAlpha"]["duplicateFrictionFilterSkipped"], 0)
+        self.assertEqual(tel["CompactAlpha"]["frictionFilterKept"], 0)
+        for mode in ("MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown"):
+            self.assertEqual(tel[mode]["duplicateFrictionFilterSkipped"], 0, mode)
+            self.assertGreater(tel[mode]["frictionFilterKept"], 0, mode)
+
+    def test_m1_wave2eval_replay_cloud_on_gap_layer_parity(self):
+        checks = _build_checks(self.tmp / "bin-checks")
+        digests = set()
+        for mode in MODES:
+            tel = self._summary(self.runs[(mode, "on")])[TELEMETRY]
+            self.assertEqual(tel["schema"], "mxm.exp-c1.causal-constraint-cleanup.v2")
+            self.assertEqual(tel["gapWindowHours"], 256)
+            self.assertFalse(tel["progressiveDdMultiplierAppliedOnExpC1Cap"])
+            self.assertGreater(tel["gapLayerLines"], 0, mode)
+            digests.add((tel["gapLayerDigestSha256"], tel["gapLayerLines"]))
+            classes = ";".join("%s=%s" % (k, v) for k, v in sorted(tel["gapLayerAssetClasses"].items()))
+            p = subprocess.run([_dotnet(), str(checks), "--exp-c1-parity", str(self.h1), str(T.START + DAYS * T.DAY), classes],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-2000:])
+            got = {}
+            for line in p.stdout.splitlines():
+                parts = line.split()
+                if len(parts) == 4 and parts[0] == "EXPC1_PARITY":
+                    got[parts[1]] = (parts[2], int(parts[3]))
+            want = (tel["gapLayerDigestSha256"], int(tel["gapLayerLines"]))
+            self.assertEqual(got.get("replay"), want, (mode, got, want))
+            self.assertEqual(got.get("cloud"), want, (mode, got, want))
+        self.assertEqual(len(digests), 1, digests)
 
     def test_flag_on_preserves_risk_certification(self):
         for mode in MODES:

@@ -2211,7 +2211,7 @@ internal static class Program
                     subEconomics[sym] = ExecutiveInstrumentEconomics.FromQuote(
                         sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur,
                         commPerUnitSub, commPerUnitSub, 0m, GapQ99(gaps[sym], stSub.AssetClass), executiveAuthority.WorstStopFraction);
-                    c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, gaps[sym], stSub.AssetClass, subCloseMs); // EXP-C1: identity when off
+                    c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, stSub.AssetClass, subCloseMs, slippageBps / 10_000m * midSub); // EXP-C1: identity when off
                 }
                 if (subBatch.Count == 0) return;
                 subHourCadenceSteps++;
@@ -2415,7 +2415,7 @@ internal static class Program
                     if (gaps.TryGetValue(e.Symbol, out var gs)) AddGap(gs, e.NextOpenMs, Math.Abs(e.Fraction), e.ClosedMs);
             d2Flags.OnH1Closed(closeTime, kv.Value, edgeCalibrator); // D2: identity when off; observations only after the outcome bar closed
             s1Flags.OnH1Closed(closeTime, kv.Value); // EXP-S1: passive; identity when off; never forwarded to the calibrator
-            c1Flags.OnH1Closed(closeTime, kv.Value); // EXP-C1: observed close calendar; identity when off
+            c1Flags.OnH1Closed(closeTime, kv.Value, terms); // EXP-C1: Bid-only bounded gap window + gap-layer digest; identity when off
 
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
             {
@@ -2612,7 +2612,7 @@ internal static class Program
                     execEconomics[eb.Symbol] = ExecutiveInstrumentEconomics.FromQuote(
                         eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur,
                         eCommPerUnit, eCommPerUnit, 0m, GapQ99(gaps[eb.Symbol], et.AssetClass), executiveAuthority.WorstStopFraction);
-                    c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, gaps[eb.Symbol], et.AssetClass, closeTime); // EXP-C1: identity when off
+                    c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, et.AssetClass, closeTime, slippageBps / 10_000m * ehb.MidC); // EXP-C1: identity when off
                 }
                 var executiveOpen = positions.Select(p => (p.Symbol, p.Horizon)).Distinct().OrderBy(x => x.Symbol, StringComparer.Ordinal).ThenBy(x => x.Horizon).ToList();
                 var executiveSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen), Math.Max(peakEquity, execEquity), positions.Sum(p => p.MarginEur)));
@@ -3270,7 +3270,7 @@ internal static class Program
                     var trueFrictionAtExecEur = cand.ExpectedCostPerUnitEur * decision.VolumeUnits;
                     var execNotionalEur = decision.VolumeUnits * bar.MidC * cv;
                     var trueCostAtExecBps = execNotionalEur > 0m ? (double)(trueFrictionAtExecEur / execNotionalEur * 10_000m) : trueCostBps;
-                    if (!c1Flags.SkipDuplicateFrictionFilter() && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
+                    if (!c1Flags.SkipDuplicateFrictionFilter(macroMicroConfig?.MaxFrictionToVolatilityRatio ?? (isExecutiveSignalMode && intradayConfig is null ? compactAlphaConfig.MaxFrictionToVolatilityRatio : double.PositiveInfinity)) && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
                     {
                         val8FrictionToVolRejects++;
                         Count("REJECT_CAUSAL_FRICTION_TO_VOLATILITY");

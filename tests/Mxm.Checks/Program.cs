@@ -6,6 +6,12 @@ if (args is ["--exp-c1"])
     ExpC1CausalConstraintCleanupChecks.Run((ok, name) => { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) expC1Failures++; });
     Environment.Exit(expC1Failures == 0 ? 0 : 1);
 }
+if (args is ["--exp-c1-parity", var expC1H1Csv, var expC1EndMs, var expC1Classes])
+{
+    // IA-1288-M1 witness: Replay ON / Cloud ON EXP-C1 gap-layer digests on a Wave2Eval H1 CSV (compared with the Wave2Eval executable).
+    Environment.Exit(ExpC1CausalConstraintCleanupChecks.Wave2EvalParityHarness(expC1H1Csv,
+        long.Parse(expC1EndMs, System.Globalization.CultureInfo.InvariantCulture), expC1Classes));
+}
 if (args is ["--gate1-late-evidence"])
 {
     Environment.Exit(Gate1LateEvidenceRemedyChecks.RunVerbose() == 0 ? 0 : 1);
