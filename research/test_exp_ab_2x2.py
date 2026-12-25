@@ -124,8 +124,13 @@ class ExpAb2x2Native(unittest.TestCase):
             self.assertIs(t["pistaA"], pa)
             self.assertIs(t["pistaB"], pb)
             self.assertTrue(t["decisionChanging"])
-            for k in ("riskLimitsChanged", "ownerSpecChanged", "softDemotedRelaxed", "xixaBreakerRelaxed"):
+            # IA-1287-m4: flags observed from the runtime configuration of this canonical run (not literals)
+            for k in ("riskLimitsChanged", "softDemotedRelaxed", "xixaBreakerRelaxed"):
                 self.assertIs(t[k], False, (variant, k))
+            self.assertEqual(t["protectionMismatches"], [])
+            self.assertNotIn("ownerSpecChanged", t)  # verified by the attribution reading (git blob), never self-declared
+            self.assertEqual(t["scope"], "DEV_WAVE2EVAL_ONLY")
+            self.assertIs(t["replayCloudParityClaimed"], False)
             self.assertEqual(t["economicVerdict"], "UNDEMONSTRATED")
             self.assertEqual({k: float(v) for k, v in t["pistaAParameters"].items() if k in PREREG_A}, PREREG_A)
             self.assertEqual(t["pistaAParameters"]["stopAppliedFrom"], "NEXT_BAR_T_PLUS_1")
@@ -136,6 +141,11 @@ class ExpAb2x2Native(unittest.TestCase):
                 self.assertEqual(c["tradableSignalsPassedToPipeline"] + c["informationalOnlySignalsNeverOrdered"] + c["excludedSymbolSignalsDropped"],
                                  c["b1Emitted"] + c["b2Emitted"])
                 self.assertIn("NO HARDCODED SYMBOL LIST", t["pistaBParameters"]["universe"])
+                self.assertIn("b2RejectedFeedAbsentFailClosed", c)
+                self.assertNotIn("b2UnconfirmedFeedAbsent", c)
+                # the native telemetry carries exactly the preregistered Track B literals the reading validates
+                from research import track_c_dev_exp_q1_attribution as Q
+                self.assertTrue(Q._ab_pista_b_params_ok(t, True), json.dumps(t["pistaBParameters"]))
             else:
                 self.assertNotIn("pistaBCounters", t)
             self.assertIn("perSymbol", t["dynamicMonetaryRoles"])
@@ -165,13 +175,21 @@ class ExpAb2x2Native(unittest.TestCase):
         for key in (P, A, B):
             self.assertNotEqual(self.runs[("CompactAlpha", "invalid-" + key)]["rc"], 0, key)
 
-    def test_window_end_guard_and_stop_relaxation_guard_in_source(self):
-        src = (ROOT / "research" / "wave2eval" / "ExpAbFlags.cs").read_text()
-        self.assertIn('throw new Wave2Failure("EXP_AB_EXIT_AFTER_WINDOW_END")', src)
-        self.assertIn('throw new Wave2Failure("EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED")', src)
-        self.assertIn("if (!Enabled) return (entry, management);", src)
-        self.assertIn("if (!Enabled) return false;", src)
-
+    def test_window_end_and_stop_relaxation_guards_behavioural(self):
+        """IA-1287-m6: behavioural (replaces the former source-string test). Runs the built Wave2Eval --selftest, which drives the
+        REAL ExpAbFlags paths: an exit after the Dev end through Telemetry fails closed (END_OF_WINDOW / boundary allowed), a
+        Track A proposal looser than the stop in force on the position is refused and leaves the stop untouched (long and
+        short), default OFF is an exact identity, altered Track A/B parameters fail closed, protection flags follow the runtime
+        configuration."""
+        p = subprocess.run([_dotnet(), str(self.dll), "--selftest"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout[-3000:] + p.stderr[-1500:])
+        self.assertIn("SELFTEST_ALL_PASS", p.stdout)
+        for name in ("EXPAB_W2E_DEFAULT_OFF_EXACT_IDENTITY", "EXPAB_W2E_EXIT_AFTER_WINDOW_END_FAILS_CLOSED_BOUNDARY_ALLOWED",
+                     "EXPAB_W2E_STOP_RELAXATION_REFUSED_BEHAVIOURAL", "EXPAB_W2E_STOP_RELAXATION_REFUSED_SHORT",
+                     "EXPAB_W2E_PARAMETERS_NOT_PREREGISTERED_FAIL_CLOSED", "EXPAB_W2E_PROTECTION_FLAGS_OBSERVED_FROM_RUNTIME_CONFIG",
+                     "EXPAB_W2E_PROTECTIONS_REQUIRED"):
+            self.assertIn("PASS " + name + "\n", p.stdout, name)
+            self.assertNotIn("FAIL " + name, p.stdout, name)
 
 if __name__ == "__main__":
     unittest.main()

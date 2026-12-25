@@ -93,6 +93,9 @@ public sealed class CausalUnitEconomicsAdapter
         _cfg = cfg;
     }
 
+    /// <summary>Effective configuration of this instance (read-only; used by EXP-AB protection telemetry, IA-1287-m4).</summary>
+    public CausalUnitEconomicsAdapterConfig Config => _cfg;
+
     public int IgnoredFutureObservations => _ignoredFutureCount;
 
     public static bool IsValidConfig(CausalUnitEconomicsAdapterConfig? cfg)

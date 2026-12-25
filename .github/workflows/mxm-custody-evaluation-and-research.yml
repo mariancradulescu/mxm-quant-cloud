@@ -87,7 +87,7 @@ on:
         type: boolean
         default: false
       exp_ab_2x2:
-        description: 'EXP-AB 2x2 opt-in (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = also run the factorial arms N1_control, N1_pistaA, B_legacyExit, B_pistaA (Track A asymmetric exit x Track B B1/B2 engine) with preregistered gates. Default false = unchanged.'
+        description: 'EXP-AB 2x2 opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = also run the PURE 2x2 factorial arms N1_control, N1_pistaA, B_legacyExit, B_pistaA (Track A asymmetric exit x Track B B1/B2 engine, all on roster 17) with preregistered gates, plus the separate universe-attribution arm U25_B_pistaA (vs B_pistaA only). No Replay/Cloud wiring. Default false = unchanged.'
         required: false
         type: boolean
         default: false

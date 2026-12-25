@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Mxm.Core;
 using Mxm.Core.CleanSlate;
 
 namespace Mxm.Wave2Eval;
@@ -10,6 +11,11 @@ namespace Mxm.Wave2Eval;
 ///  - "expAbPistaAAsymmetricExit": Track A, causal asymmetric exit (Mxm.Core CausalAsymmetricExitPolicy) - decision-changing;
 ///  - "expAbPistaBSignalEngine": Track B, B1+B2 causal engines (Mxm.Core CausalPistaBSignalEngine) replace CompactAlpha H1
 ///    as the ENTRY signal source; tradability = canonical UniversePartition at E_t - decision-changing.
+/// SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M1/M2/M3). Track A and Track B are wired ONLY here (Dev evaluator). Mxm.Replay and Mxm.Cloud
+/// are untouched (identical to main 1e67efaf) and NO Replay/Cloud parity is claimed; a port happens later and only for a
+/// mechanism that passes the preregistered Dev economic gates.
+/// Protection flags in the telemetry are observed from the real runtime configuration (Mxm.Core ExpAbProtectionObserver),
+/// never literals (IA-1287-m4); Track A/B parameters are validated against the preregistered literals (fail-closed).
 /// When every key is absent or false every method is an exact identity (no state, no telemetry key), so native_summary.json,
 /// decisionDigestSha256, cycles.csv and equity_daily.csv stay byte-identical to main. Track B signals go through the SAME
 /// pipeline (ranker, calibrator, XIX-A, breaker, DD throttle, two-tier caps, allocator, costs) as CompactAlpha candidates.
@@ -20,6 +26,7 @@ internal sealed class ExpAbFlags
     internal const string ConfigPassive = "expAbPassiveTelemetry";
     internal const string ConfigPistaA = "expAbPistaAAsymmetricExit";
     internal const string ConfigPistaB = "expAbPistaBSignalEngine";
+    internal const string Scope = "DEV_WAVE2EVAL_ONLY";
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     internal bool Passive { get; }
@@ -44,7 +51,30 @@ internal sealed class ExpAbFlags
         Passive = passive;
         PistaA = a;
         PistaB = b;
+        if (a) ValidatePistaAConfig(_aCfg);
+        if (b) ValidatePistaBConfig(CausalPistaBConfig.Preregistered);
         _bEngine = b ? new CausalPistaBSignalEngine(CausalPistaBConfig.Preregistered) : null;
+    }
+
+    /// <summary>IA-1287-m4: Track A parameters must equal the preregistered literals (fail-closed).</summary>
+    internal static void ValidatePistaAConfig(CausalAsymmetricExitConfig c)
+    {
+        if (!CausalAsymmetricExitConfig.IsValid(c) || c.BreakEvenTriggerD0Multiple != 1.0m || c.ChandelierD0Multiple != 1.0m ||
+            c.TimeStopHorizonFraction != 0.5m || c.TimeStopMinProgressD0Multiple != 0.5m || c.PartialReduceFraction != 0.5m)
+            throw new Wave2Failure("EXP_AB_PISTA_A_PARAMETERS_NOT_PREREGISTERED");
+    }
+
+    /// <summary>IA-1287-m4: every Track B (B1/B2/confirmation/stop) parameter must equal the preregistered literals (fail-closed).</summary>
+    internal static void ValidatePistaBConfig(CausalPistaBConfig c)
+    {
+        if (!CausalPistaBConfig.IsPreregistered(c)) throw new Wave2Failure("EXP_AB_PISTA_B_PARAMETERS_NOT_PREREGISTERED");
+    }
+
+    /// <summary>OOS fail-closed guard: no executed exit may lie after the Dev window end (END_OF_WINDOW marks are at the end).</summary>
+    internal static void AssertNoExitAfterWindowEnd(long windowEndMs, IReadOnlyList<ClosedCycle> closed)
+    {
+        foreach (var c in closed)
+            if (c.ExitMs > windowEndMs && c.ExitReason != "END_OF_WINDOW") throw new Wave2Failure("EXP_AB_EXIT_AFTER_WINDOW_END");
     }
 
     private static bool ReadBool(JsonElement cfg, string key, string failure)
@@ -83,7 +113,7 @@ internal sealed class ExpAbFlags
         var set = _bEngine.OnTimestampClosed(closeTime, bars, s => terms.TryGetValue(s, out var t) ? t.AssetClass : string.Empty);
         _bSteps++;
         _bB1 += set.B1Emitted; _bB2 += set.B2Emitted; _bRejConf += set.B2RejectedByConfirmation; _bRejStale += set.B2RejectedStaleConfirmation;
-        _bFeedAbsent += set.B2UnconfirmedFeedAbsent; _bAbstainExp += set.B2AbstainExpansion;
+        _bFeedAbsent += set.B2RejectedFeedAbsent; _bAbstainExp += set.B2AbstainExpansion;
         var m = Row(_bByMonth, Month(closeTime), 4);
         m[0] += set.B1Emitted; m[1] += set.B2Emitted;
         var tradable = new List<CausalRlsSignalCandidate>(set.Signals.Count);
@@ -134,7 +164,8 @@ internal sealed class ExpAbFlags
         if (dec.StopTargetDeferredCrossed) _aDeferredCrossed++;
         if (dec.StopTightened)
         {
-            if (p.Direction > 0 ? dec.StopForNextBar <= p.StopPrice : dec.StopForNextBar >= p.StopPrice) throw new Wave2Failure("EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED");
+            // anti-relaxation against the stop actually in force on the position (fail-closed, never a looser stop)
+            if (!CausalAsymmetricExitPolicy.IsStrictlyTighter(p.Direction, dec.StopForNextBar, p.StopPrice)) throw new Wave2Failure("EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED");
             p.StopPrice = dec.StopForNextBar; // applies from the next M5 bar only
             _aStopTightenings++;
         }
@@ -146,10 +177,10 @@ internal sealed class ExpAbFlags
         return true;
     }
 
-    internal Dictionary<string, object?> Telemetry(long windowEndMs, IReadOnlyList<ClosedCycle> closed)
+    internal Dictionary<string, object?> Telemetry(long windowEndMs, IReadOnlyList<ClosedCycle> closed, ExpAbProtectionState protections)
     {
-        foreach (var c in closed)
-            if (c.ExitMs > windowEndMs && c.ExitReason != "END_OF_WINDOW") throw new Wave2Failure("EXP_AB_EXIT_AFTER_WINDOW_END");
+        if (protections is null) throw new Wave2Failure("EXP_AB_PROTECTIONS_NOT_OBSERVED");
+        AssertNoExitAfterWindowEnd(windowEndMs, closed);
         // giveback on executed positions: MFE (best executable H1 close vs entry exec) - realized exec move (unit-weighted over legs)
         var legs = closed.GroupBy(c => c.Id, StringComparer.Ordinal);
         int n = 0, n20 = 0, n50 = 0, n20GaveAll = 0;
@@ -180,10 +211,15 @@ internal sealed class ExpAbFlags
             ["pistaA"] = PistaA,
             ["pistaB"] = PistaB,
             ["decisionChanging"] = PistaA || PistaB,
-            ["riskLimitsChanged"] = false,
-            ["ownerSpecChanged"] = false,
-            ["softDemotedRelaxed"] = false,
-            ["xixaBreakerRelaxed"] = false,
+            ["scope"] = Scope,
+            ["replayCloudParityClaimed"] = false,
+            // observed from the runtime configuration objects this run actually used (IA-1287-m4), never literals
+            ["riskLimitsChanged"] = protections.RiskLimitsChanged,
+            ["softDemotedRelaxed"] = protections.SoftDemotedRelaxed,
+            ["xixaBreakerRelaxed"] = protections.XixaBreakerRelaxed,
+            ["protectionMismatches"] = protections.Mismatches.ToList(),
+            ["protectionBaseline"] = ExpAbProtectionObserver.Baseline,
+            ["ownerSpecCheckedBy"] = "ATTRIBUTION_READING_GIT_BLOB_OF_docs/OWNER_SPEC.md",
             ["economicVerdict"] = "UNDEMONSTRATED",
             ["noPostHocTuning"] = "PREREGISTERED_PARAMETERS_FIXED_IN_CODE; ANY CHANGE AFTER A DEV RESULT IS A NEW HYPOTHESIS",
             ["windowEndUtcMs"] = windowEndMs,
@@ -229,14 +265,17 @@ internal sealed class ExpAbFlags
                 ["b2"] = new Dictionary<string, object?> { ["shortVolBars"] = bc.B2ShortVolBars, ["longVolBars"] = bc.B2LongVolBars,
                     ["compressionRatio"] = bc.B2CompressionRatio, ["expansionRatio"] = bc.B2ExpansionRatio, ["channelBars"] = bc.B2ChannelBars,
                     ["horizonHours"] = bc.B2HorizonHours, ["driftSigmaFraction"] = bc.B2DriftSigmaFraction, ["equityConfirm"] = bc.EquityConfirmSymbol,
-                    ["energyConfirm"] = new[] { bc.EnergyConfirmA, bc.EnergyConfirmB }, ["confirmLookbackBars"] = bc.ConfirmLookbackBars },
+                    ["energyConfirm"] = new[] { bc.EnergyConfirmA, bc.EnergyConfirmB }, ["confirmLookbackBars"] = bc.ConfirmLookbackBars,
+                    ["confirmMaxStalenessMs"] = bc.ConfirmMaxStalenessMs },
                 ["stop"] = new Dictionary<string, object?> { ["sigmaMultiple"] = bc.StopSigmaMultiple, ["min"] = bc.MinStopFraction, ["max"] = bc.MaxStopFraction },
-                ["universe"] = "ALL_CUSTODIED_SYMBOLS_IN_RUN; TRADABLE = UniversePartition(E_t).ExecutableUniverse; NO HARDCODED SYMBOL LIST",
+                ["universe"] = "ALL_SYMBOLS_IN_THE_RUN_ROSTER (pure 2x2: roster 17 in every factorial arm; universe 25 only in the separate attribution arm); TRADABLE = UniversePartition(E_t).ExecutableUniverse; NO HARDCODED SYMBOL LIST",
+                ["confirmation"] = "FAIL_CLOSED: absent / stale / short / disagreeing feed -> no B2 signal",
+                ["preregisteredLiteralsVerified"] = CausalPistaBConfig.IsPreregistered(bc),
             };
             t["pistaBCounters"] = new Dictionary<string, object?>
             {
                 ["steps"] = _bSteps, ["b1Emitted"] = _bB1, ["b2Emitted"] = _bB2, ["b2RejectedByConfirmation"] = _bRejConf,
-                ["b2RejectedStaleConfirmation"] = _bRejStale, ["b2UnconfirmedFeedAbsent"] = _bFeedAbsent, ["b2AbstainExpansion"] = _bAbstainExp,
+                ["b2RejectedStaleConfirmation"] = _bRejStale, ["b2RejectedFeedAbsentFailClosed"] = _bFeedAbsent, ["b2AbstainExpansion"] = _bAbstainExp,
                 ["tradableSignalsPassedToPipeline"] = _bTradablePassed, ["informationalOnlySignalsNeverOrdered"] = _bInformationalDropped,
                 ["excludedSymbolSignalsDropped"] = _bExcludedDropped,
                 ["ignoredFutureBars"] = _bEngine.IgnoredFutureBars,
@@ -248,4 +287,83 @@ internal sealed class ExpAbFlags
         }
         return t;
     }
+
+    /// <summary>
+    /// Behavioural selftest (IA-1287-m6: replaces the former source-string test). Exercises the REAL ExpAbFlags paths: default-off
+    /// identity, OOS window-end guard, anti-relaxation guard against the stop in force, parameter preregistration guards and
+    /// protection flags read from the runtime configuration.
+    /// </summary>
+    internal static void SelfTest(Action<bool, string> check)
+    {
+        static ExpAbFlags P(string json) { using var d = JsonDocument.Parse(json); return Parse(d.RootElement.Clone()); }
+        static bool Fails(Action a, string code) { try { a(); return false; } catch (Wave2Failure f) { return f.Message == code; } }
+        var canonical = ExpAbProtectionObserver.Observe(300m, false, ContinuousRiskConfig.Canonical, new UniversePartitionConfig(),
+            new CausalUnitEconomicsAdapterConfig(), new ExecutionUnitEconomicsConfig(), new ProgressiveDdThrottleConfig());
+        const long end = 1_759_276_800_000L; // 2025-10-01T00:00:00Z (Dev end)
+
+        // 1. default OFF: exact identity, nothing touched
+        var off = P("{}");
+        var pOff = new Position { Id = "X", Symbol = "SYN", Direction = 1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 99m, Horizon = 24, BarsHeld = 1 };
+        var stOff = new SymbolTerms { Symbol = "SYN", Contract = Contract(1000m, 1000m) };
+        var pending = new List<(Position Pos, ActivePositionDecision Decision)>();
+        var e0 = new List<CausalRlsSignalCandidate>(); var m0 = new List<CausalRlsSignalCandidate>();
+        var idB = off.PistaBSignals(1L, Array.Empty<H1Bar>(), new Dictionary<string, SymbolTerms>(), null!, e0, m0);
+        check(!off.Enabled && !off.ApplyPistaA(pOff, stOff, new H1Bar { Symbol = "SYN", BidC = 105m, AskC = 105m }, 0m, 0m, 1m, pending) &&
+              pOff.StopPrice == 99m && pending.Count == 0 && ReferenceEquals(idB.Entry, e0) && ReferenceEquals(idB.Management, m0),
+            "EXPAB_W2E_DEFAULT_OFF_EXACT_IDENTITY");
+
+        // 2. OOS window-end guard through the real Telemetry path
+        var pas = P("{\"expAbPassiveTelemetry\": true}");
+        var after = new List<ClosedCycle> { new() { Id = "c", Symbol = "SYN", Direction = 1, Units = 1m, EntryExec = 100m, ExitExec = 101m, EntryMs = end - 7_200_000L, ExitMs = end + 1, ExitReason = "STOP" } };
+        var eow = new List<ClosedCycle> { new() { Id = "c", Symbol = "SYN", Direction = 1, Units = 1m, EntryExec = 100m, ExitExec = 101m, EntryMs = end - 7_200_000L, ExitMs = end + 1, ExitReason = "END_OF_WINDOW" } };
+        var atEnd = new List<ClosedCycle> { new() { Id = "c", Symbol = "SYN", Direction = 1, Units = 1m, EntryExec = 100m, ExitExec = 101m, EntryMs = end - 7_200_000L, ExitMs = end, ExitReason = "STOP" } };
+        check(Fails(() => pas.Telemetry(end, after, canonical), "EXP_AB_EXIT_AFTER_WINDOW_END") &&
+              !Fails(() => pas.Telemetry(end, eow, canonical), "EXP_AB_EXIT_AFTER_WINDOW_END") &&
+              !Fails(() => pas.Telemetry(end, atEnd, canonical), "EXP_AB_EXIT_AFTER_WINDOW_END"),
+            "EXPAB_W2E_EXIT_AFTER_WINDOW_END_FAILS_CLOSED_BOUNDARY_ALLOWED");
+
+        // 3. anti-relaxation: Track A tightens the real position stop from t+1; a policy proposal looser than the stop in force
+        //    (e.g. a stop tightened by another path) is refused fail-closed and the stop in force is left untouched.
+        var a = P("{\"expAbPistaAAsymmetricExit\": true}");
+        var pos = new Position { Id = "P1", Symbol = "SYN", Direction = 1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 99m, Horizon = 24, BarsHeld = 1 };
+        var st = new SymbolTerms { Symbol = "SYN", Contract = Contract(1000m, 1000m) };
+        var armed = a.ApplyPistaA(pos, st, new H1Bar { Symbol = "SYN", BidC = 101m, AskC = 101.02m }, 0m, 0m, 1m, pending);
+        var tightenedOnce = pos.StopPrice == 100m;
+        pos.BarsHeld = 2;
+        pos.StopPrice = 102.5m; // stop in force already tighter than the policy target (bestClose 103 - D0 = 102)
+        var refused = Fails(() => a.ApplyPistaA(pos, st, new H1Bar { Symbol = "SYN", BidC = 103m, AskC = 103.02m }, 0m, 0m, 1m, pending), "EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED");
+        check(!armed && tightenedOnce && refused && pos.StopPrice == 102.5m && pending.Count == 0, "EXPAB_W2E_STOP_RELAXATION_REFUSED_BEHAVIOURAL");
+        var sh = new Position { Id = "P2", Symbol = "SYN", Direction = -1, Units = 1000m, EntryExec = 100m, StopDistance = 1m, StopPrice = 101m, Horizon = 24, BarsHeld = 1 };
+        a.ApplyPistaA(sh, st, new H1Bar { Symbol = "SYN", BidC = 98.98m, AskC = 99m }, 0m, 0m, 1m, pending);
+        var shTight = sh.StopPrice == 100m;
+        sh.StopPrice = 97.5m;
+        check(shTight && Fails(() => a.ApplyPistaA(sh, st, new H1Bar { Symbol = "SYN", BidC = 96.98m, AskC = 97m }, 0m, 0m, 1m, pending), "EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED") &&
+              sh.StopPrice == 97.5m, "EXPAB_W2E_STOP_RELAXATION_REFUSED_SHORT");
+
+        // 4. parameters: preregistered literals accepted, any altered Track A / Track B parameter fails closed
+        check(!Fails(() => ValidatePistaBConfig(CausalPistaBConfig.Preregistered), "EXP_AB_PISTA_B_PARAMETERS_NOT_PREREGISTERED") &&
+              Fails(() => ValidatePistaBConfig(CausalPistaBConfig.Preregistered with { B2CompressionRatio = 0.85d }), "EXP_AB_PISTA_B_PARAMETERS_NOT_PREREGISTERED") &&
+              Fails(() => ValidatePistaBConfig(CausalPistaBConfig.Preregistered with { B1LeaderMinZ = 0.9d }), "EXP_AB_PISTA_B_PARAMETERS_NOT_PREREGISTERED") &&
+              Fails(() => ValidatePistaBConfig(CausalPistaBConfig.Preregistered with { EquityConfirmSymbol = "US30" }), "EXP_AB_PISTA_B_PARAMETERS_NOT_PREREGISTERED") &&
+              Fails(() => ValidatePistaAConfig(CausalAsymmetricExitConfig.Preregistered with { ChandelierD0Multiple = 1.5m }), "EXP_AB_PISTA_A_PARAMETERS_NOT_PREREGISTERED"),
+            "EXPAB_W2E_PARAMETERS_NOT_PREREGISTERED_FAIL_CLOSED");
+
+        // 5. protection flags come from the runtime configuration objects (not literals)
+        var tCanon = pas.Telemetry(end, atEnd, canonical);
+        var relaxed = ExpAbProtectionObserver.Observe(300m, false, ContinuousRiskConfig.Canonical, new UniversePartitionConfig(),
+            new CausalUnitEconomicsAdapterConfig { DemoteZ = 0.5d }, new ExecutionUnitEconomicsConfig { BreakerMinNetEdgeBps = 3.0d },
+            new ProgressiveDdThrottleConfig());
+        var tRel = pas.Telemetry(end, atEnd, relaxed);
+        var risk = pas.Telemetry(end, atEnd, ExpAbProtectionObserver.Observe(300m, true, ContinuousRiskConfig.Canonical,
+            new UniversePartitionConfig { MaxMinLotWorstCaseLossFractionOfEquity = 0.06m }, new CausalUnitEconomicsAdapterConfig(),
+            new ExecutionUnitEconomicsConfig(), new ProgressiveDdThrottleConfig()));
+        check(tCanon["riskLimitsChanged"] is false && tCanon["softDemotedRelaxed"] is false && tCanon["xixaBreakerRelaxed"] is false &&
+              tRel["softDemotedRelaxed"] is true && tRel["xixaBreakerRelaxed"] is true && tRel["riskLimitsChanged"] is false &&
+              risk["riskLimitsChanged"] is true && risk["softDemotedRelaxed"] is false && (string)tCanon["scope"]! == Scope &&
+              tCanon["replayCloudParityClaimed"] is false, "EXPAB_W2E_PROTECTION_FLAGS_OBSERVED_FROM_RUNTIME_CONFIG");
+        check(Fails(() => pas.Telemetry(end, atEnd, null!), "EXP_AB_PROTECTIONS_NOT_OBSERVED"), "EXPAB_W2E_PROTECTIONS_REQUIRED");
+    }
+
+    private static NativeObservedContractTerms Contract(decimal minUnits, decimal stepUnits) => new(
+        "SYN", "EUR", 0L, minUnits, stepUnits, 1_000_000m, 100_000m, 0, 0L, 0, 0L, null, 0, null, null, null, null, null, null, null, null, null);
 }

@@ -10,6 +10,10 @@
 //    (min-lot margin <= 0.35*E_t, min-lot WCL <= 0.045*E_t). Symbols outside the executable universe keep a strictly
 //    INFORMATIONAL_ONLY role and are promoted automatically when E_t crosses their dynamic threshold.
 //  * Signals are candidates only: admission, sizing, costs, XIX-A, breaker, DD throttle and the allocator are unchanged.
+//  * Confirmation is FAIL-CLOSED (IA-1287-m2): when a required confirmation feed is absent, stale/short or disagrees, B2 emits
+//    NOTHING for that symbol (never an unconfirmed signal).
+//  * SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M3): wired only into research/wave2eval (opt-in, default OFF); not wired into Mxm.Replay
+//    or Mxm.Cloud and no Replay/Cloud parity is claimed. A port happens later, only if the mechanism passes the Dev gates.
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -47,6 +51,20 @@ public sealed record CausalPistaBConfig
 
     public static CausalPistaBConfig Preregistered { get; } = new();
 
+    /// <summary>
+    /// IA-1287-m4: true only when EVERY parameter equals the value preregistered before any Dev measurement (pinned literals,
+    /// not the mutable defaults). Any change is a new hypothesis and must fail closed (PARAMETERS_NOT_PREREGISTERED).
+    /// </summary>
+    public static bool IsPreregistered(CausalPistaBConfig? c) =>
+        c is not null &&
+        c.LeaderSymbol == "BTCUSD" && c.FollowerSymbol == "ETHUSD" && c.B1LookbackBars == 4 && c.B1VolWindowBars == 120 &&
+        c.B1LeaderMinZ == 1.0d && c.B1FollowerMaxReplicationRatio == 0.5d && c.B1HorizonHours == 8 && c.B1CatchUpFraction == 0.5d &&
+        c.B2ShortVolBars == 24 && c.B2LongVolBars == 240 && c.B2CompressionRatio == 0.80d && c.B2ExpansionRatio == 1.25d &&
+        c.B2ChannelBars == 24 && c.B2HorizonHours == 24 && c.B2DriftSigmaFraction == 0.25d && c.EquityConfirmSymbol == "US500" &&
+        c.EnergyConfirmA == "SpotBrent" && c.EnergyConfirmB == "SpotCrude" && c.ConfirmLookbackBars == 24 &&
+        c.ConfirmMaxStalenessMs == 72L * 3_600_000L && c.StopSigmaMultiple == 1.35d && c.MinStopFraction == 0.0025d &&
+        c.MaxStopFraction == 0.025d;
+
     public int HistoryCapacity => Math.Max(B1VolWindowBars + B1LookbackBars, Math.Max(B2LongVolBars, B2ChannelBars + ConfirmLookbackBars)) + 8;
 }
 
@@ -59,7 +77,7 @@ public sealed record CausalPistaBSignalSet(
     int B2Emitted,
     int B2RejectedByConfirmation,
     int B2RejectedStaleConfirmation,
-    int B2UnconfirmedFeedAbsent,
+    int B2RejectedFeedAbsent,
     int B2AbstainExpansion);
 
 /// <summary>Causal B1+B2 engine. One instance per evaluation; feed every closed H1 timestamp in order.</summary>
@@ -115,9 +133,9 @@ public sealed class CausalPistaBSignalEngine
             {
                 if (conf == CausalPistaBConfirmation.Rejected) rejConf++;
                 else if (conf == CausalPistaBConfirmation.FeedStaleOrShort) rejStale++;
+                else if (conf == CausalPistaBConfirmation.FeedAbsent) absent++;
                 continue;
             }
-            if (conf == CausalPistaBConfirmation.FeedAbsent) absent++;
             signals.Add(r);
             b2++;
         }
@@ -237,7 +255,8 @@ public sealed class CausalPistaBSignalEngine
         var dir = c > hi ? 1 : c < lo ? -1 : 0;
         if (dir == 0) return null;
         conf = Confirm(symbol, assetClass, dir, t);
-        if (conf is CausalPistaBConfirmation.Rejected or CausalPistaBConfirmation.FeedStaleOrShort) return null;
+        // fail-closed: only Confirmed or NotRequired may emit (absent / stale / short / disagreeing feed -> no signal)
+        if (conf is not (CausalPistaBConfirmation.Confirmed or CausalPistaBConfirmation.NotRequired)) return null;
         var pred = _cfg.B2DriftSigmaFraction * sS * Math.Sqrt(_cfg.B2HorizonHours) * 10_000d;
         if (!(pred > 0d) || !double.IsFinite(pred)) return null;
         return Candidate(symbol, FamilyB2, _cfg.B2HorizonHours, dir, pred, sS, new[] { ratio, (double)dir }, _cfg.B2LongVolBars);

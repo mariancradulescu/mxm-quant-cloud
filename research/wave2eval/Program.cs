@@ -1494,6 +1494,7 @@ internal static class Program
                     "TRACKC_EXPC3_R1M1_WCS10_OPEN_RESIDUAL_PARTIAL_REDUCE_CYCLES_CSV_PARITY");
             }
         }
+        ExpAbFlags.SelfTest(Check); // EXP-AB behavioural selftest (IA-1287-m6)
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -3753,7 +3754,7 @@ internal static class Program
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
         if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
-        if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed); // EXP-AB: fails closed after window end
+        if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));

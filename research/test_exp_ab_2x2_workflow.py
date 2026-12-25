@@ -24,14 +24,16 @@ from research import test_exp_q1_oos_guard_next_dev as ND  # noqa: E402
 from research import track_c_dev_exp_q1_attribution as Q  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-AB_IDS = ("N1_control", "N1_pistaA", "B_legacyExit", "B_pistaA")
+FACT_IDS = ("N1_control", "N1_pistaA", "B_legacyExit", "B_pistaA")
+AB_IDS = FACT_IDS + ("U25_B_pistaA",)
 MONTHS = ("2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08",
           "2025-09", "2025-10")
 
 
-def _telemetry(pa: bool, pb: bool, giveback: float, window_end=Q.OOS_BOUNDARY_MS, params=None, dead_tradable=1):
+def _telemetry(pa: bool, pb: bool, giveback: float, window_end=Q.OOS_BOUNDARY_MS, params=None, dead_tradable=1, b_params=None):
     t = {"schema": "mxm.expab.2x2.v1", "passiveTelemetry": True, "pistaA": pa, "pistaB": pb, "decisionChanging": pa or pb,
-         "riskLimitsChanged": False, "ownerSpecChanged": False, "softDemotedRelaxed": False, "xixaBreakerRelaxed": False,
+         "scope": "DEV_WAVE2EVAL_ONLY", "replayCloudParityClaimed": False,
+         "riskLimitsChanged": False, "softDemotedRelaxed": False, "xixaBreakerRelaxed": False, "protectionMismatches": [],
          "economicVerdict": "UNDEMONSTRATED", "windowEndUtcMs": window_end,
          "pistaAParameters": params or {"breakEvenTriggerD0Multiple": 1.0, "chandelierD0Multiple": 1.0, "timeStopHorizonFraction": 0.5,
                                         "timeStopMinProgressD0Multiple": 0.5, "partialReduceFraction": 0.5,
@@ -40,6 +42,8 @@ def _telemetry(pa: bool, pb: bool, giveback: float, window_end=Q.OOS_BOUNDARY_MS
          "givebackExecutedPositions": {"positions": 5, "meanGivebackBps": giveback},
          "dynamicMonetaryRoles": {"schema": "mxm.expab.dynamic-monetary-role.v1"}}
     if pb:
+        t["pistaBParameters"] = b_params or dict(json.loads(json.dumps(Q.EXP_AB_PISTA_B_PREREGISTERED)), preregisteredLiteralsVerified=True,
+                                                 universe="ALL_SYMBOLS_IN_THE_RUN_ROSTER; NO HARDCODED SYMBOL LIST")
         t["pistaBCounters"] = {"byMonth": [{"month": m, "b1Emitted": 1, "b2Emitted": 1, "tradablePassed": dead_tradable,
                                             "informationalOnlyDropped": 0} for m in MONTHS]}
     return t
@@ -50,13 +54,15 @@ ECON = {  # arm -> (gross, net, dd, monthly net sign pattern, hard21 weeks, medi
     "N1_pistaA": (5.40, 3.0, 0.07, [1] * 8 + [-1] * 4, 1, 0, 120.0),
     "B_legacyExit": (40.0, 12.0, 0.12, [1] * 10 + [-1] * 2, 3, 5, 200.0),
     "B_pistaA": (42.0, 15.0, 0.11, [1] * 11 + [-1], 4, 6, 90.0),
+    "U25_B_pistaA": (50.0, 18.0, 0.12, [1] * 11 + [-1], 4, 7, 95.0),
 }
 
 
 class ABFake(ND.NextDevFake):
     def __init__(self, work, leak_a_into_control=False, window_offset_ms=0, tuned=False, control_net=None, protection=False,
-                 foreign_leak=False, diverge_control=False):
+                 foreign_leak=False, diverge_control=False, tuned_b=False, scope=None, risk_changed=False):
         super().__init__(work)
+        self.tuned_b, self.scope, self.risk_changed = tuned_b, scope, risk_changed
         self.leak, self.window_offset_ms, self.tuned = leak_a_into_control, window_offset_ms, tuned
         self.control_net, self.protection, self.foreign_leak, self.diverge_control = control_net, protection, foreign_leak, diverge_control
 
@@ -75,6 +81,12 @@ class ABFake(ND.NextDevFake):
                 t = _telemetry(pa or (self.leak and aid == "N1_control"), pb, gb, Q.OOS_BOUNDARY_MS + self.window_offset_ms, params)
                 if self.protection and aid == "B_pistaA":
                     t["xixaBreakerRelaxed"] = True
+                if self.risk_changed and aid == "N1_control":
+                    t["riskLimitsChanged"] = True
+                if self.tuned_b and aid == "B_legacyExit":
+                    t["pistaBParameters"]["b2"]["compressionRatio"] = 0.85
+                if self.scope is not None and aid == "N1_pistaA":
+                    t["scope"] = self.scope
                 ns["expAb"] = t
             if self.foreign_leak and aid == "N1_pistaA":
                 ns["expS1"] = {}
@@ -112,14 +124,16 @@ class ABArms(unittest.TestCase):
         self.assertNotIn("expAb2x2", rep)
         self.assertFalse(any(f in c for c in fake.calls for f in ("--exp-ab-passive-telemetry", "--exp-ab-pista-a", "--exp-ab-pista-b")))
 
-    def test_opt_in_adds_exactly_four_factorial_arms(self):
+    def test_opt_in_adds_pure_2x2_on_roster17_plus_separate_universe_arm(self):
         rep, fake, td = self.run_arms(exp_ab_2x2=True)
-        self.assertEqual(len(fake.calls), 10)
+        self.assertEqual(len(fake.calls), 11)
         calls = {Path(c[c.index("--out") + 1]).name: c for c in fake.calls[6:]}
         self.assertEqual(sorted(calls), sorted(AB_IDS))
         flags = {aid: ("--exp-ab-pista-a" in c, "--exp-ab-pista-b" in c, "--exp-q1-roster-17" in c) for aid, c in calls.items()}
+        # IA-1287-m5: PURE 2x2 - every factorial arm on the SAME roster 17; the universe 25 only in the separate arm
         self.assertEqual(flags, {"N1_control": (False, False, True), "N1_pistaA": (True, False, True),
-                                 "B_legacyExit": (False, True, False), "B_pistaA": (True, True, False)})
+                                 "B_legacyExit": (False, True, True), "B_pistaA": (True, True, True),
+                                 "U25_B_pistaA": (True, True, False)})
         for c in calls.values():
             self.assertIn("--exp-ab-passive-telemetry", c)
             self.assertIn("--exp-q1-attribution", c)
@@ -127,6 +141,17 @@ class ABArms(unittest.TestCase):
                 self.assertNotIn(f, c)
         ab = rep["expAb2x2"]
         self.assertEqual(ab["oos_rows_seen"], 0)
+        self.assertEqual(ab["scope"], "DEV_WAVE2EVAL_ONLY")
+        self.assertIs(ab["replayCloudParityClaimed"], False)
+        self.assertEqual(ab["factorial"]["design"], "PURE_2x2_SAME_ROSTER_17_ALL_ARMS")
+        self.assertEqual(ab["factorial"]["arms"], list(FACT_IDS))
+        self.assertIs(ab["protections"]["ownerSpecChanged"], False)
+        ua = ab["universeAttribution"]
+        self.assertEqual((ua["arm"], ua["comparedOnlyWith"], ua["partOfFactorial"]), ("U25_B_pistaA", "B_pistaA", False))
+        self.assertAlmostEqual(ua["deltaVsRoster17"]["netEur_NET"], 3.0, places=6)
+        self.assertIn("netAboveSameDesignRoster17", ua["gates"]["G2_economic"])
+        self.assertNotIn("G4_pistaA", ua["gates"])
+        self.assertNotIn("U25_B_pistaA", ab["gates"])
         self.assertEqual(ab["window"], "annual_2024_2025")
         self.assertEqual(ab["verdict_epistemic"], "UNDEMONSTRATED")
         self.assertTrue(ab["control"]["reproducesReferenceNet"])
@@ -179,6 +204,45 @@ class ABArms(unittest.TestCase):
         with self.assertRaises(SystemExit) as cm:
             self.run_arms(fake_kw={"protection": True}, exp_ab_2x2=True)
         self.assertIn("MXM_EXP_AB_PROTECTION_CHANGED:B_pistaA", str(cm.exception))
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(fake_kw={"risk_changed": True}, exp_ab_2x2=True)
+        self.assertIn("MXM_EXP_AB_PROTECTION_CHANGED:N1_control", str(cm.exception))
+
+    def test_owner_spec_blob_checked_by_reading(self):
+        # the real docs/OWNER_SPEC.md matches the preregistered blob; any other content (or a missing file) is a change
+        self.assertFalse(Q._ab_owner_spec_changed())
+        td = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, td, True)
+        alt = td / "OWNER_SPEC.md"
+        alt.write_bytes((ROOT / "docs" / "OWNER_SPEC.md").read_bytes() + b"\n")
+        self.assertTrue(Q._ab_owner_spec_changed(alt))
+        self.assertTrue(Q._ab_owner_spec_changed(td / "missing.md"))
+        with mock.patch.object(Q, "EXP_AB_OWNER_SPEC_BLOB", "0" * 40):
+            with self.assertRaises(SystemExit) as cm:
+                self.run_arms(exp_ab_2x2=True)
+        self.assertIn("MXM_EXP_AB_PROTECTION_CHANGED", str(cm.exception))
+
+    def test_pista_b_parameter_change_fails_closed(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(fake_kw={"tuned_b": True}, exp_ab_2x2=True)
+        self.assertIn("MXM_EXP_AB_PARAMETERS_NOT_PREREGISTERED:B_legacyExit", str(cm.exception))
+        t = _telemetry(False, True, 0.0)
+        self.assertTrue(Q._ab_pista_b_params_ok(t, True))
+        for path, val in ((("b1", "leaderMinZ"), 0.9), (("b2", "equityConfirm"), "US30"), (("b2", "energyConfirm"), ["SpotBrent"]),
+                          (("b2", "confirmMaxStalenessMs"), 1), (("stop", "max"), 0.03)):
+            with self.subTest(path=path):
+                bad = json.loads(json.dumps(t))
+                bad["pistaBParameters"][path[0]][path[1]] = val
+                self.assertFalse(Q._ab_pista_b_params_ok(bad, True))
+        unverified = json.loads(json.dumps(t))
+        unverified["pistaBParameters"]["preregisteredLiteralsVerified"] = False
+        self.assertFalse(Q._ab_pista_b_params_ok(unverified, True))
+        self.assertFalse(Q._ab_pista_b_params_ok(t, False))  # B parameters in a non-B arm = leak
+
+    def test_scope_must_be_dev_wave2eval_only(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_arms(fake_kw={"scope": "CORE_REPLAY_CLOUD"}, exp_ab_2x2=True)
+        self.assertIn("MXM_EXP_AB_SCOPE_NOT_DEV_WAVE2EVAL_ONLY:N1_pistaA", str(cm.exception))
 
     def test_oos_guard_window_end_at_boundary_ok_plus_one_ms_fails_closed(self):
         rep, _, _ = self.run_arms(exp_ab_2x2=True)
@@ -205,7 +269,7 @@ class ABArms(unittest.TestCase):
 
     def test_with_next_dev_control_decision_neutral_vs_n1(self):
         rep, fake, _ = self.run_arms(exp_ab_2x2=True, next_dev_arms=True)
-        self.assertEqual(len(fake.calls), 14)
+        self.assertEqual(len(fake.calls), 15)
         self.assertTrue(rep["expAb2x2"]["control"]["decisionNeutralVsN1"])
         with self.assertRaises(SystemExit) as cm:
             self.run_arms(fake_kw={"diverge_control": True}, exp_ab_2x2=True, next_dev_arms=True)
@@ -222,7 +286,7 @@ class ABGateMath(unittest.TestCase):
                          "hard21MedianClosedCyclesPerEligibleWeek": med}
             arm = next(a for a in Q.EXP_AB_ARMS if a["arm_id"] == aid)
             tel[aid] = _telemetry(bool(arm.get("aba")), bool(arm.get("abb")), gb)
-            ci[aid] = {"ci95BlockBootstrap48h": [0.01, 0.5]}
+            ci[aid] = {"ci95BlockBootstrap48h": [0.01, 0.5], "ciValid": True, "blocks48h": 150, "minBlocksRequired": 20}
             monthly[aid] = {m: 0.5 * s for m, s in zip(MONTHS, signs)}
         return econ, tel, ci, monthly
 
@@ -256,6 +320,41 @@ class ABGateMath(unittest.TestCase):
                 self.assertFalse(Q.exp_ab_gates(econ, tel, ci, monthly, True)["B_pistaA"]["allPreregisteredGatesPassed"], name)
         econ, tel, ci, monthly = self._inputs()
         self.assertFalse(Q.exp_ab_gates(econ, tel, ci, monthly, False)["B_pistaA"]["allPreregisteredGatesPassed"])
+
+    def test_g5_ci_invalid_below_min_blocks_fails_closed(self):
+        # IA-1287-m3: 1 block -> CI [mean, mean] would trivially pass; 19 blocks still below the minimum; 20 valid
+        H48 = Q.BLOCK_MS
+        b0 = (1_700_000_000_000 // H48) * H48
+        one = [(b0 + i * 3_600_000, 0.5 + 0.01 * i) for i in range(10)]
+        r1 = Q._ab_cycle_net_ci_pairs(one)
+        self.assertEqual(r1["blocks48h"], 1)
+        self.assertFalse(r1["ciValid"])
+        self.assertEqual(r1["ci95BlockBootstrap48h"], [None, None])
+        r19 = Q._ab_cycle_net_ci_pairs([(b0 + i * H48, 0.5 + 0.01 * i) for i in range(19)])
+        self.assertEqual((r19["blocks48h"], r19["ciValid"], r19["ci95BlockBootstrap48h"]), (19, False, [None, None]))
+        r20 = Q._ab_cycle_net_ci_pairs([(b0 + i * H48, 0.5 + 0.01 * i) for i in range(20)])
+        self.assertTrue(r20["ciValid"])
+        self.assertGreater(r20["ci95BlockBootstrap48h"][0], 0)
+        self.assertEqual(Q.EXP_AB_MIN_BOOTSTRAP_BLOCKS, 20)
+        # gate: positive mean but invalid CI never passes G5, even if a lower bound were present
+        econ, tel, ci, monthly = self._inputs()
+        ci["B_pistaA"] = dict(r1)
+        g = Q.exp_ab_gates(econ, tel, ci, monthly, True)["B_pistaA"]
+        self.assertFalse(g["G5_pistaB"]["perLegNetCi95LowerAbove0"])
+        self.assertFalse(g["allPreregisteredGatesPassed"])
+        ci["B_pistaA"] = {"ci95BlockBootstrap48h": [0.4, 0.6], "ciValid": False, "blocks48h": 1, "minBlocksRequired": 20}
+        self.assertFalse(Q.exp_ab_gates(econ, tel, ci, monthly, True)["B_pistaA"]["G5_pistaB"]["perLegNetCi95LowerAbove0"])
+        ci["B_pistaA"] = dict(r20)
+        self.assertTrue(Q.exp_ab_gates(econ, tel, ci, monthly, True)["B_pistaA"]["G5_pistaB"]["perLegNetCi95LowerAbove0"])
+
+    def test_universe_attribution_separate_from_factorial(self):
+        econ, tel, ci, monthly = self._inputs()
+        ua = Q.exp_ab_universe_attribution(econ, tel, ci, monthly, True)
+        self.assertFalse(ua["partOfFactorial"])
+        self.assertTrue(ua["gates"]["G2_economic"]["netAboveSameDesignRoster17"])
+        econ["U25_B_pistaA"]["netEur_NET"] = 14.0
+        self.assertFalse(Q.exp_ab_universe_attribution(econ, tel, ci, monthly, True)["gates"]["G2_economic"]["netAboveSameDesignRoster17"])
+        self.assertEqual(sorted(Q.exp_ab_gates(econ, tel, ci, monthly, True)), ["B_legacyExit", "B_pistaA", "N1_pistaA"])
 
 
 class ABWorkflow(unittest.TestCase):

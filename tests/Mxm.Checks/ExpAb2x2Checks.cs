@@ -1,18 +1,19 @@
-// EXP-AB 2x2 checks (synthetic, no economic qualification): Track A causal asymmetric exit (Mxm.Core
-// CausalAsymmetricExitPolicy) and Track B B1/B2 engine + dynamic monetary role (CausalPistaBSignalEngine).
-// Witnesses: break-even + costs at 1.0*D0; Chandelier on close, strictly monotonic (never relaxed); crossed target deferred;
-// time stop at 50% horizon with progress < 0.5*D0; partial only at >= 2*minLot with both legs >= minLot; stop effective from
-// t+1 with adverse-first ordering; restart-safe fold (live == Reconstruct); Cloud stateless recovery == Core decision or
-// fail-closed HOLD on the broker stop; Replay ON == Core session ON (bit-exact digest) and Replay OFF unchanged by default;
-// B1/B2 strictly causal (future bars ignored, prefix invariance), confirmation feeds informational only; dynamic monetary role
-// promotes automatically with equity (no hardcoded symbol list). Economic verdict: UNDEMONSTRATED.
+// EXP-AB 2x2 checks (synthetic, no economic qualification). SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M1/M2/M3): Track A causal
+// asymmetric exit (Mxm.Core CausalAsymmetricExitPolicy) and Track B B1/B2 engine + dynamic monetary role
+// (CausalPistaBSignalEngine) are wired only into the Dev evaluator research/wave2eval; Mxm.Replay / Mxm.Cloud are identical to
+// main and NO Replay/Cloud parity is claimed or tested here.
+// Witnesses: break-even + costs at 1.0*D0; Chandelier on close, strictly monotonic (never relaxed, also when the cost cover
+// falls: mutation M1); crossed target deferred; time stop at 50% horizon with progress < 0.5*D0; partial only at >= 2*minLot,
+// only on the arming bar and only once (mutation M6); stop effective from t+1 with adverse-first ordering; fold reconstruction
+// equals the live fold; B1/B2 strictly causal (future bars ignored, prefix invariance); B2 regime sigma windows end at t-1 and
+// exclude the breakout bar (mutation M9); B2 confirmation fail-closed: disagreeing (mutation M10), absent (IA-1287-m2) or stale
+// feed -> no signal; preregistered Track B literals; protection flags observed from runtime configuration (IA-1287-m4);
+// dynamic monetary role promotes automatically with equity (no hardcoded symbol list). Economic verdict: UNDEMONSTRATED.
 #nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Mxm.Core.CleanSlate;
-using Mxm.Replay.CleanSlate;
 
 public static class ExpAb2x2Checks
 {
@@ -29,10 +30,16 @@ public static class ExpAb2x2Checks
 
     public static void Run(Action<bool, string> check)
     {
+        check(CausalAsymmetricExitPolicy.Scope == "DEV_WAVE2EVAL_ONLY", "EXPAB_SCOPE_DECLARED_DEV_WAVE2EVAL_ONLY");
+        // explicit mutation witnesses first (M1, M6), so a mutant is reported by its dedicated check
+        StopNeverRelaxedM1(check);
+        PartialOnceM6(check);
         PolicyRules(check);
-        RestartAndCloudParity(check);
-        ReplayParity(check);
+        RestartFold(check);
         PistaBCausality(check);
+        B2BreakoutSigmaExcludesBreakoutBarM9(check);
+        B2ConfirmationFailClosedM10AndM2(check);
+        PreregisteredAndProtections(check);
         DynamicRoles(check);
     }
 
@@ -103,7 +110,8 @@ public static class ExpAb2x2Checks
             for (var t = 1; t <= 48; t++)
             {
                 px = Math.Max(1m, px + (decimal)Math.Round(rnd.NextDouble() * 1.2 - 0.6, 4));
-                var d = CausalAsymmetricExitPolicy.Step(Cfg, s, B(px, t, 48));
+                // cost cover varies bar to bar (it can FALL): the break-even level then drops, the stop must still never relax
+                var d = CausalAsymmetricExitPolicy.Step(Cfg, s, B(px, t, 48, cost: (decimal)Math.Round(rnd.NextDouble() * 0.6, 4)));
                 if (dir * (d.StopForNextBar - s.CurrentStop) < 0m || (d.StopTightened && dir * (px - d.StopForNextBar) <= 0m)) monotone = false;
                 s = d.NextState;
             }
@@ -124,12 +132,10 @@ public static class ExpAb2x2Checks
         return list;
     }
 
-    private static void RestartAndCloudParity(Action<bool, string> check)
+    private static void RestartFold(Action<bool, string> check)
     {
         var rnd = new Random(77);
-        bool foldEq = true, cloudEq = true, neverRelax = true;
-        int recovered = 0, ambiguousOrHold = 0, steps = 0;
-        var firstMismatch = "";
+        var foldEq = true;
         for (var k = 0; k < 200; k++)
         {
             var dir = k % 2 == 0 ? 1 : -1;
@@ -137,66 +143,67 @@ public static class ExpAb2x2Checks
             var live = CausalAsymmetricExitPolicy.Initial(dir, 100m, d0);
             for (var t = 0; t < bars.Count; t++)
             {
-                var prefix = bars.Take(t).ToList();
-                var rebuilt = CausalAsymmetricExitPolicy.Reconstruct(Cfg, dir, 100m, d0, prefix);
+                var rebuilt = CausalAsymmetricExitPolicy.Reconstruct(Cfg, dir, 100m, d0, bars.Take(t).ToList());
                 if (rebuilt != live) foldEq = false;
-                var core = CausalAsymmetricExitPolicy.Step(Cfg, live, bars[t]);
-                var cloud = Mxm.Cloud.CleanSlateCloudStatelessAdapter.EvaluateAsymmetricExitIntent(t * H, "P" + k, "SYM", dir, 100m, live.CurrentStop, prefix, bars[t]);
-                steps++;
-                if (cloud.Recovery == CausalAsymmetricExitRecovery.Recovered)
-                {
-                    recovered++;
-                    if (cloud.StopForNextBar != core.StopForNextBar || cloud.Action != core.Action || cloud.CloseVolume != core.CloseVolume || cloud.ReasonCode != core.ReasonCode)
-                    { if (cloudEq) firstMismatch = $"k={k} t={t} d0={d0} live={live} core=({core.StopForNextBar},{core.Action},{core.ReasonCode}) cloud=({cloud.StopForNextBar},{cloud.Action},{cloud.ReasonCode},{cloud.InputValid})"; cloudEq = false; }
-                }
-                else
-                {
-                    ambiguousOrHold++;
-                    if (cloud.Action != ActivePositionAction.Hold || cloud.StopForNextBar != live.CurrentStop || cloud.StopTightened) neverRelax = false;
-                }
-                live = core.NextState;
+                live = CausalAsymmetricExitPolicy.Step(Cfg, live, bars[t]).NextState;
             }
         }
-        check(foldEq, "EXPAB_A_RESTART_RECONSTRUCT_EQUALS_LIVE_FOLD");
-        check(cloudEq && recovered > steps / 2, $"EXPAB_A_CLOUD_STATELESS_EQUALS_CORE (recovered {recovered}/{steps}) {firstMismatch}");
-        check(neverRelax, $"EXPAB_A_CLOUD_UNRECOVERABLE_HOLDS_BROKER_STOP (fail-closed {ambiguousOrHold})");
-        var inc = Mxm.Cloud.CleanSlateCloudStatelessAdapter.EvaluateAsymmetricExitIntent(0, "X", "SYM", 1, 100m, 123.456m, new[] { B(100.2m) }, B(100.3m, 2));
-        check(inc.Recovery == CausalAsymmetricExitRecovery.Inconsistent && inc.Action == ActivePositionAction.Hold && inc.StopForNextBar == 123.456m && !inc.InputValid,
-            "EXPAB_A_CLOUD_INCONSISTENT_BROKER_STOP_FAILS_CLOSED");
+        check(foldEq, "EXPAB_A_FOLD_RECONSTRUCT_EQUALS_LIVE_FOLD");
     }
 
-    private static void ReplayParity(Action<bool, string> check)
+    // IA-1287-m1 / mutation M1: relaxation of the stop (e.g. "target != newStop") must be caught. The cost cover can fall from
+    // one bar to the next, so the break-even level drops below the stop in force; the stop must stay where it is.
+    private static void StopNeverRelaxedM1(Action<bool, string> check)
     {
-        var stream = TrackAPrA2ExecutiveParityChecks.BuildStream();
-        var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
-        var cfgDefault = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 1000m, "EXPAB_REPLAY",
-            RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg);
-        check(!cfgDefault.AsymmetricExitPolicyEnabled, "EXPAB_REPLAY_DEFAULT_OFF");
-        CleanSlateCoreSession RunSession(CleanSlateReplayConfig c)
+        var s0 = CausalAsymmetricExitPolicy.Initial(1, 100m, 1m);
+        var arm = CausalAsymmetricExitPolicy.Step(Cfg, s0, B(101m, cost: 0.5m));          // BE 100.5 binds over chandelier 100
+        var next = CausalAsymmetricExitPolicy.Step(Cfg, arm.NextState, B(101.2m, 2, cost: 0.1m)); // BE 100.1, chandelier 100.2 < 100.5
+        check(arm.StopForNextBar == 100.5m && next.StopForNextBar == 100.5m && !next.StopTightened && next.NextState.CurrentStop == 100.5m,
+            $"EXPAB_A_M1_STOP_NEVER_RELAXED_WHEN_COST_COVER_FALLS_LONG (arm {arm.StopForNextBar}, next {next.StopForNextBar})");
+        var ss = CausalAsymmetricExitPolicy.Initial(-1, 100m, 1m);
+        var sArm = CausalAsymmetricExitPolicy.Step(Cfg, ss, B(99m, cost: 0.5m));           // BE 99.5 binds over chandelier 100
+        var sNext = CausalAsymmetricExitPolicy.Step(Cfg, sArm.NextState, B(98.8m, 2, cost: 0.1m)); // BE 99.9, chandelier 99.8 > 99.5
+        check(sArm.StopForNextBar == 99.5m && sNext.StopForNextBar == 99.5m && !sNext.StopTightened,
+            $"EXPAB_A_M1_STOP_NEVER_RELAXED_WHEN_COST_COVER_FALLS_SHORT (arm {sArm.StopForNextBar}, next {sNext.StopForNextBar})");
+        // a chandelier pullback after a new high never lowers the stop either
+        var c1 = CausalAsymmetricExitPolicy.Step(Cfg, arm.NextState, B(104m, 3, cost: 0.5m));
+        var c2 = CausalAsymmetricExitPolicy.Step(Cfg, c1.NextState, B(103.9m, 4, cost: 0.0m));
+        check(c1.StopForNextBar == 103m && c2.StopForNextBar == 103m && !c2.StopTightened, "EXPAB_A_M1_CHANDELIER_NEVER_RELAXED_AFTER_PULLBACK");
+        check(!CausalAsymmetricExitPolicy.IsStrictlyTighter(1, 100.2m, 100.5m) && !CausalAsymmetricExitPolicy.IsStrictlyTighter(1, 100.5m, 100.5m) &&
+              CausalAsymmetricExitPolicy.IsStrictlyTighter(1, 100.6m, 100.5m) && !CausalAsymmetricExitPolicy.IsStrictlyTighter(-1, 99.8m, 99.5m) &&
+              CausalAsymmetricExitPolicy.IsStrictlyTighter(-1, 99.4m, 99.5m) && !CausalAsymmetricExitPolicy.IsStrictlyTighter(0, 1m, 0m),
+            "EXPAB_A_ANTI_RELAXATION_GUARD_STRICT");
+    }
+
+    // IA-1287-m1 / mutation M6: the partial is taken at most ONCE, only on the arming bar.
+    private static void PartialOnceM6(Action<bool, string> check)
+    {
+        var s0 = CausalAsymmetricExitPolicy.Initial(1, 100m, 1m);
+        var p1 = CausalAsymmetricExitPolicy.Step(Cfg, s0, B(101m, vol: 4000m));
+        var p2 = CausalAsymmetricExitPolicy.Step(Cfg, p1.NextState, B(102m, 2, vol: 2000m));
+        var p3 = CausalAsymmetricExitPolicy.Step(Cfg, p2.NextState, B(103m, 3, vol: 4000m));
+        check(p1.Action == ActivePositionAction.Reduce && p1.CloseVolume == 2000m && p1.NextState.PartialTaken &&
+              p2.Action == ActivePositionAction.Hold && p3.Action == ActivePositionAction.Hold && p3.NextState.PartialTaken,
+            $"EXPAB_A_M6_PARTIAL_NEVER_REPEATED_AFTER_ARMING ({p1.Action},{p2.Action},{p3.Action})");
+        // a state that already took its partial never takes a second one, even on an arming bar with ample volume
+        var taken = s0 with { PartialTaken = true };
+        var again = CausalAsymmetricExitPolicy.Step(Cfg, taken, B(101m, vol: 4000m));
+        check(again.BreakEvenArmedNow && again.Action == ActivePositionAction.Hold && again.CloseVolume == 0m,
+            "EXPAB_A_M6_PARTIAL_TAKEN_STATE_BLOCKS_SECOND_PARTIAL");
+        // the partial is only decided on the arming bar: armed at min lot (no partial), later volume never triggers one
+        var q1 = CausalAsymmetricExitPolicy.Step(Cfg, s0, B(101m, vol: 1000m));
+        var q2 = CausalAsymmetricExitPolicy.Step(Cfg, q1.NextState, B(102m, 2, vol: 4000m));
+        check(q1.BreakEvenArmedNow && q1.Action == ActivePositionAction.Hold && q2.Action == ActivePositionAction.Hold && !q2.NextState.PartialTaken,
+            "EXPAB_A_M6_PARTIAL_ONLY_ON_ARMING_BAR");
+        // fold: at most one REDUCE over a whole path
+        var st = s0; var reduces = 0;
+        foreach (var b in new[] { B(101m, 1, vol: 4000m), B(102m, 2, vol: 4000m), B(103m, 3, vol: 4000m), B(104m, 4, vol: 4000m) })
         {
-            var s = new CleanSlateCoreSession(c);
-            foreach (var row in stream) s.StepTimestamp(row[0].TimestampUtcMs, row);
-            return s;
+            var d = CausalAsymmetricExitPolicy.Step(Cfg, st, b);
+            if (d.Action == ActivePositionAction.Reduce) reduces++;
+            st = d.NextState;
         }
-        var sDef = RunSession(cfgDefault);
-        var sOff = RunSession(cfgDefault with { AsymmetricExitPolicyEnabled = false });
-        var rDef = sDef.BuildResult();
-        var rOff = sOff.BuildResult();
-        check(rDef.DeterministicDigestSha256 == rOff.DeterministicDigestSha256 && rDef.FinalEquityEur == rOff.FinalEquityEur && sOff.AsymmetricExitEvaluations == 0,
-            "EXPAB_REPLAY_OFF_BIT_EXACT_DEFAULT_NO_POLICY_CALL");
-        var cfgOn = cfgDefault with { AsymmetricExitPolicyEnabled = true };
-        var sOn = RunSession(cfgOn);
-        var sOn2 = RunSession(cfgOn);
-        var rOn = sOn.BuildResult();
-        check(sOn.AsymmetricExitEvaluations > 0, $"EXPAB_REPLAY_POLICY_EVALUATED (evaluations {sOn.AsymmetricExitEvaluations}, tightenings {sOn.AsymmetricExitStopTightenings}, partial {sOn.AsymmetricExitPartialDecisions}, timeStop {sOn.AsymmetricExitTimeStopDecisions})");
-        check(rOn.DeterministicDigestSha256 == sOn2.BuildResult().DeterministicDigestSha256, "EXPAB_REPLAY_ON_DETERMINISTIC");
-        // every Track A decision in Replay is one of the shared Mxm.Core reason codes and is filled inside the Wave2Eval window
-        var aDec = sOn.ActiveManagementDecisions.Where(x => x.Decision.Decision.ReasonCode.StartsWith("PISTAA_", StringComparison.Ordinal)).ToList();
-        check(aDec.All(x => x.Decision.Decision.ReasonCode is CausalAsymmetricExitPolicy.ReasonTimeStop or CausalAsymmetricExitPolicy.ReasonPartialAtBreakEven),
-            $"EXPAB_REPLAY_SHARED_CORE_REASON_CODES (decisions {aDec.Count})");
-        var flat = stream.SelectMany(r => r).ToList();
-        var runner = CleanSlateReplayRunner.Run(cfgOn, flat);
-        check(runner.DeterministicDigestSha256 == rOn.DeterministicDigestSha256, "EXPAB_REPLAY_RUNNER_ON_EQUALS_CORE_SESSION_BIT_EXACT");
+        check(reduces == 1, $"EXPAB_A_M6_AT_MOST_ONE_PARTIAL_PER_POSITION (reduces {reduces})");
     }
 
     private static CausalRlsH1Bar Bar(string sym, long close, decimal c, decimal hi, decimal lo) => new(sym, close - H, close, c, hi, lo, c, 0d, 0d);
@@ -269,11 +276,129 @@ public static class ExpAb2x2Checks
             "EXPAB_B1_SIGNALS_ONLY_ON_FOLLOWER_H8_LEADER_INFORMATIONAL");
         check(all.All(x => x.StopDistanceFraction >= 0.0025d && x.StopDistanceFraction <= 0.025d && x.PredictedGrossEdgeBps > 0d && x.Direction is 1 or -1),
             "EXPAB_B_STOP_WITHIN_PREREGISTERED_BOUNDS");
-        // confirmation feeds are informational: removing US500 changes equity/index/crypto B2 confirmation to FeedAbsent, never to look-ahead
+        // IA-1287-m1 (tautology fixed) + m2: without the US500 feed every equity/index/crypto B2 breakout is REJECTED (fail-closed,
+        // counted), never emitted unconfirmed; the same stream WITH US500 does emit B2 on those classes.
         var e5 = new CausalPistaBSignalEngine();
-        int absent = 0;
-        foreach (var t in keys) absent += e5.OnTimestampClosed(t, stream[t].Where(b => b.Symbol != "US500").ToList(), AssetClass).B2UnconfirmedFeedAbsent;
-        check(absent >= 0 && e5.IgnoredFutureBars == 0, "EXPAB_B_CONFIRMATION_FEED_ABSENT_FAILS_SOFT_COUNTED");
+        int absent = 0, unconfirmedEmitted = 0;
+        foreach (var t in keys)
+        {
+            var s5 = e5.OnTimestampClosed(t, stream[t].Where(b => b.Symbol != "US500").ToList(), AssetClass);
+            absent += s5.B2RejectedFeedAbsent;
+            unconfirmedEmitted += s5.Signals.Count(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB2 && AssetClass(x.Symbol) is "crypto" or "equity" or "index");
+        }
+        var withUs500 = all.Count(x => x.FamilyId == CausalPistaBSignalEngine.FamilyB2 && x.Symbol != "US500" && AssetClass(x.Symbol) is "crypto" or "equity" or "index");
+        check(absent > 0 && unconfirmedEmitted == 0 && withUs500 > 0 && e5.IgnoredFutureBars == 0,
+            $"EXPAB_B_CONFIRMATION_FEED_ABSENT_FAILS_CLOSED (rejected {absent}, unconfirmed emitted {unconfirmedEmitted}, confirmed with US500 {withUs500})");
+    }
+
+    // Synthetic single-path builder: 'vol' bars alternating +/-volStep, then 'quiet' bars alternating +/-quietStep, then one
+    // breakout bar of 'jump' (relative). Returns one bar per hour starting at t0+H.
+    private static List<CausalRlsH1Bar> BreakoutPath(string sym, long t0, int vol, int quiet, double volStep, double quietStep, double jump)
+    {
+        var list = new List<CausalRlsH1Bar>();
+        var px = 100m;
+        var i = 0;
+        for (; i < vol; i++) { px *= 1m + (decimal)(i % 2 == 0 ? volStep : -volStep); list.Add(Bar(sym, t0 + (i + 1) * H, Math.Round(px, 6), Math.Round(px + 0.01m, 6), Math.Round(px - 0.01m, 6))); }
+        for (var j = 0; j < quiet; j++, i++) { px *= 1m + (decimal)(j % 2 == 0 ? quietStep : -quietStep); list.Add(Bar(sym, t0 + (i + 1) * H, Math.Round(px, 6), Math.Round(px + 0.01m, 6), Math.Round(px - 0.01m, 6))); }
+        var c = Math.Round(px * (1m + (decimal)jump), 6);
+        list.Add(Bar(sym, t0 + (i + 1) * H, c, c + 0.01m, Math.Round(px - 0.01m, 6)));
+        return list;
+    }
+
+    private static List<CausalRlsH1Bar> TrendPath(string sym, long t0, int n, double step)
+    {
+        var list = new List<CausalRlsH1Bar>();
+        var px = 100m;
+        for (var i = 0; i < n; i++) { px *= 1m + (decimal)step; list.Add(Bar(sym, t0 + (i + 1) * H, Math.Round(px, 6), Math.Round(px + 0.01m, 6), Math.Round(px - 0.01m, 6))); }
+        return list;
+    }
+
+    private static List<CausalPistaBSignalSet> Feed(params List<CausalRlsH1Bar>[] paths)
+    {
+        var e = new CausalPistaBSignalEngine();
+        var outp = new List<CausalPistaBSignalSet>();
+        foreach (var g in paths.SelectMany(p => p).GroupBy(b => b.CloseTimeUtcMs).OrderBy(g => g.Key))
+            outp.Add(e.OnTimestampClosed(g.Key, g.ToList(), AssetClass));
+        return outp;
+    }
+
+    // IA-1287-m1 / mutation M9: the B2 short (24) and long (240) sigma windows end at t-1. A 5% breakout after a quiet
+    // compression must be evaluated with the PRE-breakout regime (ratio ~0.04 -> compression -> signal). If the breakout
+    // bar leaked into sigma24 the ratio would jump above 1.25 (expansion) and the signal would vanish.
+    private static void B2BreakoutSigmaExcludesBreakoutBarM9(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        var sets = Feed(BreakoutPath("EURUSD", t0, 270, 29, 0.005d, 0.0002d, 0.05d));
+        var last = sets[^1];
+        var sig = last.Signals.Where(x => x.Symbol == "EURUSD" && x.FamilyId == CausalPistaBSignalEngine.FamilyB2).ToList();
+        var ratio = sig.Count == 1 ? sig[0].FeatureSnapshot[0] : double.NaN;
+        check(sig.Count == 1 && sig[0].Direction == 1 && ratio < 0.10d && last.B2AbstainExpansion == 0,
+            $"EXPAB_B2_M9_SIGMA24_EXCLUDES_BREAKOUT_BAR (signals {sig.Count}, ratio {ratio:R}, expansion {last.B2AbstainExpansion})");
+        // and no signal anywhere before the breakout bar (no channel break inside the quiet compression)
+        check(sets.Take(sets.Count - 1).All(s => s.Signals.Count == 0), "EXPAB_B2_M9_NO_SIGNAL_BEFORE_BREAKOUT");
+    }
+
+    // IA-1287-m1 / mutation M10 + IA-1287-m2: confirmation is fail-closed. Same AAPL.US (equity) breakout:
+    //   US500 24h return up  -> Confirmed -> signal;  US500 down -> Rejected -> NO signal (M10);
+    //   US500 absent         -> FeedAbsent -> NO signal (m2);  US500 stale (> 72h) -> NO signal.
+    // Energy: SpotCrude breakout needs SpotBrent AND SpotCrude concordant; SpotBrent absent -> NO signal (m2).
+    private static void B2ConfirmationFailClosedM10AndM2(Action<bool, string> check)
+    {
+        var t0 = 1_700_000_000_000L / H * H;
+        var aapl = BreakoutPath("AAPL.US", t0, 270, 29, 0.005d, 0.0002d, 0.05d);
+        int AaplB2(List<CausalPistaBSignalSet> s) => s[^1].Signals.Count(x => x.Symbol == "AAPL.US" && x.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+        var up = Feed(aapl, TrendPath("US500", t0, 300, 0.001d));
+        var down = Feed(aapl, TrendPath("US500", t0, 300, -0.001d));
+        var absent = Feed(aapl);
+        var stale = Feed(aapl, TrendPath("US500", t0, 200, 0.001d)); // US500 stops ~100h before the breakout
+        check(AaplB2(up) == 1 && up[^1].Signals.First(x => x.Symbol == "AAPL.US").Direction == 1, "EXPAB_B2_CONFIRMED_EMITS");
+        check(AaplB2(down) == 0 && down[^1].B2RejectedByConfirmation >= 1, $"EXPAB_B2_M10_REJECTED_CONFIRMATION_BLOCKS_SIGNAL (rejected {down[^1].B2RejectedByConfirmation})");
+        check(AaplB2(absent) == 0 && absent[^1].B2RejectedFeedAbsent >= 1, $"EXPAB_B2_M2_ABSENT_CONFIRMATION_FEED_FAILS_CLOSED (absent {absent[^1].B2RejectedFeedAbsent})");
+        check(AaplB2(stale) == 0 && stale[^1].B2RejectedStaleConfirmation >= 1, "EXPAB_B2_STALE_CONFIRMATION_FEED_FAILS_CLOSED");
+        var crude = BreakoutPath("SpotCrude", t0, 270, 29, 0.005d, 0.0002d, 0.05d);
+        int CrudeB2(List<CausalPistaBSignalSet> s) => s[^1].Signals.Count(x => x.Symbol == "SpotCrude" && x.FamilyId == CausalPistaBSignalEngine.FamilyB2);
+        var eAbsent = Feed(crude);
+        var eDisagree = Feed(crude, TrendPath("SpotBrent", t0, 300, -0.001d));
+        var eConfirmed = Feed(crude, TrendPath("SpotBrent", t0, 300, 0.001d));
+        check(CrudeB2(eAbsent) == 0 && eAbsent[^1].B2RejectedFeedAbsent >= 1 && CrudeB2(eDisagree) == 0 && CrudeB2(eConfirmed) == 1,
+            $"EXPAB_B2_M2_ENERGY_CONFIRMATION_FAIL_CLOSED (absent {CrudeB2(eAbsent)}, disagree {CrudeB2(eDisagree)}, confirmed {CrudeB2(eConfirmed)})");
+    }
+
+    // IA-1287-m4: preregistered Track B literals + protection flags observed from the runtime configuration objects.
+    private static void PreregisteredAndProtections(Action<bool, string> check)
+    {
+        var p = CausalPistaBConfig.Preregistered;
+        check(CausalPistaBConfig.IsPreregistered(p) && CausalPistaBConfig.IsPreregistered(new CausalPistaBConfig()), "EXPAB_B_PREREGISTERED_LITERALS_MATCH");
+        var altered = new (string Name, CausalPistaBConfig Cfg)[]
+        {
+            ("leader", p with { LeaderSymbol = "XAUUSD" }), ("follower", p with { FollowerSymbol = "BTCUSD" }), ("b1Lookback", p with { B1LookbackBars = 3 }),
+            ("b1Vol", p with { B1VolWindowBars = 100 }), ("b1Z", p with { B1LeaderMinZ = 0.9d }), ("b1Rep", p with { B1FollowerMaxReplicationRatio = 0.6d }),
+            ("b1H", p with { B1HorizonHours = 6 }), ("b1Catch", p with { B1CatchUpFraction = 0.6d }), ("b2S", p with { B2ShortVolBars = 20 }),
+            ("b2L", p with { B2LongVolBars = 200 }), ("b2Comp", p with { B2CompressionRatio = 0.85d }), ("b2Exp", p with { B2ExpansionRatio = 1.3d }),
+            ("b2Ch", p with { B2ChannelBars = 20 }), ("b2H", p with { B2HorizonHours = 12 }), ("b2Drift", p with { B2DriftSigmaFraction = 0.3d }),
+            ("eqConf", p with { EquityConfirmSymbol = "US30" }), ("enA", p with { EnergyConfirmA = "NatGas" }), ("enB", p with { EnergyConfirmB = "NatGas" }),
+            ("confLb", p with { ConfirmLookbackBars = 12 }), ("stale", p with { ConfirmMaxStalenessMs = 96L * H }), ("stopK", p with { StopSigmaMultiple = 1.5d }),
+            ("stopMin", p with { MinStopFraction = 0.002d }), ("stopMax", p with { MaxStopFraction = 0.03d }),
+        };
+        var notCaught = altered.Where(a => CausalPistaBConfig.IsPreregistered(a.Cfg)).Select(a => a.Name).ToList();
+        check(notCaught.Count == 0 && !CausalPistaBConfig.IsPreregistered(null), "EXPAB_B_EVERY_ALTERED_PARAMETER_REJECTED (" + string.Join(",", notCaught) + ")");
+
+        ExpAbProtectionState O(decimal cap = 300m, bool nc = false, ContinuousRiskConfig? r = null, UniversePartitionConfig? u = null,
+            CausalUnitEconomicsAdapterConfig? a = null, ExecutionUnitEconomicsConfig? x = null, ProgressiveDdThrottleConfig? d = null) =>
+            ExpAbProtectionObserver.Observe(cap, nc, r ?? ContinuousRiskConfig.Canonical, u ?? new UniversePartitionConfig(), a ?? new CausalUnitEconomicsAdapterConfig(),
+                x ?? new ExecutionUnitEconomicsConfig(), d ?? new ProgressiveDdThrottleConfig());
+        var canon = O();
+        check(!canon.RiskLimitsChanged && !canon.SoftDemotedRelaxed && !canon.XixaBreakerRelaxed && canon.Mismatches.Count == 0,
+            "EXPAB_PROTECTIONS_CANONICAL_RUNTIME_ALL_FALSE (" + string.Join(",", canon.Mismatches) + ")");
+        check(O(cap: 500m).RiskLimitsChanged && O(nc: true).RiskLimitsChanged && O(u: new UniversePartitionConfig { MaxMinLotMarginFractionOfEquity = 0.5m }).RiskLimitsChanged &&
+              O(d: new ProgressiveDdThrottleConfig { ThrottleStartDdFraction = 0.2d }).RiskLimitsChanged &&
+              O(r: new ContinuousRiskConfig { FxGapReserveFloor = 0.03m }).RiskLimitsChanged, "EXPAB_PROTECTIONS_RISK_LIMIT_CHANGE_DETECTED");
+        var soft = O(a: new CausalUnitEconomicsAdapterConfig { DemoteZ = 0.5d });
+        var cool = O(a: new CausalUnitEconomicsAdapterConfig { DemotedCooldownBarsH1 = 0 });
+        check(soft.SoftDemotedRelaxed && cool.SoftDemotedRelaxed && !soft.RiskLimitsChanged && !soft.XixaBreakerRelaxed, "EXPAB_PROTECTIONS_SOFT_DEMOTED_RELAXATION_DETECTED");
+        var xx = O(x: new ExecutionUnitEconomicsConfig { BreakerMinNetEdgeBps = 3.0d });
+        check(xx.XixaBreakerRelaxed && !xx.SoftDemotedRelaxed && !xx.RiskLimitsChanged && O(x: new ExecutionUnitEconomicsConfig { NormalGrossToFrictionMultiple = 1.5d }).XixaBreakerRelaxed,
+            "EXPAB_PROTECTIONS_XIXA_BREAKER_RELAXATION_DETECTED");
     }
 
     private static void DynamicRoles(Action<bool, string> check)

@@ -178,20 +178,6 @@ public sealed record CloudActiveManagementIntent(
     bool InputValid,
     bool ManagementStateReconstructed);
 
-public sealed record CloudAsymmetricExitIntent(
-    long TimestampUtcMs,
-    string PositionId,
-    string Symbol,
-    int Direction,
-    CausalAsymmetricExitRecovery Recovery,
-    decimal BrokerStop,
-    decimal StopForNextBar,
-    bool StopTightened,
-    ActivePositionAction Action,
-    decimal CloseVolume,
-    string ReasonCode,
-    bool InputValid);
-
 public sealed class CleanSlateCloudStatelessAdapter
 {
     private readonly CleanSlateCloudConfig _config;
@@ -1432,35 +1418,6 @@ public sealed class CleanSlateCloudStatelessAdapter
         }
         _ = usedMargin;
         return intents;
-    }
-
-    /// <summary>
-    /// EXP-AB Track A on Cloud (opt-in research API; advisory intent only, NO order: AccessRights.None and the no-order boundary
-    /// forbid ModifyPosition/ClosePosition). Fully stateless and restart-safe: D0 and the policy state are recovered from the
-    /// broker-held stop + the closed decision bars since entry (CausalAsymmetricExitPolicy.TryRecoverInitialStopDistance), then
-    /// the SAME Mxm.Core Step used by Wave2Eval and Replay is applied to the current closed bar. Unrecoverable state (ambiguous
-    /// break-even level or inconsistent broker stop) fails closed: HOLD and keep the broker stop (never relax, never guess).
-    /// </summary>
-    public static CloudAsymmetricExitIntent EvaluateAsymmetricExitIntent(
-        long timestampUtcMs,
-        string positionId,
-        string symbol,
-        int direction,
-        decimal entryPrice,
-        decimal brokerStop,
-        IReadOnlyList<CausalAsymmetricExitBar> closedBarsSinceEntryBeforeCurrent,
-        CausalAsymmetricExitBar currentBar)
-    {
-        var cfg = CausalAsymmetricExitConfig.Preregistered;
-        var rec = CausalAsymmetricExitPolicy.TryRecoverInitialStopDistance(cfg, direction, entryPrice, brokerStop,
-            closedBarsSinceEntryBeforeCurrent ?? Array.Empty<CausalAsymmetricExitBar>(), out _, out var state);
-        if (rec != CausalAsymmetricExitRecovery.Recovered)
-            return new CloudAsymmetricExitIntent(timestampUtcMs, positionId ?? string.Empty, symbol ?? string.Empty, direction, rec, brokerStop, brokerStop,
-                false, ActivePositionAction.Hold, 0m, CausalAsymmetricExitPolicy.ReasonStateUnrecoverable, false);
-        var dec = CausalAsymmetricExitPolicy.Step(cfg, state, currentBar);
-        return new CloudAsymmetricExitIntent(timestampUtcMs, positionId ?? string.Empty, symbol ?? string.Empty, direction, rec, brokerStop,
-            dec.StopForNextBar, dec.StopTightened, dec.InputValid ? dec.Action : ActivePositionAction.Hold,
-            dec.InputValid ? dec.CloseVolume : 0m, dec.ReasonCode, dec.InputValid);
     }
 
     private bool TryManagementBar(string symbol, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, out CloudBarQuote bar)

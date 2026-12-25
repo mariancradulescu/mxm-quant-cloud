@@ -1,9 +1,12 @@
 // MXM EXP-AB (2026-12-25) — Track A (Pista A): causal asymmetric exit / MFE capture.
-// Shared pure policy for Wave2Eval, Mxm.Replay (CleanSlateReplayRunner) and Mxm.Cloud (CleanSlateCloudStatelessAdapter).
+// SCOPE: DEV_WAVE2EVAL_ONLY (internal audit IA-1287-M1/M2/M3 closure). This pure policy is wired ONLY into the Dev evaluator
+// research/wave2eval (opt-in, default OFF). It is NOT wired into Mxm.Replay or Mxm.Cloud and NO Core=Replay=Cloud parity is
+// claimed. A port to Replay/Cloud (with its own parity proof) is a later, separate change, made exclusively for a mechanism
+// that passes the preregistered Dev economic gates.
 //
 // Contract (preregistered, fixed before any Dev measurement; any change is a NEW hypothesis):
 //  * Pure, stateless, deterministic: ZERO I/O, ZERO clocks, ZERO randomness. The whole per-position state is a fold of
-//    closed-bar executable closes from entry (Reconstruct), so live == restart by construction.
+//    closed-bar executable closes from entry (Reconstruct): the fold equals the live incremental state (Dev evaluator only).
 //  * Evaluated ONLY at the close of a decision bar (H1). The stop returned is the stop IN FORCE FROM THE NEXT BAR (t+1).
 //    Inside a bar the caller checks the stop that was in force BEFORE this close (adverse first, favourable update after).
 //  * Rules (D0 = initial stop distance at entry, price units; C = cost-cover distance, price units):
@@ -75,16 +78,10 @@ public sealed record CausalAsymmetricExitDecision(
     string ReasonCode,
     bool InputValid);
 
-public enum CausalAsymmetricExitRecovery
-{
-    Recovered,
-    Ambiguous,
-    Inconsistent,
-    InvalidInput,
-}
-
 public static class CausalAsymmetricExitPolicy
 {
+    /// <summary>Declared scope of this PR: Dev evaluator (Wave2Eval) only; no Replay/Cloud wiring and no parity claim.</summary>
+    public const string Scope = "DEV_WAVE2EVAL_ONLY";
     public const string ReasonHold = "PISTAA_HOLD";
     public const string ReasonTimeStop = "PISTAA_NO_PROGRESS_TIME_STOP";
     public const string ReasonPartialAtBreakEven = "PISTAA_PARTIAL_AT_BREAKEVEN";
@@ -179,8 +176,8 @@ public static class CausalAsymmetricExitPolicy
     }
 
     /// <summary>
-    /// Restart-safe reconstruction: folds Step over the closed decision bars since entry (in order). Identical to the live
-    /// incremental state by construction. A partial is marked taken when the fold decided it (the caller's volume history
+    /// Fold reconstruction: folds Step over the closed decision bars since entry (in order). Identical to the live
+    /// incremental state by construction (Dev evaluator; no broker-side / Cloud restart claim in this PR). A partial is marked taken when the fold decided it (the caller's volume history
     /// supplies VolumeUnits per bar).
     /// </summary>
     public static CausalAsymmetricExitState Reconstruct(CausalAsymmetricExitConfig config, int direction, decimal entryPrice,
@@ -198,57 +195,10 @@ public static class CausalAsymmetricExitPolicy
     }
 
     /// <summary>
-    /// Stateless broker-side recovery (Cloud restart): finds the UNIQUE D0 whose fold over the closed bars since entry
-    /// reproduces the broker-held stop exactly. Before break-even arming the broker stop is the untouched initial stop, so
-    /// D0 = |entry - stop| (exact). After arming with a binding Chandelier, D0 = dir*(bestClose_k - stop) for some prefix
-    /// best close. When the break-even level binds, several D0 reproduce the stop: Ambiguous -> the caller must HOLD the broker
-    /// stop (never relax, never guess). Any non-reproducible stop is Inconsistent (fail-closed HOLD).
+    /// Anti-relaxation guard used by the caller before writing a new stop over the stop currently in force: true only when
+    /// the proposed stop is STRICTLY tighter in the profit-locking direction (long: higher, short: lower). Any equal or looser
+    /// proposal must be refused (fail-closed).
     /// </summary>
-    public static CausalAsymmetricExitRecovery TryRecoverInitialStopDistance(CausalAsymmetricExitConfig config, int direction,
-        decimal entryPrice, decimal brokerStop, IReadOnlyList<CausalAsymmetricExitBar> barsSinceEntry, out decimal initialStopDistance,
-        out CausalAsymmetricExitState state)
-    {
-        initialStopDistance = 0m;
-        state = default;
-        if (!CausalAsymmetricExitConfig.IsValid(config) || direction is not (1 or -1) || entryPrice <= 0m || brokerStop <= 0m || barsSinceEntry is null)
-            return CausalAsymmetricExitRecovery.InvalidInput;
-        for (var i = 0; i < barsSinceEntry.Count; i++)
-            if (!ValidBar(barsSinceEntry[i])) return CausalAsymmetricExitRecovery.InvalidInput;
-        var candidates = new SortedSet<decimal>();
-        if (direction * (entryPrice - brokerStop) > 0m) candidates.Add(Math.Abs(entryPrice - brokerStop));
-        var best = entryPrice;
-        for (var i = 0; i < barsSinceEntry.Count; i++)
-        {
-            var c = barsSinceEntry[i].ExecutableClose;
-            best = direction > 0 ? Math.Max(best, c) : Math.Min(best, c);
-            var d = direction * (best - brokerStop) / config.ChandelierD0Multiple;
-            if (d > 0m && d < entryPrice) candidates.Add(d);
-        }
-        var verified = new List<(decimal D0, CausalAsymmetricExitState State)>();
-        foreach (var d0 in candidates)
-        {
-            CausalAsymmetricExitState s;
-            try { s = Reconstruct(config, direction, entryPrice, d0, barsSinceEntry); }
-            catch (ArgumentException) { continue; }
-            if (s.CurrentStop == brokerStop) verified.Add((d0, s));
-        }
-        if (verified.Count == 0) return CausalAsymmetricExitRecovery.Inconsistent;
-        if (verified.Count > 1) return CausalAsymmetricExitRecovery.Ambiguous;
-        // A binding break-even level makes the broker stop locally independent of D0 (a whole interval of D0 reproduces it),
-        // so a single discrete candidate is NOT proof of the true D0: perturb D0 on both sides; if the stop is unchanged the
-        // state is Ambiguous (fail-closed HOLD of the broker stop). Pre-arm (stop = entry - dir*D0) and a binding Chandelier
-        // (stop = bestClose - dir*k*D0) both move with D0, so they stay Recovered.
-        var eps = verified[0].D0 * 0.000000001m;
-        foreach (var dp in new[] { verified[0].D0 - eps, verified[0].D0 + eps })
-        {
-            if (dp <= 0m || dp >= entryPrice) continue;
-            CausalAsymmetricExitState sp;
-            try { sp = Reconstruct(config, direction, entryPrice, dp, barsSinceEntry); }
-            catch (ArgumentException) { continue; }
-            if (sp.CurrentStop == brokerStop) return CausalAsymmetricExitRecovery.Ambiguous;
-        }
-        initialStopDistance = verified[0].D0;
-        state = verified[0].State;
-        return CausalAsymmetricExitRecovery.Recovered;
-    }
+    public static bool IsStrictlyTighter(int direction, decimal proposedStop, decimal stopInForce) =>
+        direction is 1 or -1 && Tighter(direction, proposedStop, stopInForce);
 }
