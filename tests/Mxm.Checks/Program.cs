@@ -218,6 +218,7 @@ E180ManagementSignalVisibilityChecks.Run(Check);
 RemediationR1CompleteCycleFeedChecks.Run(Check);
 RemediationD2RealizableRejectedFeedChecks.Run(Check);
 ExpS1PassiveRealizableAttributionChecks.Run(Check);
+ExpAb2x2Checks.Run(Check);
 TrackCExpC2IntradayStructureChecks.Run(Check);
 TrackCExpC3TrendCadenceChecks.Run(Check);
 CtraderParityCloudReplayRemediationChecks.Run(Check);

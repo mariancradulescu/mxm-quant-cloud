@@ -3,7 +3,7 @@
 Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
     python3 -m unittest research.test_exp_c1_constraint_cleanup -v
 - Builds the current Wave2Eval and a baseline Wave2Eval from a FULL git archive of MXM_EXPC1_BASELINE_REF
-  (default main 1e67efaf), so the baseline uses the baseline Mxm.Core, not the modified one.
+  (default main ae8ca17b, = 1e67efaf + PR #1287 EXP-AB), so the baseline uses the baseline Mxm.Core, not the modified one.
 - Flag absent and flag explicitly false: native_summary.json (incl. decisionDigestSha256), cycles.csv and
   equity_daily.csv are byte-identical to the baseline.
 - Flag on: run succeeds, DD < 30%, telemetry declares decisionChanging=true / allocatorUnchanged=true / UNDEMONSTRATED.
@@ -34,7 +34,7 @@ if str(ROOT) not in sys.path:
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_EXPC1_BASELINE_REF", "1e67efaf5f2816ce8001cd22e22ace9c96354d01")
+BASE_REF = os.environ.get("MXM_EXPC1_BASELINE_REF", "ae8ca17ba89cb515127c5d1dca2eb786c2d4f871")
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
 FLAG = "expC1CausalConstraintCleanup"
