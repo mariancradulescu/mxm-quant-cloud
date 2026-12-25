@@ -3134,6 +3134,37 @@ def evaluate(args) -> int:
             agg = dict(agg)
             agg["symbols"] = list(roster)
             agg["expQ1Roster17Arm"] = True
+    elif bool(getattr(args, "exp_ux_restrict_roster_25", False)):
+        # EXP-UX (opt-in, Dev only): the preregistered EXP-Q1 base arms (not roster17, not the extended-universe arm) keep
+        # seeing ONLY the preregistered ROSTER_25 even when additional Dev supplements are staged. Filtered COPIES are used
+        # so the shared --reuse-bars cache (assembled roster) is never modified. Never passed when the flag is OFF.
+        roster25 = set(EXP_Q1_ROSTER_17) | {"AMZN.US", "GOOGL.US", "INTC.US", "JPM.US", "NVDA.US", "PLTR.US", "USDHKD", "XOM.US"}
+        if engine_name != "clean_slate_mhtsr" or (plan or {}).get("window") not in (None, "annual_2024_2025"):
+            fail("EXP_UX_ROSTER25_DEV_ONLY", out)
+        if not roster25 <= set(roster):
+            fail("EXP_UX_ROSTER25_SYMBOLS_MISSING", out, {"missing": sorted(roster25 - set(roster))})
+        r25 = private_dir(scratch / "exp-ux-roster25")
+        for src_csv, name in ((h1_csv, "h1_bid_ask.csv"), (m5_csv, "m5_bid_ask.csv")):
+            with open(src_csv, newline="", encoding="utf-8") as fi, open(r25 / name, "w", newline="", encoding="utf-8") as fo:
+                rd = csv.reader(fi)
+                wr = csv.writer(fo)
+                wr.writerow(next(rd))
+                for row in rd:
+                    if row and row[0] in roster25:
+                        wr.writerow(row)
+        h1_csv, m5_csv = r25 / "h1_bid_ask.csv", r25 / "m5_bid_ask.csv"
+        if gaps_arg is not None and Path(gaps_arg).is_file():
+            with open(gaps_arg, newline="", encoding="utf-8") as fi, open(r25 / "gap_events.csv", "w", newline="", encoding="utf-8") as fo:
+                for line in fi:
+                    sym = line.split(",", 1)[0]
+                    if sym == "symbol" or sym in roster25 or not line.strip():
+                        fo.write(line)
+            gaps_arg = r25 / "gap_events.csv"
+        roster = sorted(roster25)
+        if isinstance(agg, dict):
+            agg = dict(agg)
+            agg["symbols"] = list(roster)
+            agg["expUxRoster25Arm"] = True
     coverage = coverage_check(h1_csv, m5_csv, roster, from_ms, end_ms)
     if not coverage["complete"]:
         fail("INCOMPLETE_COVERAGE", out, {"problems": coverage["problems"]}, 5)
@@ -3382,6 +3413,8 @@ def main(argv=None) -> int:
                    help="EXP-Q1: emit the passive per-ID registry; sealed with the private ledgers, never public")
     e.add_argument("--exp-q1-informational-symbols", nargs="*", default=None,
                    help="EXP-Q1 arm C': symbols kept informational only (no monetary admission); decision-changing")
+    e.add_argument("--exp-ux-restrict-roster-25", action="store_true", default=False,
+                   help="EXP-UX opt-in (Dev only): restrict this preregistered EXP-Q1 base arm to the preregistered ROSTER_25 when additional Dev supplements are staged")
     e.add_argument("--exp-q1-roster-17", action="store_true", default=False,
                    help="EXP-Q1 next Dev arm: restrict the native evaluation to the real 17-symbol roster (opt-in, Dev-only)")
     e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,

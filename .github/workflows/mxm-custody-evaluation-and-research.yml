@@ -101,6 +101,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_universe_supplement_dev:
+        description: 'EXP-UX Dev universe supplement opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_ab_c1_v1v2=true): true = accept the 3 preregistered supplemental Dev run ids 50680886349,50712703160,50712722422 as a prefix plus additional validated Dev supplemental run ids, and add the separate extended-universe arm UX_V2_C1on (V2_timeStopAdverseOnly + EXP-C1, no roster17 filter) beside the roster17 reference arms. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -142,6 +147,7 @@ jobs:
           IN_EXP_AB_2X2: ${{ inputs.exp_ab_2x2 }}
           IN_EXP_AB_C1_COMBINED: ${{ inputs.exp_ab_c1_combined }}
           IN_EXP_AB_C1_V1V2: ${{ inputs.exp_ab_c1_v1v2 }}
+          IN_EXP_UNIVERSE_SUPPLEMENT_DEV: ${{ inputs.exp_universe_supplement_dev }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -227,6 +233,15 @@ jobs:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_DEV_ONLY")
           if exp_ab_v and (exp_ab or exp_ab_c1):
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_EXCLUDES_EXP_AB_2X2_AND_COMBINED")
+          exp_ux_raw = os.environ.get("IN_EXP_UNIVERSE_SUPPLEMENT_DEV", "").strip().lower()
+          if exp_ux_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_INVALID")
+          exp_ux = exp_ux_raw == "true"
+          # EXP-UX requires exp_ab_c1_v1v2, which is itself restricted to the EXP-Q1 profile and the Dev window above.
+          if exp_ux and not exp_ab_v:
+              raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_REQUIRES_EXP_AB_C1_V1V2")
+          if exp_ux and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1):
+              raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_EXCLUDES_OTHER_OPT_INS")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -307,8 +322,12 @@ jobs:
               if "49406077996" in supp_ids:
                   raise SystemExit("MXM_RESEARCH_SUPPLEMENTAL_DEV_RUN_IDS_BASE_CONFLICT")
               source["supplementalDevCollectionRunIds"] = supp_ids
-          if profile == "track_c_dev_exp_q1_attribution" and supp_ids != ["50680886349", "50712703160", "50712722422"]:
+          if profile == "track_c_dev_exp_q1_attribution" and not exp_ux and supp_ids != ["50680886349", "50712703160", "50712722422"]:
               raise SystemExit("MXM_RESEARCH_EXP_Q1_UNIVERSE_NOT_PREREGISTERED")
+          if exp_ux:
+              ux_prereg = ["50680886349", "50712703160", "50712722422"]
+              if supp_ids[:3] != ux_prereg or len(supp_ids) < 4:
+                  raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_PREFIX_REQUIRED")
 
           execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution") else "SELF_TEST_AND_CHECK"
           plan = {
@@ -336,6 +355,8 @@ jobs:
               plan["expAbC1Combined"] = True  # EXP-AB+C1 combined opt-in only; absent when false so the default plan is unchanged
           if exp_ab_v:
               plan["expAbC1V1V2"] = True  # EXP-AB+C1 V1/V2 opt-in only; absent when false so the default plan is unchanged
+          if exp_ux:
+              plan["expUniverseSupplementDev"] = True  # EXP-UX opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -518,7 +539,8 @@ jobs:
                               + (["--exp-s1-passive"] if plan.get("expS1PassiveAttribution") is True else [])
                               + (["--exp-ab-2x2"] if plan.get("expAb2x2") is True else [])
                               + (["--exp-ab-c1-combined"] if plan.get("expAbC1Combined") is True else [])
-                              + (["--exp-ab-c1-v1v2"] if plan.get("expAbC1V1V2") is True else []),
+                              + (["--exp-ab-c1-v1v2"] if plan.get("expAbC1V1V2") is True else [])
+                              + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
