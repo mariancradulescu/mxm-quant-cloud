@@ -106,7 +106,8 @@ public sealed record CleanSlateReplayConfig(
     UniversePartitionConfig? UniversePartitionConfig = null,
     ExecutiveSignalMode SignalMode = ExecutiveSignalMode.NativeExecutiveAuthority,
     CausalMacroMicroConfig? MacroMicroConfig = null,
-    CausalIntradayStructureConfig? IntradayConfig = null)
+    CausalIntradayStructureConfig? IntradayConfig = null,
+    bool AsymmetricExitPolicyEnabled = false)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -259,7 +260,7 @@ public sealed class CleanSlateCoreSession
         public required decimal VolumeUnits { get; set; }
         public required long EntryTimeUtcMs { get; init; }
         public required decimal EntryPrice { get; init; }
-        public required decimal StopPrice { get; init; }
+        public required decimal StopPrice { get; set; } // EXP-AB Track A may only tighten it (opt-in)
         public required decimal AdverseSlippagePrice { get; init; }
         public required decimal EurPerUnitPerPrice { get; init; }
         public required decimal GapFractionQ99 { get; init; }
@@ -1185,6 +1186,7 @@ public sealed class CleanSlateCoreSession
                 BestUnrealizedNetEur: pos.BestUnrealizedNetEur,
                 InitialExpectedEdgeEur: pos.InitialExpectedEdgeEur,
                 RealizedSoFarEur: pos.RealizedSoFarEur);
+            if (_config.AsymmetricExitPolicyEnabled && ApplyAsymmetricExit(pos, bar, fx, exitComm, exitSlip, timestampUtcMs)) continue; // EXP-AB Track A (opt-in, default OFF)
             var dec = CleanSlateCausalActiveManagement.EvaluatePosition(input, managementSignals, competing, freeMargin, freeRisk);
             var rec = new CausalActiveManagementDecision(pos.Id, pos.Symbol, dec);
             _activeManagementDecisions.Add((timestampUtcMs, rec));
@@ -1204,6 +1206,52 @@ public sealed class CleanSlateCoreSession
             }
         }
         _ = legacySignals;
+    }
+
+    // EXP-AB Track A (opt-in, default OFF): shared Mxm.Core CausalAsymmetricExitPolicy (same pure function as Wave2Eval and
+    // Mxm.Cloud). Per-position state is the fold of closed-bar executable closes since entry (restart-safe); the new stop is
+    // written to the position and checked only from the next bar (t+1); REDUCE/CLOSE use the same PendingClose path.
+    private readonly Dictionary<string, CausalAsymmetricExitState> _asymmetricExitState = new(StringComparer.Ordinal);
+    public long AsymmetricExitEvaluations { get; private set; }
+    public long AsymmetricExitStopTightenings { get; private set; }
+    public long AsymmetricExitPartialDecisions { get; private set; }
+    public long AsymmetricExitTimeStopDecisions { get; private set; }
+
+    private bool ApplyAsymmetricExit(OpenPositionState pos, CleanSlateReplayBar bar, decimal fx, decimal exitComm, decimal exitSlip, long timestampUtcMs)
+    {
+        if (!_asymmetricExitState.TryGetValue(pos.Id, out var state))
+        {
+            var d0 = Math.Abs(pos.EntryPrice - pos.StopPrice);
+            if (d0 <= 0m || d0 >= pos.EntryPrice || pos.Direction * (pos.EntryPrice - pos.StopPrice) <= 0m) return false; // fail-closed: legacy only
+            state = CausalAsymmetricExitPolicy.Initial(pos.Direction, pos.EntryPrice, d0);
+        }
+        if (pos.VolumeUnits <= 0m || fx <= 0m) return false;
+        var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
+        var costCover = (pos.EntryCostEur + exitComm + exitSlip) / (pos.VolumeUnits * fx) + pos.AdverseSlippagePrice;
+        var dec = CausalAsymmetricExitPolicy.Step(CausalAsymmetricExitConfig.Preregistered, state,
+            new CausalAsymmetricExitBar(curPx, pos.BarsHeld, pos.HorizonBars, costCover, pos.VolumeUnits, bar.MinVolumeUnits, bar.VolumeStepUnits));
+        AsymmetricExitEvaluations++;
+        if (!dec.InputValid) return false;
+        _asymmetricExitState[pos.Id] = dec.NextState;
+        if (dec.StopTightened) { pos.StopPrice = dec.StopForNextBar; AsymmetricExitStopTightenings++; }
+        if (dec.Action == ActivePositionAction.Hold) return false;
+        var partial = dec.Action == ActivePositionAction.Reduce;
+        var apd = new ActivePositionDecision(dec.Action, dec.ReasonCode, dec.ReasonCode, partial, dec.CloseVolume,
+            partial ? pos.VolumeUnits - dec.CloseVolume : 0m, 0m, 0m, null, null, null, 0d, 0d, true);
+        _activeManagementDecisions.Add((timestampUtcMs, new CausalActiveManagementDecision(pos.Id, pos.Symbol, apd)));
+        var due = timestampUtcMs + 1L;
+        var registered = partial
+            ? dec.CloseVolume > 0m && dec.CloseVolume < pos.VolumeUnits &&
+              _pendingActiveCloseBook.Register(new PendingCloseOrder(pos.Id, pos.Symbol, due, dec.CloseVolume, true, dec.ReasonCode))
+            : _pendingActiveCloseBook.Register(new PendingCloseOrder(pos.Id, pos.Symbol, due, pos.VolumeUnits, false, dec.ReasonCode));
+        if (registered)
+        {
+            _activeManagementPendingRegistered++;
+            _pendingActiveDecisionOpenMs[pos.Id] = timestampUtcMs;
+            if (!partial) { _fullCloseDecidedAt.Add(timestampUtcMs); _pendingFullCloseIds.Add(pos.Id); AsymmetricExitTimeStopDecisions++; }
+            else AsymmetricExitPartialDecisions++;
+        }
+        return true;
     }
 
     /// <summary>Opportunity-rotation candidates from the executive executable signals, priced with the Wave2Eval competing-candidate formula.</summary>
