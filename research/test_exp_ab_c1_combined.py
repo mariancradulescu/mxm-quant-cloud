@@ -38,7 +38,7 @@ def _ledger(led: Path, aid: str):
     """Deterministic synthetic ledger per arm. B_pistaA_C1off reproduces the preregistered reference numbers."""
     led.mkdir(parents=True, exist_ok=True)
     spec = {  # aid -> (net total, positive months count, cycles)
-        "N1_control": (0.9609, 4, 72), "B_pistaA_C1off": (14.0864, 6, 95),
+        "N1_control": (0.9609, 4, 72), "B_pistaA_C1off": (14.0863921262, 6, 95),
         "B_pistaA_C1on": (16.0, 9, 120), "B_legacyExit_C1on": (5.0, 9, 110)}[aid]
     total, npos, n = spec
     rows = []

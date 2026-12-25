@@ -96,6 +96,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_ab_c1_v1v2:
+        description: 'EXP-AB+C1 V1/V2 time-stop ablation opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = run the 4 arms N1_control, B_pistaA_C1on, V1_noTimeStop, V2_timeStopAdverseOnly (Track B + Track A + EXP-C1, roster 17, no U25; rule 4 Standard / Disabled / AdverseOnly) with preregistered gates, kill-switch STOP+STOP_GAP < -100 EUR and passive family/horizon, rule-4 state and FloorGuard context telemetry. Exclusive with exp_ab_2x2 and exp_ab_c1_combined. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -136,6 +141,7 @@ jobs:
           IN_EXP_S1_PASSIVE_ATTRIBUTION: ${{ inputs.exp_s1_passive_attribution }}
           IN_EXP_AB_2X2: ${{ inputs.exp_ab_2x2 }}
           IN_EXP_AB_C1_COMBINED: ${{ inputs.exp_ab_c1_combined }}
+          IN_EXP_AB_C1_V1V2: ${{ inputs.exp_ab_c1_v1v2 }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -213,6 +219,14 @@ jobs:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_COMBINED_DEV_ONLY")
           if exp_ab_c1 and exp_ab:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
+          exp_ab_v_raw = os.environ.get("IN_EXP_AB_C1_V1V2", "").strip().lower()
+          if exp_ab_v_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_INVALID")
+          exp_ab_v = exp_ab_v_raw == "true"
+          if exp_ab_v and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_DEV_ONLY")
+          if exp_ab_v and (exp_ab or exp_ab_c1):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V1V2_EXCLUDES_EXP_AB_2X2_AND_COMBINED")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -320,6 +334,8 @@ jobs:
               plan["expAb2x2"] = True  # EXP-AB 2x2 opt-in only; absent when false so the default plan is unchanged
           if exp_ab_c1:
               plan["expAbC1Combined"] = True  # EXP-AB+C1 combined opt-in only; absent when false so the default plan is unchanged
+          if exp_ab_v:
+              plan["expAbC1V1V2"] = True  # EXP-AB+C1 V1/V2 opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -501,7 +517,8 @@ jobs:
                               + (["--r1-pair-d2"] if plan.get("remediationR1Pair") is True and plan.get("remediationR1PairD2") is True else [])
                               + (["--exp-s1-passive"] if plan.get("expS1PassiveAttribution") is True else [])
                               + (["--exp-ab-2x2"] if plan.get("expAb2x2") is True else [])
-                              + (["--exp-ab-c1-combined"] if plan.get("expAbC1Combined") is True else []),
+                              + (["--exp-ab-c1-combined"] if plan.get("expAbC1Combined") is True else [])
+                              + (["--exp-ab-c1-v1v2"] if plan.get("expAbC1V1V2") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
