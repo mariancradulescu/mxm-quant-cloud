@@ -127,6 +127,15 @@ EXACT_ADDED |= {
     's1Flags.Commit(); // EXP-S1 passive: register staged candidates with their final reason; identity when off',
     'if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end',
 }
+# EXP-AB 2x2 (2026-12-25, scope DEV_WAVE2EVAL_ONLY): opt-in Track A asymmetric exit + Track B B1/B2 engines + passive telemetry; exact identity when
+# absent/false (proven by research/test_exp_ab_2x2.py byte-identity on synthetic data). Decision-changing only when enabled.
+EXACT_ADDED |= {
+    "var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent",
+    "(compactAlphaSignals, compactManagementSignals) = abFlags.PistaBSignals(closeTime, kv.Value, terms, executiveSet.Partition, compactAlphaSignals, compactManagementSignals); // EXP-AB Track B: identity when off",
+    "if (abFlags.ApplyPistaA(p, st, hb, exitCommEst, exitSlipEst, pcv, pendingActiveActions)) continue; // EXP-AB Track A: identity when off; new stop checked from t+1",
+    'if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config',
+    "ExpAbFlags.SelfTest(Check); // EXP-AB behavioural selftest (IA-1287-m6)",
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",

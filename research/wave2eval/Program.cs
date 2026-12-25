@@ -1494,6 +1494,7 @@ internal static class Program
                     "TRACKC_EXPC3_R1M1_WCS10_OPEN_RESIDUAL_PARTIAL_REDUCE_CYCLES_CSV_PARITY");
             }
         }
+        ExpAbFlags.SelfTest(Check); // EXP-AB behavioural selftest (IA-1287-m6)
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -1597,6 +1598,7 @@ internal static class Program
         var r1Flags = RemediationR1Flags.Parse(cfg); // R1 remediation: opt-in complete-cycle calibration feed, exact identity when absent
         var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent
         var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent
+        var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -2624,6 +2626,7 @@ internal static class Program
                 compactAlphaSignals = executiveSet.ExecutableSignals;
                 // E14/E180: management of EXISTING positions sees all causal candidates (pre-admission); entries unchanged.
                 compactManagementSignals = executiveSet.ManagementSignals;
+                (compactAlphaSignals, compactManagementSignals) = abFlags.PistaBSignals(closeTime, kv.Value, terms, executiveSet.Partition, compactAlphaSignals, compactManagementSignals); // EXP-AB Track B: identity when off
             }
             var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
@@ -2877,6 +2880,7 @@ internal static class Program
 
                 var exitCommEst = Commission(st, p.Units, hb.BidC, hb.AskC, p.Direction < 0, closeTime);
                 var exitSlipEst = slippageBps / 10_000m * curPx * p.Units * pcv;
+                if (abFlags.ApplyPistaA(p, st, hb, exitCommEst, exitSlipEst, pcv, pendingActiveActions)) continue; // EXP-AB Track A: identity when off; new stop checked from t+1
                 var exitHalfSpreadEst = Math.Max(0m, (hb.AskC - hb.BidC) * 0.5m) * p.Units * pcv;
                 var closeCostEur = Math.Max(0m, exitHalfSpreadEst + exitCommEst + exitSlipEst);
                 var notionalEur = p.Units * curPx * pcv;
@@ -3750,6 +3754,7 @@ internal static class Program
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
         if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
+        if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
