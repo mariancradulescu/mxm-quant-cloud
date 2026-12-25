@@ -125,7 +125,13 @@ public sealed record ExecutiveSnapshot(
     IReadOnlyList<CausalRlsH1Bar> ClosedBars,
     decimal EquityEur,
     IReadOnlyDictionary<string, ExecutiveInstrumentEconomics> Economics,
-    IReadOnlyCollection<(string Symbol, int HorizonHours)>? OpenSymbolHorizons = null);
+    IReadOnlyCollection<(string Symbol, int HorizonHours)>? OpenSymbolHorizons = null,
+    // EXP-C1 (opt-in, default OFF): per-symbol min-lot inputs for the per-candidate partition, current peak and committed margin.
+    // Ignored unless the authority was built with expC1CausalConstraintCleanup = true.
+    IReadOnlyDictionary<string, ExpC1InstrumentInputs>? ExpC1Inputs = null,
+    decimal ExpC1PeakEquityEur = 0m,
+    decimal ExpC1UsedMarginEur = 0m,
+    decimal? ExpC1BrokerFreeMarginEur = null);
 
 public sealed record ExecutiveDecision(
     long DecisionTimeUtcMs,
@@ -186,8 +192,10 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         CausalCompactAlphaConfig? signalConfig = null,
         UniversePartitionConfig? partitionConfig = null,
         CausalMacroMicroConfig? macroMicroConfig = null,
-        CausalIntradayStructureConfig? intradayConfig = null)
+        CausalIntradayStructureConfig? intradayConfig = null,
+        bool expC1CausalConstraintCleanup = false)
     {
+        ExpC1ConstraintCleanupEnabled = expC1CausalConstraintCleanup;
         SignalConfig = signalConfig ?? new CausalCompactAlphaConfig();
         PartitionConfig = partitionConfig ?? new UniversePartitionConfig();
         if (!UniversePartitionConfig.IsValid(PartitionConfig))
@@ -221,6 +229,8 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
     }
 
     public UniversePartitionConfig PartitionConfig { get; }
+    /// <summary>EXP-C1 Causal Constraint Cleanup (opt-in, default false). When false Decide is byte-identical to main.</summary>
+    public bool ExpC1ConstraintCleanupEnabled { get; }
     public CausalCompactAlphaConfig SignalConfig { get; }
     public CausalMacroMicroConfig? MacroMicroConfig { get; }
     public CausalIntradayStructureConfig? IntradayConfig { get; }
@@ -248,10 +258,11 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         CausalCompactAlphaConfig? signalConfig = null,
         UniversePartitionConfig? partitionConfig = null,
         CausalMacroMicroConfig? macroMicroConfig = null,
-        CausalIntradayStructureConfig? intradayConfig = null)
+        CausalIntradayStructureConfig? intradayConfig = null,
+        bool expC1CausalConstraintCleanup = false)
     {
         ArgumentNullException.ThrowIfNull(history);
-        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig, macroMicroConfig, intradayConfig);
+        var a = new NativeExecutiveAuthority(signalConfig, partitionConfig, macroMicroConfig, intradayConfig, expC1CausalConstraintCleanup);
         foreach (var (t, bars) in history)
             a.WarmupTimestamp(t, bars);
         return a;
@@ -279,7 +290,10 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         AdvanceClock(snapshot.DecisionTimeUtcMs);
         var infoSymbols = new List<string>(snapshot.ClosedBars.Count);
         for (var i = 0; i < snapshot.ClosedBars.Count; i++) infoSymbols.Add(snapshot.ClosedBars[i].Symbol);
-        var partition = UniversePartition.Compute(snapshot.EquityEur, infoSymbols, snapshot.Economics, PartitionConfig);
+        // EXP-C1 (opt-in): one margin cap at symbol level; the WCL check moves to each candidate (real stop, causal gap).
+        var partition = ExpC1ConstraintCleanupEnabled
+            ? ExpC1CausalConstraintCleanup.ComputePartition(snapshot, infoSymbols)
+            : UniversePartition.Compute(snapshot.EquityEur, infoSymbols, snapshot.Economics, PartitionConfig);
 
         // Informational universe always feeds the causal state (class pooling/telemetry), regardless of capital.
         var signals = _intradayEngine is not null
@@ -313,6 +327,8 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
         {
             snapshot.Economics.TryGetValue(s.Symbol, out var econ);
             string action, reason;
+            decimal expC1Wcl = 0m;
+            string? expC1Reason = null;
             if (!partition.IsExecutable(s.Symbol))
             {
                 action = ActionReject;
@@ -320,6 +336,12 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
                 for (var i = 0; i < partition.Exclusions.Count; i++)
                     if (string.Equals(partition.Exclusions[i].Symbol, s.Symbol, StringComparison.Ordinal))
                     { reason = ReasonNotExecutable + ":" + partition.Exclusions[i].Reason; break; }
+            }
+            else if (ExpC1ConstraintCleanupEnabled &&
+                     !ExpC1CausalConstraintCleanup.EvaluateCandidate(snapshot, s, out expC1Wcl, out expC1Reason))
+            {
+                action = ActionReject;
+                reason = ReasonNotExecutable + ":" + expC1Reason;
             }
             else if (open.Contains((s.Symbol, s.HorizonHours)))
             {
@@ -334,7 +356,8 @@ public sealed class NativeExecutiveAuthority : IExecutiveAuthority
             }
             decisions.Add(new ExecutiveDecision(
                 snapshot.DecisionTimeUtcMs, s.Symbol, s.HorizonHours, s.Direction, action, reason,
-                s.PredictedGrossEdgeBps, s.EdgeLcbBps, s.StopDistanceFraction, econ.MinLotMarginEur, econ.MinLotWorstCaseLossEur));
+                s.PredictedGrossEdgeBps, s.EdgeLcbBps, s.StopDistanceFraction, econ.MinLotMarginEur,
+                ExpC1ConstraintCleanupEnabled ? expC1Wcl : econ.MinLotWorstCaseLossEur));
         }
         return new ExecutiveDecisionSet(snapshot.DecisionTimeUtcMs, partition, executable, decisions, openList, ordered.AsReadOnly());
     }

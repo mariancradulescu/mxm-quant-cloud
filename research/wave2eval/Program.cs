@@ -1598,6 +1598,7 @@ internal static class Program
         var r1Flags = RemediationR1Flags.Parse(cfg); // R1 remediation: opt-in complete-cycle calibration feed, exact identity when absent
         var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent
         var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent
+        var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent
         var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
@@ -2040,7 +2041,7 @@ internal static class Program
             ? CausalIntradayStructureConfig.ForSignalEngineMode(signalEngineMode, compactAlphaConfig)
             : null;
         // Track A PR-A2 (A5) + Track C EXP-C1/EXP-C2: Wave2Eval consumes the single native executive authority (same contract as Replay/Cloud).
-        var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig);
+        var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig, c1Flags.Enabled);
         IExecutiveAuthority executiveAuthority = nativeExecutiveAuthority;
         using var executiveDigest = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
         long executiveDecisionSets = 0, executiveAdmits = 0, executiveNotExecutableRejects = 0, subHourCadenceSteps = 0;
@@ -2212,11 +2213,12 @@ internal static class Program
                     subEconomics[sym] = ExecutiveInstrumentEconomics.FromQuote(
                         sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur,
                         commPerUnitSub, commPerUnitSub, 0m, GapQ99(gaps[sym], stSub.AssetClass), executiveAuthority.WorstStopFraction);
+                    c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, stSub.AssetClass, subCloseMs, slippageBps / 10_000m * midSub); // EXP-C1: identity when off
                 }
                 if (subBatch.Count == 0) return;
                 subHourCadenceSteps++;
                 var subOpen = positions.Select(p => (p.Symbol, p.Horizon)).Distinct().OrderBy(x => x.Symbol, StringComparer.Ordinal).ThenBy(x => x.Horizon).ToList();
-                var subSet = executiveAuthority.Decide(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen));
+                var subSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen), Math.Max(peakEquity, subEqClose), positions.Sum(p => p.MarginEur)));
                 executiveDigest.AppendData(System.Text.Encoding.UTF8.GetBytes(NativeExecutiveAuthority.CanonicalLine(subSet) + "\n"));
                 executiveDecisionSets++;
                 executiveLastInformational = subSet.Partition.InformationalUniverse.Count;
@@ -2243,6 +2245,7 @@ internal static class Program
                 var subEffectivePeak = Math.Max(peakEquity, subEqClose);
                 var subDdThrottle = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(subEqClose, subEffectivePeak, Wave2DdThrottleConfig);
                 var subTwoTierCaps = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(subEqClose, subEffectivePeak, wclCapMultiplier: subDdThrottle.WclCapMultiplier);
+                subTwoTierCaps = c1Flags.UnifiedCaps(subTwoTierCaps, subEqClose, subEffectivePeak, subDdThrottle.WclCapMultiplier); // EXP-C1: identity when off
                 var subBreaker = CleanSlateFamilyCircuitBreaker.Evaluate(subCloseMs, closedIr);
                 var subUsedMargin = positions.Sum(p => p.MarginEur);
                 var subDecisionBook = positions.Select(p =>
@@ -2414,6 +2417,7 @@ internal static class Program
                     if (gaps.TryGetValue(e.Symbol, out var gs)) AddGap(gs, e.NextOpenMs, Math.Abs(e.Fraction), e.ClosedMs);
             d2Flags.OnH1Closed(closeTime, kv.Value, edgeCalibrator); // D2: identity when off; observations only after the outcome bar closed
             s1Flags.OnH1Closed(closeTime, kv.Value); // EXP-S1: passive; identity when off; never forwarded to the calibrator
+            c1Flags.OnH1Closed(closeTime, kv.Value, terms); // EXP-C1: Bid-only bounded gap window + gap-layer digest; identity when off
 
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
             {
@@ -2610,9 +2614,10 @@ internal static class Program
                     execEconomics[eb.Symbol] = ExecutiveInstrumentEconomics.FromQuote(
                         eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur,
                         eCommPerUnit, eCommPerUnit, 0m, GapQ99(gaps[eb.Symbol], et.AssetClass), executiveAuthority.WorstStopFraction);
+                    c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, et.AssetClass, closeTime, slippageBps / 10_000m * ehb.MidC); // EXP-C1: identity when off
                 }
                 var executiveOpen = positions.Select(p => (p.Symbol, p.Horizon)).Distinct().OrderBy(x => x.Symbol, StringComparer.Ordinal).ThenBy(x => x.Horizon).ToList();
-                var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen));
+                var executiveSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen), Math.Max(peakEquity, execEquity), positions.Sum(p => p.MarginEur)));
                 executiveDigest.AppendData(System.Text.Encoding.UTF8.GetBytes(NativeExecutiveAuthority.CanonicalLine(executiveSet) + "\n"));
                 executiveDecisionSets++;
                 executiveLastInformational = executiveSet.Partition.InformationalUniverse.Count;
@@ -3106,6 +3111,7 @@ internal static class Program
             if (ddThrottle.WclCapMultiplier < val8MinWclCapMultiplierObserved) val8MinWclCapMultiplierObserved = ddThrottle.WclCapMultiplier;
             var twoTierCaps = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(
                 equityAtClose, effectivePeakAtClose, wclCapMultiplier: ddThrottle.WclCapMultiplier);
+            twoTierCaps = c1Flags.UnifiedCaps(twoTierCaps, equityAtClose, effectivePeakAtClose, ddThrottle.WclCapMultiplier); // EXP-C1: identity when off
 
             foreach (var s in candidates)
             {
@@ -3268,7 +3274,7 @@ internal static class Program
                     var trueFrictionAtExecEur = cand.ExpectedCostPerUnitEur * decision.VolumeUnits;
                     var execNotionalEur = decision.VolumeUnits * bar.MidC * cv;
                     var trueCostAtExecBps = execNotionalEur > 0m ? (double)(trueFrictionAtExecEur / execNotionalEur * 10_000m) : trueCostBps;
-                    if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
+                    if (!c1Flags.SkipDuplicateFrictionFilter(macroMicroConfig?.MaxFrictionToVolatilityRatio ?? (isExecutiveSignalMode && intradayConfig is null ? compactAlphaConfig.MaxFrictionToVolatilityRatio : double.PositiveInfinity)) && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
                     {
                         val8FrictionToVolRejects++;
                         Count("REJECT_CAUSAL_FRICTION_TO_VOLATILITY");
@@ -3754,6 +3760,7 @@ internal static class Program
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
         if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
+        if (c1Flags.Enabled) summary["expC1ConstraintCleanup"] = c1Flags.Telemetry();
         if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
