@@ -2,7 +2,7 @@
 workflow opt-in default OFF, 4 clean arms on roster 17 (no U25), fail-closed guards, P0 reproduction of V2 (51817011817),
 preregistered gates P0..P8, Holm-Bonferroni over 3 variants (CI 98.33%), ex-best-symbol, kill-switches (STOP+STOP_GAP,
 DD / NET < V2, Factor B new horizons, Factor A FX over-degradation), OOS fail-closed, native default-OFF byte identity vs
-main 07e7d73c and V3 passive telemetry decision neutrality on every factor combination.
+main 8f0fba3c (after PR #1291 EXP-UX) and V3 passive telemetry decision neutrality on every factor combination.
 
 SYNTHETIC only (fake native evaluator) plus native Wave2Eval on synthetic ticks. No Dev/OOS market data, no sealed files,
 no GitHub, no network, no dispatch. Economic status UNDEMONSTRATED.
@@ -36,7 +36,7 @@ from research import track_c_dev_exp_q1_attribution as Q  # noqa: E402
 IDS = ("V2_control", "V3A", "V3B", "V3AB")
 MONTHS = C1.MONTHS
 WF = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
-BASE_REF = os.environ.get("MXM_EXP_AB_C1_V3_BASELINE_REF", "07e7d73cbb645cda9318dcdd21c593ab2417703e")
+BASE_REF = os.environ.get("MXM_EXP_AB_C1_V3_BASELINE_REF", "8f0fba3c9677b787e5f2cd0d1e4a501ee540dbcc")  # main after PR #1291 (EXP-UX)
 V3_PASSIVE_KEYS = ("v3", "rule4MidCounterfactual", "entrySessionBucket", "d0AndStopLoss", "b2ConfirmationAtEntry",
                    "adapterClassState", "shadowByClass")
 SPEC = {  # arm -> (NET, positive months, legs, DD_B)
@@ -274,6 +274,12 @@ class V3Arms(unittest.TestCase):
                 self.run_arms(exp_ab_c1_v3=True, **kw)
             self.assertIn("MXM_EXP_AB_C1_V3_EXCLUDES_EXP_AB_2X2_COMBINED_AND_V1V2", str(cm.exception))
 
+    def test_exclusive_with_exp_universe_supplement_dev(self):
+        for kw in ({"exp_universe_supplement_dev": True}, {"exp_universe_supplement_dev": True, "exp_ab_c1_v1v2": True}):
+            with self.subTest(kw=kw), self.assertRaises(SystemExit) as cm:
+                self.run_arms(exp_ab_c1_v3=True, **kw)
+            self.assertIn("MXM_EXP_AB_C1_V3_EXCLUDES_EXP_UNIVERSE_SUPPLEMENT_DEV", str(cm.exception))
+
     def test_fail_closed_guards(self):
         for fk, code in (({"factor_leak": True}, "MXM_EXP_AB_C1_V3_FACTOR_NOT_ISOLATED:V3B"),
                          ({"drop_b2_params": True}, "MXM_EXP_AB_C1_V3_PARAMETERS_NOT_PREREGISTERED:V3B"),
@@ -373,11 +379,22 @@ class V3Workflow(unittest.TestCase):
                            ({"IN_EXP_AB_C1_V3": "yes"}, "MXM_RESEARCH_EXP_AB_C1_V3_INVALID"),
                            ({"IN_EXP_AB_C1_V3": "true", "IN_EXP_AB_2X2": "true"}, ex),
                            ({"IN_EXP_AB_C1_V3": "true", "IN_EXP_AB_C1_COMBINED": "true"}, ex),
-                           ({"IN_EXP_AB_C1_V3": "true", "IN_EXP_AB_C1_V1V2": "true"}, ex)):
+                           ({"IN_EXP_AB_C1_V3": "true", "IN_EXP_AB_C1_V1V2": "true"}, ex),
+                           ({"IN_EXP_AB_C1_V3": "true", "IN_EXP_UNIVERSE_SUPPLEMENT_DEV": "true"},
+                            "MXM_RESEARCH_EXP_AB_C1_V3_EXCLUDES_EXP_UNIVERSE_SUPPLEMENT_DEV")):
             with self.subTest(over=over):
                 p, _ = self.plan(over)
                 self.assertNotEqual(p.returncode, 0)
                 self.assertIn(code, p.stderr + p.stdout)
+
+    def test_exp_universe_supplement_dev_alone_unchanged_by_v3(self):
+        # EXP-UX behaviour of PR #1291 kept intact: v3 false/absent does not change the UX plan or its own guards
+        for over in ({"IN_EXP_AB_C1_V1V2": "true", "IN_EXP_UNIVERSE_SUPPLEMENT_DEV": "true"},
+                     {"IN_EXP_UNIVERSE_SUPPLEMENT_DEV": "true"}):
+            a, oa = self.plan(over)
+            b, ob = self.plan(dict(over, IN_EXP_AB_C1_V3="false"))
+            self.assertEqual((a.returncode, oa, a.stderr[-300:]), (b.returncode, ob, b.stderr[-300:]))
+            self.assertNotIn("MXM_RESEARCH_EXP_AB_C1_V3", a.stderr + a.stdout)
 
     def test_workflow_wiring(self):
         t = WF.read_text()
@@ -420,7 +437,7 @@ class NativeV3(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def test_default_off_byte_identical_to_main_07e7d73c(self):
+    def test_default_off_byte_identical_to_main_8f0fba3c(self):
         for mode in MODES:
             base = self.run_native(self.base_dll, mode, "base", {})
             for name, flags in (("absent", {}), ("false", {FA: False, FB: False, FT: False})):
@@ -428,7 +445,7 @@ class NativeV3(unittest.TestCase):
                 self.assert_same(base, r, (mode, name))
                 self.assertNotIn("expAb", json.loads((r["out"] / "native_summary.json").read_text()))
 
-    def test_v2_flags_identical_to_main_07e7d73c_without_stripping(self):
+    def test_v2_flags_identical_to_main_8f0fba3c_without_stripping(self):
         for mode in MODES:
             base = self.run_native(self.base_dll, mode, "baseV2", V2_FLAGS)
             r = self.run_native(self.dll, mode, "v2-v3false", dict(V2_FLAGS, **{FA: False, FB: False, FT: False}))

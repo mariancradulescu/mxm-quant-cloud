@@ -676,8 +676,16 @@ def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: 
 def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False,
                     r1_pair: bool = False, r1_pair_d2: bool = False,
                     exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
-                    exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False, exp_ab_c1_v3: bool = False) -> dict[str, Any]:
+                    exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False,
+                    exp_universe_supplement_dev: bool = False, exp_ab_c1_v3: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    if exp_ab_c1_v3 and exp_universe_supplement_dev:
+        raise SystemExit("MXM_EXP_AB_C1_V3_EXCLUDES_EXP_UNIVERSE_SUPPLEMENT_DEV")
+    if exp_universe_supplement_dev and not exp_ab_c1_v1v2:
+        raise SystemExit("MXM_EXP_UX_UNIVERSE_SUPPLEMENT_REQUIRES_EXP_AB_C1_V1V2")
+    if exp_universe_supplement_dev and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1_passive or exp_ab_2x2 or exp_ab_c1_combined):
+        raise SystemExit("MXM_EXP_UX_UNIVERSE_SUPPLEMENT_EXCLUDES_OTHER_OPT_INS")
+    ux_universe = _exp_ux_validate_staged_universe(work) if exp_universe_supplement_dev else None
     if exp_ab_c1_combined and exp_ab_2x2:
         raise SystemExit("MXM_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
     if exp_ab_c1_v1v2 and (exp_ab_2x2 or exp_ab_c1_combined):
@@ -691,7 +699,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -733,6 +741,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd += ["--exp-ab-pista-a-time-stop-mode", arm["tsm"]]
         if arm.get("c1"):
             cmd.append("--exp-c1-causal-constraint-cleanup")
+        if exp_universe_supplement_dev and not arm.get("roster17") and not arm.get("universeSupplement"):
+            cmd.append("--exp-ux-restrict-roster-25")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -741,8 +751,11 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             raise SystemExit("MXM_EXP_Q1_NATIVE_ARM_FAILED:%s:%d" % (aid, rc))
         rep = json.loads((arm_out / "wave2_custody_evaluation.json").read_text())
         roster = sorted(_find(rep, "roster") or [])
-        if tuple(roster) != ROSTER_25:
-            raise SystemExit("MXM_EXP_Q1_UNIVERSE_NOT_PREREGISTERED")
+        if not exp_universe_supplement_dev:
+            if tuple(roster) != ROSTER_25:
+                raise SystemExit("MXM_EXP_Q1_UNIVERSE_NOT_PREREGISTERED")
+        elif tuple(roster) != tuple(ux_universe["assembledRoster"]):
+            raise SystemExit("MXM_EXP_UX_UNIVERSE_ROSTER_MISMATCH:" + aid)
         if arm.get("roster17"):
             evaluated = sorted(((rep.get("aggregation") or {}).get("symbols")) or [])
             if tuple(evaluated) != tuple(sorted(ROSTER_17)):
@@ -795,6 +808,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     exp_ab_rep = exp_ab_reading(stage, out, summaries, n1_present=next_dev_arms) if exp_ab_2x2 else None
     exp_ab_c1_rep = exp_ab_c1_reading(stage, out, summaries) if exp_ab_c1_combined else None
     exp_ab_c1_v1v2_rep = exp_ab_c1_v1v2_reading(stage, out, summaries) if exp_ab_c1_v1v2 else None
+    exp_ux_rep = exp_ux_reading(stage, out, summaries, ux_universe) if exp_universe_supplement_dev else None
     exp_ab_c1_v3_rep = exp_ab_c1_v3_reading(stage, out, summaries) if exp_ab_c1_v3 else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
@@ -818,6 +832,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         report["expAbC1Combined"] = exp_ab_c1_rep
     if exp_ab_c1_v1v2_rep is not None:
         report["expAbC1V1V2"] = exp_ab_c1_v1v2_rep
+    if exp_ux_rep is not None:
+        report["expUxUniverseSupplement"] = exp_ux_rep
     if exp_ab_c1_v3_rep is not None:
         report["expAbC1V3"] = exp_ab_c1_v3_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
@@ -1988,6 +2004,332 @@ def exp_ab_c1_v3_reading(stage: Path, out: Path, summaries: dict[str, Any], owne
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
+
+# EXP-UX Dev universe supplement (opt-in, --exp-universe-supplement-dev, requires --exp-ab-c1-v1v2).
+# SCOPE: DEV_WAVE2EVAL_ONLY, replayCloudParityClaimed = false. annual_2024_2025 only, OOS guard fail-closed.
+# The 3 preregistered supplemental Dev runs stay the prefix; additional validated Dev supplements extend the universe.
+# UX_V2_C1on = V2_timeStopAdverseOnly + EXP-C1 on the WHOLE assembled Dev universe (no roster17 filter); it is compared
+# with the roster17 reference arms V2_timeStopAdverseOnly and B_pistaA_C1on of the same run. The preregistered EXP-Q1 base
+# arms are restricted to ROSTER_25 (--exp-ux-restrict-roster-25) and every roster17 arm stays filtered to EXP_Q1_ROSTER_17.
+EXP_UX_PREREGISTERED_SUPPLEMENTAL_RUN_IDS = ("50680886349", "50712703160", "50712722422")
+EXP_UX_ARMS = (
+    {"arm_id": "UX_V2_C1on", "mode": "CompactAlpha", "info": (), "roster17": False, "abv": True, "aba": True, "abb": True, "c1": True,
+     "pistaA": True, "pistaB": True, "tsm": "AdverseOnly", "universeSupplement": True,
+     "role": "NOT part of the V1/V2 ablation: V2_timeStopAdverseOnly + EXP-C1 ON on the whole assembled Dev universe (ROSTER_25 + validated additional Dev supplements), dynamic monetary role; compared with V2_timeStopAdverseOnly and B_pistaA_C1on on roster 17"},
+)
+EXP_UX_REFERENCES = ("V2_timeStopAdverseOnly", "B_pistaA_C1on")
+
+
+def _exp_ux_fail(code: str) -> None:
+    raise SystemExit("MXM_EXP_UX_" + code)
+
+
+def _exp_ux_staged_complete(run_dir: Path) -> bool:
+    """complete == true on the staged supplemental run: collection-status.json (merged multi-chunk) or, for a single-chunk
+    run, every staged chunk manifest / status. Missing evidence fails closed."""
+    cs = run_dir / "collection-status.json"
+    if cs.is_file():
+        try:
+            return json.loads(cs.read_text(encoding="utf-8")).get("complete") is True
+        except (ValueError, AttributeError):
+            return False
+    seen = False
+    for name in ("chunk-manifest.json", "status.json", "manifest.json"):
+        p = run_dir / name
+        if not p.is_file():
+            continue
+        try:
+            j = json.loads(p.read_text(encoding="utf-8"))
+        except ValueError:
+            return False
+        if not isinstance(j, dict):
+            return False
+        if "complete" in j:
+            seen = True
+            if j.get("complete") is not True:
+                return False
+        st = j.get("status")
+        if isinstance(st, dict) and "complete" in st:
+            seen = True
+            if st.get("complete") is not True:
+                return False
+    return seen
+
+
+def _exp_ux_validate_staged_universe(work: Path) -> dict[str, Any]:
+    """Fail-closed validation of the staged Dev supplements for EXP-UX. Requires the staged supplemental manifest with the
+    3 preregistered run ids as prefix and >= 1 additional run; every run: annual_2024_2025 window, complete == true,
+    contract_specs termsStatus == TERMS_CAPTURED; oosRowsSeen == 0; zero symbol overlap across base + all supplements;
+    ROSTER_25 subset of the assembled roster; assembled roster \\ ROSTER_25 == symbols of the additional runs."""
+    work = Path(work).resolve()
+    plain = work / "plain"
+    mp = plain / "supplemental-manifest.json"
+    if not mp.is_file():
+        _exp_ux_fail("SUPPLEMENTAL_MANIFEST_MISSING")
+    try:
+        sm = json.loads(mp.read_text(encoding="utf-8"))
+    except ValueError:
+        _exp_ux_fail("SUPPLEMENTAL_MANIFEST_INVALID")
+    if not isinstance(sm, dict) or sm.get("schema") != "mxm.wave2.supplemental-dev-manifest.v1":
+        _exp_ux_fail("SUPPLEMENTAL_MANIFEST_INVALID")
+    if sm.get("oosRowsSeen") != 0:
+        _exp_ux_fail("OOS_ROWS_SEEN")
+    win = sm.get("window")
+    if not (isinstance(win, list) and len(win) == 2 and str(win[0]).startswith("2024-10-01") and str(win[1]).startswith("2025-10-01")):
+        _exp_ux_fail("WINDOW_NOT_ANNUAL_2024_2025")
+    runs = sm.get("runs")
+    if not isinstance(runs, list) or not runs or not all(isinstance(r, dict) for r in runs):
+        _exp_ux_fail("SUPPLEMENTAL_MANIFEST_INVALID")
+    ids = [str(r.get("runId")) for r in runs]
+    if len(set(ids)) != len(ids):
+        _exp_ux_fail("SUPPLEMENTAL_RUN_ID_DUPLICATE")
+    pre = list(EXP_UX_PREREGISTERED_SUPPLEMENTAL_RUN_IDS)
+    if ids[:3] != pre or len(ids) < 4:
+        _exp_ux_fail("PREREGISTERED_PREFIX_REQUIRED")
+    base = list(sm.get("baseSymbols") or [])
+    if sorted(base) != sorted(_EXP_UX_BASE_13):
+        _exp_ux_fail("BASE_SYMBOLS_NOT_PREREGISTERED")
+    seen = set(base)
+    prereg_syms: list[str] = []
+    new_syms: list[str] = []
+    run_report = []
+    for i, r in enumerate(runs):
+        rid = ids[i]
+        syms = list(r.get("symbols") or [])
+        if not syms or len(set(syms)) != len(syms):
+            _exp_ux_fail("SUPPLEMENTAL_SYMBOLS_INVALID:" + rid)
+        overlap = sorted(set(syms) & seen)
+        if overlap:
+            _exp_ux_fail("SYMBOL_OVERLAP:" + rid + ":" + ",".join(overlap))
+        seen.update(syms)
+        rel = str(r.get("relDir") or "")
+        if not rel or rel.startswith("/") or ".." in rel.split("/"):
+            _exp_ux_fail("SUPPLEMENTAL_DIR_INVALID:" + rid)
+        rdir = plain / rel
+        if not rdir.is_dir():
+            _exp_ux_fail("SUPPLEMENTAL_DIR_MISSING:" + rid)
+        if not _exp_ux_staged_complete(rdir):
+            _exp_ux_fail("SUPPLEMENTAL_NOT_COMPLETE:" + rid)
+        sp = rdir / "contract_specs.json"
+        if not sp.is_file():
+            _exp_ux_fail("TERMS_MISSING:" + rid)
+        try:
+            specs = json.loads(sp.read_text(encoding="utf-8"))
+        except ValueError:
+            _exp_ux_fail("TERMS_INVALID:" + rid)
+        if not isinstance(specs, dict) or specs.get("termsStatus") != "TERMS_CAPTURED" or specs.get("termsComplete") is False:
+            _exp_ux_fail("TERMS_NOT_CAPTURED:" + rid)
+        w = r.get("windowUtc")
+        try:
+            w_ok = (isinstance(w, list) and len(w) == 2
+                    and datetime(2024, 10, 1, tzinfo=timezone.utc) <= datetime.strptime(str(w[0]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                    and datetime.strptime(str(w[0]), "%Y-%m-%dT%H:%M:%SZ") < datetime.strptime(str(w[1]), "%Y-%m-%dT%H:%M:%SZ")
+                    and datetime.strptime(str(w[1]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) <= datetime(2025, 10, 1, tzinfo=timezone.utc))
+        except ValueError:
+            w_ok = False
+        if not w_ok:
+            _exp_ux_fail("RUN_WINDOW_NOT_ANNUAL_2024_2025:" + rid)
+        (prereg_syms if i < 3 else new_syms).extend(syms)
+        run_report.append({"runId": rid, "preregistered": i < 3, "symbols": sorted(syms), "complete": True,
+                           "termsStatus": "TERMS_CAPTURED", "windowUtc": w})
+    assembled = sorted(sm.get("assembledRoster") or [])
+    if assembled != sorted(seen):
+        _exp_ux_fail("ASSEMBLED_ROSTER_MISMATCH")
+    if sorted(base + prereg_syms) != sorted(ROSTER_25):
+        _exp_ux_fail("PREREGISTERED_UNIVERSE_NOT_ROSTER_25")
+    if not set(ROSTER_25) <= set(assembled):
+        _exp_ux_fail("ROSTER_25_NOT_SUBSET")
+    extra = sorted(set(assembled) - set(ROSTER_25))
+    if not extra or extra != sorted(new_syms):
+        _exp_ux_fail("EXTENDED_SYMBOLS_MISMATCH")
+    return {"assembledRoster": assembled, "additionalSupplementalRunIds": ids[3:], "additionalSymbols": extra,
+            "preregisteredSupplementalRunIds": pre, "runs": run_report, "oosRowsSeen": 0}
+
+
+_EXP_UX_BASE_13 = ("AAPL.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F",
+                   "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD")
+
+
+def _exp_ux_symbol_report(arm_eval: dict[str, Any], t: dict[str, Any], universe: list[str], opp_csv: Path) -> dict[str, Any]:
+    """Per-symbol descriptive report over the whole arm universe: dynamic monetary role, NET, WR, cycles (legs)."""
+    per = arm_eval.get("perSymbol") or {}
+    roles = ((t.get("dynamicMonetaryRoles") or {}).get("perSymbol") or {})
+    rej = _c1_rejections_by_symbol(opp_csv)
+    rep = {}
+    for s in sorted(set(universe) | set(per) | set(roles)):
+        p = per.get(s) or {}
+        ro = roles.get(s) or {}
+        rep[s] = {
+            "inRoster17": s in ROSTER_17,
+            "inRoster25": s in ROSTER_25,
+            "additionalDevSupplement": s not in ROSTER_25,
+            "finalDynamicMonetaryRole": ro.get("finalRole"),
+            "decisionStepsTradable": ro.get("decisionStepsTradable"),
+            "decisionStepsInformationalOnly": ro.get("decisionStepsInformationalOnly"),
+            "cycles": p.get("cycles", 0),
+            "winRate": p.get("winRate"),
+            "netEur_NET": float(p["netEur"]) if p.get("netEur") not in (None, "") else 0.0,
+            "grossMidEur_BRUT": float(p["grossMidEur"]) if p.get("grossMidEur") not in (None, "") else 0.0,
+            "rejectionsByFinalReason": rej.get(s, {}),
+        }
+    add = [s for s in rep if rep[s]["additionalDevSupplement"]]
+    return {"perSymbol": rep,
+            "additionalSymbols": {"symbols": add, "cycles": sum(int(rep[s]["cycles"] or 0) for s in add),
+                                  "netEur_NET": sum(rep[s]["netEur_NET"] for s in add)}}
+
+
+def exp_ux_reading(stage: Path, out: Path, summaries: dict[str, Any], ux: dict[str, Any],
+                   owner_spec_path: Path | None = None) -> dict[str, Any]:
+    """EXP-UX reading (scope DEV_WAVE2EVAL_ONLY). Fail-closed on flag leaks, scope / parity claim, protection changes,
+    non-preregistered parameters, window after the Dev end, OOS rows, unreconciled telemetry, roster17 reference arms not
+    evaluated on exactly roster 17, UX arm not evaluated on exactly the assembled extended universe."""
+    aid = "UX_V2_C1on"
+    arm = EXP_UX_ARMS[0]
+    owner_spec_changed = _ab_owner_spec_changed(owner_spec_path)
+    s = summaries[aid]
+    t = s.get("expAb")
+    if not isinstance(t, dict):
+        _exp_ux_fail("TELEMETRY_MISSING:" + aid)
+    if (t.get("pistaA") is not True or t.get("pistaB") is not True or t.get("passiveTelemetry") is not True
+            or t.get("combinedPassiveTelemetry") is not True or t.get("v1v2PassiveTelemetry") is not True):
+        _exp_ux_fail("FLAG_NOT_ISOLATED:" + aid)
+    if t.get("pistaATimeStopMode", "Standard") != arm["tsm"]:
+        _exp_ux_fail("TIME_STOP_MODE_NOT_ISOLATED:" + aid)
+    c1 = s.get("expC1ConstraintCleanup")
+    if not (isinstance(c1, dict) and c1.get("enabled") is True):
+        _exp_ux_fail("EXPC1_FLAG_NOT_ISOLATED:" + aid)
+    if "remediationR1" in s or "remediationD2" in s or "expS1" in s:
+        _exp_ux_fail("FOREIGN_FLAG_LEAK:" + aid)
+    if t.get("scope") != EXP_AB_SCOPE or t.get("replayCloudParityClaimed") is not False:
+        _exp_ux_fail("SCOPE_NOT_DEV_WAVE2EVAL_ONLY:" + aid)
+    if owner_spec_changed or any(t.get(k) is not False for k in ("riskLimitsChanged", "softDemotedRelaxed", "xixaBreakerRelaxed")) \
+            or (t.get("protectionMismatches") or []) != []:
+        _exp_ux_fail("PROTECTION_CHANGED:" + aid)
+    prm = {k: float(v) for k, v in (t.get("pistaAParameters") or {}).items() if k in EXP_AB_PISTA_A_PREREGISTERED}
+    if prm != EXP_AB_PISTA_A_PREREGISTERED or not _ab_pista_b_params_ok(t, True):
+        _exp_ux_fail("PARAMETERS_NOT_PREREGISTERED:" + aid)
+    we = t.get("windowEndUtcMs")
+    if we is None or int(we) > OOS_BOUNDARY_MS:
+        _exp_ux_fail("WINDOW_AFTER_DEV_END:" + aid)
+    ids = [aid] + list(EXP_UX_REFERENCES)
+    oos_rows = 0
+    for a in ids:
+        guard = oos_boundary_guard(_rows(stage / a / "exp_q1_opportunities.csv"), _rows(stage / a / "cycles.csv"))
+        if guard["offending"]:
+            raise OosRowSeen(guard)
+        oos_rows += sum(int(guard.get(k, 0) or 0) for k in ("decisionsAfterBoundary", "decisionsEqualBoundaryRejectedNonH1", "exitsAfterBoundary",
+                                                            "entriesEqualBoundary", "entriesAfterBoundary", "unparsableRows"))
+    if oos_rows != 0:
+        _exp_ux_fail("OOS_ROWS_SEEN")
+    evals = {a: json.loads((out / "arms" / a / "wave2_custody_evaluation.json").read_text()) for a in ids}
+    ux_eval_syms = sorted(((evals[aid].get("aggregation") or {}).get("symbols")) or [])
+    if tuple(ux_eval_syms) != tuple(ux["assembledRoster"]):
+        _exp_ux_fail("EXTENDED_UNIVERSE_NOT_EVALUATED:" + aid)
+    for a in EXP_UX_REFERENCES:
+        evaluated = sorted(((evals[a].get("aggregation") or {}).get("symbols")) or [])
+        if tuple(evaluated) != tuple(sorted(ROSTER_17)):
+            _exp_ux_fail("REFERENCE_NOT_ROSTER17:" + a)
+    econ = {}
+    for a, e in evals.items():
+        x = _econ(e)
+        dd = e.get("drawdown") or {}
+        dual = dd.get("dualCertification") or {}
+        x["ddExactA"] = None if dual.get("ddExactSimultaneousMax") is None else float(dual["ddExactSimultaneousMax"])
+        x["ddEnvelopeB"] = None if dd.get("maxContinuousDrawdownFraction") is None else float(dd["maxContinuousDrawdownFraction"])
+        x["ddBreachEventsAtOrAbove30Pct"] = dd.get("breachEventsAtOrAbove30Pct")
+        x["floorGuardEvents"] = (e.get("floorGuard") or {}).get("events")
+        h = e.get("hard21") or {}
+        x["hard21"] = {k: h.get(k) for k in ("weeksWithAtLeast21ClosedCycles", "eligibleWeeks", "maxClosedCyclesPerEligibleWeek",
+                                             "medianClosedCyclesPerEligibleWeek", "minClosedCyclesPerEligibleWeek",
+                                             "all_eligible_weeks_ge_21")}
+        rn = _v1v2_ledger_reason_net(stage / a / "cycles.csv")
+        x["netByExitReason"] = dict(sorted(rn.items()))
+        x["stopPlusStopGapNetEur"] = rn.get("STOP", 0.0) + rn.get("STOP_GAP", 0.0)
+        econ[a] = x
+    monthly = {a: _ab_monthly_net(e) for a, e in evals.items()}
+    ci = {a: _ab_cycle_net_ci(stage / a / "cycles.csv") for a in ids}
+    recon = {a: _c1_reconcile_telemetry(summaries[a]["expAb"], stage / a / "cycles.csv", econ[a]["netEur_NET"]) for a in ids}
+    for a in ids:
+        if not recon[a]["reconciled"]:
+            _exp_ux_fail("PASSIVE_TELEMETRY_NOT_RECONCILED:" + a)
+    symbols = {a: _exp_ux_symbol_report(evals[a], summaries[a]["expAb"],
+                                        ux["assembledRoster"] if a == aid else sorted(ROSTER_17),
+                                        stage / a / "exp_q1_opportunities.csv") for a in ids}
+
+    # P0: the roster17 reference arms of the same run must reproduce their preregistered references.
+    c = _econ(json.loads((out / "arms" / "N1_control" / "wave2_custody_evaluation.json").read_text()))
+    cdd = (json.loads((out / "arms" / "N1_control" / "wave2_custody_evaluation.json").read_text()).get("drawdown") or {}).get("maxContinuousDrawdownFraction")
+    b = econ["B_pistaA_C1on"]
+    ref = EXP_AB_C1_V1V2_BASELINE_REFERENCE
+    bm = sum(1 for v in monthly["B_pistaA_C1on"].values() if v > 0)
+    p0 = bool(c["netEur_NET"] is not None and abs(c["netEur_NET"] - EXP_AB_N1_REFERENCE["netEur"]) <= 5e-5
+              and cdd is not None and abs(float(cdd) - EXP_AB_N1_REFERENCE["maxContinuousDrawdownFraction"]) <= 5e-5
+              and b["netEur_NET"] is not None and abs(b["netEur_NET"] - ref["netEur"]) <= EXP_AB_C1_REPRO_TOL_EUR
+              and b["ddEnvelopeB"] is not None and abs(b["ddEnvelopeB"] - ref["maxContinuousDrawdownFraction"]) <= EXP_AB_C1_REPRO_TOL_DD
+              and b["closedCycles"] == ref["closedCycles"] and bm == ref["positiveMonths"])
+
+    a_ = econ[aid]
+    v2 = econ["V2_timeStopAdverseOnly"]
+    net, gross, costs = a_["netEur_NET"], a_["grossMidEur_BRUT"], a_["costsSpreadCommissionSlippageEur"]
+    months = monthly[aid]
+    pos = sum(1 for v in months.values() if v > 0)
+    ddA, ddB = a_["ddExactA"], a_["ddEnvelopeB"]
+    cir = ci[aid]
+    lo = (cir.get("ci95BlockBootstrap48h") or [None, None])[0]
+    best_month = max(months.values()) if months else None
+    ex_best = None if net is None or best_month is None else net - best_month
+    stop_net = a_["stopPlusStopGapNetEur"]
+    g = {
+        "P0_reproduction": p0,
+        "P1_economic": {"netAtLeast10Eur": net is not None and net >= EXP_AB_MATERIALITY_EUR,
+                        "netNotBelowReference_V2_timeStopAdverseOnly": net is not None and v2["netEur_NET"] is not None and net >= v2["netEur_NET"],
+                        "grossAboveCosts": gross is not None and costs is not None and gross > costs},
+        "P2_risk": {"ddALeDdBBelow30Pct": ddA is not None and ddB is not None and ddA <= ddB + 1e-12 and ddB < 0.30,
+                    "breachEvents0": a_["ddBreachEventsAtOrAbove30Pct"] == 0,
+                    "floorGuardEvents": a_["floorGuardEvents"], "referenceFloorGuardEvents": v2["floorGuardEvents"],
+                    "floorGuardNotIncreasedVsReference": a_["floorGuardEvents"] is not None and v2["floorGuardEvents"] is not None
+                    and a_["floorGuardEvents"] <= v2["floorGuardEvents"]},
+        "P3_recurrence": {"positiveMonthsAtLeast9of12": pos >= 9 and len(months) >= 12, "positiveMonths": pos, "months": len(months),
+                          "inactiveMonths0": a_.get("inactiveMonths") == 0},
+        "P4_uncertainty": {"perLegNetCi95LowerAbove0": bool(cir.get("ciValid")) and lo is not None and lo > 0,
+                           "blocks48h": cir.get("blocks48h"), "minBlocksRequired": EXP_AB_MIN_BOOTSTRAP_BLOCKS, "ciValid": cir.get("ciValid")},
+        "P5_hard21_reported": dict(a_["hard21"], closedCycles=a_["closedCycles"],
+                                   ownerHard21Met=a_["hard21"].get("all_eligible_weeks_ge_21") is True,
+                                   reference=dict(v2["hard21"], closedCycles=v2["closedCycles"])),
+        "P6_robustness": {"exBestMonthNetAbove0": ex_best is not None and ex_best > 0, "netWithoutBestMonthEur": ex_best,
+                          "bestMonthNetEur": best_month, "stopPlusStopGapNetEur": stop_net,
+                          "stopPlusStopGapAtLeastMinus100Eur": stop_net >= EXP_AB_C1_V1V2_STOP_KILL_EUR},
+        "P7_protections": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB,
+                           "protectionMismatches": t.get("protectionMismatches"), "timeStopMode": t.get("pistaATimeStopMode")},
+        "P8_oos": {"window": DEV_WINDOW, "oos_rows_seen": oos_rows},
+    }
+    p2 = g["P2_risk"]
+    g["allPreregisteredGatesPassed"] = bool(
+        p0 and all(g["P1_economic"].values()) and p2["ddALeDdBBelow30Pct"] and p2["breachEvents0"] and p2["floorGuardNotIncreasedVsReference"]
+        and g["P3_recurrence"]["positiveMonthsAtLeast9of12"] and g["P3_recurrence"]["inactiveMonths0"]
+        and g["P4_uncertainty"]["perLegNetCi95LowerAbove0"] and g["P6_robustness"]["exBestMonthNetAbove0"]
+        and g["P6_robustness"]["stopPlusStopGapAtLeastMinus100Eur"] and not owner_spec_changed and oos_rows == 0)
+    d = lambda x, y, k: None if x.get(k) is None or y.get(k) is None else x[k] - y[k]
+    keys = ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur", "netEur_NET", "closedCycles", "stopPlusStopGapNetEur")
+    attribution = {aid + "_minus_" + r: dict({k: d(a_, econ[r], k) for k in keys},
+                                             hard21WeeksDelta=d(a_["hard21"], econ[r]["hard21"], "weeksWithAtLeast21ClosedCycles"),
+                                             referenceUniverse="ROSTER_17")
+                   for r in EXP_UX_REFERENCES}
+    return {"schema": "mxm.expux.universe-supplement.reading.v1", "optIn": True, "scope": EXP_AB_SCOPE,
+            "replayCloudParityClaimed": False, "window": DEV_WINDOW, "oos_rows_seen": oos_rows,
+            "universe": {"assembledRoster": ux["assembledRoster"], "assembledCount": len(ux["assembledRoster"]),
+                         "preregisteredSupplementalRunIds": ux["preregisteredSupplementalRunIds"],
+                         "additionalSupplementalRunIds": ux["additionalSupplementalRunIds"],
+                         "additionalSymbols": ux["additionalSymbols"], "runs": ux["runs"], "referenceUniverse": "ROSTER_17"},
+            "arm": {aid: arm["role"]}, "references": {r: "roster17 reference arm of the same run" for r in EXP_UX_REFERENCES},
+            "econ": econ, "monthlyNetEur": monthly, "perLegNet": ci, "passiveTelemetryReconciliation": recon,
+            "perSymbolDynamicMonetaryRoleNetWinRateCycles": symbols,
+            "attributionDelta": attribution, "gates": {aid: g},
+            "protections": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB},
+            "noPostHocTuning": "UNIVERSE ATTRIBUTION ONLY; NO SYMBOL SELECTION; NO PARAMETER TUNING",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
 def _find(d, key):
     if isinstance(d, dict):
         if key in d:
@@ -2018,13 +2360,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--exp-ab-c1-v1v2", action="store_true", default=False,
                     help="opt-in (EXP-AB+C1 V1/V2, scope DEV_WAVE2EVAL_ONLY): run the 4 arms N1_control, B_pistaA_C1on, V1_noTimeStop, V2_timeStopAdverseOnly on roster 17 (no U25) with the preregistered gates; exclusive with --exp-ab-2x2 and --exp-ab-c1-combined")
     ap.add_argument("--exp-ab-c1-v3", action="store_true", default=False,
-                    help="opt-in (EXP-AB+C1 V3, scope DEV_WAVE2EVAL_ONLY): run the 2x2 arms V2_control, V3A (class x family x horizon pooling), V3B (B2 H {8,12,24}), V3AB on roster 17 (no U25) with the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined and --exp-ab-c1-v1v2")
+                    help="opt-in (EXP-AB+C1 V3, scope DEV_WAVE2EVAL_ONLY): run the 2x2 arms V2_control, V3A (class x family x horizon pooling), V3B (B2 H {8,12,24}), V3AB on roster 17 (no U25) with the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v1v2 and --exp-universe-supplement-dev")
     ap.add_argument("--exp-ab-2x2", action="store_true", default=False,
                     help="opt-in (EXP-AB, scope DEV_WAVE2EVAL_ONLY): add the PURE 2x2 factorial arms N1_control, N1_pistaA, B_legacyExit, B_pistaA (all on roster 17) with preregistered gates, plus the separate universe-attribution arm U25_B_pistaA (compared only with B_pistaA)")
+    ap.add_argument("--exp-universe-supplement-dev", action="store_true", default=False,
+                    help="opt-in (EXP-UX, scope DEV_WAVE2EVAL_ONLY, requires --exp-ab-c1-v1v2): accept validated additional Dev supplements after the 3 preregistered supplemental run ids and add the separate extended-universe arm UX_V2_C1on")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
                           r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
-                          exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2, exp_ab_c1_v3=a.exp_ab_c1_v3)
+                          exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2,
+                          exp_universe_supplement_dev=a.exp_universe_supplement_dev, exp_ab_c1_v3=a.exp_ab_c1_v3)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0
