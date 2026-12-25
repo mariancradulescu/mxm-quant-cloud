@@ -11,7 +11,8 @@
 //    INFORMATIONAL_ONLY role and are promoted automatically when E_t crosses their dynamic threshold.
 //  * Signals are candidates only: admission, sizing, costs, XIX-A, breaker, DD throttle and the allocator are unchanged.
 //  * Confirmation is FAIL-CLOSED (IA-1287-m2): when a required confirmation feed is absent, stale/short or disagrees, B2 emits
-//    NOTHING for that symbol (never an unconfirmed signal).
+//    NOTHING for that symbol (never an unconfirmed signal). IA-1287R-m1: NotRequired only for the explicit whitelist fx / metal
+//    (or US500 itself); an unknown, empty or null asset class is rejected fail-closed.
 //  * SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M3): wired only into research/wave2eval (opt-in, default OFF); not wired into Mxm.Replay
 //    or Mxm.Cloud and no Replay/Cloud parity is claimed. A port happens later, only if the mechanism passes the Dev gates.
 #nullable enable
@@ -214,9 +215,13 @@ public sealed class CausalPistaBSignalEngine
         return (r > 0d ? 1 : r < 0d ? -1 : 0, true, true);
     }
 
-    private CausalPistaBConfirmation Confirm(string symbol, string assetClass, int dir, long t)
+    /// <summary>IA-1287R-m1: NotRequired is allowed ONLY for this explicit whitelist (fx, metal) or for the confirmation symbol
+    /// US500 itself. Any other class (unknown, empty, null, "indices", "stock", "oil", ...) is fail-closed.</summary>
+    public static readonly IReadOnlyList<string> ConfirmationNotRequiredClasses = new[] { "fx", "metal" };
+
+    private CausalPistaBConfirmation Confirm(string symbol, string? assetClass, int dir, long t)
     {
-        var cls = assetClass.ToLowerInvariant();
+        var cls = (assetClass ?? string.Empty).Trim().ToLowerInvariant();
         if (cls is "equity" or "index_eu_us" or "index_asia" or "crypto" or "index")
         {
             if (string.Equals(symbol, _cfg.EquityConfirmSymbol, StringComparison.Ordinal)) return CausalPistaBConfirmation.NotRequired;
@@ -233,7 +238,11 @@ public sealed class CausalPistaBSignalEngine
             if (!a.Ok || !b.Ok) return CausalPistaBConfirmation.FeedStaleOrShort;
             return a.Sign == dir && b.Sign == dir ? CausalPistaBConfirmation.Confirmed : CausalPistaBConfirmation.Rejected;
         }
-        return CausalPistaBConfirmation.NotRequired;
+        // IA-1287R-m1: explicit whitelist only; unknown / empty / null / unmapped class -> fail-closed (never unconfirmed)
+        if (ConfirmationNotRequiredClasses.Contains(cls, StringComparer.Ordinal) ||
+            string.Equals(symbol, _cfg.EquityConfirmSymbol, StringComparison.Ordinal))
+            return CausalPistaBConfirmation.NotRequired;
+        return CausalPistaBConfirmation.FeedAbsent;
     }
 
     private CausalRlsSignalCandidate? EvaluateB2(long t, string symbol, string assetClass, out CausalPistaBConfirmation conf, out bool expansion)

@@ -675,8 +675,11 @@ def r1_pair_reading(stage: Path, out: Path, summaries: dict[str, Any], with_d2: 
 
 def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_arms: bool = False,
                     r1_pair: bool = False, r1_pair_d2: bool = False,
-                    exp_s1_passive: bool = False, exp_ab_2x2: bool = False) -> dict[str, Any]:
+                    exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
+                    exp_ab_c1_combined: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    if exp_ab_c1_combined and exp_ab_2x2:
+        raise SystemExit("MXM_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
     if r1_pair_d2 and not r1_pair:
         raise SystemExit("MXM_R1_PAIR_D2_REQUIRES_R1_PAIR")
     work, out = work.resolve(), out.resolve()
@@ -684,7 +687,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -712,6 +715,10 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-ab-pista-a")
         if arm.get("abb"):
             cmd.append("--exp-ab-pista-b")
+        if arm.get("abc"):
+            cmd.append("--exp-ab-c1-combined-passive-telemetry")
+        if arm.get("c1"):
+            cmd.append("--exp-c1-causal-constraint-cleanup")
         if idx > 0:
             cmd.append("--reuse-bars")
         rc = subprocess.run(cmd, check=False).returncode
@@ -772,6 +779,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     r1_pair_rep = r1_pair_reading(stage, out, summaries, with_d2=r1_pair_d2) if r1_pair else None
     exp_s1_rep = exp_s1_reading(stage, summaries, n1_present=next_dev_arms) if exp_s1_passive else None
     exp_ab_rep = exp_ab_reading(stage, out, summaries, n1_present=next_dev_arms) if exp_ab_2x2 else None
+    exp_ab_c1_rep = exp_ab_c1_reading(stage, out, summaries) if exp_ab_c1_combined else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -790,6 +798,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         report["expS1PassiveAttribution"] = exp_s1_rep
     if exp_ab_rep is not None:
         report["expAb2x2"] = exp_ab_rep
+    if exp_ab_c1_rep is not None:
+        report["expAbC1Combined"] = exp_ab_c1_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -1141,6 +1151,271 @@ def exp_ab_reading(stage: Path, out: Path, summaries: dict[str, Any], n1_present
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
+
+# EXP-AB+C1 combined Dev run (opt-in, --exp-ab-c1-combined). SCOPE: DEV_WAVE2EVAL_ONLY, replayCloudParityClaimed = false.
+# Preregistered in team/quant-51770335371-exp-ab-postmortem.md (sha256 9877c853...): 4 clean arms on the real roster 17 (NO U25),
+# annual_2024_2025 only, OOS guard fail-closed. Every arm carries the decision-neutral combined passive telemetry
+# (symbol x exit-month x exit-reason aggregates). No Pista A tuning.
+EXP_AB_C1_ARMS = (
+    {"arm_id": "N1_control", "mode": "CompactAlpha", "info": (), "roster17": True, "abc": True,
+     "pistaA": False, "pistaB": False, "c1": False,
+     "role": "control: CompactAlpha H1 + legacy exit, roster 17, passive telemetry only (must reproduce N1)"},
+    {"arm_id": "B_pistaA_C1off", "mode": "CompactAlpha", "info": (), "roster17": True, "abc": True, "aba": True, "abb": True,
+     "pistaA": True, "pistaB": True, "c1": False,
+     "role": "baseline: Track B + Track A, EXP-C1 OFF, roster 17 (must reproduce B_pistaA of 51770335371 exactly)"},
+    {"arm_id": "B_pistaA_C1on", "mode": "CompactAlpha", "info": (), "roster17": True, "abc": True, "aba": True, "abb": True, "c1": True,
+     "pistaA": True, "pistaB": True,
+     "role": "candidate: Track B + Track A + EXP-C1 ON, roster 17 (one variable vs B_pistaA_C1off)"},
+    {"arm_id": "B_legacyExit_C1on", "mode": "CompactAlpha", "info": (), "roster17": True, "abc": True, "abb": True, "c1": True,
+     "pistaA": False, "pistaB": True,
+     "role": "recurrence reference: Track B + legacy exit + EXP-C1 ON, roster 17 (one variable vs B_pistaA_C1on)"},
+)
+EXP_AB_C1_B_PISTAA_REFERENCE = {"runId": "51770335371", "netEur": 14.0864, "maxContinuousDrawdownFraction": 0.072760,
+                               "closedCycles": 95, "positiveMonths": 6}
+EXP_AB_C1_REPRO_TOL_EUR = 1e-6
+EXP_AB_C1_REPRO_TOL_DD = 1e-6
+EXP_AB_C1_FX4 = ("EURUSD", "GBPUSD", "USDJPY", "EURJPY")
+EXP_AB_C1_FOCUS = EXP_AB_C1_FX4 + ("US500",)
+
+
+def _c1_month(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m")
+
+
+def _c1_ledger_symbol_month_reason(cycles_csv: Path) -> dict[tuple[str, str, str], dict[str, float]]:
+    """Descriptive aggregate of the native ledger per (symbol, exit month, exit reason); used only to reconcile the native
+    passive telemetry (never an economic authority)."""
+    agg: dict[tuple[str, str, str], dict[str, float]] = {}
+    for c in _rows(cycles_csv):
+        k = (c["symbol"], _c1_month(int(c["exit_ms"])), (c.get("exit_reason") or "").strip())
+        r = agg.setdefault(k, {"legs": 0, "gross": 0.0, "spread": 0.0, "commission": 0.0, "slippage": 0.0, "swap": 0.0, "net": 0.0})
+        r["legs"] += 1
+        for key, col in (("gross", "gross_mid_eur"), ("spread", "spread_cost_eur"), ("commission", "commission_eur"),
+                         ("slippage", "slippage_eur"), ("swap", "swap_eur"), ("net", "net_eur")):
+            r[key] += float(c[col])
+    return agg
+
+
+def _c1_reconcile_telemetry(t: dict[str, Any], cycles_csv: Path, net_arm: float | None) -> dict[str, Any]:
+    blk = t.get("symbolMonthExitReason")
+    if not isinstance(blk, dict) or blk.get("decisionNeutral") is not True or not isinstance(blk.get("rows"), list):
+        return {"present": False, "reconciled": False}
+    led = _c1_ledger_symbol_month_reason(cycles_csv)
+    rows = {(r["symbol"], r["month"], r["exitReason"]): r for r in blk["rows"]}
+    ok = set(rows) == set(led)
+    worst = 0.0
+    for k, l in led.items():
+        r = rows.get(k)
+        if r is None:
+            continue
+        if int(r["legs"]) != int(l["legs"]):
+            ok = False
+        for key, col in (("gross", "grossMidEur_BRUT"), ("spread", "spreadCostEur"), ("commission", "commissionEur"),
+                         ("slippage", "slippageEur"), ("swap", "swapEur"), ("net", "netEur_NET")):
+            worst = max(worst, abs(float(r[col]) - l[key]))
+    sum_net = sum(float(r["netEur_NET"]) for r in blk["rows"])
+    if worst > 1e-6 or net_arm is None or abs(sum_net - net_arm) > 1e-6:
+        ok = False
+    return {"present": True, "reconciled": bool(ok), "rows": len(blk["rows"]), "maxAbsDiffVsLedger": worst,
+            "sumNetEur": sum_net, "armNetEur": net_arm}
+
+
+def _c1_rejections_by_symbol(opp_csv: Path) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {}
+    for o in _rows(opp_csv):
+        reason = (o.get("final_reason") or "").strip() or "UNRESOLVED"
+        if reason.startswith("ADMIT") or reason == "FILLED":
+            continue
+        d = out.setdefault(o["symbol"], {})
+        d[reason] = d.get(reason, 0) + 1
+    return {s: dict(sorted(v.items())) for s, v in sorted(out.items())}
+
+
+def _c1_symbol_report(aid: str, arm_eval: dict[str, Any], t: dict[str, Any], opp_csv: Path) -> dict[str, Any]:
+    per = arm_eval.get("perSymbol") or {}
+    roles = ((t.get("dynamicMonetaryRoles") or {}).get("perSymbol") or {})
+    bsym = {r["symbol"]: r for r in ((t.get("pistaBCounters") or {}).get("bySymbol") or [])}
+    rej = _c1_rejections_by_symbol(opp_csv)
+    syms = sorted(set(ROSTER_17) | set(per) | set(roles))
+    rep = {}
+    for s in syms:
+        p = per.get(s) or {}
+        f = lambda k: float(p[k]) if p.get(k) not in (None, "") else 0.0
+        spread, comm, slip = f("spreadCostEur"), f("commissionEur"), f("slippageEur")
+        ro = roles.get(s) or {}
+        b = bsym.get(s) or {}
+        rep[s] = {
+            "focusGroup": "FX4" if s in EXP_AB_C1_FX4 else ("US500" if s == "US500" else None),
+            "finalDynamicMonetaryRole": ro.get("finalRole"),
+            "decisionStepsTradable": ro.get("decisionStepsTradable"),
+            "decisionStepsInformationalOnly": ro.get("decisionStepsInformationalOnly"),
+            "informationalReasons": ro.get("informationalReasons"),
+            "promotions": ro.get("promotions"), "demotions": ro.get("demotions"),
+            "pistaBSignalsEmitted": b.get("emitted"), "pistaBTradablePassed": b.get("tradablePassed"),
+            "pistaBInformationalOnlyDropped": b.get("informationalOnlyDropped"),
+            "legs": p.get("cycles", 0),
+            "grossMidEur_BRUT": f("grossMidEur"), "spreadCostEur": spread, "commissionEur": comm, "slippageEur": slip,
+            "costsSpreadCommissionSlippageEur": spread + comm + slip, "swapEur": f("swapEur"), "netEur_NET": f("netEur"),
+            "rejectionsByFinalReason": rej.get(s, {}),
+            "rejectionsTotal": sum(rej.get(s, {}).values()),
+        }
+    fx4_legs = sum(int(rep[s]["legs"] or 0) for s in EXP_AB_C1_FX4 if s in rep)
+    fx4_net = sum(rep[s]["netEur_NET"] for s in EXP_AB_C1_FX4 if s in rep)
+    return {"perSymbol": rep, "fx4": {"legs": fx4_legs, "netEur_NET": fx4_net,
+                                      "finalRoles": {s: rep[s]["finalDynamicMonetaryRole"] for s in EXP_AB_C1_FX4 if s in rep}},
+            "us500": {k: rep["US500"][k] for k in ("finalDynamicMonetaryRole", "legs", "netEur_NET")} if "US500" in rep else None}
+
+
+def exp_ab_c1_reading(stage: Path, out: Path, summaries: dict[str, Any], owner_spec_path: Path | None = None) -> dict[str, Any]:
+    """EXP-AB+C1 combined reading (scope DEV_WAVE2EVAL_ONLY). Fail-closed on flag leaks, scope / parity claim, protection
+    changes, non-preregistered parameters, window after the Dev end, OOS rows, missing combined telemetry."""
+    ids = [a["arm_id"] for a in EXP_AB_C1_ARMS]
+    owner_spec_changed = _ab_owner_spec_changed(owner_spec_path)
+    tel: dict[str, dict[str, Any]] = {}
+    c1_on: dict[str, bool] = {}
+    for arm in EXP_AB_C1_ARMS:
+        aid = arm["arm_id"]
+        s = summaries[aid]
+        t = s.get("expAb")
+        if not isinstance(t, dict):
+            raise SystemExit("MXM_EXP_AB_C1_TELEMETRY_MISSING:" + aid)
+        if (t.get("pistaA") is not arm["pistaA"] or t.get("pistaB") is not arm["pistaB"] or t.get("passiveTelemetry") is not True
+                or t.get("combinedPassiveTelemetry") is not True):
+            raise SystemExit("MXM_EXP_AB_C1_FLAG_NOT_ISOLATED:" + aid)
+        c1 = s.get("expC1ConstraintCleanup")
+        c1_on[aid] = isinstance(c1, dict) and c1.get("enabled") is True
+        if c1_on[aid] is not bool(arm["c1"]):
+            raise SystemExit("MXM_EXP_AB_C1_EXPC1_FLAG_NOT_ISOLATED:" + aid)
+        if "remediationR1" in s or "remediationD2" in s or "expS1" in s:
+            raise SystemExit("MXM_EXP_AB_C1_FOREIGN_FLAG_LEAK:" + aid)
+        if t.get("scope") != EXP_AB_SCOPE or t.get("replayCloudParityClaimed") is not False:
+            raise SystemExit("MXM_EXP_AB_C1_SCOPE_NOT_DEV_WAVE2EVAL_ONLY:" + aid)
+        if owner_spec_changed or any(t.get(k) is not False for k in ("riskLimitsChanged", "softDemotedRelaxed", "xixaBreakerRelaxed")) \
+                or (t.get("protectionMismatches") or []) != []:
+            raise SystemExit("MXM_EXP_AB_C1_PROTECTION_CHANGED:" + aid)
+        prm = {k: float(v) for k, v in (t.get("pistaAParameters") or {}).items() if k in EXP_AB_PISTA_A_PREREGISTERED}
+        if prm != EXP_AB_PISTA_A_PREREGISTERED or not _ab_pista_b_params_ok(t, arm["pistaB"]):
+            raise SystemExit("MXM_EXP_AB_C1_PARAMETERS_NOT_PREREGISTERED:" + aid)
+        we = t.get("windowEndUtcMs")
+        if we is None or int(we) > OOS_BOUNDARY_MS:
+            raise SystemExit("MXM_EXP_AB_C1_WINDOW_AFTER_DEV_END:" + aid)
+        tel[aid] = t
+    oos_rows = 0
+    for aid in ids:
+        guard = oos_boundary_guard(_rows(stage / aid / "exp_q1_opportunities.csv"), _rows(stage / aid / "cycles.csv"))
+        if guard["offending"]:
+            raise OosRowSeen(guard)
+        oos_rows += sum(int(guard.get(k, 0) or 0) for k in ("decisionsAfterBoundary", "decisionsEqualBoundaryRejectedNonH1", "exitsAfterBoundary",
+                                                            "entriesEqualBoundary", "entriesAfterBoundary", "unparsableRows"))
+    if oos_rows != 0:
+        raise SystemExit("MXM_EXP_AB_C1_OOS_ROWS_SEEN")
+    evals = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
+    for aid, e in evals.items():
+        evaluated = sorted(((e.get("aggregation") or {}).get("symbols")) or [])
+        if evaluated and tuple(evaluated) != tuple(sorted(ROSTER_17)):
+            raise SystemExit("MXM_EXP_AB_C1_UNIVERSE_NOT_ROSTER17:" + aid)
+    econ = {}
+    for aid, e in evals.items():
+        x = _econ(e)
+        dd = e.get("drawdown") or {}
+        dual = dd.get("dualCertification") or {}
+        x["ddExactA"] = None if dual.get("ddExactSimultaneousMax") is None else float(dual["ddExactSimultaneousMax"])
+        x["ddEnvelopeB"] = None if dd.get("maxContinuousDrawdownFraction") is None else float(dd["maxContinuousDrawdownFraction"])
+        x["ddBreachEventsAtOrAbove30Pct"] = dd.get("breachEventsAtOrAbove30Pct")
+        x["floorGuardEvents"] = (e.get("floorGuard") or {}).get("events")
+        h = e.get("hard21") or {}
+        x["hard21"] = {k: h.get(k) for k in ("weeksWithAtLeast21ClosedCycles", "eligibleWeeks", "maxClosedCyclesPerEligibleWeek",
+                                             "medianClosedCyclesPerEligibleWeek", "minClosedCyclesPerEligibleWeek",
+                                             "all_eligible_weeks_ge_21")}
+        x["closedCycles"] = (e.get("cycles") or {}).get("closed")
+        econ[aid] = x
+    monthly = {aid: _ab_monthly_net(e) for aid, e in evals.items()}
+    ci = {aid: _ab_cycle_net_ci(stage / aid / "cycles.csv") for aid in ids}
+    recon = {aid: _c1_reconcile_telemetry(tel[aid], stage / aid / "cycles.csv", econ[aid]["netEur_NET"]) for aid in ids}
+    for aid in ids:
+        if not recon[aid]["reconciled"]:
+            raise SystemExit("MXM_EXP_AB_C1_PASSIVE_TELEMETRY_NOT_RECONCILED:" + aid)
+    symbols = {aid: _c1_symbol_report(aid, evals[aid], tel[aid], stage / aid / "exp_q1_opportunities.csv") for aid in ids}
+
+    c, b = econ["N1_control"], econ["B_pistaA_C1off"]
+    ref = EXP_AB_C1_B_PISTAA_REFERENCE
+    repro = {
+        "N1_control": {"reference": EXP_AB_N1_REFERENCE, "netEur": c["netEur_NET"], "ddEnvelopeB": c["ddEnvelopeB"],
+                       "netOk": c["netEur_NET"] is not None and abs(c["netEur_NET"] - EXP_AB_N1_REFERENCE["netEur"]) <= 5e-5,
+                       "ddOk": c["ddEnvelopeB"] is not None and abs(c["ddEnvelopeB"] - EXP_AB_N1_REFERENCE["maxContinuousDrawdownFraction"]) <= 5e-5},
+        "B_pistaA_C1off": {"reference": ref, "netEur": b["netEur_NET"], "ddEnvelopeB": b["ddEnvelopeB"], "closedCycles": b["closedCycles"],
+                           "positiveMonths": sum(1 for v in monthly["B_pistaA_C1off"].values() if v > 0)},
+    }
+    rb = repro["B_pistaA_C1off"]
+    rb["netOk"] = rb["netEur"] is not None and abs(rb["netEur"] - ref["netEur"]) <= EXP_AB_C1_REPRO_TOL_EUR
+    rb["ddOk"] = rb["ddEnvelopeB"] is not None and abs(rb["ddEnvelopeB"] - ref["maxContinuousDrawdownFraction"]) <= EXP_AB_C1_REPRO_TOL_DD
+    rb["cyclesOk"] = rb["closedCycles"] == ref["closedCycles"]
+    rb["positiveMonthsOk"] = rb["positiveMonths"] == ref["positiveMonths"]
+    p0 = bool(repro["N1_control"]["netOk"] and repro["N1_control"]["ddOk"] and rb["netOk"] and rb["ddOk"] and rb["cyclesOk"] and rb["positiveMonthsOk"])
+    repro["P0_reproductionPassed"] = p0
+
+    cand, base, leg = "B_pistaA_C1on", "B_pistaA_C1off", "B_legacyExit_C1on"
+    a = econ[cand]
+    net, gross, costs = a["netEur_NET"], a["grossMidEur_BRUT"], a["costsSpreadCommissionSlippageEur"]
+    months = monthly[cand]
+    pos = sum(1 for v in months.values() if v > 0)
+    ddA, ddB = a["ddExactA"], a["ddEnvelopeB"]
+    cir = ci[cand]
+    lo = (cir.get("ci95BlockBootstrap48h") or [None, None])[0]
+    best_month = max(months.values()) if months else None
+    per_sym_net = {s: v["netEur_NET"] for s, v in symbols[cand]["perSymbol"].items()}
+    top_sym = max(per_sym_net, key=lambda s: per_sym_net[s]) if per_sym_net else None
+    gates = {
+        "P0_reproduction": p0,
+        "P1_economic": {"netAtLeast10Eur": net is not None and net >= EXP_AB_MATERIALITY_EUR,
+                        "netAboveBaseline_B_pistaA_C1off": net is not None and b["netEur_NET"] is not None and net > b["netEur_NET"],
+                        "grossAboveCosts": gross is not None and costs is not None and gross > costs},
+        "P2_risk": {"ddALeDdBBelow30Pct": ddA is not None and ddB is not None and ddA <= ddB + 1e-12 and ddB < 0.30,
+                    "breachEvents0": a["ddBreachEventsAtOrAbove30Pct"] == 0, "floorGuardEvents0": a["floorGuardEvents"] == 0},
+        "P3_recurrence": {"positiveMonthsAtLeast9of12": pos >= 9 and len(months) >= 12, "positiveMonths": pos, "months": len(months),
+                          "inactiveMonths0": a.get("inactiveMonths") == 0},
+        "P4_uncertainty": {"perLegNetCi95LowerAbove0": bool(cir.get("ciValid")) and lo is not None and lo > 0,
+                           "blocks48h": cir.get("blocks48h"), "minBlocksRequired": EXP_AB_MIN_BOOTSTRAP_BLOCKS, "ciValid": cir.get("ciValid")},
+        "P5_hard21_reported": dict(a["hard21"], closedCycles=a["closedCycles"],
+                                   ownerHard21Met=a["hard21"].get("all_eligible_weeks_ge_21") is True,
+                                   baseline=dict(b["hard21"], closedCycles=b["closedCycles"])),
+        "P6_robustness_reported": {"netWithoutBestMonthEur": None if net is None or best_month is None else net - best_month,
+                                   "bestMonthNetEur": best_month, "topSymbol": top_sym,
+                                   "topSymbolNetEur": per_sym_net.get(top_sym) if top_sym else None},
+        "P7_protections": {"ownerSpecChanged": owner_spec_changed, "protectionMismatches": tel[cand].get("protectionMismatches"),
+                           "expC1DeclaredRelaxations": "see expC1ConstraintCleanup telemetry (margin 0.40E->0.50E, per-position WCL -> single cap)"},
+        "P8_oos": {"window": DEV_WINDOW, "oos_rows_seen": oos_rows},
+    }
+    all_pass = bool(p0 and all(gates["P1_economic"].values()) and all(gates["P2_risk"].values())
+                    and gates["P3_recurrence"]["positiveMonthsAtLeast9of12"] and gates["P3_recurrence"]["inactiveMonths0"]
+                    and gates["P4_uncertainty"]["perLegNetCi95LowerAbove0"])
+    gates["allPreregisteredGatesPassed"] = all_pass
+    fx4 = symbols[cand]["fx4"]
+    kill = {
+        "runInvalid_P0Failed": not p0,
+        "expC1NotPromoted": bool((net is not None and b["netEur_NET"] is not None and net <= b["netEur_NET"]) or pos < 6
+                                 or (ddB is not None and ddB >= 0.30) or owner_spec_changed),
+        "fx4StaysInformational": bool(fx4["legs"] > 0 and fx4["netEur_NET"] < 0),
+    }
+    d = lambda x, y, k: None if x.get(k) is None or y.get(k) is None else x[k] - y[k]
+    comparisons = {
+        "effectC1_candidateMinusBaseline": {k: d(a, b, k) for k in ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur", "netEur_NET")},
+        "effectAUnderC1_candidateMinusLegacyC1on": {k: d(a, econ[leg], k) for k in ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur", "netEur_NET")},
+    }
+    return {"schema": "mxm.expab-c1.combined.reading.v1", "optIn": True, "scope": EXP_AB_SCOPE, "replayCloudParityClaimed": False,
+            "window": DEV_WINDOW, "universe": "ROSTER_17", "oos_rows_seen": oos_rows,
+            "arms": {x["arm_id"]: x["role"] for x in EXP_AB_C1_ARMS}, "expC1On": c1_on,
+            "preregistration": "team/quant-51770335371-exp-ab-postmortem.md sha256 9877c8538e70ccd0f8c0a07e43581b605efd24cb13cb3e567dda34bf60af20d8",
+            "reproduction": repro, "econ": econ, "monthlyNetEur": monthly, "perLegNet": ci,
+            "passiveTelemetryReconciliation": recon,
+            "symbolMonthExitReason": {aid: tel[aid].get("symbolMonthExitReason") for aid in ids},
+            "dynamicMonetaryRoleAndSymbolAttribution": symbols,
+            "comparisons_preregistered": comparisons, "gates": gates, "killSwitch": kill,
+            "protections": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB},
+            "noPostHocTuning": "PREREGISTERED_PARAMETERS_FIXED_IN_CODE; NO PISTA A TUNING",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
 def _find(d, key):
     if isinstance(d, dict):
         if key in d:
@@ -1166,11 +1441,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (PR #1283, requires --r1-pair): add the third arm N1 + R1 + D2 realizable rejected-candidate feed")
     ap.add_argument("--exp-s1-passive", action="store_true", default=False,
                     help="opt-in (EXP-S1): add the passive realizable attribution arms S1_N1_control and S1_N1_passive_attribution")
+    ap.add_argument("--exp-ab-c1-combined", action="store_true", default=False,
+                    help="opt-in (EXP-AB+C1, scope DEV_WAVE2EVAL_ONLY): run the 4 combined arms N1_control, B_pistaA_C1off, B_pistaA_C1on, B_legacyExit_C1on on roster 17 (no U25) with the preregistered gates; exclusive with --exp-ab-2x2")
     ap.add_argument("--exp-ab-2x2", action="store_true", default=False,
                     help="opt-in (EXP-AB, scope DEV_WAVE2EVAL_ONLY): add the PURE 2x2 factorial arms N1_control, N1_pistaA, B_legacyExit, B_pistaA (all on roster 17) with preregistered gates, plus the separate universe-attribution arm U25_B_pistaA (compared only with B_pistaA)")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
-                          r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2)
+                          r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
+                          exp_ab_c1_combined=a.exp_ab_c1_combined)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0

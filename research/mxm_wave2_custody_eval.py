@@ -3201,6 +3201,10 @@ def evaluate(args) -> int:
         cfg_payload["expAbPistaAAsymmetricExit"] = True  # EXP-AB Track A asymmetric exit (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_b", False):
         cfg_payload["expAbPistaBSignalEngine"] = True  # EXP-AB Track B B1+B2 entry engine (decision-changing, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_combined_passive_telemetry", False):
+        cfg_payload["expAbC1CombinedPassiveTelemetry"] = True  # EXP-AB+C1 combined: passive symbol x exit-month x exit-reason aggregates (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_c1_causal_constraint_cleanup", False):
+        cfg_payload["expC1CausalConstraintCleanup"] = True  # EXP-C1 causal constraint cleanup (decision-changing, opt-in, Dev)
     write_json(cfg, cfg_payload)
     dotnet, dll, env = build_native(scratch / "native-build")
     if (scratch / "native-out").exists():
@@ -3390,6 +3394,10 @@ def main(argv=None) -> int:
                    help="EXP-AB 2x2 Track A (opt-in, Dev): causal asymmetric exit (Mxm.Core CausalAsymmetricExitPolicy); decision-changing")
     e.add_argument("--exp-ab-pista-b", action="store_true", default=False,
                    help="EXP-AB 2x2 Track B (opt-in, Dev): B1 lead-lag + B2 vol-regime entry engine, dynamic monetary roles; decision-changing")
+    e.add_argument("--exp-ab-c1-combined-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 combined (opt-in, Dev): passive symbol x exit-month x exit-reason aggregates; decision-neutral")
+    e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
+                   help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")
     s.add_argument("--work", required=True)
     i = sub.add_parser("inspect")
