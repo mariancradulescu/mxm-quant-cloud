@@ -56,6 +56,11 @@ public sealed record DynamicUniverseEligibilityConfig
     public double CorrelationPenaltyWeight { get; init; } = 0.50d;
     public int MaxSelectedSymbols { get; init; } = 0;
     public IReadOnlySet<PepperstoneAssetClass>? AllowedAssetClasses { get; init; }
+    /// <summary>
+    /// EXP-C1 (opt-in, default false): the per-position min-lot WCL cap becomes the single allocator factor cap on the DD room,
+    /// NativeContinuousRiskAllocator.FactorCapFraction x (E - floor), instead of MaxRiskPerPositionFraction x E. False = main.
+    /// </summary>
+    public bool ExpC1UnifiedPositionWclCap { get; init; }
 }
 
 public sealed record DynamicUniverseAccountState(
@@ -696,7 +701,9 @@ public static class DynamicUniverseEligibilityEngine
                 ? checked(priceMoveWclEur * spec.PnlConversionFeeRate)
                 : 0m;
             minLotWclEur = checked(priceMoveWclEur + pnlConvWclEur + roundTripCommissionEur);
-            var capByFraction = checked(account.EquityEur * cfg.MaxRiskPerPositionFraction);
+            var capByFraction = cfg.ExpC1UnifiedPositionWclCap
+                ? checked(NativeContinuousRiskAllocator.FactorCapFraction * headroomEur)
+                : checked(account.EquityEur * cfg.MaxRiskPerPositionFraction);
             maxPositionWclEur = capByFraction <= headroomEur ? capByFraction : headroomEur;
         }
         catch (OverflowException)

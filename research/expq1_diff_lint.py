@@ -132,6 +132,29 @@ EXACT_REMOVED = {
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
 }
 
+# EXP-C1 Causal Constraint Cleanup (2026-12-25, DIRECTOR ask-bvubmb): opt-in "expC1CausalConstraintCleanup", identity when
+# absent/false (every ExpC1Flags method returns its input / does nothing). Default-OFF byte identity is proven by
+# research/test_exp_c1_constraint_cleanup.py against a full baseline tree (Core included).
+EXACT_ADDED |= {
+    "var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent",
+    "var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig, c1Flags.Enabled);",
+    "c1Flags.AddInputs(sym, mb.BidC, mb.AskC, fxSub.DebitToEur, minUSub, stSub.MarginPerUnitEur, commPerUnitSub, gaps[sym], stSub.AssetClass, subCloseMs); // EXP-C1: identity when off",
+    "var subSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen), Math.Max(peakEquity, subEqClose), positions.Sum(p => p.MarginEur)));",
+    "subTwoTierCaps = c1Flags.UnifiedCaps(subTwoTierCaps, subEqClose, subEffectivePeak, subDdThrottle.WclCapMultiplier); // EXP-C1: identity when off",
+    "c1Flags.OnH1Closed(closeTime, kv.Value); // EXP-C1: observed close calendar; identity when off",
+    "c1Flags.AddInputs(eb.Symbol, ehb.BidC, ehb.AskC, efx.DebitToEur, eMinU, et.MarginPerUnitEur, eCommPerUnit, gaps[eb.Symbol], et.AssetClass, closeTime); // EXP-C1: identity when off",
+    "var executiveSet = executiveAuthority.Decide(c1Flags.Snapshot(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen), Math.Max(peakEquity, execEquity), positions.Sum(p => p.MarginEur)));",
+    "twoTierCaps = c1Flags.UnifiedCaps(twoTierCaps, equityAtClose, effectivePeakAtClose, ddThrottle.WclCapMultiplier); // EXP-C1: identity when off",
+    "if (!c1Flags.SkipDuplicateFrictionFilter() && !CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
+    "if (c1Flags.Enabled) summary[\"expC1ConstraintCleanup\"] = c1Flags.Telemetry();",
+}
+EXACT_REMOVED |= {
+    "var nativeExecutiveAuthority = new NativeExecutiveAuthority(compactAlphaConfig, new UniversePartitionConfig(), macroMicroConfig, intradayConfig);",
+    "var subSet = executiveAuthority.Decide(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen));",
+    "var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen));",
+    "if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
+}
+
 
 def _hunks(diff_text):
     hunks, hunk = [], None

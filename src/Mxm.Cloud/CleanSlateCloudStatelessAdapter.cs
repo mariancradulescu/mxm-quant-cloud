@@ -40,7 +40,9 @@ public sealed record CleanSlateCloudConfig(
     // restart-parity shadow add the bar-period pass (IA-1285-M5 simultaneous rule, as Replay/Cloud) of HistoricalFloatingPeakReconstructor over the
     // authentic M1 coverage, and the OnBar shadow reconstructs up to the close of the evaluated bar. Live and restart then observe the
     // intrabar floating peak through the SAME function on the SAME broker data (no live-only peak source). Opt-in (cBot sets it).
-    bool RestartGradeIntrabarPeak = false)
+    bool RestartGradeIntrabarPeak = false,
+    // EXP-C1 Causal Constraint Cleanup (opt-in, default false = byte-identical to main). Same flag as Replay and Wave2Eval.
+    bool ExpC1CausalConstraintCleanup = false)
 {
     public static CleanSlateCloudConfig CreateLiveOperational(
         string provenance = "CLOUD_STATELESS_LIVE_OPERATIONAL",
@@ -374,12 +376,14 @@ public sealed class CleanSlateCloudStatelessAdapter
         _config = config ?? CleanSlateCloudConfig.CreateLiveOperational();
         _config.RiskConfig.Validate();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
-        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig,
+            _config.ExpC1CausalConstraintCleanup);
         if (!Enum.IsDefined(_config.SignalMode))
             throw new ArgumentException("Invalid ExecutiveSignalMode.", nameof(config));
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
         _shadowReplay = new ShadowCounterfactualReplay(_config.ShadowReplayConfig ?? new ShadowReplayConfig());
         _dynamicUniverseConfig = _config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
+        if (_config.ExpC1CausalConstraintCleanup) _dynamicUniverseConfig = ExpC1CausalConstraintCleanup.ApplyToEligibility(_dynamicUniverseConfig);
         State = CloudStatelessOperationalState.Uninitialized;
     }
 
@@ -595,6 +599,44 @@ public sealed class CleanSlateCloudStatelessAdapter
         return (bar, econ);
     }
 
+    /// <summary>EXP-C1 (opt-in): causal gap profile of a symbol at a decision instant (Core helper shared with Replay and Wave2Eval).</summary>
+    private ExpC1GapProfile ExpC1Gap(IReadOnlyDictionary<string, CleanSlateCausalGapState> gaps, string symbol, long decisionMs) =>
+        ExpC1CausalConstraintCleanup.BuildGapProfile(gaps.GetValueOrDefault(symbol),
+            _causalGapAssetClassBySymbol.GetValueOrDefault(symbol, string.Empty), decisionMs);
+
+    /// <summary>EXP-C1 (opt-in): per-symbol inputs plus broker peak, used margin and free margin.</summary>
+    private ExecutiveSnapshot WithExpC1Inputs(ExecutiveSnapshot snapshot, IReadOnlyList<CloudBarQuote> bars, long decisionMs,
+        IReadOnlyDictionary<string, CleanSlateCausalGapState> gaps, decimal peakEquityEur, decimal usedMarginEur, decimal? freeMarginEur)
+    {
+        var inputs = new Dictionary<string, ExpC1InstrumentInputs>(bars.Count, StringComparer.Ordinal);
+        foreach (var b in bars)
+            inputs[b.Symbol] = ExpC1CausalConstraintCleanup.BuildInputs(b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits,
+                b.MarginPerUnitEur, b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.AdverseSlippagePrice, ExpC1Gap(gaps, b.Symbol, decisionMs));
+        return snapshot with { ExpC1Inputs = inputs, ExpC1PeakEquityEur = peakEquityEur, ExpC1UsedMarginEur = usedMarginEur, ExpC1BrokerFreeMarginEur = freeMarginEur };
+    }
+
+    /// <summary>EXP-C1 (opt-in) AUTO-01: warmup feeds the live causal gap states exactly like EvaluateClosedBarTimestamp.</summary>
+    private void ObserveExpC1WarmupGap(CloudBarQuote gb)
+    {
+        if (!_causalGapBySymbol.TryGetValue(gb.Symbol, out var gapState))
+        {
+            gapState = new CleanSlateCausalGapState();
+            _causalGapBySymbol[gb.Symbol] = gapState;
+            _causalGapAssetClassBySymbol[gb.Symbol] = CleanSlateCausalGapReserve.NormalizeAssetClass(gb.AssetClass, gb.Symbol);
+        }
+        CleanSlateCausalGapReserve.ObserveClosedBar(gapState, gb.TimestampUtcMs, gb.Open, gb.Bid, gb.Ask, null, null);
+    }
+
+    /// <summary>EXP-C1 (opt-in): same causal gap observation as the live path, on the shadow's own states.</summary>
+    private void ObserveExpC1ShadowGaps(Dictionary<string, CleanSlateCausalGapState> gaps, IReadOnlyList<CloudBarQuote> bars)
+    {
+        foreach (var gb in bars)
+        {
+            if (!gaps.TryGetValue(gb.Symbol, out var g)) { g = new CleanSlateCausalGapState(); gaps[gb.Symbol] = g; }
+            CleanSlateCausalGapReserve.ObserveClosedBar(g, gb.TimestampUtcMs, gb.Open, gb.Bid, gb.Ask, null, null);
+        }
+    }
+
     private (List<CausalRlsH1Bar> Bars, Dictionary<string, ExecutiveInstrumentEconomics> Economics) BuildExecutiveSlice(
         IReadOnlyList<CloudBarQuote> bars)
     {
@@ -690,7 +732,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         PendingEntryIntentsAbortedOnUnexecutedActiveClose = 0;
         _observability.Reset();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
-        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
+        _executive = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig,
+            _config.ExpC1CausalConstraintCleanup);
         _executiveDecisions.Clear();
         _executiveEmitted.Clear();
         _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
@@ -854,6 +897,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 var b = historicalBars[i++];
                 ValidateBarQuote(b);
                 execQuotes.Add(b);
+                if (_config.ExpC1CausalConstraintCleanup) ObserveExpC1WarmupGap(b); // EXP-C1 AUTO-01: same causal gap history after restart
                 _lastBarBySymbol[b.Symbol] = b;
                 _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
                 var mid = (b.Bid + b.Ask) / 2m;
@@ -1188,6 +1232,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 if (b is null || b.Bid <= 0m || b.Ask < b.Bid)
                     continue;
                 execQuotes.Add(b);
+                if (_config.ExpC1CausalConstraintCleanup) ObserveExpC1WarmupGap(b); // EXP-C1 AUTO-01: same causal gap history after restart
                 var mid = (b.Bid + b.Ask) / 2m;
                 mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(ts, mid), b.CostBps));
                 cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, ts, mid));
@@ -1276,17 +1321,23 @@ public sealed class CleanSlateCloudStatelessAdapter
     {
         if (_managementBarHistory.Count == 0 || _managementBarHistory[0].TimestampUtcMs > label.SignalTimestampUtcMs)
             return null;
-        var shadow = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig);
+        var shadow = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig,
+            _config.ExpC1CausalConstraintCleanup);
+        // EXP-C1 (opt-in): the shadow rebuilds its own causal gap states from the same bar history (no look-ahead); null when OFF.
+        var shadowGaps = _config.ExpC1CausalConstraintCleanup ? new Dictionary<string, CleanSlateCausalGapState>(StringComparer.Ordinal) : null;
         foreach (var (ts, bars) in _managementBarHistory)
         {
             if (ts > label.SignalTimestampUtcMs) break;
+            if (shadowGaps is not null) ObserveExpC1ShadowGaps(shadowGaps, bars);
             var slice = BuildExecutiveSlice(bars);
             if (ts < label.SignalTimestampUtcMs)
             {
                 shadow.WarmupTimestamp(ts, slice.Bars);
                 continue;
             }
-            var set = shadow.Decide(new ExecutiveSnapshot(ts, slice.Bars, equityEur, slice.Economics));
+            var shadowSnapshot = new ExecutiveSnapshot(ts, slice.Bars, equityEur, slice.Economics);
+            if (shadowGaps is not null) shadowSnapshot = WithExpC1Inputs(shadowSnapshot, bars, ts, shadowGaps, equityEur, 0m, null);
+            var set = shadow.Decide(shadowSnapshot);
             foreach (var sig in set.ExecutableSignals)
             {
                 if (!string.Equals(sig.Symbol, pos.Symbol, StringComparison.Ordinal) || sig.Direction != pos.Direction ||
@@ -1641,8 +1692,13 @@ public sealed class CleanSlateCloudStatelessAdapter
         var openPairs = new List<(string Symbol, string? Label)>(currentLedger.OpenPositions.Count);
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
             openPairs.Add((currentLedger.OpenPositions[i].Symbol, currentLedger.OpenPositions[i].Label));
-        var execSet = _executive.Decide(new ExecutiveSnapshot(timestampUtcMs, execSlice.Bars, currentLedger.EquityEur, execSlice.Economics,
-            ExecutiveOpenBook.FromLabels(openPairs, _executive.HorizonsHours)));
+        var execSnapshot = new ExecutiveSnapshot(timestampUtcMs, execSlice.Bars, currentLedger.EquityEur, execSlice.Economics,
+            ExecutiveOpenBook.FromLabels(openPairs, _executive.HorizonsHours));
+        if (_config.ExpC1CausalConstraintCleanup)
+            execSnapshot = WithExpC1Inputs(execSnapshot, barsAtTimestamp, timestampUtcMs, _causalGapBySymbol,
+                Math.Max(_peakEngine!.EffectivePeakEquityEur, currentLedger.EquityEur),
+                Math.Max(0m, currentLedger.MarginEur), currentLedger.FreeMarginEur);
+        var execSet = _executive.Decide(execSnapshot);
         _executiveDecisions.Add(execSet);
         if (_lastBarTimestampUtcMs != long.MinValue && timestampUtcMs - _lastBarTimestampUtcMs > 0L &&
             timestampUtcMs - _lastBarTimestampUtcMs < _cloudDecisionBarPeriodMs)
@@ -1823,7 +1879,9 @@ public sealed class CleanSlateCloudStatelessAdapter
                     validHistoryBars: bar.ValidHistoryBars ?? observedBars,
                     timestampUtcMs: timestampUtcMs,
                     adverseSlippagePrice: bar.AdverseSlippagePrice,
-                    gapFractionQ99: bar.GapFractionQ99,
+                    gapFractionQ99: _config.ExpC1CausalConstraintCleanup
+                        ? ExpC1Gap(_causalGapBySymbol, sym, timestampUtcMs).Fraction(timestampUtcMs, Math.Max(1, horizonBars))
+                        : bar.GapFractionQ99,
                     quoteAsset: bar.QuoteAsset,
                     candidate: candidate,
                     signal: sig,

@@ -1,4 +1,11 @@
 using Mxm.Core;
+if (args is ["--exp-c1"])
+{
+    // EXP-C1 Causal Constraint Cleanup (opt-in, default OFF): verbose run of the EXP-C1 checks only.
+    var expC1Failures = 0;
+    ExpC1CausalConstraintCleanupChecks.Run((ok, name) => { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) expC1Failures++; });
+    Environment.Exit(expC1Failures == 0 ? 0 : 1);
+}
 if (args is ["--gate1-late-evidence"])
 {
     Environment.Exit(Gate1LateEvidenceRemedyChecks.RunVerbose() == 0 ? 0 : 1);
@@ -216,6 +223,7 @@ CtraderParityCloudGapRestartChecks.Run(Check);
 CtraderParityUnexecutedActiveCloseChecks.Run(Check);
 CtraderParityDirectionalSwapChecks.Run(Check);
 CtraderParityRemainingChecks.Run(Check);
+ExpC1CausalConstraintCleanupChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked

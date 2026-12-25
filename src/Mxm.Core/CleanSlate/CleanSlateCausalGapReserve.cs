@@ -19,6 +19,8 @@ public sealed class CleanSlateCausalGapState
     internal decimal LastBidC;
     internal decimal LastAskC;
     public int ObservedGaps => Sorted.Count;
+    /// <summary>EXP-C1 (opt-in, passive): observed close calendar, hour-of-week bitmask (168 bits). Never read when EXP-C1 is OFF.</summary>
+    internal readonly ulong[] ExpC1CloseMask = new ulong[3];
 }
 
 /// <summary>
@@ -87,6 +89,8 @@ public static class CleanSlateCausalGapReserve
                 }
             }
         }
+        // EXP-C1 (opt-in, passive): the last bar before any observed gap marks a session/weekend close in the calendar.
+        if (g.LastOpenMs != long.MinValue && openMs - g.LastOpenMs > HourMs) ExpC1CausalConstraintCleanup.MarkClose(g.ExpC1CloseMask, g.LastOpenMs);
         g.LastOpenMs = openMs;
         g.LastBidC = bidClose;
         g.LastAskC = askClose;
