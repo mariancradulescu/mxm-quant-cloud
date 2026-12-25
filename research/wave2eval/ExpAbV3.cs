@@ -99,6 +99,7 @@ internal sealed partial class ExpAbFlags
     /// </summary>
     internal TupleEconomicsAssessment ApplyClassPooling(TupleEconomicsAssessment symbolEval, string? assetClass, string symbol, string familyId, string timeframe, long decisionMs)
     {
+        if (V4Tel) ObserveV4AdapterDecision(symbolEval, assetClass, symbol, familyId, timeframe); // V4 passive (observer only)
         if (_classPool is null) return symbolEval;
         var key = CausalClassPooledAdapterDemotion.ClassKey(assetClass);
         var label = key is null ? "UNMAPPED|" + familyId + "|" + timeframe : CausalClassPooledAdapterDemotion.TupleLabel(key, familyId, timeframe);

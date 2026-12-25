@@ -50,7 +50,7 @@ internal sealed partial class ExpAbFlags
     internal bool V3A { get; }
     internal bool V3B { get; }
     internal bool V3Tel { get; }
-    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel;
+    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel || V4P || V4G || V4Tel;
 
     private readonly CausalAsymmetricExitConfig _aCfg = CausalAsymmetricExitConfig.Preregistered;
     private readonly Dictionary<string, CausalAsymmetricExitState> _aState = new(StringComparer.Ordinal);
@@ -71,8 +71,13 @@ internal sealed partial class ExpAbFlags
     private long _rule4Applied, _rule4Suppressed, _rule4PreemptedByPartial;
 
     private ExpAbFlags(bool passive, bool a, bool b, bool combined = false, bool v1v2 = false,
-        CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard, bool v3a = false, bool v3b = false, bool v3tel = false)
+        CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard, bool v3a = false, bool v3b = false, bool v3tel = false,
+        bool v4p = false, bool v4g = false, bool v4tel = false)
     {
+        V4P = v4p;
+        V4G = v4g;
+        V4Tel = v4tel;
+        v3tel = v3tel || v4tel; // the V4 profile always carries the V3 passive telemetry
         V3A = v3a;
         V3B = v3b;
         V3Tel = v3tel;
@@ -88,7 +93,8 @@ internal sealed partial class ExpAbFlags
         else if (b) ValidatePistaBConfig(bCfg);
         _bEngine = b ? new CausalPistaBSignalEngine(bCfg) : null;
         // V3 Factor A pool: SAME configuration as the per-symbol Wave2Eval adapter (new CausalUnitEconomicsAdapter() = Core defaults)
-        _classPool = v3a || v3tel ? new CausalClassPooledAdapterDemotion(new CausalUnitEconomicsAdapterConfig()) : null;
+        // V4 Factor P: the pool keeps its evidence at cooldown expiry (Core persistent-evidence probe); default false = V3 identity
+        _classPool = v3a || v3tel ? new CausalClassPooledAdapterDemotion(new CausalUnitEconomicsAdapterConfig(), v4p) : null;
     }
 
     /// <summary>IA-1287-m4: Track A parameters must equal the preregistered literals (fail-closed).</summary>
@@ -130,7 +136,8 @@ internal sealed partial class ExpAbFlags
         var combined = ReadBool(cfg, ConfigCombined, "INPUT_EXP_AB_C1_COMBINED_FLAG_INVALID");
         var v1v2 = ReadBool(cfg, ConfigV1V2, "INPUT_EXP_AB_C1_V1V2_FLAG_INVALID");
         var (v3a, v3b, v3tel) = ReadV3(cfg, b);
-        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel);
+        var (v4p, v4g, v4tel) = ReadV4(cfg, b, v3a, v3b);
+        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel, v4p, v4g, v4tel);
     }
 
     /// <summary>Absent -> Standard. Only the exact strings "Standard", "Disabled", "AdverseOnly" are accepted (fail-closed).</summary>
@@ -178,6 +185,7 @@ internal sealed partial class ExpAbFlags
         if (V3A) AssertV3ClassMapping(terms); // V3 Factor A: every tradable roster symbol must carry an ex-ante asset class (fail-closed)
         if (V3Tel) ObserveV3Bars(closeTime, bars);
         var set = _bEngine.OnTimestampClosed(closeTime, bars, s => terms.TryGetValue(s, out var t) ? t.AssetClass : string.Empty);
+        ObserveV4Geometry(closeTime, set); // V4: stop geometry for Factor G / V4 telemetry (identity when V4 is off)
         _bSteps++;
         _bB2Events += set.B2EmittedEvents;
         _bB1 += set.B1Emitted; _bB2 += set.B2Emitted; _bRejConf += set.B2RejectedByConfirmation; _bRejStale += set.B2RejectedStaleConfirmation;
@@ -401,6 +409,7 @@ internal sealed partial class ExpAbFlags
             };
         }
         if (V3A || V3B || V3Tel) AddV3Telemetry(t, closed);
+        if (V4P || V4G || V4Tel) AddV4Telemetry(t, closed);
         if (Combined)
         {
             t["combinedPassiveTelemetry"] = true;
@@ -760,6 +769,7 @@ internal sealed partial class ExpAbFlags
               !off.ContainsKey("rule4TimeStopState") && !off.ContainsKey("v1v2PassiveTelemetry"),
             $"EXPABC1V1V2_W2E_PASSIVE_RULE4_STATE_AND_FAMILY_HORIZON (suppressed {r4["suppressedByMode"]}, rows {fh.Count})");
         SelfTestV3(check, canonical, end);
+        SelfTestV4(check, canonical, end);
     }
 
     private static NativeObservedContractTerms Contract(decimal minUnits, decimal stepUnits) => new(

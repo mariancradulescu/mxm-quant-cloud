@@ -1741,6 +1741,7 @@ internal static class Program
 
         var edgeCalibrator = new CausalOnlineEdgeCalibrator(Wave2EdgeCalibratorConfig);
         var unitEconAdapter = new CausalUnitEconomicsAdapter();
+        abFlags.AttachSymbolAdapter(unitEconAdapter); // EXP-AB+C1 V4 Factor P: persistent-evidence cooldown probe on the per-symbol adapter (no-op unless V4 P / V4 telemetry is on)
         var ewmaLongRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
         var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
 
@@ -2598,6 +2599,7 @@ internal static class Program
                     mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true,
                     OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime);
                 abFlags.ObserveClassEpisode(terms[mo.Symbol].AssetClass, new UnitEconomicsObservation(mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true, OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime); // EXP-AB+C1 V3 Factor A: same shadow observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)
+                abFlags.ObserveV4ShadowMatured(mo); // EXP-AB+C1 V4 Factor G: passive shadow of the stop-geometry-rejected candidates (no-op unless V4 is on)
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             IReadOnlyList<CausalRlsSignalCandidate> compactAlphaSignals = Array.Empty<CausalRlsSignalCandidate>();
@@ -3178,6 +3180,7 @@ internal static class Program
                 if (s1Flags.Enabled && (!adapterEval.Admitted)) S1Resolve(adapterEval.ReasonCode); // EXP-S1 passive final reason
                 if (!adapterEval.Admitted)
                 { val8AdapterSoftDemoteRejects++; Count(adapterEval.ReasonCode); continue; }
+                if (abFlags.RejectStopGeometry(s.Symbol, s.FamilyId, s.Horizon, s.Direction, t.AssetClass, closeTime, h1StepIndex)) { S1Resolve(ExpAbFlags.ReasonStopGeometryClamped); Count(ExpAbFlags.ReasonStopGeometryClamped); continue; } // EXP-AB+C1 V4 Factor G: reject a Track B candidate whose requested stop exceeds the 2.5% cap (identity unless V4 G is on)
 
                 // Val 9 Two-Tier Pre-Allocator Risk Cap (Tier 1 Stop-Only + Tier 2 Total Stress-WCL, incl. DD-Throttle).
                 var minLotStopOnlyPerUnitEur = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
