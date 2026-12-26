@@ -1,3 +1,24 @@
+# Addendum independent — 26 decembrie 2026 · Ediția documentară 61
+
+Observații asupra V4, fără închiderea E252–E259 și fără modificări executive. OWNER a reluat activitatea Grok. Regulile OWNER_SPEC privind istoricul expus rămân intacte.
+
+- PR #1293 integrat 11:54:20 UTC, main e1661f70a4d0428c2018897d50a4588d85df7b37; CI 51943979892 SUCCESS. Rulare Dev 51944007725 SUCCESS, artefact 17911481153, SHA256 ZIP 49159ae5c7d31cd3c206654353b26937847890d1f0071891cc10980d9adce12e; 110/110 intrări manifest verificate independent. Tabel extras din native_summary.json. Cifre rotunjite; DD al anvelopei raportate, nu certificare independentă a limitelor. Fereastra de evaluare 335 zile, OOS 0, UNDEMONSTRATED.
+
+| Braț | NET EUR | Cicluri | DD anvelopă % | HARD21 | Săpt. elig. zero | Până la 31 dec. 2024 EUR | Ian.–sept. 2025 EUR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V2 | 43.771379 | 141 | 6.9156 | 0/47 | 9 | 42.202032 | 1.569347 |
+| V4P | 41.328211 | 129 | 9.7495 | 0/47 | 15 | 51.508644 | -10.180433 |
+| V4G | 54.145421 | 119 | 10.7497 | 0/47 | 11 | 47.659860 | 6.485561 |
+| V4PG | 45.295509 | 115 | 8.6690 | 0/47 | 12 | 49.625046 | -4.329537 |
+
+V4G reproduce un avantaj marginal +10.374042 față de V2 (23.70% NET), −22 cicluri, +3.8341 puncte procentuale DD, max săptămânal 12 vs 17, PF 1.44517 vs 1.36875. BRUT 71.5612 vs 54.7035, swap +0.4442 vs +6.5949. V4G rămâne concentrat temporal (88.02% din NET până la final decembrie), 6.485561 EUR în următoarele 273 zile. V4P pierde 2.443167 EUR, PG vs G −8.849912 EUR, interacțiune pachet P × G −6.406744 EUR. P include și activarea V3A classFamilyHorizonPooling, pe lângă persistența statisticii după cooldown; configurația V3A fusese neutră în experimentul precedent, dar nu izolează memoria în V4, în special sub G. V4P/PG respingeri explicite SOFT_DEMOTED per simbol + clasă 67/88 față de 2 V2/G; această diferență nu demonstrează cauzal inhibarea doar din memorie.
+
+G respinge 640 candidați cu stop teoretic peste plafon 2,5%, dintre care 322 B2 din 2051 (15.70%). Telemetrie shadow 640 episoade, medie −12.51267 bps, 315 pozitive; medie ponderată −4.26952 bps. În V2 577 episoade clamped, medie −13.72566 bps, 281 pozitive, medie ponderată −7.03931. Populații schimbate, fără dovadă că toate respingerile sunt economic corecte. Giveback mediu 86.0973 bps vs 106.1327 V2, populație diferită. Preferință de cercetare: G reper comparativ, nu promovare. Geometrie comună stop-volatilitate-orizont și volum fezabil; teste cauzale cu comparație pe oportunități comune și efect asupra portofoliului, fără relaxare generică. P arată un risc de inhibare; izolare factor P de pooling și verificare a recuperării oportunităților la schimbări de regim. Nu impune 12 luni OOS și nu elimina retrospectiv instrumente.
+
+Rularea 51944480707 (V1/V2 + universe supplement) a eșuat la prepare cu MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN, nu la rezultat economic; planul include 50680886349, 50712703160, 50712722422, 51848628701, 51803493962. Din log nu se poate identifica manifestul exact responsabil. La observație 51944482603 colectare SOLUSD, XRPUSD in_progress, 51944484691 pending. Nu afirma stare locală a tuturor agenților sau citire registru pe baza GitHub. Nu este necesară intervenție OWNER doar pe baza acestui incident; verificare și conservare prin mecanisme autorizate.
+
+---
+
 # MXM — Ediția 60 · E250–E252 · 26 decembrie 2026
 
 Audit documentar extern. Echipa rămâne sub controlul OWNER. Nicio rulare nouă. E252 este parțial. E253–E259 rămân deschise. Edițiile documentare 58 și 59 preced această analiză în cronologie. Textul anterior rămâne intact mai jos.
