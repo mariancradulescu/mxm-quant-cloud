@@ -1,0 +1,24 @@
+{
+  "schema": "MXM_DURABLE_CIPHERTEXT_ARCHIVE_V1",
+  "kind": "collection",
+  "originalRun": 51944482603,
+  "artifactId": 17922364931,
+  "artifactName": "mxm-broker-readonly-collection",
+  "archiveFile": "17922364931.zip",
+  "archiveBytes": 19311223,
+  "archiveSha256": "d7fb91df8e85f4e05301f7ccdbe8b05485bb83ac6fd614ecf91b751a31803d68",
+  "zipMembers": 147,
+  "sealedMembers": 118,
+  "zipCrc": "OK",
+  "actionsExpiresAt": "2027-03-26T11:59:19Z",
+  "baseMain": "841c62f4f42c0389b1d93f8933190e92910987ac",
+  "content": "exact GitHub Actions artifact zip bytes",
+  "plaintextProtectedDataPublished": false,
+  "decryptionPerformed": false,
+  "orders": 0,
+  "liveDemoCloudActivated": false,
+  "restore": {
+    "method": "git fetch + git show <commit>:<archivePath>",
+    "actionsArchiveUsed": false
+  }
+}
