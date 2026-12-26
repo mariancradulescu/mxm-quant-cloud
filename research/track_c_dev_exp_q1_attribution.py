@@ -678,8 +678,11 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
                     exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
                     exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False,
                     exp_universe_supplement_dev: bool = False, exp_ab_c1_v3: bool = False,
-                    exp_ab_c1_v4: bool = False) -> dict[str, Any]:
+                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    # ED60 forensic: exclusive with EVERY prior EXP-AB / EXP-UX opt-in (checked first, fail-closed)
+    if exp_ed60_forensic and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v1v2 or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_universe_supplement_dev):
+        raise SystemExit("MXM_EXP_ED60_FORENSIC_EXCLUDES_PRIOR_EXP_AB_AND_EXP_UX_OPT_INS")
     # EXP-AB+C1 V4: exclusive with EVERY prior EXP-AB / EXP-UX opt-in (checked first, fail-closed)
     if exp_ab_c1_v4 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v1v2 or exp_ab_c1_v3 or exp_universe_supplement_dev):
         raise SystemExit("MXM_EXP_AB_C1_V4_EXCLUDES_PRIOR_EXP_AB_AND_EXP_UX_OPT_INS")
@@ -692,6 +695,9 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     ux_universe = _exp_ux_validate_staged_universe(work) if exp_universe_supplement_dev else None
     # EXP-DEV warm-up prefix (opt-in via the workflow plan, default OFF): inert unless the plan enables it.
     from research import mxm_wave2_custody_eval as _w2e
+    # ED60 forensic and the EXP-DEV warm-up prefix are MUTUALLY EXCLUSIVE (not composable): both enabled = fail-closed.
+    if exp_ed60_forensic and _w2e.load_plan().get("expDevWarmupPrefixEnabled", False) is not False:
+        raise SystemExit("MXM_EXP_ED60_FORENSIC_EXCLUDES_WARMUP_PREFIX")
     wp_ids = _w2e.warmup_prefix_request(_w2e.load_plan())
     if wp_ids is not None and window != DEV_WINDOW:
         raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_DEV_ONLY_VIOLATION")
@@ -709,7 +715,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -753,6 +759,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-ab-v4-adapter-persist-post-cooldown")
         if arm.get("v4g"):
             cmd.append("--exp-ab-v4-reject-vol-cap-clipped-entries")
+        if arm.get("ed60"):
+            cmd.append("--exp-ed60-forensic-telemetry")
         if arm.get("tsm", "Standard") != "Standard":
             cmd += ["--exp-ab-pista-a-time-stop-mode", arm["tsm"]]
         if arm.get("c1"):
@@ -792,7 +800,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         if dst.exists():
             shutil.rmtree(dst)
         dst.mkdir(mode=0o700)
-        for n in (PER_TRADE_FILES if recorder else BASE_PRIVATE_FILES):
+        for n in _arm_private_files(arm):
             src = work / "private-ledgers" / n
             if not src.is_file():
                 raise SystemExit("MXM_EXP_Q1_PRIVATE_FILE_MISSING:%s:%s" % (aid, n))
@@ -818,7 +826,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         led = work / "private-ledgers"
         led.mkdir(mode=0o700, parents=True, exist_ok=True)
         for a in arms:
-            for n in (PER_TRADE_FILES if a.get("recorder", True) else BASE_PRIVATE_FILES):
+            for n in _arm_private_files(a):
                 src = stage / a["arm_id"] / n
                 if src.is_file():
                     shutil.move(str(src), str(led / ("%s__%s" % (a["arm_id"], n))))
@@ -837,6 +845,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     exp_ux_rep = exp_ux_reading(stage, out, summaries, ux_universe) if exp_universe_supplement_dev else None
     exp_ab_c1_v3_rep = exp_ab_c1_v3_reading(stage, out, summaries) if exp_ab_c1_v3 else None
     exp_ab_c1_v4_rep = exp_ab_c1_v4_reading(stage, out, summaries) if exp_ab_c1_v4 else None
+    exp_ed60_rep = exp_ed60_forensic_reading(stage, out, summaries) if exp_ed60_forensic else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -865,6 +874,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         report["expAbC1V3"] = exp_ab_c1_v3_rep
     if exp_ab_c1_v4_rep is not None:
         report["expAbC1V4"] = exp_ab_c1_v4_rep
+    if exp_ed60_rep is not None:
+        report["expEd60Forensic"] = exp_ed60_rep
     if wp_ids is not None:
         first = wp_arms[arms[0]["arm_id"]]
         report["warmupPrefix"] = {
@@ -879,11 +890,11 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
     for a in arms:
-        for n in (PER_TRADE_FILES if a.get("recorder", True) else BASE_PRIVATE_FILES):
+        for n in _arm_private_files(a):
             shutil.move(str(stage / a["arm_id"] / n), str(led / ("%s__%s" % (a["arm_id"], n))))
     shutil.rmtree(stage)
     (work / "eval-out.json").write_text(json.dumps({"out": str(out)}, indent=2) + "\n")
-    leaked = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name.split("__")[-1] in PER_TRADE_FILES)
+    leaked = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name.split("__")[-1] in PER_TRADE_FILES + EXP_ED60_PRIVATE_FILES)
     if leaked:
         raise SystemExit("MXM_EXP_Q1_PER_TRADE_IN_PUBLIC_OUTPUT:" + ",".join(leaked[:5]))
     (out / "exp_q1_report.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
@@ -2695,6 +2706,399 @@ def _find(d, key):
     return None
 
 
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# ED60 forensic causal telemetry (opt-in, --exp-ed60-forensic). SCOPE: DEV_WAVE2EVAL_ONLY, replayCloudParityClaimed = false.
+# Ed. 60 E250-E252 (INDEPENDENT_RESEARCH_REGISTER_ed60_6326d89b.md sha256 5b06705b...d211), DIRECTOR ask-ikywfh.
+# 4 decision-neutral arms (same decisions as V2 / B_pistaA C1 ON / OFF) + ID-correlated reading of the 8 OWNER phenomena.
+# Only aggregates are published; per-ID rows (exp_q1_*, exp_ed60_*, cycles.csv) stay private and are sealed by custody.
+# Status economic: UNDEMONSTRATED. No decision-changing arm here: the hypotheses below are PREREGISTERED (premise checks only).
+# ---------------------------------------------------------------------------------------------------------------------------
+EXP_ED60_PRIVATE_FILES = ("exp_ed60_allocator.csv", "exp_ed60_positions.csv")
+EXP_ED60_ARMS = tuple(
+    {"arm_id": aid, "mode": "CompactAlpha", "info": (), "roster17": True, "abv": True, "abv3": True, "abv4": g, "v4g": g, "aba": True, "abb": True,
+     "c1": c1, "pistaA": True, "pistaB": True, "tsm": tsm, "ed60": True, "reference": ref, "role": role}
+    for aid, c1, tsm, g, ref, role in (
+        ("ED60_V2_control", True, "AdverseOnly", False, ("51817011817/51841546755", 43.77137882845891),
+         "V2 = Track B + Track A rule 4 AdverseOnly + EXP-C1 ON + ED60 passive telemetry (must reproduce V2 exactly)"),
+        ("ED60_V2_C1off", False, "AdverseOnly", False, None,
+         "V2 with EXP-C1 OFF + ED60 passive telemetry (pair partner of ED60_V2_control; diagnostic, no reference)"),
+        ("ED60_B_C1on", True, "Standard", False, ("51799411516", 41.02406208064021),
+         "B_pistaA_C1on + ED60 passive telemetry (must reproduce a1 B_pistaA_C1on exactly)"),
+        ("ED60_B_C1off", False, "Standard", False, ("51799411516", 14.086392126210303),
+         "B_pistaA_C1off + ED60 passive telemetry (must reproduce a1 B_pistaA_C1off exactly)"),
+        ("ED60_V4G", True, "AdverseOnly", True, ("51944007725", 54.14542130392368),
+         "V4G = V2 + Factor G (confirmed positive in 51944007725; Factor P falsified on 2025 and excluded) + ED60 passive telemetry "
+         "(must reproduce V4G NET exactly; its UNKNOWN ETHUSD STOP leg must now carry the entry family => runValid restored)"),
+    ))
+EXP_ED60_PAIRS = (("ED60_B_C1off", "ED60_B_C1on"), ("ED60_V2_C1off", "ED60_V2_control"), ("ED60_V2_control", "ED60_V4G"))  # last: G off -> G on
+EXP_ED60_REPRO_TOL_EUR = 1e-6
+EXP_ED60_FX4 = ("EURUSD", "GBPUSD", "USDJPY", "EURJPY")
+EXP_ED60_SEG2_MS = int(datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp() * 1000)
+EXP_ED60_ALPHA = 0.05
+EXP_ED60_M = 3  # three preregistered hypotheses => Bonferroni 98.33% two-sided
+EXP_ED60_Q = (EXP_ED60_ALPHA / EXP_ED60_M / 2, 1 - EXP_ED60_ALPHA / EXP_ED60_M / 2)
+EXP_ED60_MEMORY_CAUSES = ("XIXA_TRUST_MULTIPLIER", "EDGE_CALIBRATOR_SHRINK", "STOP_TAIL_COST_MEMORY")
+EXP_ED60_NOT_FINANCEABLE = ("REJECT_TWO_TIER_STOP_RISK_CAP", "REJECT_TWO_TIER_STRESS_WCL_CAP", "REJECT_SINGLE_POSITION_WCL_CAP",
+                            "REJECT_GRANULARITY_FRONTIER", "REJECT_GRANULARITY_WCL", "REJECT_GRANULARITY_STEP", "REJECT_MARGIN_CAP", "REJECT_FACTOR_CAP")
+EXP_ED60_PREREGISTRATION = ("team/quant-ed60-forensic-causal-pr.md; Ed. 60 E250-E252 register sha256 "
+                            "5b06705b9746ef1339b0fe7b022e0464dda221248cfed808e0e1edf370e5d211; DIRECTOR ask-ikywfh")
+
+
+def _arm_private_files(arm: dict[str, Any]) -> tuple[str, ...]:
+    base = PER_TRADE_FILES if arm.get("recorder", True) else BASE_PRIVATE_FILES
+    return base + (EXP_ED60_PRIVATE_FILES if arm.get("ed60") else ())
+
+
+def _f(x: Any) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _ed60_month(ms: int) -> str:
+    return datetime.fromtimestamp(int(ms) / 1000, timezone.utc).strftime("%Y-%m")
+
+
+def _ed60_shadow_stats(vals: list[tuple[int, float]], with_ci: bool = False) -> dict[str, Any]:
+    n = len(vals)
+    out: dict[str, Any] = {"maturedShadow": n, "meanShadowNetBps": (sum(v for _, v in vals) / n) if n else None,
+                           "sumShadowNetBps": sum(v for _, v in vals), "positiveRate": (sum(1 for _, v in vals if v > 0) / n) if n else None}
+    if with_ci and n >= 8:
+        boot = sorted(block_bootstrap(sorted(vals), lambda xs: sum(xs) / len(xs) if xs else 0.0))
+        lo = boot[int(EXP_ED60_Q[0] * (len(boot) - 1))]
+        hi = boot[int(EXP_ED60_Q[1] * (len(boot) - 1))]
+        out["meanShadowNetBpsCI_bonferroni_m3"] = [lo, hi]
+    return out
+
+
+def _ed60_pair(stage: Path, off_id: str, on_id: str) -> dict[str, Any]:
+    """Pair decomposition on the SAME opportunity key (decisionMs|symbol|horizon|direction, same family): common executed
+    opportunities at common feasible volume (linear per-unit scaling, declared approximation) and native, exclusive entries
+    of each arm with the other arm's final reason, reconciled to the arm NET."""
+    def load(aid: str):
+        pos = {r["opp_key"]: r for r in _rows(stage / aid / "exp_ed60_positions.csv") if r.get("opp_key")}
+        opp = {r["opp_key"]: r for r in _rows(stage / aid / "exp_q1_opportunities.csv")}
+        net = sum(float(r["net_eur"]) for r in _rows(stage / aid / "cycles.csv"))
+        return pos, opp, net
+    p_off, o_off, net_off = load(off_id)
+    p_on, o_on, net_on = load(on_id)
+    seg = lambda k: "2024-11..12" if int(k.split("|")[0]) < EXP_ED60_SEG2_MS else "2025-01..09"
+    acc: dict[str, dict[str, Any]] = {}
+
+    def a(s: str) -> dict[str, Any]:
+        return acc.setdefault(s, {"commonExecuted": 0, "commonFamilyMismatch": 0, "commonNetOffNative": 0.0, "commonNetOnNative": 0.0,
+                                  "commonNetOffAtCommonVolume": 0.0, "commonNetOnAtCommonVolume": 0.0,
+                                  "exclusiveOn": 0, "exclusiveOnNet": 0.0, "exclusiveOff": 0, "exclusiveOffNet": 0.0,
+                                  "exclusiveOnOffArmFinalReason": {}, "exclusiveOffOnArmFinalReason": {}})
+    for k in sorted(set(p_off) | set(p_on)):
+        s = a(seg(k))
+        x, y = p_off.get(k), p_on.get(k)
+        if x and y:
+            s["commonExecuted"] += 1
+            if x.get("family") != y.get("family"):
+                s["commonFamilyMismatch"] += 1
+            ux, uy = _f(x.get("units_entry")) or 0.0, _f(y.get("units_entry")) or 0.0
+            nx, ny = float(x["net_eur"]), float(y["net_eur"])
+            cu = min(ux, uy)
+            s["commonNetOffNative"] += nx
+            s["commonNetOnNative"] += ny
+            s["commonNetOffAtCommonVolume"] += nx * cu / ux if ux > 0 else 0.0
+            s["commonNetOnAtCommonVolume"] += ny * cu / uy if uy > 0 else 0.0
+        elif y:
+            s["exclusiveOn"] += 1
+            s["exclusiveOnNet"] += float(y["net_eur"])
+            r = _public_reason((o_off.get(k) or {}).get("final_reason") or "NOT_A_CANDIDATE_IN_OFF_ARM")
+            s["exclusiveOnOffArmFinalReason"][r] = s["exclusiveOnOffArmFinalReason"].get(r, 0) + 1
+        else:
+            s["exclusiveOff"] += 1
+            s["exclusiveOffNet"] += float(x["net_eur"])
+            r = _public_reason((o_on.get(k) or {}).get("final_reason") or "NOT_A_CANDIDATE_IN_ON_ARM")
+            s["exclusiveOffOnArmFinalReason"][r] = s["exclusiveOffOnArmFinalReason"].get(r, 0) + 1
+    for s in acc.values():
+        s["sizingEffectOn_nativeMinusCommon"] = s["commonNetOnNative"] - s["commonNetOnAtCommonVolume"]
+        s["sizingEffectOff_nativeMinusCommon"] = s["commonNetOffNative"] - s["commonNetOffAtCommonVolume"]
+        s["sameVolumeQualityDelta_OnMinusOff"] = s["commonNetOnAtCommonVolume"] - s["commonNetOffAtCommonVolume"]
+    tot_off = sum(s["commonNetOffNative"] + s["exclusiveOffNet"] for s in acc.values())
+    tot_on = sum(s["commonNetOnNative"] + s["exclusiveOnNet"] for s in acc.values())
+    return {"off": off_id, "on": on_id, "key": "decisionMs|symbol|horizon|direction (EXP-Q1 OppKey), family checked",
+            "commonVolumeMethod": "LINEAR_PER_UNIT_SCALING_OF_NATIVE_LEG_NET (declared approximation; minimum commission not re-modelled)",
+            "bySegment": acc, "reconciliation": {"pairNetOff": tot_off, "armNetOff": net_off, "pairNetOn": tot_on, "armNetOn": net_on,
+                                                 "reconciled": abs(tot_off - net_off) <= 1e-6 and abs(tot_on - net_on) <= 1e-6}}
+
+
+def _ed60_arm(stage: Path, aid: str, s: dict[str, Any]) -> dict[str, Any]:
+    t, ab = s["expEd60Forensic"], s["expAb"]
+    temporal = t["temporalAttribution"]["rows"]
+    net = float(s["netEur"])
+    tnet = sum(float(r["netEur_NET"]) for r in temporal)
+    tgross = sum(float(r["grossMidEur_BRUT"]) for r in temporal)
+    if abs(tnet - net) > 1e-6 or abs(tgross - float(s["grossMidEur"])) > 1e-6:
+        raise SystemExit("MXM_EXP_ED60_TEMPORAL_UNRECONCILED:" + aid)
+
+    def group(keys: tuple[str, ...], rows=temporal) -> dict[str, dict[str, float]]:
+        g: dict[str, dict[str, float]] = {}
+        for r in rows:
+            k = "|".join(str(r[x]) for x in keys)
+            a = g.setdefault(k, {"legs": 0, "grossMidEur_BRUT": 0.0, "costsSpreadCommissionSlippageEur": 0.0, "swapEur_signed": 0.0, "netEur_NET": 0.0})
+            for x in a:
+                a[x] += float(r[x])
+        return dict(sorted(g.items()))
+    by62 = group(("segment62d",))
+    first62 = by62.get("FIRST_62D", {}).get("netEur_NET", 0.0)
+    fx_rows = [dict(r, fx4="FX4" if r["symbol"] in EXP_ED60_FX4 else "REST") for r in temporal]
+    # (2) monthly activity + adaptive memory decomposition at the allocator input
+    alloc_rows = t["allocatorInputDecomposition"]["rows"]
+    months = sorted({r["month"] for r in alloc_rows} | set(t.get("monthlyDecisions", {})) | {r["exitMonth"] for r in temporal})
+    tradable = {r["month"]: r["tradablePassed"] for r in ((ab.get("pistaBCounters") or {}).get("byMonth") or [])}
+    monthly = {}
+    for m in months:
+        nne = [r for r in alloc_rows if r["month"] == m and r["allocatorReason"] == "REJECT_NO_NET_EDGE"]
+        causes = {}
+        for r in nne:
+            causes[r["noNetEdgeCause"]] = causes.get(r["noNetEdgeCause"], 0) + int(r["evaluations"])
+        tot = sum(causes.values())
+        dec = t.get("monthlyDecisions", {}).get(m, {})
+        monthly[m] = {"tradableSignalsPassed": tradable.get(m), "allocatorEvaluations": sum(int(r["evaluations"]) for r in alloc_rows if r["month"] == m),
+                      "noNetEdge": tot, "noNetEdgeByCause": dict(sorted(causes.items())),
+                      "noNetEdgeMemoryShare": (sum(causes.get(c, 0) for c in EXP_ED60_MEMORY_CAUSES) / tot) if tot else None,
+                      "admitDecisions": sum(int(v) for k, v in dec.items() if k.startswith("ADMIT")),
+                      "breakerMinVolumeAdmits": int(dec.get("ADMIT_BREAKER_MIN_VOLUME", 0)),
+                      "fullExits": int(sum(float(r["legs"]) for r in temporal if r["exitMonth"] == m and r["legType"] == "FULL_EXIT")),
+                      "decisionsByReason": dec}
+    # private join: allocator ledger <-> EXP-Q1 shadow outcome (same OppKey) => quality of memory-suppressed candidates
+    opps = {r["opp_key"]: r for r in _rows(stage / aid / "exp_q1_opportunities.csv")}
+    alloc_priv = _rows(stage / aid / "exp_ed60_allocator.csv")
+    by_cause: dict[str, list[tuple[int, float]]] = {}
+    unlinked = 0
+    for r in alloc_priv:
+        o = opps.get(r["opp_key"])
+        if o is None:
+            unlinked += 1
+            continue
+        if r["allocator_reason"] == "REJECT_NO_NET_EDGE" and o.get("shadow_matured") == "1" and _f(o.get("shadow_net_bps")) is not None:
+            by_cause.setdefault(r["no_net_edge_cause"], []).append((int(r["decision_ms"]), float(o["shadow_net_bps"])))
+    memory_all = sorted(x for c in EXP_ED60_MEMORY_CAUSES for x in by_cause.get(c, []))
+    # (7) rejected-candidate quality by final reason (EXP-Q1 shadow) + financeability + ShadowReplay population reconciliation
+    rej: dict[str, list[tuple[int, float]]] = {}
+    counts: dict[str, int] = {}
+    reached_alloc = {r["opp_key"] for r in alloc_priv}
+    fin: dict[str, dict[str, int]] = {}
+    for k, o in opps.items():
+        fr = _public_reason(o.get("final_reason") or "")
+        counts[fr] = counts.get(fr, 0) + 1
+        f = "FINANCEABLE_MIN_LOT_TWO_TIER_PASSED" if k in reached_alloc else ("NOT_FINANCEABLE_AT_DECISION_EQUITY" if fr in EXP_ED60_NOT_FINANCEABLE else "NOT_SIZED")
+        fin.setdefault(fr, {}).setdefault(f, 0)
+        fin[fr][f] += 1
+        if o.get("shadow_matured") == "1" and _f(o.get("shadow_net_bps")) is not None:
+            rej.setdefault(fr, []).append((int(o["decision_ms"]), float(o["shadow_net_bps"])))
+    sh = s.get("shadowReplay") or {}
+    shadow_recon = {"nativeEnqueued": sh.get("enqueuedEpisodes"), "nativeMatured": sh.get("maturedEpisodes"),
+                    "q1ShadowEnqueued": sum(1 for o in opps.values() if o.get("shadow_enqueued") == "1"),
+                    "q1ShadowMatured": sum(1 for o in opps.values() if o.get("shadow_matured") == "1"),
+                    "q1Opportunities": len(opps), "nativeDecisionEvents": sum(int(v) for v in (s.get("decisions") or {}).values()),
+                    "allocatorEvaluations": len(alloc_priv), "allocatorRowsWithoutQ1Opportunity": unlinked}
+    # (3) weekly funnel vs Core HARD21 eligible weeks + ID chain cycles <-> q1 <-> ed60
+    fit = s.get("cleanSlateFitness") or {}
+    ew = fit.get("eligibleWeekRoundTrips") or {}
+    wk = t["weeklyFunnel"]["rows"]
+    boundary = [{"weekStartUtc": r["weekStartUtc"], "hard21EligibleExits": r["hard21EligibleExitsByExitWeek"]} for r in wk
+                if r["weekStartUtc"] not in ew and int(r["hard21EligibleExitsByExitWeek"]) > 0]
+    mism = [r["weekStartUtc"] for r in wk if r["weekStartUtc"] in ew and int(ew[r["weekStartUtc"]]) != int(r["hard21EligibleExitsByExitWeek"])]
+    ew_sorted = sorted(ew)
+    cyc_ids = {r["id"] for r in _rows(stage / aid / "cycles.csv")}
+    q1_ids = {o["position_id"] for o in opps.values() if o.get("position_id")}
+    ed_ids = {r["position_id"] for r in _rows(stage / aid / "exp_ed60_positions.csv")}
+    hard21 = {"eligibleWeeks": len(ew), "eligibleWeekRoundTripsSum": sum(int(v) for v in ew.values()),
+              "hard21EligibleExitsTotal": sum(int(r["hard21EligibleExitsByExitWeek"]) for r in wk),
+              "boundaryWeeksOutsideEligibleCalendar": boundary, "eligibleWeeksCountMismatch": mism,
+              "first9EligibleWeeks": sum(int(ew[k]) for k in ew_sorted[:9]), "remainingEligibleWeeks": sum(int(ew[k]) for k in ew_sorted[9:]),
+              "maxPerEligibleWeek": max([int(v) for v in ew.values()] or [0]), "eligibleWeeksWithZero": sum(1 for v in ew.values() if int(v) == 0),
+              "weeksMeeting21": sum(1 for v in ew.values() if int(v) >= 21),
+              "admissionReconciliation": t["admissionReconciliation"],
+              "idChain": {"cyclesIds": len(cyc_ids), "q1FilledIds": len(q1_ids), "ed60PositionIds": len(ed_ids),
+                          "cyclesEqualsEd60": cyc_ids == ed_ids, "q1FilledMinusCycles": len(q1_ids - cyc_ids), "cyclesMinusQ1Filled": len(cyc_ids - q1_ids)}}
+    if cyc_ids != ed_ids:
+        raise SystemExit("MXM_EXP_ED60_ID_CHAIN_BROKEN:" + aid)
+    # (6) geometry, reconciled with expAb.givebackExecutedPositions and the Core partial-reduction totals
+    geo = t["positionGeometry"]
+    gb = ab.get("givebackExecutedPositions") or {}
+    pos = _rows(stage / aid / "exp_ed60_positions.csv")
+    part_net = sum(float(r["partial_net_eur"]) for r in pos)
+    rem_after_partial = sum(float(r["remainder_net_eur"]) for r in pos if int(r["partial_legs"]) > 0)
+    gave = [r for r in pos if (_f(r["mfe_bps_h1close"]) or 0) >= 20 and (_f(r["realized_exec_bps"]) or 0) <= 0]
+    bands = {}
+    for r in gave:
+        q = _f(r["mfe_over_d0"])
+        b = "D0_UNKNOWN" if q is None else "LT_0.25" if q < 0.25 else "0.25_0.5" if q < 0.5 else "0.5_1" if q < 1 else "GE_1"
+        bands[b] = bands.get(b, 0) + 1
+    geometry = {"reachedMfe20Bps": geo["reachedMfe20Bps"], "gaveBackToLe0": geo["reachedMfe20BpsExitedAtOrBelow0"],
+                "reconciledWithExpAbGiveback": geo["reachedMfe20Bps"] == gb.get("reachedMfe20Bps") and geo["reachedMfe20BpsExitedAtOrBelow0"] == gb.get("reachedMfe20BpsExitedAtOrBelow0"),
+                "gaveBackNotArmed": geo["gaveBackNotArmed"], "gaveBackNotArmedMfeBelowHalfD0": geo["gaveBackNotArmedMfeBelowHalfD0"],
+                "gaveBackArmed": geo["gaveBackArmed"], "gaveBackVolumeBelow2MinLot": geo["gaveBackVolumeBelow2MinLot"],
+                "gaveBackByMfeOverD0Band": dict(sorted(bands.items())),
+                "partialLegsNetEur": part_net, "corePartialReductionNetEur": fit.get("partialReductionNetEur"),
+                "partialReconciled": fit.get("partialReductionNetEur") is None or abs(part_net - float(fit["partialReductionNetEur"])) <= 1e-6,
+                "remainderNetAfterPartialEur": rem_after_partial, "rows": geo["rows"]}
+    fam_rows = ab.get("symbolMonthExitReasonFamilyHorizon", {}).get("rows") or []
+    unknown = [r for r in fam_rows if r.get("family") in ("UNKNOWN", "")]
+    if unknown or int(t["familyIntegrity"]["unknownFamilyLegs"]) != 0:
+        raise SystemExit("MXM_EXP_ED60_UNKNOWN_FAMILY:" + aid)
+    return {
+        "p1_temporal": {"netEur_NET": net, "first62DaysNetEur": first62, "after62DaysNetEur": by62.get("AFTER_62D", {}).get("netEur_NET", 0.0),
+                        "first62DaysShareOfNet": first62 / net if net else None, "bySegment62d": by62,
+                        "bySemesterFamily": group(("semester", "family")), "bySemesterAssetClass": group(("semester", "assetClass"))},
+        "p2_activityAndMemory": {"monthly": monthly, "noNetEdgeShadowByCause": {c: _ed60_shadow_stats(v) for c, v in sorted(by_cause.items())},
+                                 "noNetEdgeMemoryCausedShadow": _ed60_shadow_stats(memory_all, with_ci=True)},
+        "p3_hard21Funnel": hard21,
+        "p4_familyClassSemester": {"byFx4SemesterFamily": group(("fx4", "semester", "family"), fx_rows),
+                                   "bySemesterFamilyClass": group(("semester", "family", "assetClass"))},
+        "p6_geometry": geometry,
+        "p7_rejectedQuality": {"byFinalReason": {r: dict(_ed60_shadow_stats(v), opportunities=counts.get(r, 0), financeability=fin.get(r, {}))
+                                                 for r, v in sorted(rej.items())},
+                               "shadowPopulationReconciliation": shadow_recon},
+        "p8_familyIntegrity": {"unknownFamilyRows": 0, "familyAuthority": t["familyIntegrity"]["familyAuthority"],
+                               "floorGuardRows": [{k: r.get(k) for k in ("symbol", "month", "family", "netEur_NET")} for r in fam_rows if r.get("exitReason") == "FLOOR_GUARD"]},
+    }
+
+
+def _ed60_hypotheses(arms: dict[str, Any], pairs: dict[str, Any]) -> dict[str, Any]:
+    v2 = arms.get("ED60_V2_control") or {}  # base = V2 (V4G edge NOT demonstrated: diagnostic arm only)
+    geo = v2.get("p6_geometry") or {}
+    gave = int(geo.get("gaveBackToLe0") or 0)
+    bands = geo.get("gaveBackByMfeOverD0Band") or {}
+    ha_support = gave > 0 and (int(bands.get("0.5_1", 0)) / gave) >= 0.5
+    ha_premise = None if gave == 0 else ("SUPPORTED" if ha_support else "FALSIFIED")
+    mem = (v2.get("p2_activityAndMemory") or {}).get("noNetEdgeMemoryCausedShadow") or {}
+    ci = mem.get("meanShadowNetBpsCI_bonferroni_m3")
+    hb_premise = "UNKNOWN" if ci is None else ("SUPPORTED" if ci[0] > 0 else "FALSIFIED")
+    pv = ((pairs.get("ED60_V2_C1off__ED60_V2_control") or {}).get("bySegment") or {}).get("2025-01..09") or {}
+    hc_premise = "UNKNOWN" if not pv else ("SUPPORTED" if pv.get("exclusiveOnNet", 0.0) < 0 and pv.get("sizingEffectOn_nativeMinusCommon", 0.0) < 0 else "FALSIFIED")
+    gates = {"P0": "control arms reproduce V2 NET +43.7713788285, V4G +54.1454213039 and B_pistaA C1 ON/OFF references +- 1e-6",
+             "P1": "NET_variant > NET_V2_control (BRUT, costs, swap, NET reported separately) AND same-opportunity (common id) delta > 0",
+             "P2": "DD_A <= DD_B < 30% continuous, zero breach events, DD_B_variant <= DD_B_V2_control",
+             "P3": ">= 9/12 positive months", "P4": "per-leg NET CI lower > 0 at Bonferroni 98.33% (m=3) block bootstrap",
+             "P5": "HARD21 weeks meeting 21 non-decreasing vs control; full cycles signal-driven (no forcing)",
+             "P6": "ex-best-symbol NET > 0", "P7": "generalisation: NET > 0 separately in 2024-11..12 and 2025-01..09 (no extra qualification condition)",
+             "P8": "oos_rows_seen == 0, unknown family legs == 0, protections unchanged (DD 30%, HARD21, real costs, FloorGuard, initial stop)"}
+    kill = ["STOP + STOP_GAP NET < -100 EUR", "NET < V2_control or DD_B > V2_control", "any arm containing Factor P",
+            "any arm containing Factor G that rejects a B1 (PISTAB_B1_LEADLAG) candidate (G is a B2 stop-geometry gate only)",
+            "variant gain explained by a single leg (ex-best-leg NET <= control) or by slot reallocation (exclusive-entry NET > same-opportunity delta)", "ex-FX4 NET below control ex-FX4",
+            "any protection mismatch / OWNER_SPEC change", "any unknown family leg"]
+    return {
+        "preregistration": EXP_ED60_PREREGISTRATION, "multipleComparisons": {"m": EXP_ED60_M, "method": "Bonferroni", "twoSidedQuantiles": list(EXP_ED60_Q)},
+        "overfittingVsGeneralisation": "Dev window declared EXPOSED (OWNER_SPEC L12/37/107/119); premises below are diagnostic and are evaluated BEFORE any arm; generalisation is measured separately (P7 segments now, unexposed window only when OWNER authorises); no additional qualification condition",
+        "baseControl": "ED60_V2_control (V2). Factor P FALSIFIED (51944007725: -10.18 EUR in 2025-01..09) and EXCLUDED from every arm. "
+                       "Factor G: stop mechanism confirmed but economic edge NOT demonstrated (51944007725 V4G +54.1454213039 vs V2 +43.7713788285; "
+                       "it also blocked ~61% of B1 ETHUSD, the +10.37 EUR is largely path-dependent slot reallocation and 2025-01..09 hangs on one "
+                       "EURJPY Feb leg +12.73). ED60_V4G is a DIAGNOSTIC arm only: its G off -> G on pair decomposition on the same opportunity id "
+                       "separates same-opportunity quality from slot reallocation. No variant is built on V4G.",
+        "gFactorDiagnostic": _ed60_g_diagnostic(pairs),
+        "gates": gates, "killSwitches": kill,
+        "hypotheses": {
+            "H_ED60_A_breakEvenGeometry": {
+                "mechanism": "Track A arms break-even only at 1.0*D0 while D0 is clipped up to 250 bps; MFE in [0.5*D0, 1*D0) is unprotected and is given back (31/84)",
+                "arm": "break-even trigger at the existing rule-4 progress literal 0.5*D0 (no new number); stop never relaxed; partial rule unchanged",
+                "premise": ">= 50% of the MFE>=20bps->NET<=0 positions have MFE/D0 in [0.5,1)", "premiseStatus": ha_premise},
+            "H_ED60_B_adaptiveMemory": {
+                "mechanism": "activity collapse = REJECT_NO_NET_EDGE growth caused by adaptive memory (XIX-A trust, edge calibrator shrink, stop-tail EWMA), not by the 2 SOFT_DEMOTED",
+                "arm": "remove ONLY the dominant memory channel from the edge test (sizing, soft-demote, breaker, caps, DD, HARD21, FloorGuard, stop unchanged)",
+                "premise": "matured shadow of memory-caused NO_NET_EDGE candidates: Bonferroni 98.33% CI lower > 0 (else memory is protective and the collapse is edge decay)",
+                "premiseStatus": hb_premise},
+            "H_ED60_C_c1Crowding": {
+                "mechanism": "C1 ON adds exclusive entries and larger size that lose in 2025-01..09 while same-volume quality is unchanged",
+                "arm": "C1 ON for admission with volume capped at the C1 OFF two-tier caps (min of both existing caps; strictly more restrictive)",
+                "premise": "2025-01..09: C1-ON-exclusive NET < 0 AND C1 ON sizing effect (native - common volume) < 0",
+                "premiseStatus": hc_premise},
+        },
+    }
+
+
+def _ed60_g_diagnostic(pairs: dict[str, Any]) -> dict[str, Any]:
+    """G off (V2) -> G on (V4G) on the SAME opportunity id: same-opportunity delta vs slot reallocation (exclusive entries),
+    per segment, plus the arms' final reasons for the lost / gained entries (G rejects appear as the V4G final reason)."""
+    p = pairs.get("ED60_V2_control__ED60_V4G") or {}
+    seg = p.get("bySegment") or {}
+    out = {}
+    for s, a in seg.items():
+        same = a.get("commonNetOnNative", 0.0) - a.get("commonNetOffNative", 0.0)
+        realloc = a.get("exclusiveOnNet", 0.0) - a.get("exclusiveOffNet", 0.0)
+        out[s] = {"sameOpportunityDeltaEur": same, "slotReallocationDeltaEur": realloc,
+                  "lostEntriesByV4GFinalReason": a.get("exclusiveOffOnArmFinalReason", {}),
+                  "gainedEntriesByV2FinalReason": a.get("exclusiveOnOffArmFinalReason", {}),
+                  "edgeAttribution": "SAME_OPPORTUNITY" if same > abs(realloc) else "SLOT_REALLOCATION_OR_MIXED"}
+    return {"pair": "ED60_V2_control -> ED60_V4G", "bySegment": out}
+
+
+def exp_ed60_forensic_reading(stage: Path, out: Path, summaries: dict[str, Any], owner_spec_path: Path | None = None) -> dict[str, Any]:
+    """ED60 forensic reading (scope DEV_WAVE2EVAL_ONLY). Fail-closed on missing / non-neutral telemetry, hook faults, scope or parity
+    claim, protection change, factor leak, window after the Dev end, OOS rows, unreconciled telemetry, broken ID chain, unknown family."""
+    ids = [a["arm_id"] for a in EXP_ED60_ARMS]
+    owner_spec_changed = _ab_owner_spec_changed(owner_spec_path)
+    for arm in EXP_ED60_ARMS:
+        aid, s = arm["arm_id"], summaries[arm["arm_id"]]
+        t, ab = s.get("expEd60Forensic"), s.get("expAb")
+        if not isinstance(t, dict) or not isinstance(ab, dict) or t.get("decisionNeutral") is not True:
+            raise SystemExit("MXM_EXP_ED60_TELEMETRY_MISSING:" + aid)
+        if t.get("scope") != EXP_AB_SCOPE or t.get("replayCloudParityClaimed") is not False or ab.get("replayCloudParityClaimed") is not False:
+            raise SystemExit("MXM_EXP_ED60_SCOPE_NOT_DEV_WAVE2EVAL_ONLY:" + aid)
+        if int(t.get("hookFaults") or 0) != 0:
+            raise SystemExit("MXM_EXP_ED60_HOOK_FAULT:" + aid)
+        if ab.get("pistaA") is not True or ab.get("pistaB") is not True or ab.get("pistaATimeStopMode", "Standard") != arm["tsm"]:
+            raise SystemExit("MXM_EXP_ED60_FLAG_NOT_ISOLATED:" + aid)
+        c1 = s.get("expC1ConstraintCleanup")
+        if bool(isinstance(c1, dict) and c1.get("enabled") is True) is not arm["c1"]:
+            raise SystemExit("MXM_EXP_ED60_EXPC1_FLAG_NOT_ISOLATED:" + aid)
+        v3, v4 = ab.get("v3") or {}, ab.get("v4") or {}
+        if v3.get("factorA_classFamilyHorizonPooling") or v3.get("factorB_b2MultiHorizon") or v4.get("factorP_adapterPersistPostCooldown") \
+                or bool(v4.get("factorG_rejectVolCapClippedEntries")) is not bool(arm.get("v4g")) or "remediationR1" in s or "remediationD2" in s or "expS1" in s:
+            raise SystemExit("MXM_EXP_ED60_FOREIGN_FLAG_LEAK:" + aid)
+        if owner_spec_changed or any(ab.get(k) is not False for k in ("riskLimitsChanged", "softDemotedRelaxed", "xixaBreakerRelaxed")) \
+                or (ab.get("protectionMismatches") or []) != []:
+            raise SystemExit("MXM_EXP_ED60_PROTECTION_CHANGED:" + aid)
+        prm = {k: float(x) for k, x in (ab.get("pistaAParameters") or {}).items() if k in EXP_AB_PISTA_A_PREREGISTERED}
+        if prm != EXP_AB_PISTA_A_PREREGISTERED or not _v3_pista_b_params_ok(ab, False):
+            raise SystemExit("MXM_EXP_ED60_PARAMETERS_NOT_PREREGISTERED:" + aid)
+        for we in (t.get("windowEndUtcMs"), ab.get("windowEndUtcMs")):
+            if we is None or int(we) > OOS_BOUNDARY_MS:
+                raise SystemExit("MXM_EXP_ED60_WINDOW_AFTER_DEV_END:" + aid)
+    oos_rows = 0
+    for aid in ids:
+        guard = oos_boundary_guard(_rows(stage / aid / "exp_q1_opportunities.csv"), _rows(stage / aid / "cycles.csv"))
+        if guard["offending"]:
+            raise OosRowSeen(guard)
+        oos_rows += sum(int(guard.get(k, 0) or 0) for k in ("decisionsAfterBoundary", "decisionsEqualBoundaryRejectedNonH1", "exitsAfterBoundary",
+                                                            "entriesEqualBoundary", "entriesAfterBoundary", "unparsableRows"))
+    if oos_rows != 0:
+        raise SystemExit("MXM_EXP_ED60_OOS_ROWS_SEEN")
+    repro = {}
+    for arm in EXP_ED60_ARMS:
+        if arm["reference"] is None:
+            continue
+        run, ref = arm["reference"]
+        got = float(summaries[arm["arm_id"]]["netEur"])
+        repro[arm["arm_id"]] = {"referenceRun": run, "referenceNetEur": ref, "netEur": got, "toleranceEur": EXP_ED60_REPRO_TOL_EUR,
+                                "reproduced": abs(got - ref) <= EXP_ED60_REPRO_TOL_EUR}
+    evals = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
+    econ = {aid: _econ(e) for aid, e in evals.items()}
+    arms = {aid: _ed60_arm(stage, aid, summaries[aid]) for aid in ids}
+    pairs = {"%s__%s" % p: _ed60_pair(stage, *p) for p in EXP_ED60_PAIRS}
+    if not all(p["reconciliation"]["reconciled"] for p in pairs.values()):
+        raise SystemExit("MXM_EXP_ED60_PAIR_UNRECONCILED")
+    valid = all(r["reproduced"] for r in repro.values())
+    return {
+        "schema": "mxm.ed60.forensic-reading.v1", "optIn": "--exp-ed60-forensic", "scope": EXP_AB_SCOPE, "replayCloudParityClaimed": False,
+        "window": DEV_WINDOW, "universe": list(ROSTER_17), "oos_rows_seen": 0, "decisionNeutral": True,
+        "arms": {a["arm_id"]: a["role"] for a in EXP_ED60_ARMS}, "reproduction": repro, "forensicValid": valid,
+        "econ": econ, "phenomena": arms, "p5_pairDecomposition": pairs,
+        "preregisteredHypotheses": _ed60_hypotheses(arms, pairs),
+        "authority": "Mxm.Core native Wave2Eval (no Python portfolio simulator); Python only joins private ledgers by ID and aggregates",
+        "verdict_epistemic": "UNDEMONSTRATED",
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--window", required=True)
@@ -2717,6 +3121,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (EXP-AB+C1 V3, scope DEV_WAVE2EVAL_ONLY): run the 2x2 arms V2_control, V3A (class x family x horizon pooling), V3B (B2 H {8,12,24}), V3AB on roster 17 (no U25) with the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v1v2 and --exp-universe-supplement-dev")
     ap.add_argument("--exp-ab-c1-v4", action="store_true", default=False,
                     help="opt-in (EXP-AB+C1 V4, scope DEV_WAVE2EVAL_ONLY): run the 2x2 arms V2_control, V4P (persistent-evidence cooldown probe), V4G (reject stop-geometry clamped Track B entries), V4PG on roster 17 (no U25, B2 H24 only) with the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v1v2, --exp-ab-c1-v3 and --exp-universe-supplement-dev")
+    ap.add_argument("--exp-ed60-forensic", action="store_true", default=False,
+                    help="opt-in (ED60 forensic causal telemetry, scope DEV_WAVE2EVAL_ONLY): run the 5 decision-neutral forensic arms ED60_V2_control, ED60_V2_C1off, ED60_B_C1on, ED60_B_C1off, ED60_V4G (Factor P excluded) on roster 17 (no U25, B2 H24 only) with P0 reproduction, the 8 OWNER phenomena and the preregistered Ed. 60 hypotheses; exclusive with every prior EXP-AB / EXP-UX opt-in")
     ap.add_argument("--exp-ab-2x2", action="store_true", default=False,
                     help="opt-in (EXP-AB, scope DEV_WAVE2EVAL_ONLY): add the PURE 2x2 factorial arms N1_control, N1_pistaA, B_legacyExit, B_pistaA (all on roster 17) with preregistered gates, plus the separate universe-attribution arm U25_B_pistaA (compared only with B_pistaA)")
     ap.add_argument("--exp-universe-supplement-dev", action="store_true", default=False,
@@ -2726,7 +3132,7 @@ def main(argv: list[str] | None = None) -> int:
                           r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
                           exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2,
                           exp_universe_supplement_dev=a.exp_universe_supplement_dev, exp_ab_c1_v3=a.exp_ab_c1_v3,
-                          exp_ab_c1_v4=a.exp_ab_c1_v4)
+                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0

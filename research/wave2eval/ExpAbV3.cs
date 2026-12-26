@@ -248,7 +248,7 @@ internal sealed partial class ExpAbFlags
         var sess = new SortedDictionary<string, (string S, string F, int H, string B, string R, decimal[] V)>(StringComparer.Ordinal);
         foreach (var c in closed)
         {
-            var fam = _familyById.TryGetValue(c.Id, out var f) ? f : "UNKNOWN";
+            var fam = ResolveClosedFamily(c, _familyById); // ED60: family authority = ClosedCycle.FamilyId (fail-closed)
             var b = V3SessionBucketLabels[DateTimeOffset.FromUnixTimeMilliseconds(c.EntryMs).UtcDateTime.Hour / 4];
             var reason = c.ExitReason ?? string.Empty;
             var k = string.Join("|", c.Symbol, fam, c.Horizon.ToString("D4", Inv), b, reason);
@@ -310,7 +310,8 @@ internal sealed partial class ExpAbFlags
         foreach (var g in closed.GroupBy(c => c.Id, StringComparer.Ordinal))
         {
             var c = g.First();
-            if (!_familyById.TryGetValue(c.Id, out var fam) || fam != CausalPistaBSignalEngine.FamilyB2) continue;
+            var fam = ResolveClosedFamily(c, _familyById); // ED60: family authority = ClosedCycle.FamilyId (fail-closed)
+            if (fam != CausalPistaBSignalEngine.FamilyB2) continue;
             b2Positions++;
             if (!_v3B2Sig.TryGetValue((c.Symbol, c.Horizon, c.Direction), out var list)) { unmatched++; continue; }
             (long T, string Source, double? AgeHours)? hit = null;

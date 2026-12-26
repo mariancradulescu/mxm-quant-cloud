@@ -414,6 +414,7 @@ FA, FB, FT = "expAbV3ClassFamilyHorizonPooling", "expAbV3B2MultiHorizon", "expAb
 class NativeV3(unittest.TestCase):
     run_native = V.NativeByteIdentity.run_native
     assert_same = V.NativeByteIdentity.assert_same
+    assert_same_modulo_d3 = V.NativeByteIdentity.assert_same_modulo_d3
 
     @classmethod
     def setUpClass(cls):
@@ -449,7 +450,7 @@ class NativeV3(unittest.TestCase):
         for mode in MODES:
             base = self.run_native(self.base_dll, mode, "baseV2", V2_FLAGS)
             r = self.run_native(self.dll, mode, "v2-v3false", dict(V2_FLAGS, **{FA: False, FB: False, FT: False}))
-            self.assert_same(base, r, (mode, "V2"))
+            self.assert_same_modulo_d3(base, r, (mode, "V2"))  # ED60 D3 family fix: decisions identical, UNKNOWN rows only
             self.assertNotIn("v3", json.loads((r["out"] / "native_summary.json").read_text())["expAb"])
 
     def test_v3_passive_telemetry_decision_neutral_on_every_factor_combination(self):

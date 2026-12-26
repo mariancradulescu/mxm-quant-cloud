@@ -160,6 +160,21 @@ EXACT_ADDED |= {
     "if (abFlags.RejectStopGeometry(s.Symbol, s.FamilyId, s.Horizon, s.Direction, t.AssetClass, closeTime, h1StepIndex)) { S1Resolve(ExpAbFlags.ReasonStopGeometryClamped); Count(ExpAbFlags.ReasonStopGeometryClamped); continue; } // EXP-AB+C1 V4 Factor G: reject a Track B candidate whose requested stop exceeds the 2.5% cap (identity unless V4 G is on)",
 }
 
+# ED60 forensic causal telemetry (2026-12-26, scope DEV_WAVE2EVAL_ONLY, DIRECTOR ask-ikywfh): passive hooks that are no-ops unless
+# "expEd60ForensicTelemetry" is true, plus the FLOOR_GUARD UNKNOWN family fix (ClosedCycle.FamilyId set from Position.FamilyId; not
+# written to cycles.csv). Default-OFF byte identity and A x B decision neutrality are proven by research/test_exp_ed60_forensic.py.
+EXACT_ADDED |= {
+    'FamilyId = p.FamilyId, // ED60: entry family on the closed leg (passive; FLOOR_GUARD UNKNOWN fix)',
+    'ed60.ObserveAllocator(closeTime, s.Symbol, s.Horizon, s.Direction, s.FamilyId, t.AssetClass, rawGrossBps, calEst.CalibratedGrossEdgeBps, calEst.EffectiveObservations, warmupBlendW, adapterEval.TrustMultiplier, calibratedGrossBps, stopTailBpsCand, bar.MidC, cv, cand.ExpectedGrossPerUnitEur, cand.ExpectedCostPerUnitEur, stopTailPerUnitEurCand, decision.Reason, decision.VolumeUnits, decision.BreakerTripped, minU, preCapUnits, decision.FrontierVolume, equityAtClose); // ED60: passive allocator input decomposition (adaptive memory channels; no-op unless on)',
+    'ed60.ObserveOpen(closeTime, positions[^1], t.AssetClass, t.Contract.MinimumUnits); // ED60: passive open record (ID chain decision -> position; no-op unless on)',
+    'ed60.ObserveRawCandidates(closeTime, rawCandidates.Count); // ED60: passive count of unified raw candidates (no-op unless on)',
+    'ed60.ObserveStep(closeTime, decisions); // ED60: passive per-step delta of the native decision counters (no-op unless on)',
+    'ed60.ObserveTradable(closeTime, compactAlphaSignals.Count); // ED60: passive count of tradable entry signals after the canonical partition (no-op unless on)',
+    'if (ed60.Enabled) summary["expEd60Forensic"] = ed60.Telemetry(tradeFromMs, endMs, closed, decisions, abFlags, outDir); // ED60: passive forensic telemetry + private per-ID ledgers (opt-in)',
+    'public string FamilyId = ""; // ED60: entry family carried by every closed leg (authority for family attribution; FLOOR_GUARD UNKNOWN fix); not written to cycles.csv',
+    'var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)',
+}
+
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
