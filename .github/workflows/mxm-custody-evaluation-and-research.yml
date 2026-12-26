@@ -116,6 +116,16 @@ on:
         required: false
         type: boolean
         default: false
+      exp_dev_warmup_prefix_enabled:
+        description: 'EXP-DEV warm-up prefix opt-in, scope DEV_WAVE2EVAL_ONLY (profiles wave2_custody_eval and track_c_dev_exp_q1_attribution, Dev window annual_2024_2025 only): true = accept authentic read-only h1_m5_bid_ask warm-up prefix collections strictly before 2024-10-01 (complete, TERMS_CAPTURED, oos_rows_seen 0, covering >= 30 days and contiguous at 2024-10-01) for every evaluated symbol, prepend them to the annual_2024_2025 bars and set tradeFromMs = 2024-10-01T00:00:00Z so active trading covers the 365 days 2024-10-01..2025-10-01 (12 full calendar months). Requires warmup_prefix_dev_collection_run_ids. Composes with the EXP-AB/C1/V1-V4/UX opt-ins. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
+      warmup_prefix_dev_collection_run_ids:
+        description: 'Comma-separated read-only collection run ids of the authentic pre-2024-10-01 warm-up prefix (e.g. 2024-08-27..2024-10-01 UTC). Only allowed when exp_dev_warmup_prefix_enabled=true (otherwise fail-closed); required non-empty when it is true.'
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -160,6 +170,8 @@ jobs:
           IN_EXP_AB_C1_V3: ${{ inputs.exp_ab_c1_v3 }}
           IN_EXP_AB_C1_V4: ${{ inputs.exp_ab_c1_v4 }}
           IN_EXP_UNIVERSE_SUPPLEMENT_DEV: ${{ inputs.exp_universe_supplement_dev }}
+          IN_EXP_DEV_WARMUP_PREFIX_ENABLED: ${{ inputs.exp_dev_warmup_prefix_enabled }}
+          IN_WARMUP_PREFIX_DEV_RUN_IDS: ${{ inputs.warmup_prefix_dev_collection_run_ids }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -272,6 +284,26 @@ jobs:
               raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_REQUIRES_EXP_AB_C1_V1V2")
           if exp_ux and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1):
               raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_EXCLUDES_OTHER_OPT_INS")
+          # EXP-DEV warm-up prefix (opt-in, default OFF): orthogonal to the EXP-AB/C1/V/UX opt-ins; Dev-only, fail-closed.
+          wp_raw = os.environ.get("IN_EXP_DEV_WARMUP_PREFIX_ENABLED", "").strip().lower()
+          if wp_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_INVALID")
+          wp_on = wp_raw == "true"
+          wp_ids_raw = os.environ.get("IN_WARMUP_PREFIX_DEV_RUN_IDS", "").strip()
+          wp_ids = []
+          if not wp_on:
+              if wp_ids_raw:
+                  raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_RUN_IDS_WITHOUT_OPT_IN")
+          else:
+              if profile not in ("wave2_custody_eval", "track_c_dev_exp_q1_attribution") or window != "annual_2024_2025" or engine != "clean_slate_mhtsr":
+                  raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_DEV_ONLY")
+              if not wp_ids_raw:
+                  raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_RUN_IDS_REQUIRED")
+              if not re.fullmatch(r"[0-9]+(,[0-9]+)*", wp_ids_raw):
+                  raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_RUN_IDS_INVALID")
+              wp_ids = wp_ids_raw.split(",")
+              if len(set(wp_ids)) != len(wp_ids):
+                  raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_RUN_IDS_DUPLICATE")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -391,6 +423,10 @@ jobs:
               plan["expAbC1V4"] = True  # EXP-AB+C1 V4 2x2 opt-in only; absent when false so the default plan is unchanged
           if exp_ux:
               plan["expUniverseSupplementDev"] = True  # EXP-UX opt-in only; absent when false so the default plan is unchanged
+          if wp_on:
+              # EXP-DEV warm-up prefix opt-in only; absent when false so the default plan is unchanged
+              plan["expDevWarmupPrefixEnabled"] = True
+              plan["warmupPrefixDevCollectionRunIds"] = wp_ids
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")

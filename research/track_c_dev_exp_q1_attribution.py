@@ -690,6 +690,12 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     if exp_universe_supplement_dev and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1_passive or exp_ab_2x2 or exp_ab_c1_combined):
         raise SystemExit("MXM_EXP_UX_UNIVERSE_SUPPLEMENT_EXCLUDES_OTHER_OPT_INS")
     ux_universe = _exp_ux_validate_staged_universe(work) if exp_universe_supplement_dev else None
+    # EXP-DEV warm-up prefix (opt-in via the workflow plan, default OFF): inert unless the plan enables it.
+    from research import mxm_wave2_custody_eval as _w2e
+    wp_ids = _w2e.warmup_prefix_request(_w2e.load_plan())
+    if wp_ids is not None and window != DEV_WINDOW:
+        raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_DEV_ONLY_VIOLATION")
+    wp_arms: dict[str, Any] = {}
     if exp_ab_c1_combined and exp_ab_2x2:
         raise SystemExit("MXM_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
     if exp_ab_c1_v1v2 and (exp_ab_2x2 or exp_ab_c1_combined):
@@ -760,6 +766,16 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         if rc not in (0, 3, 4):
             raise SystemExit("MXM_EXP_Q1_NATIVE_ARM_FAILED:%s:%d" % (aid, rc))
         rep = json.loads((arm_out / "wave2_custody_evaluation.json").read_text())
+        if wp_ids is not None:
+            wpr = rep.get("warmupPrefix")
+            if (not isinstance(wpr, dict) or wpr.get("warmupPrefixEnabled") is not True
+                    or list(wpr.get("warmupPrefixRunIds") or []) != list(wp_ids)
+                    or wpr.get("tradeFromUtc") != "2024-10-01T00:00:00Z" or (rep.get("window") or {}).get("tradeFromUtc") != "2024-10-01T00:00:00Z"
+                    or wpr.get("scope") != "DEV_WAVE2EVAL_ONLY" or wpr.get("replayCloudParityClaimed") is not False):
+                raise SystemExit("MXM_EXP_Q1_WARMUP_PREFIX_NOT_APPLIED:" + aid)
+            wp_arms[aid] = wpr
+        elif "warmupPrefix" in rep:
+            raise SystemExit("MXM_EXP_Q1_WARMUP_PREFIX_UNEXPECTED:" + aid)
         roster = sorted(_find(rep, "roster") or [])
         if not exp_universe_supplement_dev:
             if tuple(roster) != ROSTER_25:
@@ -849,6 +865,16 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         report["expAbC1V3"] = exp_ab_c1_v3_rep
     if exp_ab_c1_v4_rep is not None:
         report["expAbC1V4"] = exp_ab_c1_v4_rep
+    if wp_ids is not None:
+        first = wp_arms[arms[0]["arm_id"]]
+        report["warmupPrefix"] = {
+            "warmupPrefixEnabled": True, "warmupPrefixRunIds": list(wp_ids),
+            "prefixWindowUtc": first.get("prefixWindowUtc"), "tradeFromUtc": "2024-10-01T00:00:00Z",
+            "endUtc": first.get("endUtc"), "activeTradingDays": first.get("activeTradingDays"),
+            "activeCalendarMonths": 12, "armsApplied": sorted(wp_arms),
+            "scope": "DEV_WAVE2EVAL_ONLY", "replayCloudParityClaimed": False, "oos_rows_seen": 0,
+            "economicVerdict": "UNDEMONSTRATED",
+        }
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
