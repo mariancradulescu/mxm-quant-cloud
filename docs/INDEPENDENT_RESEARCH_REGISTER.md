@@ -1,3 +1,33 @@
+# MXM — Ediția 60 · E250–E252 · 26 decembrie 2026
+
+Audit documentar extern. Echipa rămâne sub controlul OWNER. Nicio rulare nouă. E252 este parțial. E253–E259 rămân deschise. Edițiile documentare 58 și 59 preced această analiză în cronologie. Textul anterior rămâne intact mai jos.
+
+## Probe și metodă
+
+GitHub Actions 51817011817 artefact 17860639656 (a0), 51799411516 artefact 17854288587 (a1). SHA256 arhive în această ordine
+- beb5f508400e946629956b15835e592f76c79a9fdedb1e1b0292a711c9b1fc57
+- 0aa734098a3a168ef27d652db9e1e3d13d64d6ff064159bc70d28fbea04ae42a
+
+110/110 intrări SHA256SUMS verificate per arhivă. Recalcul din arms/*/native_summary.json, inclusiv expAb.symbolMonthExitReason[FamilyHorizon].rows, reconciliere sumă netEur_NET la 1e-6 EUR. Fișierele individuale cycles, opportunities și executed sunt sigilate. Fără decriptare sau reproducere tick. OWNER_SPEC L12,37,107,119 permite istoric expus, cu expunerea declarată, controlul anticipării și analiza separată a generalizării. Dev repetat. Evaluare integrată de 12 luni consecutive încă nedovedită pentru V2. Prima bară 01.10.2024, tradeFrom 31.10.2024, end 01.10.2025 UTC, 335 zile între ultimele două. Extinde încălzirea în trecut pe surse autentice pentru calificare. Fără așteptare calendaristică sau cerință OOS de 12 luni.
+
+## E250 — V2_timeStopAdverseOnly
+
+300 EUR + 54,703478 brut mid − 10,075101 spread − 2,592802 comision − 4,859060 slippage + 6,594864 swap ≈ 343,771379 EUR. NET fără swap prin scădere contabilă +37,176514. PF raportat 1,36875. DD anvelopă 6,91564% în model. Observația IA-1285-M5 rămâne deschisă.
+
+Equity la 31 decembrie 342,202032. Primele 62 zile +42,202032 (96,41% din NET), restul de 273 zile +1,569347 EUR. B2 +40,497, B1 +3,274. USDJPY +27,198 și EURUSD +17,424 depășesc împreună întregul NET. Patru perechi FX (cele două plus GBPUSD și EURJPY) +50,65555, rest −6,88417. În 2025 FX +10,01971 și rest −8,45036. Atribuire pe luna ieșirii, fără concluzie de excludere retrospectivă. 59 reduceri +37,714851, componente de închidere integrală +6,056528. Reducerile nu sunt cicluri suplimentare. Categorii de ieșire condiționate de traseu, fără efect cauzal dedus. 31 din 84 poziții cu MFE >=20 bps au încheiat la <=0 conform indicatorului executabil, fără profit recuperabil garantat. În V1 GBPUSD FLOOR_GUARD noiembrie 2024 are familie UNKNOWN (−0,599764), de reconciliat înainte de comparații pe familii.
+
+## E251 — C1, populații și expunere
+
+a1 B_pistaA_C1off → B_pistaA_C1on. Semnale tranzacționabile trimise 1436 → 2944, cicluri 95 → 144. NET 14,086392 → 41,024062 (+26,937670). Contribuția celor patru FX 0 → +51,498758, restul +14,086392 → −10,474696. Pe ianuarie–septembrie 2025 variația equity OFF +15,628026 față de ON −6,304549. V2 recuperează până la +1,569347 în același segment. C1 schimbă populația. Nu se poate atribui separat volumul, marja sau calitatea semnalului din agregate. Perechi pe aceeași oportunitate, direcție, moment, orizont și familie, compară la volum comun fezabil și apoi nativ. Separă intrări exclusive, costuri, ocupare și oportunități dislocate. Reconciliere pe portofoliu unic înainte de atribuirea diferenței. Fără relaxări.
+
+## E252 — deficit săptămânal și semnale respinse (parțial)
+
+V2 0/47 săptămâni eligibile HARD21, maxim 17, nouă cu zero. Suma eligibleWeekRoundTrips 137 din 141, verifică cele 4 la limite, fără a le realoca. Primele 9 săptămâni eligibile 77, următoarele 38 doar 60. Noiembrie 249 semnale tradablePassed și 59 ieșiri neparțiale, august 295 și 5. Fluxuri lunare distincte, nu rate pe cohorte. 2811 evenimente decisions, inclusiv 1510 NO_NET_EDGE, 458 GRANULARITY_FRONTIER, 169 TWO_TIER_STRESS_WCL_CAP și doar 2 SOFT_DEMOTED directe. 144 admiteri în decisions, 141 admittedEntries, două SKIP_CROSSED_FILL_QUOTE și un SKIP_NO_NEXT_EXECUTABLE_QUOTE. Coincidență numerică de verificat pe ID. ShadowReplay 2800 maturizate, medie −7,84695 bps, populație diferită. Nu deduce profit din numărul respingerilor.
+
+La reluare corelează în mediul autorizat evenimentele prin ID, lună de semnal și săptămână eligibilă. Urmărește candidat → scor → decizie → fill → reduceri → închidere, cu motiv și stare XIX-A anterioară inclusiv suprimări înaintea deciziei. Măsoară contrafactual NET finanțabil și deplasarea celorlalte poziții. Dacă lipsesc ID sau motive explicite marchează necunoscut. Pentru V4 #1293 controlează identitatea V2, efectele P/G și interacțiunea lor, inclusiv ianuarie–septembrie, risc, HARD21 și costuri. Segmentul este diagnostic expus, nu criteriu de optimizare retrospectivă. Nu confunda două respingeri directe cu impactul total al memoriei. DEV_WAVE2EVAL_ONLY, UNDEMONSTRATED, zero activare.
+
+---
+
 # Addendum independent — 25 decembrie 2026 · Ediția documentară 59
 
 **Autorizație permanentă OWNER:** consemnarea proactivă a observațiilor relevante ori de câte ori auditorul consideră necesar, fără reconfirmare individuală. Exclusiv documentar; nu autorizează intervenții în cod/main, mesaje către Grok sau execuții. Nu este experiment E250.
