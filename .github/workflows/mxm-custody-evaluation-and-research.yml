@@ -116,6 +116,11 @@ on:
         required: false
         type: boolean
         default: false
+      exp_ab_c1_v5:
+        description: 'EXP-AB+C1 V5 2x2 opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_universe_supplement_dev=true and therefore exp_ab_c1_v1v2=true): true = add the arms V5U (Factor U: ex-ante asset class / factor for the 9 unknown-class Dev supplement symbols, root-cause fix of their silenced Track B B2), V5R (Factor R: break-even on the remainder after a non-Track-A partial, Track A rule-1 cost cover, stop only tightened) and V5UR on the assembled Dev universe, control UX_V2_C1on (P0 = run 51958373101), Holm m=3 and preregistered gates P0..P8. No protection relaxed. Exclusive with exp_ab_2x2, exp_ab_c1_combined, exp_ab_c1_v3, exp_ab_c1_v4 and exp_ed60_forensic. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
       exp_universe_supplement_dev:
         description: 'EXP-UX Dev universe supplement opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_ab_c1_v1v2=true): true = accept the 3 preregistered supplemental Dev run ids 50680886349,50712703160,50712722422 as a prefix plus additional validated Dev supplemental run ids, and add the separate extended-universe arm UX_V2_C1on (V2_timeStopAdverseOnly + EXP-C1, no roster17 filter) beside the roster17 reference arms. Default false = unchanged.'
         required: false
@@ -178,6 +183,7 @@ jobs:
           IN_EXP_UNIVERSE_SUPPLEMENT_DEV: ${{ inputs.exp_universe_supplement_dev }}
           IN_EXP_DEV_WARMUP_PREFIX_ENABLED: ${{ inputs.exp_dev_warmup_prefix_enabled }}
           IN_WARMUP_PREFIX_DEV_RUN_IDS: ${{ inputs.warmup_prefix_dev_collection_run_ids }}
+          IN_EXP_AB_C1_V5: ${{ inputs.exp_ab_c1_v5 }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -322,6 +328,19 @@ jobs:
           # both true is rejected fail-closed. Either one alone is unaffected.
           if exp_ed60 and wp_on:
               raise SystemExit("MXM_RESEARCH_EXP_ED60_FORENSIC_EXCLUDES_WARMUP_PREFIX")
+          exp_ab_v5_raw = os.environ.get("IN_EXP_AB_C1_V5", "").strip().lower()
+          if exp_ab_v5_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_INVALID")
+          exp_ab_v5 = exp_ab_v5_raw == "true"
+          if exp_ab_v5 and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_DEV_ONLY")
+          if exp_ab_v5 and not exp_ux:
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_REQUIRES_EXP_UNIVERSE_SUPPLEMENT_DEV")
+          if exp_ab_v5 and (exp_ab or exp_ab_c1 or exp_ab_v3 or exp_ab_v4 or exp_ed60):
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_EXCLUDES_PRIOR_EXP_AB_AND_ED60_OPT_INS")
+          # EXP-AB+C1 V5 and exp_dev_warmup_prefix_enabled are MUTUALLY EXCLUSIVE: the V5 P0 control reference (51958373101) has no warm-up prefix.
+          if exp_ab_v5 and wp_on:
+              raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_EXCLUDES_WARMUP_PREFIX")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -447,6 +466,8 @@ jobs:
               # EXP-DEV warm-up prefix opt-in only; absent when false so the default plan is unchanged
               plan["expDevWarmupPrefixEnabled"] = True
               plan["warmupPrefixDevCollectionRunIds"] = wp_ids
+          if exp_ab_v5:
+              plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -633,7 +654,8 @@ jobs:
                               + (["--exp-ab-c1-v3"] if plan.get("expAbC1V3") is True else [])
                               + (["--exp-ab-c1-v4"] if plan.get("expAbC1V4") is True else [])
                               + (["--exp-ed60-forensic"] if plan.get("expEd60Forensic") is True else [])
-                              + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else []),
+                              + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else [])
+                              + (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"

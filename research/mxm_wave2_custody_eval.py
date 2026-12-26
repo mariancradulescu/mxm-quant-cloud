@@ -3913,6 +3913,12 @@ def evaluate(args) -> int:
         cfg_payload["expAbV4RejectVolCapClippedEntries"] = True  # EXP-AB+C1 V4 Factor G: reject Track B entries whose requested stop > 2.5% (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ed60_forensic_telemetry", False):
         cfg_payload["expEd60ForensicTelemetry"] = True  # ED60 forensic causal telemetry + private per-ID ledgers (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_v5_passive_telemetry", False):
+        cfg_payload["expAbC1V5PassiveTelemetry"] = True  # EXP-AB+C1 V5: passive class-map audit + Factor R counterfactual counters (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_v5_class_map_completion", False):
+        cfg_payload["expAbV5ClassMapCompletion"] = True  # EXP-AB+C1 V5 Factor U: ex-ante class / factor for unknown-class Dev supplement symbols (decision-changing, opt-in, Dev)
+    if getattr(args, "exp_ab_v5_remainder_break_even", False):
+        cfg_payload["expAbV5RemainderBreakEven"] = True  # EXP-AB+C1 V5 Factor R: break-even on the remainder after a non-Track-A partial (decision-changing, risk-reducing, opt-in, Dev)
     if getattr(args, "exp_ab_v3_b2_multi_horizon", False):
         cfg_payload["expAbV3B2MultiHorizon"] = True  # EXP-AB+C1 V3 Factor B: B2 emits at H {8, 12, 24} (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
@@ -4159,6 +4165,12 @@ def main(argv=None) -> int:
                    help="EXP-AB+C1 V4 Factor G (opt-in, Dev, requires --exp-ab-pista-b): reject Track B entries whose requested stop exceeds the 2.5% cap")
     e.add_argument("--exp-ed60-forensic-telemetry", action="store_true", default=False,
                    help="ED60 forensic causal telemetry (opt-in, Dev): ID-correlated passive telemetry + private per-ID ledgers; decision-neutral")
+    e.add_argument("--exp-ab-c1-v5-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 V5 (opt-in, Dev): passive class-map audit and Factor R counterfactual counters; decision-neutral")
+    e.add_argument("--exp-ab-v5-class-map-completion", action="store_true", default=False,
+                   help="EXP-AB+C1 V5 Factor U (opt-in, Dev, requires --exp-ab-pista-b): ex-ante asset class / factor for the unknown-class Dev supplement symbols")
+    e.add_argument("--exp-ab-v5-remainder-break-even", action="store_true", default=False,
+                   help="EXP-AB+C1 V5 Factor R (opt-in, Dev, requires --exp-ab-pista-a): break-even (Track A rule-1 cost cover) on the remainder after a non-Track-A partial; stop only tightened")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

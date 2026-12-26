@@ -175,6 +175,12 @@ EXACT_ADDED |= {
     'var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)',
 }
 
+# EXP-AB+C1 V5 (2026-12-26, scope DEV_WAVE2EVAL_ONLY, Ed. 60 causal synthesis): one load-time hook, an exact identity unless a V5
+# key is true ("expAbV5ClassMapCompletion" / "expAbV5RemainderBreakEven" / "expAbC1V5PassiveTelemetry"). Default-OFF byte identity
+# and the Factor U / R mechanics are proven by research/test_exp_ab_c1_v5.py and the Wave2Eval --selftest EXPABC1V5_* witnesses.
+EXACT_ADDED |= {
+    "abFlags.ApplyV5ClassMap(terms); // EXP-AB+C1 V5 Factor U: ex-ante class / factor for the unknown-class Dev supplement symbols (identity unless V5 is on)",
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
