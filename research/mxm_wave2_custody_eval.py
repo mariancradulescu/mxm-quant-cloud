@@ -3919,6 +3919,12 @@ def evaluate(args) -> int:
         cfg_payload["expAbV5ClassMapCompletion"] = True  # EXP-AB+C1 V5 Factor U: ex-ante class / factor for unknown-class Dev supplement symbols (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_v5_remainder_break_even", False):
         cfg_payload["expAbV5RemainderBreakEven"] = True  # EXP-AB+C1 V5 Factor R: break-even on the remainder after a non-Track-A partial (decision-changing, risk-reducing, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_v6_passive_telemetry", False):
+        cfg_payload["expAbC1V6PassiveTelemetry"] = True  # EXP-AB+C1 V6: passive class pool / priority tuple / counterfactual Q-P counters (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_v6_hard_class_demotion", False):
+        cfg_payload["expAbV6HardClassDemotion"] = True  # EXP-AB+C1 V6 Factor Q: hard class x family x horizon demotion (decision-changing, only adds rejections, opt-in, Dev)
+    if getattr(args, "exp_ab_v6_headroom_reservation", False):
+        cfg_payload["expAbV6HeadroomReservation"] = True  # EXP-AB+C1 V6 Factor P: headroom reservation for the priority tuple (decision-changing, only adds rejections, opt-in, Dev)
     if getattr(args, "exp_ab_v3_b2_multi_horizon", False):
         cfg_payload["expAbV3B2MultiHorizon"] = True  # EXP-AB+C1 V3 Factor B: B2 emits at H {8, 12, 24} (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
@@ -4171,6 +4177,12 @@ def main(argv=None) -> int:
                    help="EXP-AB+C1 V5 Factor U (opt-in, Dev, requires --exp-ab-pista-b): ex-ante asset class / factor for the unknown-class Dev supplement symbols")
     e.add_argument("--exp-ab-v5-remainder-break-even", action="store_true", default=False,
                    help="EXP-AB+C1 V5 Factor R (opt-in, Dev, requires --exp-ab-pista-a): break-even (Track A rule-1 cost cover) on the remainder after a non-Track-A partial; stop only tightened")
+    e.add_argument("--exp-ab-c1-v6-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 V6 (opt-in, Dev): passive class pool, priority tuple and counterfactual Factor Q / P counters; decision-neutral")
+    e.add_argument("--exp-ab-v6-hard-class-demotion", action="store_true", default=False,
+                   help="EXP-AB+C1 V6 Factor Q (opt-in, Dev, requires --exp-ab-pista-b): hard class x family x horizon demotion (Core defaults); only adds rejections")
+    e.add_argument("--exp-ab-v6-headroom-reservation", action="store_true", default=False,
+                   help="EXP-AB+C1 V6 Factor P (opt-in, Dev, requires --exp-ab-pista-b): headroom reservation for the priority tuple at its min-lot WCL; only adds rejections")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

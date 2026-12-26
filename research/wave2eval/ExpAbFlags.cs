@@ -50,7 +50,7 @@ internal sealed partial class ExpAbFlags
     internal bool V3A { get; }
     internal bool V3B { get; }
     internal bool V3Tel { get; }
-    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel || V4P || V4G || V4Tel || V5U || V5R || V5Tel;
+    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel || V4P || V4G || V4Tel || V5U || V5R || V5Tel || V6Q || V6P || V6Tel;
 
     private readonly CausalAsymmetricExitConfig _aCfg = CausalAsymmetricExitConfig.Preregistered;
     private readonly Dictionary<string, CausalAsymmetricExitState> _aState = new(StringComparer.Ordinal);
@@ -72,8 +72,13 @@ internal sealed partial class ExpAbFlags
 
     private ExpAbFlags(bool passive, bool a, bool b, bool combined = false, bool v1v2 = false,
         CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard, bool v3a = false, bool v3b = false, bool v3tel = false,
-        bool v4p = false, bool v4g = false, bool v4tel = false, bool v5u = false, bool v5r = false, bool v5tel = false)
+        bool v4p = false, bool v4g = false, bool v4tel = false, bool v5u = false, bool v5r = false, bool v5tel = false,
+        bool v6q = false, bool v6p = false, bool v6tel = false)
     {
+        V6Q = v6q;
+        V6P = v6p;
+        V6Tel = v6tel || v6q || v6p; // the V6 factor arms always carry the V6 passive telemetry
+        _v6Pool = V6Tel ? NewV6Pool() : null; // V6 class pool: Core default adapter configuration (no new parameter); null when V6 is off
         V5U = v5u;
         V5R = v5r;
         V5Tel = v5tel || v5u || v5r; // the V5 factor arms always carry the V5 passive telemetry
@@ -141,7 +146,8 @@ internal sealed partial class ExpAbFlags
         var (v3a, v3b, v3tel) = ReadV3(cfg, b);
         var (v4p, v4g, v4tel) = ReadV4(cfg, b, v3a, v3b);
         var (v5u, v5r, v5tel) = ReadV5(cfg, a, b, v3a, v3b, v4p, v4g);
-        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel, v4p, v4g, v4tel, v5u, v5r, v5tel);
+        var (v6q, v6p, v6tel) = ReadV6(cfg, b, v3a, v3b, v3tel, v4p, v4g, v4tel, v5r);
+        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel, v4p, v4g, v4tel, v5u, v5r, v5tel, v6q, v6p, v6tel);
     }
 
     /// <summary>Absent -> Standard. Only the exact strings "Standard", "Disabled", "AdverseOnly" are accepted (fail-closed).</summary>
@@ -418,6 +424,7 @@ internal sealed partial class ExpAbFlags
         if (V3A || V3B || V3Tel) AddV3Telemetry(t, closed);
         if (V4P || V4G || V4Tel) AddV4Telemetry(t, closed);
         AddV5Telemetry(t); // V5: identity (no key) when every V5 flag is off
+        AddV6Telemetry(t, protections); // V6: identity (no key) when every V6 flag is off
         if (Combined)
         {
             t["combinedPassiveTelemetry"] = true;
@@ -779,6 +786,7 @@ internal sealed partial class ExpAbFlags
         SelfTestV3(check, canonical, end);
         SelfTestV4(check, canonical, end);
         SelfTestV5(check, canonical, end);
+        SelfTestV6(check, canonical, end);
         SelfTestEd60Family(check, canonical, end);
         ExpEd60Forensic.SelfTest(check);
     }

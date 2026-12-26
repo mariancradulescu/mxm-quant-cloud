@@ -181,6 +181,13 @@ EXACT_ADDED |= {
 EXACT_ADDED |= {
     "abFlags.ApplyV5ClassMap(terms); // EXP-AB+C1 V5 Factor U: ex-ante class / factor for the unknown-class Dev supplement symbols (identity unless V5 is on)",
 }
+# EXP-AB+C1 V6 (2026-12-26, scope DEV_WAVE2EVAL_ONLY, V6-EPA Option 1): two decision hooks, an exact identity unless a V6 key is
+# true ("expAbV6HardClassDemotion" / "expAbV6HeadroomReservation" / "expAbC1V6PassiveTelemetry"). Factor P can only reject a control
+# admission (runtime zero-relaxation witness). Proven by research/test_exp_ab_c1_v6.py and the Wave2Eval --selftest EXPABC1V6_* witnesses.
+EXACT_ADDED |= {
+    "abFlags.ObserveV6MinLotWcl(s.Symbol, s.FamilyId, s.Timeframe, t, minLotWclEur, closeTime); // EXP-AB+C1 V6 Factor P: causal min-lot WCL of the candidate tuple (identity unless V6 is on)",
+    "if (abFlags.RejectV6Headroom(decision, s.Symbol, s.FamilyId, s.Timeframe, t, closeTime)) { Count(ExpAbFlags.ReasonV6HeadroomReservation); S1Resolve(ExpAbFlags.ReasonV6HeadroomReservation); continue; } // EXP-AB+C1 V6 Factor P: headroom reservation, only rejects a control admission (identity unless V6 P is on)",
+}
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',
     "private static int Run(string h1Path, string m5Path, string termsPath, string configPath, string outDir, string? gapsPath)",
