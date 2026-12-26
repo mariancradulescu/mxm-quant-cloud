@@ -293,7 +293,7 @@ internal sealed partial class ExpAbFlags
         }
         foreach (var c in closed)
         {
-            var fam = _familyById.TryGetValue(c.Id, out var fm) ? fm : "UNKNOWN";
+            var fam = ResolveClosedFamily(c, _familyById); // ED60: family authority = ClosedCycle.FamilyId (fail-closed)
             if (fam != CausalPistaBSignalEngine.FamilyB1 && fam != CausalPistaBSignalEngine.FamilyB2) continue;
             var k = (clampedIds.Contains(c.Id) ? "CLAMPED" : "UNCLAMPED") + "|" + fam;
             if (!bucket.TryGetValue(k, out var b)) bucket[k] = b = new double[3];

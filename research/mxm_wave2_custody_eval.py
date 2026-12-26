@@ -207,6 +207,8 @@ CONTRACT_FIELDS = CONTRACT_REQUIRED + ("MinimumCommissionAsset", "SwapCalculatio
 # EXP-Q1 passive per-ID registry (per-trade => private, sealed exactly like cycles.csv; never public).
 EXP_Q1_SCHEMA = "mxm.expq1.passive_attribution.v1"
 EXP_Q1_PRIVATE_FILES = ("exp_q1_opportunities.csv", "exp_q1_executed.csv", "exp_q1_manifest.json")
+# ED60 forensic per-ID ledgers (per-trade => private, sealed exactly like cycles.csv; never public; opt-in only).
+EXP_ED60_PRIVATE_FILES = ("exp_ed60_allocator.csv", "exp_ed60_positions.csv")
 
 
 def fail(code: str, out: Path | None = None, extra: dict | None = None, exit_code: int = 1):
@@ -2912,7 +2914,7 @@ def evaluate(args) -> int:
     plan = load_plan()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    for stale in ("cycles.csv", "equity_daily.csv", "terms.normalized.json") + EXP_Q1_PRIVATE_FILES:
+    for stale in ("cycles.csv", "equity_daily.csv", "terms.normalized.json") + EXP_Q1_PRIVATE_FILES + EXP_ED60_PRIVATE_FILES:
         if (out / stale).exists():
             (out / stale).unlink()
     engine_name = (plan or {}).get("engine") or "clean_slate_mhtsr"
@@ -3246,6 +3248,8 @@ def evaluate(args) -> int:
         cfg_payload["expAbV4AdapterPersistPostCooldown"] = True  # EXP-AB+C1 V4 Factor P: persistent-evidence cooldown probe (decision-changing, strictly more restrictive, opt-in, Dev)
     if getattr(args, "exp_ab_v4_reject_vol_cap_clipped_entries", False):
         cfg_payload["expAbV4RejectVolCapClippedEntries"] = True  # EXP-AB+C1 V4 Factor G: reject Track B entries whose requested stop > 2.5% (decision-changing, opt-in, Dev)
+    if getattr(args, "exp_ed60_forensic_telemetry", False):
+        cfg_payload["expEd60ForensicTelemetry"] = True  # ED60 forensic causal telemetry + private per-ID ledgers (decision-neutral, opt-in, Dev)
     if getattr(args, "exp_ab_v3_b2_multi_horizon", False):
         cfg_payload["expAbV3B2MultiHorizon"] = True  # EXP-AB+C1 V3 Factor B: B2 emits at H {8, 12, 24} (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
@@ -3294,6 +3298,15 @@ def evaluate(args) -> int:
                             privateFiles={n: sha256_file(priv / n) for n in EXP_Q1_PRIVATE_FILES})
     for n in ("cycles.csv", "equity_daily.csv"):
         shutil.move(str(native_out / n), str(priv / n))  # B5: private only, sealed by 'seal'
+    ed60_on = bool(getattr(args, "exp_ed60_forensic_telemetry", False))
+    if ed60_on:
+        missing = [n for n in EXP_ED60_PRIVATE_FILES if not (native_out / n).is_file()]
+        if missing:
+            fail("EXP_ED60_PRIVATE_LEDGER_MISSING", out, {"missing": missing})
+        for n in EXP_ED60_PRIVATE_FILES:
+            shutil.move(str(native_out / n), str(priv / n))  # ED60 per-ID: private only, sealed by 'seal'
+    elif any((native_out / n).exists() for n in EXP_ED60_PRIVATE_FILES):
+        fail("EXP_ED60_PRIVATE_LEDGER_WHEN_OFF", out)
     with open(priv / "cycles.csv", newline="") as f:
         cycles = list(csv.DictReader(f))
     provenance["sources"] = source_provenance(repo)
@@ -3308,6 +3321,8 @@ def evaluate(args) -> int:
     report["privateLedgers"] = {n: sha256_file(priv / n) for n in ("cycles.csv", "equity_daily.csv", "terms.normalized.json")}
     if expq1_on:
         report["privateLedgers"].update({n: sha256_file(priv / n) for n in EXP_Q1_PRIVATE_FILES})
+    if ed60_on:
+        report["privateLedgers"].update({n: sha256_file(priv / n) for n in EXP_ED60_PRIVATE_FILES})
     report["expQ1"] = expq1_public
     if getattr(args, "remediation_r1_cycle_feed", False) or getattr(args, "remediation_d2_rejected_feed", False):
         # opt-in only: the key is absent on default runs so default public outputs stay byte-identical
@@ -3320,7 +3335,7 @@ def evaluate(args) -> int:
     shutil.copyfile(native_out / "native_summary.json", out / "native_summary.json")
     write_json(out / "status.json", {"status": summ["status"], "economicStatus": report["economicStatus"],
                                      "dataLabel": data_label, "nativeExit": rc})
-    leaked = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name in EXP_Q1_PRIVATE_FILES)
+    leaked = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file() and p.name in EXP_Q1_PRIVATE_FILES + EXP_ED60_PRIVATE_FILES)
     if leaked:
         fail("EXP_Q1_PLAINTEXT_IN_PUBLIC_ARTIFACT", out, {"files": leaked})
     with open(out / "SHA256SUMS", "w") as f:
@@ -3461,6 +3476,8 @@ def main(argv=None) -> int:
                    help="EXP-AB+C1 V4 Factor P (opt-in, Dev, requires --exp-ab-pista-b and --exp-ab-v3-class-family-horizon-pooling): persistent-evidence cooldown probe")
     e.add_argument("--exp-ab-v4-reject-vol-cap-clipped-entries", action="store_true", default=False,
                    help="EXP-AB+C1 V4 Factor G (opt-in, Dev, requires --exp-ab-pista-b): reject Track B entries whose requested stop exceeds the 2.5% cap")
+    e.add_argument("--exp-ed60-forensic-telemetry", action="store_true", default=False,
+                   help="ED60 forensic causal telemetry (opt-in, Dev): ID-correlated passive telemetry + private per-ID ledgers; decision-neutral")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

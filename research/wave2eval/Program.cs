@@ -126,6 +126,7 @@ internal sealed class ClosedCycle
     public string ExitReason = "";
     public decimal GrossMidEur, SpreadCostEur, CommissionEur, SwapEur, SlippageEur, NetEur;
     public decimal ScoreLb;
+    public string FamilyId = ""; // ED60: entry family carried by every closed leg (authority for family attribution; FLOOR_GUARD UNKNOWN fix); not written to cycles.csv
 }
 
 internal static class Program
@@ -1600,6 +1601,7 @@ internal static class Program
         var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent
         var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent
         var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
+        var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -1772,6 +1774,7 @@ internal static class Program
                 ExitReason = reason, GrossMidEur = grossMid, SpreadCostEur = entrySpread + exitSpread,
                 CommissionEur = p.EntryCommissionEur + exitComm, SwapEur = p.SwapEur, SlippageEur = p.EntrySlippageEur + exitSlip,
                 NetEur = net, ScoreLb = p.ScoreLb,
+                FamilyId = p.FamilyId, // ED60: entry family on the closed leg (passive; FLOOR_GUARD UNKNOWN fix)
             });
             closedIr.Add((at, p.SigmaEurAtEntry > 0m ? (double)(net / p.SigmaEurAtEntry) : 0d));
             if (CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(reason))
@@ -1836,6 +1839,7 @@ internal static class Program
                 ExitReason = reason, GrossMidEur = grossMid, SpreadCostEur = entrySpread + exitSpread,
                 CommissionEur = entryCommPart + exitComm, SwapEur = swapPart, SlippageEur = entrySlipPart + exitSlip,
                 NetEur = net, ScoreLb = p.ScoreLb,
+                FamilyId = p.FamilyId, // ED60: entry family on the closed leg (passive; FLOOR_GUARD UNKNOWN fix)
             });
             RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect
             p.Units -= closeUnits;
@@ -2637,6 +2641,7 @@ internal static class Program
                 // E14/E180: management of EXISTING positions sees all causal candidates (pre-admission); entries unchanged.
                 compactManagementSignals = executiveSet.ManagementSignals;
                 (compactAlphaSignals, compactManagementSignals) = abFlags.PistaBSignals(closeTime, kv.Value, terms, executiveSet.Partition, compactAlphaSignals, compactManagementSignals); // EXP-AB Track B: identity when off
+                ed60.ObserveTradable(closeTime, compactAlphaSignals.Count); // ED60: passive count of tradable entry signals after the canonical partition (no-op unless on)
             }
             var rlsSignals = signalEngineMode == SignalEngineMode.CausalOnlineRls
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
@@ -2775,6 +2780,7 @@ internal static class Program
             if (q1 is not null)
                 foreach (var q1c in rawCandidates)
                     q1.Opportunity("H1", closeTime, q1c.Symbol, q1c.Horizon, q1c.Direction, q1c.FamilyId, q1c.Timeframe, q1c.MuHatBps, q1c.ScoreLowerBound);
+            ed60.ObserveRawCandidates(closeTime, rawCandidates.Count); // ED60: passive count of unified raw candidates (no-op unless on)
             var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
             foreach (var sigShadow in rawCandidates)
             {
@@ -3257,6 +3263,7 @@ internal static class Program
                     if (!ok)
                         decision = decision with { Admitted = false, VolumeUnits = 0m, Reason = why };
                 }
+                ed60.ObserveAllocator(closeTime, s.Symbol, s.Horizon, s.Direction, s.FamilyId, t.AssetClass, rawGrossBps, calEst.CalibratedGrossEdgeBps, calEst.EffectiveObservations, warmupBlendW, adapterEval.TrustMultiplier, calibratedGrossBps, stopTailBpsCand, bar.MidC, cv, cand.ExpectedGrossPerUnitEur, cand.ExpectedCostPerUnitEur, stopTailPerUnitEurCand, decision.Reason, decision.VolumeUnits, decision.BreakerTripped, minU, preCapUnits, decision.FrontierVolume, equityAtClose); // ED60: passive allocator input decomposition (adaptive memory channels; no-op unless on)
                 if (decision.Admitted && decision.VolumeUnits > 0m)
                 {
                     // Val 9 post-allocator fail-closed guard on BOTH tiers: guarantee StopRisk <= StopRiskCapEur AND
@@ -3388,9 +3395,11 @@ internal static class Program
                     InitialExpectedEdgeEur = pf.ExpectedNetEur, InitialPredictedGrossBps = pf.PredictedGrossBps, BestUnrealizedNetEur = 0m,
                 });
                 q1?.Admit("H1", closeTime, s.Symbol, s.Horizon, s.Direction, positions[^1].Id, positions[^1].Units, positions[^1].EntryMid, pf.Cv);
+                ed60.ObserveOpen(closeTime, positions[^1], t.AssetClass, t.Contract.MinimumUnits); // ED60: passive open record (ID chain decision -> position; no-op unless on)
                 S1ResolveFill(PassiveRealizableAttributionObserver.ReasonFilled); // EXP-S1 passive: filled
             }
             s1Flags.Commit(); // EXP-S1 passive: register staged candidates with their final reason; identity when off
+            ed60.ObserveStep(closeTime, decisions); // ED60: passive per-step delta of the native decision counters (no-op unless on)
         }
         if (prevClose != long.MinValue) ProcessM5Window(prevClose, Math.Min(endMs, prevClose + Hour));
         floorGuardPendingAtEnd = positions.Count(x => x.FloorGuardPending);
@@ -3769,6 +3778,7 @@ internal static class Program
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
         if (c1Flags.Enabled) summary["expC1ConstraintCleanup"] = c1Flags.Telemetry();
         if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
+        if (ed60.Enabled) summary["expEd60Forensic"] = ed60.Telemetry(tradeFromMs, endMs, closed, decisions, abFlags, outDir); // ED60: passive forensic telemetry + private per-ID ledgers (opt-in)
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
