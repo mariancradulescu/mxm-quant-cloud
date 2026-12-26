@@ -530,7 +530,7 @@ internal sealed partial class ExpAbFlags
         var ids = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var c in closed)
         {
-            var fam = familyById.TryGetValue(c.Id, out var f) ? f : "UNKNOWN";
+            var fam = ResolveClosedFamily(c, familyById); // ED60: family authority = ClosedCycle.FamilyId (FLOOR_GUARD UNKNOWN fix, fail-closed)
             var m = Month(c.ExitMs);
             var reason = c.ExitReason ?? string.Empty;
             var k = string.Join("|", c.Symbol, m, reason, fam, c.Horizon.ToString("D4", Inv));
@@ -770,6 +770,8 @@ internal sealed partial class ExpAbFlags
             $"EXPABC1V1V2_W2E_PASSIVE_RULE4_STATE_AND_FAMILY_HORIZON (suppressed {r4["suppressedByMode"]}, rows {fh.Count})");
         SelfTestV3(check, canonical, end);
         SelfTestV4(check, canonical, end);
+        SelfTestEd60Family(check, canonical, end);
+        ExpEd60Forensic.SelfTest(check);
     }
 
     private static NativeObservedContractTerms Contract(decimal minUnits, decimal stepUnits) => new(
