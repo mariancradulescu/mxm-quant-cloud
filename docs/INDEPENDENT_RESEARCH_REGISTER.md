@@ -1,3 +1,27 @@
+# Addendum independent — 26 decembrie 2026 · Ediția documentară 62
+
+Audit extern documentar al ED60, UX și V5. Continuă E252; E253–E259 nu sunt declarate închise. Fără intervenție executivă. Main observat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22, CI 51993034835 SUCCESS. PR #1295 (custodie reluată), #1294 (Ed60, familie UNKNOWN), #1296 (prefix warm-up), #1297 (V5) integrate. OWNER_SPEC nu cere istoric neexpus de 12 luni.
+
+Probe autentice: 51965779554 (ED60), artefact 17920020794 SHA256 b43964cb3ec85d6a2925928375bc35dd114765323127e798d904a9268afe03f0, 131/131 intrări verificate; 51993046785 (V5), artefact 17930507356 SHA256 ff52110ec844a92d93ed5272c250657b94d37728bd3766a5ea3bf1b395a83139, 154/154 intrări verificate. Rezumate native, ledger-ele private rămân sigilate. 51947592825 și 51958373101 UX reușite, identitate NET +54.033490, 151 cicluri, control UX reprodus în V5. #1295 a tratat inconsistența runId între chunk-uri reluate și rularea curentă, cu verificări fail-closed; rezerva de proveniență a lanțului reluat descrisă în PR. #1296 permite prefixul 2024-08-27..2024-10-01, dar planurile celor patru evaluări citite nu îl activează; 365 zile active încă nedovedite. 
+
+### ED60 — confirmarea și aprofundarea E252
+Toate cele cinci brațe ED60 reproduc NET/cicluri de referință când comparabile, B/V2 C1off sunt distincte (14.086392/95 vs −1.788978/90). FamilyIntegrity zero UNKNOWN și idChainClosed true în toate 5. V2: 144 admiteri, 141 poziții efective închise, 2 crossed fill quote + 1 no next executable quote; reconcilierea telemetrică confirmată. Clasificarea mecanică NO_NET_EDGE din allocatorInputDecomposition (primul canal a cărui eliminare face comparația pozitivă în aceeași stare, nu contrafactual economic finanțat): V2 1510 = 1302 EDGE_CALIBRATOR_SHRINK (86.23%), 194 XIXA_TRUST_MULTIPLIER (12.85%), 14 STOP_TAIL_COST_MEMORY (0.93%); 2025 1233/183/14. V4G 891 = 723/155/13. V2: 31 poziții MFE>=20 bps ieșite <=0, toate BE nearmat și volum sub 2 loturi minime, 24/31 MFE sub 0,5D0. Acest lucru susține investigația cauzală a calibrației și geometriei, fără relaxarea filtrului din simpla numărare; testați precizia/recuperarea la regim, experiențe contrafactuale cu cost și capacitate, alocare în portofoliu, mecanismul de actualizare și ponderare. Verificați ce observații antrenează calibratorul și distribuția pe clase, orizonturi și decizii, nu considerați scorul brut profit realizabil.
+
+### UX și V5 — contribuția portofoliului
+| Braț | NET EUR | Cicluri | DD anvelopă % | HARD21 | Până la 31 dec. EUR | 2025 ian–sept EUR |
+|---|---:|---:|---:|---:|---:|---:|
+| UX_V2_C1on | 54.033490 | 151 | 6.5370 | 0/47 | 37.328974 | 16.704516 |
+| V5U | 25.339900 | 160 | 8.9724 | 1/47 | 21.968609 | 3.371291 |
+| V5R | 47.284533 | 142 | 6.1389 | 0/47 | 39.237164 | 8.047369 |
+| V5UR | 19.780160 | 153 | 8.9256 | 1/47 | 23.713042 | −3.932883 |
+
+UX vs V2 17: +10.262112 NET, +10 cicluri, DD 6.537% vs 6.916%, 2025 +16.704516 vs +1.569347; rezultat promițător pentru persistență, încă 0/47, 335 zile active. V4G +54.145421 rămâne maximul nominal recent, dar DD mai mare și 119 cicluri. Nicio configurație nu domină toate criteriile.
+#1297: nouă simboluri unknown înainte de U (AUDUSD, AUS200, GER40, NAS100, NZDJPY, NZDUSD, UK100, US30, USDCAD); B2 Confirm() respingea unknown, conform diagnosticului PR. U schimbă clasă de semnal și factori comuni, sizingAssetClass rămâne unknown, deci nu este corecție completă a clasificării și nu poate izola rolul semnalului de efectul factorilor. V5U/UR ating 21/22 cicluri în aceeași săptămână 2024-11-11, 1/47, nu sistemic; 13/15 săptămâni zero. V5R 16 aplicări BE rest după reducere, −6.748958 EUR vs UX. 
+Independent, sumarea expAb.symbolMonthExitReason pe cele nouă simboluri U: +6.214035 EUR (AUDUSD +5.813; AUS200 −2.815; NZDJPY +2.732; NZDUSD +0.485; rest zero contribuție în acest tabel). Dar restul universului scade de la +54.033490 la +19.125864 (−34.907626), total −28.693591. În UR aceleași +6.214035, rest +13.566124. Nu atribui deteriorarea exclusiv competiției pentru capital: factorii comuni modificați, schimbări de traiectorie și selecție sunt confundați. Cere perechi oportunități comune, trasee de alocare și cap-uri, separă completarea clasei de gruparea factorilor, testează rolul informațional vs monetar și urmărește o autoritate economică comună cu metadata contractuală coerentă. Nu exclude retrospectiv simbolurile noi și nu promova U/R pe baza HARD21 izolată.
+Colectare 51944482603 SOLUSD/XRPUSD finalizată, 13 segmente, 0 failedSymbols, artefact 17922364931. 51944484691 ADAUSD/DOGEUSD în curs, 51980672310 în așteptare la observație. Nu certifica starea tuturor agenților din aceste rulări. Rezultatele rămân DEV_WAVE2EVAL_ONLY, UNDEMONSTRATED, zero OOS declarat; nu se introduce cerință OOS obligatorie.
+
+---
+
 # Addendum independent — 26 decembrie 2026 · Ediția documentară 61
 
 Observații asupra V4, fără închiderea E252–E259 și fără modificări executive. OWNER a reluat activitatea Grok. Regulile OWNER_SPEC privind istoricul expus rămân intacte.
