@@ -17,6 +17,11 @@
 //    B2HorizonHours) lets the SAME causal B2 event (compression + close beyond the channel + confirmation) emit one candidate
 //    per horizon in {additional} U {B2HorizonHours}, each with the existing formulas pred = 0.25*sigmaS*sqrt(H) and
 //    stop = clamp(1.35*sigmaS*sqrt(H); 0.25%; 2.5%). Only the pinned set {8, 12} is accepted (IsPreregisteredV3B2MultiHorizon).
+//  * EXP-AB+C1 V4 Factor G support (decision-neutral here): every emitted candidate carries its stop geometry in
+//    CausalPistaBSignalSet.StopGeometry: RequestedStopFraction = StopSigmaMultiple * sigma1h * sqrt(H) (the SAME expression the
+//    clamp uses), AppliedStopFraction = clamp(requested; MinStopFraction; MaxStopFraction) and UpperClamped = requested >
+//    MaxStopFraction. The engine never filters on it; the opt-in rejection lives in research/wave2eval (ExpAbV4.cs) and uses only
+//    the existing literals (no new parameter). Default output (Signals and every counter) is unchanged.
 //  * SCOPE: DEV_WAVE2EVAL_ONLY (IA-1287-M3): wired only into research/wave2eval (opt-in, default OFF); not wired into Mxm.Replay
 //    or Mxm.Cloud and no Replay/Cloud parity is claimed. A port happens later, only if the mechanism passes the Dev gates.
 #nullable enable
@@ -104,7 +109,21 @@ public sealed record CausalPistaBSignalSet(
     int B2RejectedStaleConfirmation,
     int B2RejectedFeedAbsent,
     int B2AbstainExpansion,
-    int B2EmittedEvents = 0);
+    int B2EmittedEvents = 0,
+    IReadOnlyList<CausalPistaBStopGeometry>? StopGeometry = null);
+
+/// <summary>
+/// EXP-AB+C1 V4: stop geometry of one emitted candidate (same order as Signals). UpperClamped is true exactly when the upper
+/// clamp binds, i.e. the stop the engine's own model asks for (1.35 * sigma1h * sqrt(H)) exceeds MaxStopFraction (2.5%).
+/// </summary>
+public readonly record struct CausalPistaBStopGeometry(
+    string Symbol,
+    string FamilyId,
+    int HorizonHours,
+    int Direction,
+    double RequestedStopFraction,
+    double AppliedStopFraction,
+    bool UpperClamped);
 
 /// <summary>Causal B1+B2 engine. One instance per evaluation; feed every closed H1 timestamp in order.</summary>
 public sealed class CausalPistaBSignalEngine
@@ -165,6 +184,7 @@ public sealed class CausalPistaBSignalEngine
             fresh.Add(b.Symbol);
         }
         var signals = new List<CausalRlsSignalCandidate>();
+        _requested.Clear();
         var b1 = EvaluateB1(decisionTimeUtcMs, fresh, signals);
         int b2 = 0, b2Events = 0, rejConf = 0, rejStale = 0, absent = 0, abstainExp = 0;
         foreach (var sym in fresh)
@@ -188,7 +208,14 @@ public sealed class CausalPistaBSignalEngine
             c = x.HorizonHours.CompareTo(y.HorizonHours);
             return c != 0 ? c : string.CompareOrdinal(x.FamilyId, y.FamilyId);
         });
-        return new CausalPistaBSignalSet(decisionTimeUtcMs, signals, b1, b2, rejConf, rejStale, absent, abstainExp, b2Events);
+        var geometry = new List<CausalPistaBStopGeometry>(signals.Count);
+        foreach (var s in signals)
+        {
+            var req = _requested.TryGetValue(s, out var rq) ? rq : double.NaN;
+            geometry.Add(new CausalPistaBStopGeometry(s.Symbol, s.FamilyId, s.HorizonHours, s.Direction, req, s.StopDistanceFraction,
+                IsUpperClamped(_cfg, req)));
+        }
+        return new CausalPistaBSignalSet(decisionTimeUtcMs, signals, b1, b2, rejConf, rejStale, absent, abstainExp, b2Events, geometry);
     }
 
     private static double LogRet(CausalRlsH1Bar a, CausalRlsH1Bar b) => Math.Log((double)b.CloseMid / (double)a.CloseMid);
@@ -208,15 +235,28 @@ public sealed class CausalPistaBSignalEngine
     }
 
     private double StopFraction(double sigma1h, int horizonHours) =>
-        Math.Clamp(_cfg.StopSigmaMultiple * sigma1h * Math.Sqrt(horizonHours), _cfg.MinStopFraction, _cfg.MaxStopFraction);
+        Math.Clamp(RequestedStopFraction(_cfg, sigma1h, horizonHours), _cfg.MinStopFraction, _cfg.MaxStopFraction);
+
+    /// <summary>The stop the engine's model asks for BEFORE clamping: StopSigmaMultiple * sigma1h * sqrt(H) (frozen expression).</summary>
+    public static double RequestedStopFraction(CausalPistaBConfig cfg, double sigma1h, int horizonHours) =>
+        cfg.StopSigmaMultiple * sigma1h * Math.Sqrt(horizonHours);
+
+    /// <summary>EXP-AB+C1 V4 Factor G predicate: the upper clamp binds (requested &gt; MaxStopFraction). NaN / non-finite -> true
+    /// (fail-closed: a geometry that cannot be verified is treated as inconsistent).</summary>
+    public static bool IsUpperClamped(CausalPistaBConfig cfg, double requestedStopFraction) =>
+        !double.IsFinite(requestedStopFraction) || requestedStopFraction > cfg.MaxStopFraction;
+
+    private readonly Dictionary<CausalRlsSignalCandidate, double> _requested = new(ReferenceEqualityComparer.Instance);
 
     private CausalRlsSignalCandidate Candidate(string symbol, string family, int horizon, int dir, double predBps, double sigma1h, double[] features, double obs)
     {
         var sigmaH = sigma1h * Math.Sqrt(horizon);
         var lcb = 0.5d * predBps;
         var slb = sigmaH > 0d ? lcb / (sigmaH * 10_000d) : 0d;
-        return new CausalRlsSignalCandidate(symbol, family, "H" + horizon.ToString(System.Globalization.CultureInfo.InvariantCulture), horizon, dir,
+        var c = new CausalRlsSignalCandidate(symbol, family, "H" + horizon.ToString(System.Globalization.CultureInfo.InvariantCulture), horizon, dir,
             predBps, 0.5d * predBps, lcb, 0d, StopFraction(sigma1h, horizon), sigmaH, slb, obs, 0d, features);
+        _requested[c] = RequestedStopFraction(_cfg, sigma1h, horizon); // V4 telemetry / Factor G input only (never read here)
+        return c;
     }
 
     private int EvaluateB1(long t, SortedSet<string> fresh, List<CausalRlsSignalCandidate> outSignals)

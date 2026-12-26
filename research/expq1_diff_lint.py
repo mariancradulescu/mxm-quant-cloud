@@ -150,6 +150,15 @@ EXACT_ADDED |= {
     "abFlags.ObserveClassEpisode(terms[mo.Symbol].AssetClass, new UnitEconomicsObservation(mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true, OverlapHorizonBars: Math.Max(1, mo.HorizonBars)), closeTime); // EXP-AB+C1 V3 Factor A: same shadow observation into the class x family x horizon pool (no-op unless V3 A / V3 telemetry is on)",
     "adapterEval = abFlags.ApplyClassPooling(adapterEval, t.AssetClass, s.Symbol, s.FamilyId, s.Timeframe, closeTime); // EXP-AB+C1 V3 Factor A: OR rule (symbol || class x family x horizon soft-demoted), strictly more restrictive; identity unless V3 A is on",
 }
+# EXP-AB+C1 V4 (2026-12-25, scope DEV_WAVE2EVAL_ONLY, DIRECTOR ask-ymo44q): three lines. AttachSymbolAdapter is a no-op unless a
+# V4 key is on (Factor P enables the Core persistent-evidence probe on the fresh per-symbol adapter); ObserveV4ShadowMatured is a
+# passive observer of the existing shadow replay; RejectStopGeometry returns false unless "expAbV4RejectVolCapClippedEntries" is
+# true. Default-OFF byte identity and V4 telemetry decision-neutrality are proven by research/test_exp_ab_c1_v4.py.
+EXACT_ADDED |= {
+    "abFlags.AttachSymbolAdapter(unitEconAdapter); // EXP-AB+C1 V4 Factor P: persistent-evidence cooldown probe on the per-symbol adapter (no-op unless V4 P / V4 telemetry is on)",
+    "abFlags.ObserveV4ShadowMatured(mo); // EXP-AB+C1 V4 Factor G: passive shadow of the stop-geometry-rejected candidates (no-op unless V4 is on)",
+    "if (abFlags.RejectStopGeometry(s.Symbol, s.FamilyId, s.Horizon, s.Direction, t.AssetClass, closeTime, h1StepIndex)) { S1Resolve(ExpAbFlags.ReasonStopGeometryClamped); Count(ExpAbFlags.ReasonStopGeometryClamped); continue; } // EXP-AB+C1 V4 Factor G: reject a Track B candidate whose requested stop exceeds the 2.5% cap (identity unless V4 G is on)",
+}
 
 EXACT_REMOVED = {
     'return Run(opt["h1"], opt["m5"], opt["terms"], opt["config"], opt["out"], opt.GetValueOrDefault("gaps"));',

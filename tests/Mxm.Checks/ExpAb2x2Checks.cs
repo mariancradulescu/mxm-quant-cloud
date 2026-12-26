@@ -47,6 +47,7 @@ public static class ExpAb2x2Checks
         B1SigmaOverlapDiscriminatingWitnessMinor1(check);
         TimeStopModesV1V2(check);
         V3Checks(check);
+        ExpAbV4Checks.Run(check); // EXP-AB+C1 V4 (Factor P persistent probe, Factor G stop geometry)
     }
 
     // MINOR-1 (internal audit PR #1289): discriminating witness for mutant X07 (sigma B1 computed up to the current bar, i.e.

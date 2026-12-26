@@ -3240,6 +3240,12 @@ def evaluate(args) -> int:
         cfg_payload["expAbC1V3PassiveTelemetry"] = True  # EXP-AB+C1 V3: passive mid time-stop / session / D0 / B2 confirmation / class adapter telemetry (decision-neutral, opt-in, Dev)
     if getattr(args, "exp_ab_v3_class_family_horizon_pooling", False):
         cfg_payload["expAbV3ClassFamilyHorizonPooling"] = True  # EXP-AB+C1 V3 Factor A: XIX-A OR class x family x horizon pooling (decision-changing, strictly more restrictive, opt-in, Dev)
+    if getattr(args, "exp_ab_c1_v4_passive_telemetry", False):
+        cfg_payload["expAbC1V4PassiveTelemetry"] = True  # EXP-AB+C1 V4: passive per-symbol adapter state + stop-geometry rejected candidates and their shadow (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_ab_v4_adapter_persist_post_cooldown", False):
+        cfg_payload["expAbV4AdapterPersistPostCooldown"] = True  # EXP-AB+C1 V4 Factor P: persistent-evidence cooldown probe (decision-changing, strictly more restrictive, opt-in, Dev)
+    if getattr(args, "exp_ab_v4_reject_vol_cap_clipped_entries", False):
+        cfg_payload["expAbV4RejectVolCapClippedEntries"] = True  # EXP-AB+C1 V4 Factor G: reject Track B entries whose requested stop > 2.5% (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_v3_b2_multi_horizon", False):
         cfg_payload["expAbV3B2MultiHorizon"] = True  # EXP-AB+C1 V3 Factor B: B2 emits at H {8, 12, 24} (decision-changing, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a_time_stop_mode", "Standard") != "Standard":
@@ -3449,6 +3455,12 @@ def main(argv=None) -> int:
                    help="EXP-AB+C1 V3 Factor A (opt-in, Dev, requires --exp-ab-pista-b): XIX-A OR rule with class x family x horizon pooling; strictly more restrictive")
     e.add_argument("--exp-ab-v3-b2-multi-horizon", action="store_true", default=False,
                    help="EXP-AB+C1 V3 Factor B (opt-in, Dev, requires --exp-ab-pista-b): B2 emits at horizons {8, 12, 24} instead of {24}")
+    e.add_argument("--exp-ab-c1-v4-passive-telemetry", action="store_true", default=False,
+                   help="EXP-AB+C1 V4 (opt-in, Dev): passive per-symbol adapter state and stop-geometry rejected candidates with their shadow; decision-neutral")
+    e.add_argument("--exp-ab-v4-adapter-persist-post-cooldown", action="store_true", default=False,
+                   help="EXP-AB+C1 V4 Factor P (opt-in, Dev, requires --exp-ab-pista-b and --exp-ab-v3-class-family-horizon-pooling): persistent-evidence cooldown probe")
+    e.add_argument("--exp-ab-v4-reject-vol-cap-clipped-entries", action="store_true", default=False,
+                   help="EXP-AB+C1 V4 Factor G (opt-in, Dev, requires --exp-ab-pista-b): reject Track B entries whose requested stop exceeds the 2.5% cap")
     e.add_argument("--exp-c1-causal-constraint-cleanup", action="store_true", default=False,
                    help="EXP-C1 (opt-in, Dev): causal constraint cleanup (expC1CausalConstraintCleanup); decision-changing")
     s = sub.add_parser("seal")

@@ -11,6 +11,14 @@
 //  * Causal market-structure filters:
 //      - Liquidity spread spike filter: spread_t <= MaxSpreadToEwmaMultiple * EWMA(spread).
 //      - Friction-to-volatility filter: TrueCostBps / (sigmaHorizon * 10_000) <= MaxFrictionToVolatilityRatio.
+//  * EXP-AB+C1 V4 Factor P (opt-in, default OFF; wired only into research/wave2eval, scope DEV_WAVE2EVAL_ONLY): when
+//    EnablePersistentEvidenceProbe() is called on a fresh instance, the cooldown expiry admits the probe (IsDemoted = false,
+//    DemotedAtUtcMs = 0, reason ADMIT_ADAPTER_COOLDOWN_PROBE_PERSISTENT) WITHOUT resetting Weight / SumNet / SumNetSq / SumGross /
+//    SumCost, so the unchanged demote test (MinObs, DemoteZ, lambda) re-demotes at the next accepted observation when the
+//    accumulated evidence is still negative. No new parameter; the configuration record is unchanged (Config == Core default).
+//    Default (not enabled): byte-identical behaviour (reset to neutral zero at cooldown expiry, Val 12).
+//  * Passive per-tuple counters (demotions, cooldown expiries, readmissions, z-test satisfied below MinObs) and a read-only
+//    snapshot are exposed for telemetry only; they are never read by any decision path.
 // Synthetic checks only; nothing here is an economic qualification.
 #nullable enable
 using System;
@@ -60,6 +68,20 @@ public readonly record struct TupleEconomicsAssessment(
     double EffectiveObservations,
     string ReasonCode);
 
+/// <summary>Read-only per-tuple adapter state (telemetry only).</summary>
+public readonly record struct UnitEconomicsTupleSnapshot(
+    string Symbol,
+    string FamilyId,
+    string Timeframe,
+    double EffectiveObservations,
+    double EwmaMeanNetBps,
+    double StdErrBps,
+    bool IsDemoted,
+    long DemotionCount,
+    long CooldownExpiryCount,
+    long ReadmitMeanRecoveredCount,
+    long ZOkBelowMinObsCount);
+
 public sealed class CausalUnitEconomicsAdapter
 {
     private sealed class TupleState
@@ -72,6 +94,11 @@ public sealed class CausalUnitEconomicsAdapter
         public bool IsDemoted;
         public long DemotedAtUtcMs;
         public long LastNegativeObsUtcMs;
+        // passive counters (telemetry only; never read by any decision path)
+        public long DemotionCount;
+        public long CooldownExpiryCount;
+        public long ReadmitMeanRecoveredCount;
+        public long ZOkBelowMinObsCount;
     }
 
     private sealed class SpreadState
@@ -84,6 +111,21 @@ public sealed class CausalUnitEconomicsAdapter
     private readonly Dictionary<(string Symbol, string FamilyId, string Timeframe), TupleState> _tuples = new();
     private readonly Dictionary<string, SpreadState> _spreads = new(StringComparer.Ordinal);
     private int _ignoredFutureCount;
+    private bool _persistEvidenceAfterCooldown;
+
+    /// <summary>
+    /// EXP-AB+C1 V4 Factor P switch (default false = Val 12 reset at cooldown expiry). One-way and only on a fresh instance
+    /// (no tuple observed yet), otherwise fail-closed, so a run can never change semantics midway.
+    /// </summary>
+    public void EnablePersistentEvidenceProbe()
+    {
+        if (_tuples.Count != 0)
+            throw new InvalidOperationException("EnablePersistentEvidenceProbe must be called before any observation (fail-closed).");
+        _persistEvidenceAfterCooldown = true;
+    }
+
+    /// <summary>True when the V4 Factor P persistent-evidence probe is enabled (default false).</summary>
+    public bool PersistEvidenceAfterCooldown => _persistEvidenceAfterCooldown;
 
     public CausalUnitEconomicsAdapter(CausalUnitEconomicsAdapterConfig? config = null)
     {
@@ -174,6 +216,7 @@ public sealed class CausalUnitEconomicsAdapter
             if (!st.IsDemoted && upperNet < 0d)
             {
                 st.IsDemoted = true;
+                st.DemotionCount++;
                 st.DemotedAtUtcMs = obs.CloseTimeUtcMs;
                 if (obs.CloseTimeUtcMs > st.LastNegativeObsUtcMs)
                     st.LastNegativeObsUtcMs = obs.CloseTimeUtcMs;
@@ -181,7 +224,15 @@ public sealed class CausalUnitEconomicsAdapter
             else if (st.IsDemoted && meanNet >= _cfg.ReadmitMinMeanNetBps)
             {
                 st.IsDemoted = false;
+                st.ReadmitMeanRecoveredCount++;
             }
+        }
+        else if (st.Weight > 1e-12d)
+        {
+            // passive counter only: the z-test would demote but the effective weight is still below MinObservationsForDemote
+            var meanLow = st.SumNet / st.Weight;
+            var varLow = Math.Max(0d, st.SumNetSq / st.Weight - meanLow * meanLow);
+            if (meanLow + _cfg.DemoteZ * Math.Sqrt(varLow / st.Weight) < 0d) st.ZOkBelowMinObsCount++;
         }
 
         return true;
@@ -221,6 +272,19 @@ public sealed class CausalUnitEconomicsAdapter
                 var refMs = st.DemotedAtUtcMs;
                 if (decisionTimeUtcMs.Value >= refMs + cooldownMs)
                 {
+                    st.CooldownExpiryCount++;
+                    if (_persistEvidenceAfterCooldown)
+                    {
+                        // EXP-AB+C1 V4 Factor P: probe admitted WITHOUT amnesia (accumulated EWMA evidence kept); the unchanged
+                        // demote test re-demotes at the next accepted observation if upper < 0 persists.
+                        st.IsDemoted = false;
+                        st.DemotedAtUtcMs = 0L;
+                        var persistTrust = 1.0d;
+                        var okPersist = persistTrust >= minRequiredTrust;
+                        return new TupleEconomicsAssessment(
+                            okPersist, false, persistTrust, meanNet, stderr, st.Weight,
+                            okPersist ? ReasonCooldownProbePersistent : "REJECT_RECOVERY_MIN_TRUST");
+                    }
                     // Val 12: causal cooldown expired -> re-admit and reset stale negative memory to neutral zero,
                     // so the post-cooldown probe gets a fair MinObservationsForDemote effective cycles.
                     st.IsDemoted = false;
@@ -278,6 +342,38 @@ public sealed class CausalUnitEconomicsAdapter
     }
 
     public int TrackedTupleCount => _tuples.Count;
+
+    /// <summary>Reason code of the V4 Factor P persistent-evidence cooldown probe.</summary>
+    public const string ReasonCooldownProbePersistent = "ADMIT_ADAPTER_COOLDOWN_PROBE_PERSISTENT";
+
+    /// <summary>
+    /// Read-only snapshot of every tracked tuple (ordinal order by symbol, family, timeframe). No decision time, no cooldown side
+    /// effect, no state change. Telemetry only.
+    /// </summary>
+    public IReadOnlyList<UnitEconomicsTupleSnapshot> SnapshotTuples()
+    {
+        var outp = new List<UnitEconomicsTupleSnapshot>(_tuples.Count);
+        foreach (var kv in _tuples)
+        {
+            var st = kv.Value;
+            double mean = 0d, se = 0d;
+            if (st.Weight > 1e-12d)
+            {
+                mean = st.SumNet / st.Weight;
+                se = Math.Sqrt(Math.Max(0d, st.SumNetSq / st.Weight - mean * mean) / st.Weight);
+            }
+            outp.Add(new UnitEconomicsTupleSnapshot(kv.Key.Symbol, kv.Key.FamilyId, kv.Key.Timeframe, st.Weight, mean, se, st.IsDemoted,
+                st.DemotionCount, st.CooldownExpiryCount, st.ReadmitMeanRecoveredCount, st.ZOkBelowMinObsCount));
+        }
+        outp.Sort((x, y) =>
+        {
+            var c = string.CompareOrdinal(x.Symbol, y.Symbol);
+            if (c != 0) return c;
+            c = string.CompareOrdinal(x.FamilyId, y.FamilyId);
+            return c != 0 ? c : string.CompareOrdinal(x.Timeframe, y.Timeframe);
+        });
+        return outp;
+    }
 
     /// <summary>Updates causal EWMA of spread (bps) for a symbol on a closed bar.</summary>
     public bool ObserveSpread(string symbol, double spreadBps)

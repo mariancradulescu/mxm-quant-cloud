@@ -29,10 +29,19 @@ public sealed class CausalClassPooledAdapterDemotion
     private readonly SortedSet<string> _keys = new(StringComparer.Ordinal);
 
     /// <summary>The pooled adapter is built from the SAME configuration object as the per-symbol adapter (Core defaults when null).</summary>
-    public CausalClassPooledAdapterDemotion(CausalUnitEconomicsAdapterConfig? config = null)
+    /// <param name="persistEvidenceAfterCooldown">EXP-AB+C1 V4 Factor P (default false = identical to V3): the pooled adapter keeps
+    /// its accumulated EWMA evidence at cooldown expiry (CausalUnitEconomicsAdapter.EnablePersistentEvidenceProbe).</param>
+    public CausalClassPooledAdapterDemotion(CausalUnitEconomicsAdapterConfig? config = null, bool persistEvidenceAfterCooldown = false)
     {
         _pooled = new CausalUnitEconomicsAdapter(config);
+        if (persistEvidenceAfterCooldown) _pooled.EnablePersistentEvidenceProbe();
     }
+
+    /// <summary>True when the V4 Factor P persistent-evidence probe is enabled on the pool.</summary>
+    public bool PersistEvidenceAfterCooldown => _pooled.PersistEvidenceAfterCooldown;
+
+    /// <summary>Read-only snapshot of every class tuple (Symbol = "CLASS:x"); telemetry only, no side effect.</summary>
+    public IReadOnlyList<UnitEconomicsTupleSnapshot> SnapshotTuples() => _pooled.SnapshotTuples();
 
     public CausalUnitEconomicsAdapterConfig Config => _pooled.Config;
     public int IgnoredFutureObservations => _pooled.IgnoredFutureObservations;
