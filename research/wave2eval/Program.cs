@@ -1601,6 +1601,7 @@ internal static class Program
         var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent
         var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent
         var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
+        abFlags.ApplyV5ClassMap(terms); // EXP-AB+C1 V5 Factor U: ex-ante class / factor for the unknown-class Dev supplement symbols (identity unless V5 is on)
         var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)

@@ -50,7 +50,7 @@ internal sealed partial class ExpAbFlags
     internal bool V3A { get; }
     internal bool V3B { get; }
     internal bool V3Tel { get; }
-    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel || V4P || V4G || V4Tel;
+    internal bool Enabled => Passive || PistaA || PistaB || Combined || V1V2 || V3A || V3B || V3Tel || V4P || V4G || V4Tel || V5U || V5R || V5Tel;
 
     private readonly CausalAsymmetricExitConfig _aCfg = CausalAsymmetricExitConfig.Preregistered;
     private readonly Dictionary<string, CausalAsymmetricExitState> _aState = new(StringComparer.Ordinal);
@@ -72,8 +72,11 @@ internal sealed partial class ExpAbFlags
 
     private ExpAbFlags(bool passive, bool a, bool b, bool combined = false, bool v1v2 = false,
         CausalAsymmetricTimeStopMode mode = CausalAsymmetricTimeStopMode.Standard, bool v3a = false, bool v3b = false, bool v3tel = false,
-        bool v4p = false, bool v4g = false, bool v4tel = false)
+        bool v4p = false, bool v4g = false, bool v4tel = false, bool v5u = false, bool v5r = false, bool v5tel = false)
     {
+        V5U = v5u;
+        V5R = v5r;
+        V5Tel = v5tel || v5u || v5r; // the V5 factor arms always carry the V5 passive telemetry
         V4P = v4p;
         V4G = v4g;
         V4Tel = v4tel;
@@ -137,7 +140,8 @@ internal sealed partial class ExpAbFlags
         var v1v2 = ReadBool(cfg, ConfigV1V2, "INPUT_EXP_AB_C1_V1V2_FLAG_INVALID");
         var (v3a, v3b, v3tel) = ReadV3(cfg, b);
         var (v4p, v4g, v4tel) = ReadV4(cfg, b, v3a, v3b);
-        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel, v4p, v4g, v4tel);
+        var (v5u, v5r, v5tel) = ReadV5(cfg, a, b, v3a, v3b, v4p, v4g);
+        return new ExpAbFlags(passive, a, b, combined, v1v2, mode, v3a, v3b, v3tel, v4p, v4g, v4tel, v5u, v5r, v5tel);
     }
 
     /// <summary>Absent -> Standard. Only the exact strings "Standard", "Disabled", "AdverseOnly" are accepted (fail-closed).</summary>
@@ -215,6 +219,7 @@ internal sealed partial class ExpAbFlags
         List<(Position Pos, ActivePositionDecision Decision)> pendingActiveActions)
     {
         if (!Enabled) return false;
+        ObserveV5Units(p); // V5: units at the first Track A evaluation (observer; identity when V5 is off)
         if (V1V2) _familyById[p.Id] = p.FamilyId; // passive family bookkeeping (observer only)
         if (V3Tel) ObserveV3Stop(p); // V3 passive: initial D0 and the stop in force (observer only)
         var curPx = p.Direction > 0 ? hb.BidC : hb.AskC;
@@ -243,7 +248,7 @@ internal sealed partial class ExpAbFlags
         _aState[p.Id] = dec.NextState;
         if (dec.BreakEvenArmedNow) _aBreakEvenArmed++;
         if (dec.StopTargetDeferredCrossed) _aDeferredCrossed++;
-        if (dec.StopTightened)
+        if (dec.StopTightened && !V5KeepsTighterStop(p, dec.StopForNextBar)) // V5 Factor R: keep a strictly tighter remainder stop (false unless R armed it)
         {
             // anti-relaxation against the stop actually in force on the position (fail-closed, never a looser stop)
             if (!CausalAsymmetricExitPolicy.IsStrictlyTighter(p.Direction, dec.StopForNextBar, p.StopPrice)) throw new Wave2Failure("EXP_AB_PISTA_A_STOP_RELAXATION_REFUSED");
@@ -251,6 +256,7 @@ internal sealed partial class ExpAbFlags
             _aStopTightenings++;
             if (V3Tel) _v3LastStop[p.Id] = p.StopPrice; // V3 passive: stop in force (observer only)
         }
+        ApplyV5RemainderBreakEven(p, dec.NextState, curPx, costCover); // V5 Factor R / R counterfactual (identity when V5 is off)
         if (dec.Action == ActivePositionAction.Hold) return false;
         var partial = dec.Action == ActivePositionAction.Reduce;
         if (partial) _aPartialDecisions++; else _aTimeStopDecisions++;
@@ -410,6 +416,7 @@ internal sealed partial class ExpAbFlags
         }
         if (V3A || V3B || V3Tel) AddV3Telemetry(t, closed);
         if (V4P || V4G || V4Tel) AddV4Telemetry(t, closed);
+        AddV5Telemetry(t); // V5: identity (no key) when every V5 flag is off
         if (Combined)
         {
             t["combinedPassiveTelemetry"] = true;
@@ -770,6 +777,7 @@ internal sealed partial class ExpAbFlags
             $"EXPABC1V1V2_W2E_PASSIVE_RULE4_STATE_AND_FAMILY_HORIZON (suppressed {r4["suppressedByMode"]}, rows {fh.Count})");
         SelfTestV3(check, canonical, end);
         SelfTestV4(check, canonical, end);
+        SelfTestV5(check, canonical, end);
         SelfTestEd60Family(check, canonical, end);
         ExpEd60Forensic.SelfTest(check);
     }
