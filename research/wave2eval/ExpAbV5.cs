@@ -15,10 +15,14 @@ namespace Mxm.Wave2Eval;
 ///    0 Track B emissions, 0 allocator rows, 27,097 ADMIT_EXECUTABLE_UNIVERSE steps for AUDUSD/NZDUSD/NZDJPY/USDCAD/AUS200).
 ///    U assigns the ex-ante instrument class and factor (same conventions as the existing maps: fx factor = quote currency,
 ///    indices by region) ONCE at load, only where the class is unknown; a conflicting existing class or any symbol still
-///    unknown after the map fails the run closed. The class is the single authority downstream (B2 confirmation, calibrator
-///    family key, XIX-A class pool, EXP-C1 class layer, factor caps): shared factors make factor caps strictly MORE restrictive.
-///    No threshold, cap, stop or signal parameter changes; un-financeable symbols (GER40/NAS100/UK100/US30) stay rejected by the
-///    unchanged WCL / margin caps.
+///    unknown after the map fails the run closed. Audit R1 MAJOR-1, option (a) (0 collateral relaxation, 100% pure attribution):
+///    the mapped class is a SIGNAL-ONLY class (_v5SignalClass) delivered exclusively to CausalPistaBSignalEngine.Confirm
+///    (ExpAbFlags.PistaBSignals -> V5SignalClass); SymbolTerms.AssetClass stays "unknown" for the mapped symbols, so every sizing /
+///    WCL / gap consumer (GapQ99 / CanCross -> UnknownGapFloor 0.030, EXP-C1 ExpC1CausalGapWindow AlwaysFloor = true,
+///    MapPepperstoneAssetClass spread-cap class, calibrator family key, MH-TSR / cross-market / multi-family class inputs) is
+///    byte-for-byte the control's. Only SymbolTerms.Factor takes the shared factor (USD/JPY/CAD/INDEX_ASIA/INDEX_EU_US), which makes
+///    factor caps strictly MORE restrictive than the per-symbol UNKNOWN_&lt;symbol&gt; factor. No threshold, cap, stop, gap floor or
+///    signal parameter changes; un-financeable symbols (GER40/NAS100/UK100/US30) stay rejected by the unchanged WCL / margin caps.
 ///  - Factor R "expAbV5RemainderBreakEven" (requires Track A): after a NON-Track-A partial reduction has been executed (legacy
 ///    active position manager) while Track A break-even is not armed, the remainder's stop moves to entry +/- C, where C is the
 ///    SAME Track A cost-cover expression of rule 1 (no new number), as soon as the current executable close is beyond it (a
@@ -52,6 +56,8 @@ internal sealed partial class ExpAbFlags
     private readonly List<string> _v5UnknownBefore = new();
     private readonly List<Dictionary<string, object?>> _v5ClassMapApplied = new();
     private int _v5UnknownAfter;
+    /// <summary>Factor U signal-only class (MAJOR-1 option a): consumed ONLY by the Track B confirmation; empty when V5U is off.</summary>
+    private readonly Dictionary<string, string> _v5SignalClass = new(StringComparer.Ordinal);
     private readonly Dictionary<string, decimal> _v5Units0 = new(StringComparer.Ordinal);
     private readonly HashSet<string> _v5PartialSeen = new(StringComparer.Ordinal);
     private readonly HashSet<string> _v5Armed = new(StringComparer.Ordinal);
@@ -77,6 +83,19 @@ internal sealed partial class ExpAbFlags
     {
         var c = (s ?? string.Empty).Trim();
         return c.Length == 0 || string.Equals(c, "unknown", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Class seen by CausalPistaBSignalEngine.Confirm: the Factor U signal-only class when mapped, otherwise the terms class
+    /// (exact identity when V5U is off). Sizing / WCL / gap / spread-cap consumers keep reading SymbolTerms.AssetClass.</summary>
+    internal string V5SignalClass(string symbol, SymbolTerms t) =>
+        _v5SignalClass.TryGetValue(symbol, out var c) ? c : t.AssetClass;
+
+    /// <summary>MAJOR-1 witness: the sizing-layer invariants of one symbol, computed with the SAME functions the run uses.</summary>
+    internal static (decimal GapFloorCore, decimal GapFloorW2E, bool AlwaysFloor, decimal C1ClassFloor, PepperstoneAssetClass SpreadCapClass) V5SizingInvariants(string symbol, string sizingAssetClass)
+    {
+        var prof = new ExpC1CausalGapWindow(sizingAssetClass, symbol).Profile(0L);
+        return (CleanSlateCausalGapReserve.GapFloor(sizingAssetClass), Program.GapQ99(new GapState(), sizingAssetClass), prof.AlwaysFloor,
+            prof.ClassFloor, Program.MapPepperstoneAssetClass(symbol, sizingAssetClass));
     }
 
     private static bool V5IsUnknownFactor(string? s) =>
@@ -105,15 +124,25 @@ internal sealed partial class ExpAbFlags
                 var facUnknown = V5IsUnknownFactor(t.Factor);
                 if (!facUnknown && !string.Equals(t.Factor, factor, StringComparison.Ordinal)) throw new Wave2Failure("EXP_AB_V5_CLASS_MAP_CONFLICT");
                 if (!clsUnknown && !facUnknown) continue;
+                // MAJOR-1 option (a): the class goes to the Track B confirmation only; SymbolTerms.AssetClass is NOT mutated.
+                var fromFactor = t.Factor;
+                if (clsUnknown) _v5SignalClass[sym] = cls;
+                t.Factor = factor;
+                var inv = V5SizingInvariants(sym, t.AssetClass);
+                var ctl = V5SizingInvariants(sym, "unknown");
+                if (clsUnknown && (inv != ctl || inv.GapFloorCore != Program.UnknownGapFloor || inv.GapFloorW2E != Program.UnknownGapFloor || !inv.AlwaysFloor))
+                    throw new Wave2Failure("EXP_AB_V5_SIZING_LAYER_RELAXED");
                 _v5ClassMapApplied.Add(new Dictionary<string, object?>
                 {
-                    ["symbol"] = sym, ["fromAssetClass"] = t.AssetClass, ["toAssetClass"] = cls, ["fromFactor"] = t.Factor, ["toFactor"] = factor,
+                    ["symbol"] = sym, ["fromAssetClass"] = t.AssetClass, ["toAssetClass"] = cls, ["fromFactor"] = fromFactor, ["toFactor"] = factor,
+                    ["signalAssetClass"] = V5SignalClass(sym, t), ["sizingAssetClass"] = t.AssetClass,
+                    ["gapFloor"] = inv.GapFloorCore, ["gapFloorWave2Eval"] = inv.GapFloorW2E, ["expC1AlwaysFloor"] = inv.AlwaysFloor,
+                    ["expC1ClassFloor"] = inv.C1ClassFloor, ["spreadCapClass"] = inv.SpreadCapClass.ToString(),
+                    ["spreadCapClassControl"] = ctl.SpreadCapClass.ToString(),
                 });
-                t.AssetClass = cls;
-                t.Factor = factor;
             }
         }
-        _v5UnknownAfter = terms.Values.Count(t => V5IsUnknown(t.AssetClass));
+        _v5UnknownAfter = terms.Count(kv => V5IsUnknown(V5SignalClass(kv.Key, kv.Value)));
         if (V5U && _v5UnknownAfter != 0) throw new Wave2Failure("EXP_AB_V5_UNMAPPED_ASSET_CLASS");
     }
 
@@ -176,6 +205,9 @@ internal sealed partial class ExpAbFlags
                 ["applied"] = _v5ClassMapApplied.ToList(),
                 ["unknownAfterMap"] = _v5UnknownAfter,
                 ["mode"] = V5U ? "APPLIED" : "OBSERVED",
+                ["classScope"] = "SIGNAL_ONLY_CausalPistaBSignalEngine.Confirm_plus_shared_factor",
+                ["sizingAssetClassUnchanged"] = true,
+                ["sizingLayerRelaxed"] = false,
             },
             ["remainderBreakEven"] = new Dictionary<string, object?>
             {
@@ -235,8 +267,9 @@ internal sealed partial class ExpAbFlags
         var tTel = Terms(("AUDUSD", "unknown", "UNKNOWN_AUDUSD"));
         tel.ApplyV5ClassMap(tTel);
         var telCm = (Dictionary<string, object?>)((Dictionary<string, object?>)tel.Telemetry(end, none, canonical)["v5"]!)["classMap"]!;
-        check(on.V5U && on.V5Tel && tOn["AUDUSD"].AssetClass == "fx" && tOn["AUDUSD"].Factor == "USD" && tOn["US30"].AssetClass == "index_eu_us" &&
-              tOn["US30"].Factor == "INDEX_EU_US" && tOn["EURUSD"].AssetClass == "fx" && tOn["AAPL.US"].Factor == "EQUITY" &&
+        check(on.V5U && on.V5Tel && tOn["AUDUSD"].AssetClass == "unknown" && on.V5SignalClass("AUDUSD", tOn["AUDUSD"]) == "fx" && tOn["AUDUSD"].Factor == "USD" &&
+              tOn["US30"].AssetClass == "unknown" && on.V5SignalClass("US30", tOn["US30"]) == "index_eu_us" &&
+              tOn["US30"].Factor == "INDEX_EU_US" && tOn["EURUSD"].AssetClass == "fx" && on.V5SignalClass("EURUSD", tOn["EURUSD"]) == "fx" && off.V5SignalClass("AUDUSD", tOff["AUDUSD"]) == "unknown" && tOn["AAPL.US"].Factor == "EQUITY" &&
               ((List<Dictionary<string, object?>>)cm["applied"]!).Count == 2 && (int)cm["unknownAfterMap"]! == 0 &&
               ((List<string>)cm["unknownBeforeMap"]!).SequenceEqual(new[] { "AUDUSD", "US30" }) &&
               Fails(() => P("{" + A + ", " + B + ", " + U + "}").ApplyV5ClassMap(Terms(("AUDUSD", "equity", "EQUITY"))), "EXP_AB_V5_CLASS_MAP_CONFLICT") &&
@@ -260,8 +293,52 @@ internal sealed partial class ExpAbFlags
             return (last!.B2Emitted, last.B2RejectedFeedAbsent);
         }
         var unk = LastStep("unknown"); var fx = LastStep("fx");
+        // Same mechanics with the preregistered US500 equity/index confirmation feed present (same path -> same 24 h sign): returns
+        // the B2 events of the probed symbol and the FeedAbsent count (index classes require US500; an unknown class has no feed).
+        static (int Emitted, int FeedAbsent) LastStepWithUs500(string cls)
+        {
+            var eng = new CausalPistaBSignalEngine(CausalPistaBConfig.Preregistered);
+            var px = 1m; var t = 1_700_000_000_000L / 3_600_000L * 3_600_000L; CausalPistaBSignalSet? last = null;
+            IReadOnlyList<CausalRlsH1Bar> Bars(decimal p, long tt) { var r = Math.Round(p, 6); return new[] {
+                new CausalRlsH1Bar("AUDUSD", tt - 3_600_000L, tt, r, r + 0.00001m, r - 0.00001m, r, 0d, 0d),
+                new CausalRlsH1Bar("US500", tt - 3_600_000L, tt, r, r + 0.00001m, r - 0.00001m, r, 0d, 0d) }; }
+            string Cls(string s) => s == "US500" ? "index_eu_us" : cls;
+            for (var i = 0; i < 270; i++) { px *= 1m + (i % 2 == 0 ? 0.005m : -0.005m); t += 3_600_000L; last = eng.OnTimestampClosed(t, Bars(px, t), Cls); }
+            for (var j = 0; j < 29; j++) { px *= 1m + (j % 2 == 0 ? 0.0002m : -0.0002m); t += 3_600_000L; last = eng.OnTimestampClosed(t, Bars(px, t), Cls); }
+            t += 3_600_000L;
+            last = eng.OnTimestampClosed(t, Bars(px * 1.05m, t), Cls);
+            return (last!.Signals.Count(x => x.Symbol == "AUDUSD" && x.FamilyId == CausalPistaBSignalEngine.FamilyB2), last.B2RejectedFeedAbsent);
+        }
         check(unk.Emitted == 0 && unk.FeedAbsent == 1 && fx.Emitted == 1 && fx.FeedAbsent == 0,
             $"EXPABC1V5_W2E_ROOT_CAUSE_UNKNOWN_CLASS_SILENCES_B2 (unknown emitted {unk.Emitted} absent {unk.FeedAbsent}; fx emitted {fx.Emitted})");
+
+        // 3b. Audit R1 MAJOR-1 option (a): for ALL 9 Factor U symbols the sizing / WCL / gap layer is EXACTLY the control's
+        //     (GapFloor 0.030, EXP-C1 AlwaysFloor true, spread-cap class unchanged - AUS200 stays FxMinorOrCross) while the Track B
+        //     confirmation sees the mapped class (B2 emits, no FeedAbsent) and the shared factor is applied.
+        var u9 = P("{" + A + ", " + B + ", " + U + "}");
+        var t9 = Terms(V5ClassMap.Select(x => (x.Symbol, "unknown", "UNKNOWN_" + x.Symbol)).ToArray());
+        u9.ApplyV5ClassMap(t9);
+        var c9 = P("{}");
+        var t9c = Terms(V5ClassMap.Select(x => (x.Symbol, "unknown", "UNKNOWN_" + x.Symbol)).ToArray());
+        c9.ApplyV5ClassMap(t9c);
+        var bad9 = new List<string>();
+        foreach (var (sym9, cls9, fac9) in V5ClassMap)
+        {
+            var on9 = V5SizingInvariants(sym9, t9[sym9].AssetClass);
+            var ctl9 = V5SizingInvariants(sym9, t9c[sym9].AssetClass);
+            var sig9 = LastStepWithUs500(u9.V5SignalClass(sym9, t9[sym9]));
+            var sig9c = LastStepWithUs500(c9.V5SignalClass(sym9, t9c[sym9]));
+            var ok9 = t9[sym9].AssetClass == "unknown" && on9 == ctl9 && on9.GapFloorCore == 0.030m && on9.GapFloorW2E == 0.030m &&
+                      on9.C1ClassFloor == 0.030m && on9.AlwaysFloor && on9.SpreadCapClass == Program.MapPepperstoneAssetClass(sym9, "unknown") &&
+                      u9.V5SignalClass(sym9, t9[sym9]) == cls9 && c9.V5SignalClass(sym9, t9c[sym9]) == "unknown" &&
+                      t9[sym9].Factor == fac9 && t9c[sym9].Factor == "UNKNOWN_" + sym9 && sig9.Emitted == 1 && sig9.FeedAbsent == 0 && sig9c.Emitted == 0 && sig9c.FeedAbsent == 1;
+            if (!ok9) bad9.Add($"{sym9}:gap {on9.GapFloorCore}/{on9.GapFloorW2E} always {on9.AlwaysFloor} spread {on9.SpreadCapClass} sig {u9.V5SignalClass(sym9, t9[sym9])} b2 {sig9.Emitted}/{sig9.FeedAbsent} ctl {sig9c.Emitted}/{sig9c.FeedAbsent}");
+        }
+        var applied9 = (List<Dictionary<string, object?>>)((Dictionary<string, object?>)((Dictionary<string, object?>)u9.Telemetry(end, none, canonical)["v5"]!)["classMap"]!)["applied"]!;
+        check(bad9.Count == 0 && applied9.Count == 9 && applied9.All(a => (decimal)a["gapFloor"]! == 0.030m && (bool)a["expC1AlwaysFloor"]! &&
+                  (string)a["sizingAssetClass"]! == "unknown" && Equals(a["spreadCapClass"], a["spreadCapClassControl"])) &&
+              Program.MapPepperstoneAssetClass("AUS200", t9["AUS200"].AssetClass) == PepperstoneAssetClass.FxMinorOrCross,
+            "EXPABC1V5_W2E_FACTOR_U_SIZING_LAYER_IDENTICAL_TO_CONTROL_ALL_9 (" + string.Join("; ", bad9) + ")");
 
         // 4. Factor R mechanics (long): no action before a partial; after an executed non-Track-A partial the remainder stop moves
         //    to entry + C once the close is beyond it (crossed -> deferred); never looser; a later Track A proposal that is not

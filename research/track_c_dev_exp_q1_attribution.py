@@ -2804,6 +2804,16 @@ def _v5_check_arm(aid: str, arm: dict[str, Any] | None, s: dict[str, Any], owner
     if arm["v5u"]:
         if cm.get("mode") != "APPLIED" or int(cm.get("unknownAfterMap", -1)) != 0 or applied != sorted(cm.get("unknownBeforeMap") or []):
             _v5_fail("FACTOR_U_NOT_APPLIED:" + aid)
+        # Audit R1 MAJOR-1 option (a): Factor U is SIGNAL-ONLY (+ shared factor); the sizing / WCL / gap layer of every mapped
+        # symbol must stay EXACTLY the control's (GapFloor 0.030, EXP-C1 AlwaysFloor true, spread-cap class unchanged).
+        if cm.get("sizingAssetClassUnchanged") is not True or cm.get("sizingLayerRelaxed") is not False:
+            _v5_fail("FACTOR_U_SIZING_RELAXED:" + aid)
+        for x in cm.get("applied") or []:
+            if (x.get("sizingAssetClass") != x.get("fromAssetClass") or str(x.get("sizingAssetClass") or "").strip().lower() not in ("", "unknown")
+                    or float(x.get("gapFloor", -1)) != 0.030 or float(x.get("gapFloorWave2Eval", -1)) != 0.030
+                    or x.get("expC1AlwaysFloor") is not True or not x.get("spreadCapClass")
+                    or x.get("spreadCapClass") != x.get("spreadCapClassControl")):
+                _v5_fail("FACTOR_U_SIZING_RELAXED:" + aid + ":" + str(x.get("symbol")))
     elif cm.get("mode") != "OBSERVED" or applied:
         _v5_fail("FACTOR_U_LEAK:" + aid)
     if arm["v5r"] != (rb.get("mode") == "APPLIED") or (not arm["v5r"] and int(rb.get("applied") or 0) != 0):

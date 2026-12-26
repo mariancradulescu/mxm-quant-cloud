@@ -188,7 +188,8 @@ internal sealed partial class ExpAbFlags
             b.Symbol, b.OpenMs, b.OpenMs + 3_600_000L, (b.BidO + b.AskO) / 2m, (b.BidH + b.AskH) / 2m, (b.BidL + b.AskL) / 2m, b.MidC, 0d, 0d)).ToList();
         if (V3A) AssertV3ClassMapping(terms); // V3 Factor A: every tradable roster symbol must carry an ex-ante asset class (fail-closed)
         if (V3Tel) ObserveV3Bars(closeTime, bars);
-        var set = _bEngine.OnTimestampClosed(closeTime, bars, s => terms.TryGetValue(s, out var t) ? t.AssetClass : string.Empty);
+        // V5 Factor U (MAJOR-1 option a): the mapped class reaches ONLY the Track B confirmation; identity (= t.AssetClass) when V5U is off
+        var set = _bEngine.OnTimestampClosed(closeTime, bars, s => terms.TryGetValue(s, out var t) ? V5SignalClass(s, t) : string.Empty);
         ObserveV4Geometry(closeTime, set); // V4: stop geometry for Factor G / V4 telemetry (identity when V4 is off)
         _bSteps++;
         _bB2Events += set.B2EmittedEvents;

@@ -42,6 +42,11 @@ UX_FLAGS = {"expAbPistaAAsymmetricExit": True, "expAbPistaBSignalEngine": True, 
 SUPP_UX = "50680886349,50712703160,50712722422,51848628701,51803493962"
 UX_ON = {"IN_EXP_UNIVERSE_SUPPLEMENT_DEV": "true", "IN_EXP_AB_C1_V1V2": "true", "IN_SUPP_RUN_IDS": SUPP_UX}
 RENAMED_FROM, RENAMED_TO = "GBPUSD", "AUDUSD"
+# Audit R1 MAJOR-1 option (a): sizing-layer witness of one Factor U symbol (identical to the "unknown" control)
+V5_SIZING_OK = {"symbol": "AUDUSD", "fromAssetClass": "unknown", "toAssetClass": "fx", "signalAssetClass": "fx",
+                "sizingAssetClass": "unknown", "gapFloor": 0.030, "gapFloorWave2Eval": 0.030, "expC1AlwaysFloor": True,
+                "expC1ClassFloor": 0.030, "spreadCapClass": "FxMajor", "spreadCapClassControl": "FxMajor"}
+V5_FACTOR_U_SYMBOLS = ("AUDUSD", "AUS200", "GER40", "NAS100", "NZDJPY", "NZDUSD", "UK100", "US30", "USDCAD")
 
 
 def _has_ref(ref):
@@ -187,8 +192,9 @@ class V5ReadingGuards(unittest.TestCase):
                           "v5": {"scope": "DEV_WAVE2EVAL_ONLY", "replayCloudParityClaimed": False, "passiveTelemetry": True,
                                  "factorU_classMapCompletion": u, "factorR_remainderBreakEven": r,
                                  "classMap": {"literals": lits, "literalsVerified": True, "mode": "APPLIED" if u else "OBSERVED",
-                                              "unknownBeforeMap": ["AUDUSD"], "applied": [{"symbol": "AUDUSD"}] if u else [],
-                                              "unknownAfterMap": 0 if u else 1},
+                                              "unknownBeforeMap": ["AUDUSD"], "applied": [dict(V5_SIZING_OK)] if u else [],
+                                              "unknownAfterMap": 0 if u else 1,
+                                              "sizingAssetClassUnchanged": True, "sizingLayerRelaxed": False},
                                  "remainderBreakEven": {"mode": "APPLIED" if r else "COUNTERFACTUAL", "applied": 0}}},
                 "expC1ConstraintCleanup": {"enabled": True}}
 
@@ -215,6 +221,15 @@ class V5ReadingGuards(unittest.TestCase):
         self.assertIn("FACTOR_U_NOT_APPLIED", mut(lambda s: s["expAb"]["v5"]["classMap"].update(applied=[])))
         self.assertIn("FACTOR_U_LEAK", mut(lambda s: s["expAb"]["v5"]["classMap"].update(applied=[{"symbol": "AUDUSD"}]), aid="V5R", u=False, r=True))
         self.assertIn("FACTOR_R_LEAK", mut(lambda s: s["expAb"]["v5"]["remainderBreakEven"].update(applied=3)))
+        # Audit R1 MAJOR-1 option (a): any sizing-layer relaxation of a Factor U symbol fails the arm closed
+        am = lambda **kw: (lambda s: s["expAb"]["v5"]["classMap"]["applied"][0].update(**kw))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(am(gapFloor=0.020)))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(am(gapFloorWave2Eval=0.025)))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(am(expC1AlwaysFloor=False)))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(am(spreadCapClass="IndexCfd")))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(am(sizingAssetClass="fx")))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(lambda s: s["expAb"]["v5"]["classMap"].update(sizingLayerRelaxed=True)))
+        self.assertIn("FACTOR_U_SIZING_RELAXED", mut(lambda s: s["expAb"]["v5"]["classMap"].pop("sizingAssetClassUnchanged")))
         self.assertIn("FACTOR_R_LEAK", mut(lambda s: s["expAb"]["v5"]["remainderBreakEven"].update(mode="COUNTERFACTUAL"), aid="V5R", u=False, r=True))
         self.assertIn("PROTECTION_CHANGED", mut(lambda s: s["expAb"].update(protectionMismatches=["x"])))
         self.assertIn("PROTECTION_CHANGED", mut(lambda s: None, osc=True))
@@ -348,8 +363,30 @@ class NativeV5(unittest.TestCase):
         self.assertEqual((cm["applied"][0]["toAssetClass"], cm["applied"][0]["toFactor"]), ("fx", "USD"))
         self.assertEqual(cm["unknownAfterMap"], 0)
         self.assertEqual(cm["mode"], "APPLIED")
+        # Audit R1 MAJOR-1 option (a): signal-only class; the sizing / WCL / gap layer is EXACTLY the unknown-class control's
+        a0 = cm["applied"][0]
+        self.assertEqual((a0["signalAssetClass"], a0["sizingAssetClass"]), ("fx", "unknown"))
+        self.assertEqual((a0["gapFloor"], a0["gapFloorWave2Eval"], a0["expC1ClassFloor"]), (0.030, 0.030, 0.030))
+        self.assertIs(a0["expC1AlwaysFloor"], True)
+        self.assertEqual(a0["spreadCapClass"], a0["spreadCapClassControl"])
+        self.assertIs(cm["sizingAssetClassUnchanged"], True)
+        self.assertIs(cm["sizingLayerRelaxed"], False)
+        self.assertEqual(nf["gapReserveFinal"][RENAMED_TO], nn["gapReserveFinal"][RENAMED_TO])  # q99 / CanCross identical to control
         if e_orig == 0:
             self.skipTest("synthetic series produced no B2 event for %s (mechanism covered by the native selftest)" % RENAMED_FROM)
+
+    def test_factor_u_sizing_layer_identical_to_control_all_9_native_selftest(self):
+        """Audit R1 MAJOR-1 option (a) witness: for ALL 9 Factor U symbols GapFloor == 0.030, EXP-C1 AlwaysFloor == true and the
+        spread-cap class (AUS200 stays FxMinorOrCross) equal the unknown-class control, while Track B Confirm sees the mapped class
+        (B2 emits, no FeedAbsent) and the shared factor applies (native Wave2Eval --selftest, same Core functions as the run)."""
+        p = subprocess.run([_dotnet(), str(self.dll), "--selftest"], capture_output=True, text=True)
+        lines = p.stdout.splitlines()
+        self.assertEqual(p.returncode, 0, p.stdout[-2000:] + p.stderr[-1500:])
+        self.assertIn("SELFTEST_ALL_PASS", lines)
+        self.assertFalse([x for x in lines if x.startswith("FAIL")])
+        self.assertIn("PASS EXPABC1V5_W2E_FACTOR_U_SIZING_LAYER_IDENTICAL_TO_CONTROL_ALL_9 ()", lines)
+        self.assertEqual(len(V5_FACTOR_U_SYMBOLS), 9)
+        self.assertEqual(sorted(V5_FACTOR_U_SYMBOLS), sorted(s for s, _, _ in Q.EXP_AB_C1_V5_CLASS_MAP))
 
     def test_factor_u_fails_closed_on_unmapped_unknown_class(self):
         r = self.run_native(self.dll, MODES[0], "u-unmapped", dict(UX_FLAGS, **{KU: True}), "unmapped")
