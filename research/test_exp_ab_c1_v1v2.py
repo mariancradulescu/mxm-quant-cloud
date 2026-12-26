@@ -333,6 +333,103 @@ VTEL = "expAbC1V1V2PassiveTelemetry"
 ED60_D3_FAMILY_KEYED = frozenset({"symbolMonthExitReasonFamilyHorizon", "entrySessionBucket", "b2ConfirmationAtEntry", "volCapRejectedTelemetry"})
 
 
+# numeric fields that IDENTIFY a row (grouping keys), never summed
+_D3_ID_FIELDS = frozenset({"horizonBars", "horizon", "horizonHours", "direction", "hour", "entryHourUtc"})
+
+
+def _d3_num(v, k=None):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and k not in _D3_ID_FIELDS
+
+
+def _d3_rows_by_key(rows, drop_family):
+    """Group row dicts by every non-numeric field (family dropped when drop_family) and sum every numeric field."""
+    out = {}
+    for r in rows:
+        key = json.dumps({k: v for k, v in r.items() if not _d3_num(v, k) and not (drop_family and k == "family")}, sort_keys=True)
+        acc = out.setdefault(key, {})
+        for k, v in r.items():
+            if _d3_num(v, k):
+                acc[k] = acc.get(k, 0.0) + float(v)
+    return out
+
+
+def ed60_d3_assert_relabel_only(tc, base, head, label, path="$"):
+    """Audit MINOR-1 (PR #1294): head may differ from base ONLY by relabelling baseline family == "UNKNOWN" rows to a real
+    family. Scalars / strings / non-row structure: exactly equal. Row lists: (i) every non-family field and every numeric
+    aggregate equal after dropping the family key (catches session-bucket relabels, swap / NET drifts, lost or added legs);
+    (ii) rows with a known family in base keep their identity: per full key (family included) head >= base on positive-only
+    counters (legs / positions) and the head contains no UNKNOWN; (iii) head families are a subset of base known families plus
+    the families that replaced the UNKNOWN rows (the totals moved out of UNKNOWN equal the totals moved into the known keys)."""
+    if isinstance(base, dict):
+        tc.assertEqual(sorted(base), sorted(head), (label, path))
+        for k in base:
+            ed60_d3_assert_relabel_only(tc, base[k], head[k], label, path + "." + k)
+        return
+    if isinstance(base, list) and base and all(isinstance(r, dict) and "family" in r for r in base):
+        tc.assertTrue(isinstance(head, list) and all(isinstance(r, dict) and "family" in r for r in head), (label, path))
+        tc.assertFalse(any(r["family"] in ("UNKNOWN", "") for r in head), (label, path, "head UNKNOWN"))
+        a, b = _d3_rows_by_key(base, True), _d3_rows_by_key(head, True)
+        tc.assertEqual(sorted(a), sorted(b), (label, path, "row keys without family"))
+        for k in a:
+            tc.assertEqual(sorted(a[k]), sorted(b[k]), (label, path, k))
+            for f in a[k]:
+                tc.assertAlmostEqual(a[k][f], b[k][f], places=9, msg=(label, path, k, f))
+        fa = _d3_rows_by_key([r for r in base if r["family"] != "UNKNOWN"], False)
+        fb = _d3_rows_by_key(head, False)
+        unk = _d3_rows_by_key([r for r in base if r["family"] == "UNKNOWN"], True)
+        moved = {}
+        for k, acc in fb.items():
+            prev = fa.get(k, {})
+            for f in ("legs", "positions"):
+                if f in acc:
+                    tc.assertGreaterEqual(acc[f] + 1e-9, prev.get(f, 0.0), (label, path, k, f))
+            nk = json.dumps({x: y for x, y in json.loads(k).items() if x != "family"}, sort_keys=True)
+            m = moved.setdefault(nk, {})
+            for f, v in acc.items():
+                m[f] = m.get(f, 0.0) + v - prev.get(f, 0.0)
+        for k in fa:
+            tc.assertIn(k, fb, (label, path, "known-family row disappeared", k))
+        for nk, m in moved.items():
+            for f, v in m.items():
+                tc.assertAlmostEqual(v, unk.get(nk, {}).get(f, 0.0), places=9, msg=(label, path, "moved != UNKNOWN", nk, f))
+        return
+    if isinstance(base, list):
+        tc.assertEqual(len(base), len(head), (label, path))
+        for i, (x, y) in enumerate(zip(base, head)):
+            ed60_d3_assert_relabel_only(tc, x, y, label, "%s[%d]" % (path, i))
+        return
+    tc.assertEqual(json.dumps(base, sort_keys=True), json.dumps(head, sort_keys=True), (label, path))
+
+
+class Ed60D3RelabelUnit(unittest.TestCase):
+    """Audit MINOR-1 mutants M29 (session bucket relabel) and M30 (swap drift) must be KILLED by the relabel-only comparison."""
+    BASE = {"schema": "s", "rows": [
+        {"symbol": "ETHUSD", "family": "UNKNOWN", "bucket": "UTC00-04", "legs": 1, "swapEur": 0.0, "netEur_NET": -0.88},
+        {"symbol": "ETHUSD", "family": "PISTAB_B1_LEADLAG", "bucket": "UTC00-04", "legs": 2, "swapEur": 0.1, "netEur_NET": 1.0},
+        {"symbol": "EURUSD", "family": "PISTAB_B2_VOLREGIME", "bucket": "UTC08-12", "legs": 1, "swapEur": -0.2, "netEur_NET": 0.5}]}
+
+    def head(self):
+        h = json.loads(json.dumps(self.BASE))
+        h["rows"] = [dict(h["rows"][1], legs=3, netEur_NET=0.12), h["rows"][2]]
+        return h
+
+    def test_pure_relabel_accepted(self):
+        ed60_d3_assert_relabel_only(self, self.BASE, self.head(), "ok")
+
+    def test_mutants_killed(self):
+        m29 = self.head()
+        m29["rows"][1]["bucket"] = "UTC04-08"
+        m30 = self.head()
+        m30["rows"][1]["swapEur"] += 0.001
+        m_unknown = self.head()
+        m_unknown["rows"].append(dict(self.BASE["rows"][0], legs=0, netEur_NET=0.0))
+        m_struct = self.head()
+        m_struct["schema"] = "t"
+        for name, m in (("M29", m29), ("M30", m30), ("UNKNOWN_KEPT", m_unknown), ("STRUCT", m_struct)):
+            with self.subTest(name=name), self.assertRaises(AssertionError):
+                ed60_d3_assert_relabel_only(self, self.BASE, m, name)
+
+
 class NativeByteIdentity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -405,8 +502,11 @@ class NativeByteIdentity(unittest.TestCase):
                        if json.dumps(ja["expAb"].get(k), sort_keys=True) != json.dumps(jb["expAb"].get(k), sort_keys=True)})
         print("ED60_D3_DIFF", label, diff)
         self.assertTrue(set(diff) <= ED60_D3_FAMILY_KEYED, (label, diff))
+        # audit MINOR-1: the family-keyed sections are COMPARED modulo the UNKNOWN -> entry-family relabel, never dropped
+        for k in diff:
+            ed60_d3_assert_relabel_only(self, ja["expAb"][k], jb["expAb"][k], (label, k))
         for j in (ja, jb):
-            for k in ED60_D3_FAMILY_KEYED:
+            for k in diff:
                 j["expAb"].pop(k, None)
         self.assertEqual(json.dumps(ja, sort_keys=True), json.dumps(jb, sort_keys=True), label)
 
