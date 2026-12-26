@@ -1587,6 +1587,476 @@ def _merge_base_and_supplemental_bars(base_csv: Path, supp_rows: list[list], per
     return len(combined)
 
 
+# --------------------------------------------------------------------------- EXP-DEV warm-up prefix (opt-in, default OFF, DEV_WAVE2EVAL_ONLY)
+# Authentic pre-2024-10-01 warm-up prefix so tradeFromMs = 2024-10-01T00:00:00Z and the active window is the 365
+# calendar days [2024-10-01, 2025-10-01) (12 full calendar months). Only active when the plan carries
+# expDevWarmupPrefixEnabled is True; otherwise every path below is inert and the outputs stay byte-identical to main.
+WARMUP_PREFIX_MANIFEST = "warmup-prefix-manifest.json"
+WARMUP_PREFIX_SCHEMA = "mxm.wave2.warmup-prefix-manifest.v1"
+WARMUP_PREFIX_PROFILES = ("wave2_custody_eval", "track_c_dev_exp_q1_attribution")
+
+
+def _wp_fail(code: str):
+    raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_" + code)
+
+
+def _wp_strict_zero(v) -> bool:
+    return type(v) is int and v == 0
+
+
+def _wp_check_oos_counter(obj, where: str) -> None:
+    """Any declared oos_rows_seen / oosRowsSeen must be a genuine (non-bool) int equal to 0."""
+    if not isinstance(obj, dict):
+        return
+    for holder in (obj, obj.get("status"), obj.get("plan")):
+        if not isinstance(holder, dict):
+            continue
+        for k in ("oos_rows_seen", "oosRowsSeen"):
+            if k in holder and not _wp_strict_zero(holder[k]):
+                _wp_fail("OOS_ROWS_SEEN:" + where)
+
+
+def warmup_prefix_request(plan: dict) -> list[str] | None:
+    """Return the prefix run ids when the opt-in is ON; None when OFF. Fail-closed on inconsistent requests."""
+    plan = plan or {}
+    enabled = plan.get("expDevWarmupPrefixEnabled", False)
+    ids = plan.get("warmupPrefixDevCollectionRunIds", [])
+    if enabled is False or enabled is None:
+        if ids not in (None, [], ""):
+            _wp_fail("RUN_IDS_WITHOUT_OPT_IN")
+        return None
+    if enabled is not True:
+        _wp_fail("FLAG_INVALID")
+    if plan.get("profile") not in WARMUP_PREFIX_PROFILES:
+        _wp_fail("PROFILE_NOT_ALLOWED")
+    if plan.get("window") != "annual_2024_2025":
+        _wp_fail("DEV_ONLY_VIOLATION")
+    if plan.get("engine") not in (None, "clean_slate_mhtsr"):
+        _wp_fail("DEV_ONLY_VIOLATION")
+    if plan.get("economicQualification") is not False:
+        _wp_fail("DEV_ONLY_VIOLATION")
+    if isinstance(ids, str):
+        ids = [x for x in ids.split(",") if x] if ids else []
+    if not isinstance(ids, list) or not ids:
+        _wp_fail("RUN_IDS_REQUIRED")
+    ids = [str(x).strip() for x in ids]
+    if any(not re.fullmatch(r"[0-9]+", x) for x in ids):
+        _wp_fail("RUN_IDS_INVALID")
+    if len(set(ids)) != len(ids):
+        _wp_fail("RUN_IDS_DUPLICATE")
+    supp = list(plan.get("supplementalDevCollectionRunIds") or (plan.get("source") or {}).get("supplementalDevCollectionRunIds") or [])
+    if CACHE_RUN in ids or PREFIX_RUN in ids or set(ids) & {str(s) for s in supp}:
+        _wp_fail("RUN_IDS_CONFLICT")
+    # ED60 forensic (PR #1294) and the warm-up prefix are mutually exclusive: not composable, fail-closed.
+    if plan.get("expEd60Forensic", False) is not False:
+        _wp_fail("EXCLUDES_EXP_ED60_FORENSIC")
+    return ids
+
+
+def _wp_verify_root(art: Path) -> None:
+    cm_path = art / "chunk-manifest.json"
+    if not cm_path.is_file():
+        return
+    try:
+        cm = json.loads(cm_path.read_text(encoding="utf-8"))
+    except ValueError:
+        _wp_fail("MANIFEST_INVALID")
+    if not isinstance(cm, dict):
+        _wp_fail("MANIFEST_INVALID")
+    if cm.get("complete") is not True:
+        _wp_fail("INCOMPLETE")
+    if cm.get("readOnly") is not True or cm.get("orderExecutionAllowed") is not False:
+        _wp_fail("READONLY_VIOLATION")
+    inc = cm.get("incompleteChunks")
+    if not isinstance(inc, list) or len(inc) != 0:
+        _wp_fail("INCOMPLETE_CHUNKS")
+    chunks = cm.get("chunks")
+    if not isinstance(chunks, list) or not chunks:
+        _wp_fail("CHUNKS_EMPTY")
+    for ch in chunks:
+        if not isinstance(ch, dict) or ch.get("complete") is not True:
+            _wp_fail("CHUNK_INCOMPLETE")
+    if cm.get("mode") != "h1_m5_bid_ask":
+        _wp_fail("UNSUPPORTED_MODE")
+    _wp_check_oos_counter(cm, "chunk-manifest")
+    try:
+        if cm.get("startUtc") and parse_utc(str(cm["startUtc"])) >= ANNUAL_UNTIL:
+            _wp_fail("OOS_BOUNDARY_VIOLATION")
+        if cm.get("startUtc") and parse_utc(str(cm["startUtc"])) >= ANNUAL_FROM:
+            _wp_fail("WINDOW_NOT_BEFORE_ANNUAL_FROM")
+        if cm.get("endUtc"):
+            e_ms = parse_utc(str(cm["endUtc"]))
+            if e_ms > ANNUAL_FROM:
+                _wp_fail("WINDOW_NOT_BEFORE_ANNUAL_FROM" if e_ms <= ANNUAL_UNTIL else "OOS_BOUNDARY_VIOLATION")
+    except (ValueError, TypeError):
+        _wp_fail("WINDOW_INVALID")
+
+
+def _wp_validate_prefix_bars(csv_path: Path, period_ms: int, c_start: int, c_end: int) -> list[int]:
+    opens = []
+    seen = set()
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        r = csv.reader(f)
+        if next(r, None) is None:
+            _wp_fail("CSV_EMPTY:" + csv_path.name)
+        for row in r:
+            if not row:
+                continue
+            if len(row) < 9:
+                _wp_fail("ROW_MALFORMED:" + csv_path.name)
+            try:
+                o = int(row[0])
+            except (TypeError, ValueError):
+                _wp_fail("OPEN_MS_INVALID:" + csv_path.name)
+            if o >= ANNUAL_UNTIL or o + period_ms > ANNUAL_UNTIL:
+                _wp_fail("OOS_BOUNDARY_VIOLATION:" + csv_path.name)
+            if o >= ANNUAL_FROM or o + period_ms > ANNUAL_FROM:
+                _wp_fail("BAR_NOT_BEFORE_ANNUAL_FROM:" + csv_path.name)
+            if not (c_start <= o < c_end):
+                _wp_fail("BAR_OUT_OF_CHUNK_BOUNDS:" + csv_path.name)
+            if o in seen:
+                _wp_fail("DUPLICATE_BAR:" + csv_path.name)
+            seen.add(o)
+            opens.append(o)
+    if not opens:
+        _wp_fail("CSV_NO_ROWS:" + csv_path.name)
+    return sorted(opens)
+
+
+WARMUP_PREFIX_MAX_INTERNAL_GAP_MS = COVERAGE_MAX_SILENCE_MS  # 5 calendar days: weekend + exchange holiday closures
+
+
+def _wp_check_internal_continuity(opens: list[int], sym: str, series: str) -> int:
+    """Fail-closed internal continuity of the warm-up prefix: consecutive authentic bars of one symbol/series must not
+    be separated by more than WARMUP_PREFIX_MAX_INTERNAL_GAP_MS (open-to-open), unless the gap is an explicitly declared
+    exchange holiday closure (_match_declared_holiday_gap, same rule as coverage_check SILENCE_GT_5D).
+    Returns the maximum internal open-to-open gap in ms."""
+    o = sorted(opens)
+    worst = 0
+    for a, b in zip(o, o[1:]):
+        gap = b - a
+        if gap > WARMUP_PREFIX_MAX_INTERNAL_GAP_MS and _match_declared_holiday_gap(sym, a, b) is None:
+            _wp_fail("INTERNAL_GAP:" + sym + "-" + series + ":" + iso(a) + "->" + iso(b))
+        worst = max(worst, gap)
+    return worst
+
+
+def stage_warmup_prefix_collections(entries: list[tuple[Path, str, str | None]], work: Path, unseal_new, key: bytes,
+                                    expected_roster: list[str], warmup_days: int = 30) -> dict:
+    """Verify, unseal and stage authentic pre-ANNUAL_FROM warm-up prefix collections into plain/warmup-prefix/."""
+    if not entries:
+        _wp_fail("RUN_IDS_REQUIRED")
+    plain = private_dir(work / "plain")
+    root = plain / "warmup-prefix"
+    if root.exists():
+        shutil.rmtree(root)
+    private_dir(root)
+    need_start = ANNUAL_FROM - int(warmup_days) * DAY
+    runs = []
+    seen_rids: set[str] = set()
+    seen_syms: set[str] = set()
+    prov_files = {}
+    for art, rid, head_sha in entries:
+        rid_str = str(rid).strip()
+        if not rid_str or rid_str in seen_rids:
+            _wp_fail("RUN_ID_DUPLICATE")
+        seen_rids.add(rid_str)
+        _wp_verify_root(art)
+        expanded = _expand_collection_chunks(art, rid_str, head_sha)
+        verified = []
+        for cdir, c_rid, c_head, meta_expect in expanded:
+            sums, manifest, st = _verify_chunk_manifest(cdir, c_rid)
+            if st.get("complete") is not True:
+                _wp_fail("CHUNK_INCOMPLETE:" + rid_str)
+            # same rule as supplemental Dev staging: real chunk statuses omit orderExecutionAllowed (None)
+            if st.get("readOnly") is False or st.get("orderExecutionAllowed") is True:
+                _wp_fail("READONLY_VIOLATION:" + rid_str)
+            _wp_check_oos_counter(manifest, rid_str)
+            _wp_check_oos_counter(st, rid_str)
+            cp = st.get("plan") or {}
+            _wp_check_oos_counter(cp, rid_str)
+            if cp.get("mode") != "h1_m5_bid_ask":
+                _wp_fail("UNSUPPORTED_MODE:" + rid_str)
+            try:
+                c_start, c_end = int(cp.get("startMs")), int(cp.get("endMs"))
+            except (TypeError, ValueError):
+                _wp_fail("WINDOW_MISSING:" + rid_str)
+            if c_start >= ANNUAL_UNTIL or c_end > ANNUAL_UNTIL:
+                _wp_fail("OOS_BOUNDARY_VIOLATION:" + rid_str)
+            if c_start >= c_end or c_end > ANNUAL_FROM or c_start >= ANNUAL_FROM:
+                _wp_fail("WINDOW_NOT_BEFORE_ANNUAL_FROM:" + rid_str)
+            c_syms = sorted(set(cp.get("symbols") or []))
+            if meta_expect is not None:
+                if cp.get("mode") != meta_expect["mode"]:
+                    _wp_fail("MODE_MISMATCH:" + rid_str)
+                if c_syms != meta_expect["symbols"]:
+                    _wp_fail("SYMBOL_MISMATCH:" + rid_str)
+                if c_start != meta_expect["startMs"] or c_end != meta_expect["endMs"]:
+                    _wp_fail("WINDOW_MISMATCH:" + rid_str)
+            verified.append({"art": cdir, "rid": c_rid, "sums": sums, "manifest": manifest, "status": st,
+                             "symbols": c_syms, "startMs": c_start, "endMs": c_end})
+        if len({tuple(c["symbols"]) for c in verified}) != 1 or not verified[0]["symbols"]:
+            _wp_fail("SYMBOL_MISMATCH:" + rid_str)
+        verified.sort(key=lambda c: (c["startMs"], c["endMs"]))
+        for prev, curr in zip(verified, verified[1:]):
+            if prev["endMs"] < curr["startMs"]:
+                _wp_fail("CHUNK_GAP:" + rid_str)
+            if prev["endMs"] > curr["startMs"]:
+                _wp_fail("CHUNK_OVERLAP:" + rid_str)
+        merged_start, merged_end = verified[0]["startMs"], verified[-1]["endMs"]
+        if merged_end != ANNUAL_FROM:
+            _wp_fail("SEAM_NOT_CONTIGUOUS_AT_ANNUAL_FROM:" + rid_str)
+        if merged_start > need_start:
+            _wp_fail("INSUFFICIENT_WARMUP_COVERAGE:" + rid_str)
+        run_syms = list(verified[0]["symbols"])
+        overlap = sorted(set(run_syms) & seen_syms)
+        if overlap:
+            _wp_fail("SYMBOL_OVERLAP:" + ",".join(overlap))
+        extra = sorted(set(run_syms) - set(expected_roster))
+        if extra:
+            _wp_fail("SYMBOL_NOT_IN_EVALUATED_UNIVERSE:" + ",".join(extra))
+
+        run_plain = private_dir(root / ("run-" + rid_str))
+        planned_set = set(run_syms)
+        chunk_dirs = []
+        for idx, ch in enumerate(verified):
+            c_out = run_plain if len(verified) == 1 else private_dir(work / ("wp-chunk-" + rid_str + "-" + str(idx)))
+            for rel, meta in sorted(ch["manifest"]["files"].items()):
+                rel = safe_rel(rel)
+                sealed = ch["art"] / safe_rel(meta["sealed"])
+                if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
+                    raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
+                # PR #1295: a resumed chunk (authorized by _verify_chunk_manifest) is sealed under the prior run id.
+                data = unseal_new(sealed.read_bytes(), key, _chunk_seal_run_id(ch))
+                if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
+                    raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
+                dst = c_out / rel
+                dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                dst.write_bytes(data)
+            bars = c_out / "bars"
+            ch_h1 = {q.name[: -len("-H1.csv")] for q in bars.glob("*-H1.csv")} if bars.is_dir() else set()
+            ch_m5 = {q.name[: -len("-M5.csv")] for q in bars.glob("*-M5.csv")} if bars.is_dir() else set()
+            ch_cov = {q.name[: -len("-coverage.json")] for q in bars.glob("*-coverage.json")} if bars.is_dir() else set()
+            if ch_h1 != planned_set or ch_m5 != planned_set or ch_cov != planned_set:
+                _wp_fail("CHUNK_FILES_MISSING:" + rid_str)
+            for bp in sorted(bars.glob("*-H1.csv")):
+                _wp_validate_prefix_bars(bp, HOUR, ch["startMs"], ch["endMs"])
+            for bp in sorted(bars.glob("*-M5.csv")):
+                _wp_validate_prefix_bars(bp, M5, ch["startMs"], ch["endMs"])
+            chunk_dirs.append(c_out)
+        if len(verified) > 1:
+            all_rels = sorted({p.relative_to(cd).as_posix() for cd in chunk_dirs for p in cd.rglob("*") if p.is_file()})
+            for rel in all_rels:
+                if rel in ("collection-status.json", "status.json"):
+                    continue
+                srcs_with_ch = [(cd / rel, ch["startMs"], ch["endMs"]) for cd, ch in zip(chunk_dirs, verified) if (cd / rel).is_file()]
+                srcs = [x[0] for x in srcs_with_ch]
+                dst = run_plain / rel
+                dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                if rel.startswith("bars/") and (rel.endswith("-H1.csv") or rel.endswith("-M5.csv")):
+                    if len(srcs_with_ch) != len(chunk_dirs):
+                        _wp_fail("CHUNK_FILES_MISSING:" + rid_str)
+                    _merge_csv_bar_files(srcs_with_ch, dst)
+                elif rel.startswith("bars/") and rel.endswith("-coverage.json"):
+                    if len(srcs) != len(chunk_dirs):
+                        _wp_fail("CHUNK_FILES_MISSING:" + rid_str)
+                    _merge_coverage_json_files(srcs, dst)
+                elif rel.startswith("gaps/") and (rel.endswith("-gaps.json") or rel.endswith("-D4.json")):
+                    _merge_gap_json_files(srcs, dst)
+                else:
+                    shutil.copyfile(srcs[0], dst)
+            for cd in chunk_dirs:
+                if cd != run_plain and cd.exists():
+                    shutil.rmtree(cd)
+        write_json(run_plain / "collection-status.json", {
+            "complete": True, "mode": "h1_m5_bid_ask", "windowUtc": [iso(merged_start), iso(merged_end)],
+            "chunkCount": len(verified), "symbols": run_syms})
+        per_symbol = {}
+        for sym in run_syms:
+            h1o = _wp_validate_prefix_bars(run_plain / "bars" / (sym + "-H1.csv"), HOUR, merged_start, merged_end)
+            m5o = _wp_validate_prefix_bars(run_plain / "bars" / (sym + "-M5.csv"), M5, merged_start, merged_end)
+            # MINOR-1: internal continuity of the merged prefix (multi-week silences are rejected fail-closed).
+            max_gap_h1 = _wp_check_internal_continuity(h1o, sym, "H1")
+            max_gap_m5 = _wp_check_internal_continuity(m5o, sym, "M5")
+            if h1o[0] - merged_start > COVERAGE_EDGE_MS or h1o[0] > ANNUAL_FROM - int(warmup_days) * DAY + COVERAGE_EDGE_MS:
+                _wp_fail("INSUFFICIENT_WARMUP_COVERAGE:" + sym)
+            if ANNUAL_FROM - (h1o[-1] + HOUR) > COVERAGE_EDGE_MS:
+                _wp_fail("SEAM_GAP:" + sym)
+            per_symbol[sym] = {"firstH1Utc": iso(h1o[0]), "lastH1CloseUtc": iso(h1o[-1] + HOUR), "h1Bars": len(h1o),
+                               "maxInternalGapH1Hours": max_gap_h1 / HOUR, "maxInternalGapM5Hours": max_gap_m5 / HOUR}
+        d1_completeness(run_plain, run_syms)
+        specs_path = run_plain / "contract_specs.json"
+        if not specs_path.is_file():
+            _wp_fail("TERMS_MISSING:" + rid_str)
+        specs = json.loads(specs_path.read_text(encoding="utf-8"))
+        if not isinstance(specs, dict) or specs.get("termsStatus") != "TERMS_CAPTURED" or specs.get("termsComplete") is False:
+            _wp_fail("TERMS_NOT_CAPTURED:" + rid_str)
+        _wp_check_oos_counter(specs, rid_str)
+        normalize_terms(specs, run_syms)
+        for p in sorted(run_plain.rglob("*")):
+            if p.is_file():
+                prov_files[p.relative_to(plain).as_posix()] = sha256_file(p)
+        seen_syms.update(run_syms)
+        runs.append({"runId": rid_str, "headSha": head_sha, "relDir": run_plain.relative_to(plain).as_posix(),
+                     "symbols": run_syms, "chunkCount": len(verified),
+                     "windowUtc": [iso(merged_start), iso(merged_end)], "complete": True,
+                     "termsStatus": "TERMS_CAPTURED", "perSymbol": per_symbol})
+    missing = sorted(set(expected_roster) - seen_syms)
+    if missing:
+        _wp_fail("SYMBOL_MISSING:" + ",".join(missing))
+    manifest = {
+        "schema": WARMUP_PREFIX_SCHEMA,
+        "scope": "DEV_WAVE2EVAL_ONLY",
+        "replayCloudParityClaimed": False,
+        "warmupPrefixEnabled": True,
+        "warmupPrefixRunIds": [r["runId"] for r in runs],
+        "annualWindowUtc": [iso(ANNUAL_FROM), iso(ANNUAL_UNTIL)],
+        "prefixWindowUtc": [iso(min(parse_utc(r["windowUtc"][0]) for r in runs)), iso(ANNUAL_FROM)],
+        "warmupDaysRequired": int(warmup_days),
+        "tradeFromUtc": iso(ANNUAL_FROM),
+        "activeTradingDays": (ANNUAL_UNTIL - ANNUAL_FROM) // DAY,
+        "roster": sorted(expected_roster),
+        "oosRowsSeen": 0,
+        "runs": runs,
+    }
+    write_json(plain / WARMUP_PREFIX_MANIFEST, manifest)
+    prov_files[WARMUP_PREFIX_MANIFEST] = sha256_file(plain / WARMUP_PREFIX_MANIFEST)
+    prov_path = work / "prepare-provenance.json"
+    if prov_path.is_file():
+        prov = json.loads(prov_path.read_text(encoding="utf-8"))
+        files = prov.get("files") or {}
+        files.update(prov_files)
+        prov["files"] = files
+        prov["warmupPrefix"] = manifest
+        write_json(prov_path, prov)
+    return manifest
+
+
+def prepare_warmup_prefix(work: Path, run_ids: list[str], expected_roster: list[str],
+                          local_dirs: list[Path] | None = None) -> dict:
+    from research.custody_new import unseal_new
+    key = custody_key()
+    entries: list[tuple[Path, str, str | None]] = []
+    if local_dirs:
+        for d in local_dirs:
+            art = Path(d).resolve()
+            if not art.is_dir():
+                _wp_fail("DIR_MISSING:" + str(art))
+            rid = ""
+            for name in ("chunk-manifest.json", "manifest.json"):
+                if (art / name).is_file():
+                    rid = str(json.loads((art / name).read_text(encoding="utf-8")).get("runId") or "")
+                    break
+            entries.append((art, rid or art.name, None))
+    else:
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+        if not token:
+            raise SystemExit("MXM_WAVE2_GH_TOKEN_MISSING")
+        repo_name = os.environ.get("GITHUB_REPOSITORY", "mariancradulescu/mxm-quant-cloud")
+        for rid in run_ids:
+            art, head_sha = _download_collection_run(repo_name, token, rid, work / "warmup-prefix" / rid)
+            entries.append((art, rid, head_sha))
+    return stage_warmup_prefix_collections(entries, work, unseal_new, key, expected_roster)
+
+
+def load_warmup_prefix_manifest(plain: Path, roster: list[str]) -> dict:
+    mp = plain / WARMUP_PREFIX_MANIFEST
+    if not mp.is_file():
+        _wp_fail("MANIFEST_MISSING")
+    try:
+        m = json.loads(mp.read_text(encoding="utf-8"))
+    except ValueError:
+        _wp_fail("MANIFEST_INVALID")
+    if not isinstance(m, dict) or m.get("schema") != WARMUP_PREFIX_SCHEMA or m.get("warmupPrefixEnabled") is not True:
+        _wp_fail("MANIFEST_INVALID")
+    if not _wp_strict_zero(m.get("oosRowsSeen")):
+        _wp_fail("OOS_ROWS_SEEN")
+    if m.get("annualWindowUtc") != [iso(ANNUAL_FROM), iso(ANNUAL_UNTIL)] or m.get("tradeFromUtc") != iso(ANNUAL_FROM):
+        _wp_fail("MANIFEST_INVALID")
+    if sorted(m.get("roster") or []) != sorted(roster):
+        _wp_fail("ROSTER_MISMATCH")
+    runs = m.get("runs")
+    if not isinstance(runs, list) or not runs:
+        _wp_fail("MANIFEST_INVALID")
+    seen: set[str] = set()
+    for r in runs:
+        rel = safe_rel(str(r.get("relDir") or ""))
+        if not (plain / rel).is_dir():
+            _wp_fail("DIR_MISSING")
+        if r.get("complete") is not True or r.get("termsStatus") != "TERMS_CAPTURED":
+            _wp_fail("INCOMPLETE")
+        w = r.get("windowUtc")
+        if not (isinstance(w, list) and len(w) == 2 and parse_utc(w[1]) == ANNUAL_FROM
+                and parse_utc(w[0]) <= ANNUAL_FROM - int(m.get("warmupDaysRequired") or 30) * DAY):
+            _wp_fail("WINDOW_NOT_BEFORE_ANNUAL_FROM")
+        syms = list(r.get("symbols") or [])
+        if seen & set(syms):
+            _wp_fail("SYMBOL_OVERLAP")
+        seen.update(syms)
+    if sorted(seen) != sorted(roster):
+        _wp_fail("SYMBOL_MISSING:" + ",".join(sorted(set(roster) - seen)))
+    return m
+
+
+def prepend_warmup_prefix_bars(annual_csv: Path, prefix_rows: list[list], period_ms: int, out_csv: Path,
+                               roster: list[str]) -> dict:
+    """Prepend authentic prefix bars (open < ANNUAL_FROM) to the annual bars; deduplicated, monotonically ordered,
+    no overlap and no seam gap violation at 2024-10-01."""
+    with open(annual_csv, newline="", encoding="utf-8") as f:
+        r = csv.reader(f)
+        header = next(r, None)
+        if header is None:
+            raise SystemExit("MXM_WAVE2_BASE_BARS_CSV_EMPTY")
+        annual = [row for row in r if row]
+    width = len(header)
+    keys = set()
+    first_annual: dict[str, int] = {}
+    for row in annual:
+        o = int(row[1])
+        if o < ANNUAL_FROM:
+            _wp_fail("ANNUAL_BAR_BEFORE_ANNUAL_FROM:" + row[0])
+        if o >= ANNUAL_UNTIL or o + period_ms > ANNUAL_UNTIL:
+            _wp_fail("OOS_BOUNDARY_VIOLATION:" + row[0])
+        keys.add((row[0], o))
+        first_annual[row[0]] = min(first_annual.get(row[0], o), o)
+    last_prefix: dict[str, int] = {}
+    first_prefix: dict[str, int] = {}
+    prefix_opens: dict[str, list[int]] = {}
+    pre = []
+    for row in prefix_rows:
+        o = int(row[1])
+        if o >= ANNUAL_UNTIL:
+            _wp_fail("OOS_BOUNDARY_VIOLATION:" + row[0])
+        if o >= ANNUAL_FROM or o + period_ms > ANNUAL_FROM:
+            _wp_fail("BAR_NOT_BEFORE_ANNUAL_FROM:" + row[0])
+        if (row[0], o) in keys:
+            _wp_fail("DUPLICATE_BAR:" + row[0])
+        keys.add((row[0], o))
+        last_prefix[row[0]] = max(last_prefix.get(row[0], o), o)
+        first_prefix[row[0]] = min(first_prefix.get(row[0], o), o)
+        prefix_opens.setdefault(row[0], []).append(o)
+        padded = list(row[:width]) + ["0"] * max(0, width - len(row))
+        pre.append(padded)
+    for s in roster:
+        if s not in last_prefix:
+            _wp_fail("SYMBOL_MISSING:" + s)
+        if first_prefix[s] > ANNUAL_FROM - 30 * DAY + COVERAGE_EDGE_MS:
+            _wp_fail("INSUFFICIENT_WARMUP_COVERAGE:" + s)
+        if s in first_annual and first_annual[s] - (last_prefix[s] + period_ms) > COVERAGE_EDGE_MS:
+            _wp_fail("SEAM_GAP:" + s)
+        _wp_check_internal_continuity(prefix_opens.get(s, []), s, "H1" if period_ms == HOUR else "M5")
+    combined = pre + annual
+    combined.sort(key=lambda x: (int(x[1]), x[0]))
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        for row in combined:
+            w.writerow(row)
+    return {"prefixRows": len(pre), "annualRows": len(annual),
+            "prefixFirstUtc": iso(min(first_prefix.values())) if first_prefix else None}
+
+
+
 def prepare(args) -> int:
     plan = load_plan()
     work = private_dir(Path(args.work))
@@ -1618,6 +2088,17 @@ def prepare(args) -> int:
         supp = prepare_supplemental_dev(work, supp_ids, supp_dirs if supp_dirs else None)
         status_payload["supplementalSymbols"] = supp["supplementalSymbols"]
         status_payload["assembledRosterCount"] = len(supp["assembledRoster"])
+    wp_ids = warmup_prefix_request(plan)
+    wp_dirs = [Path(d) for d in (getattr(args, "warmup_prefix_collection_dirs", None) or [])]
+    if wp_ids is None and wp_dirs:
+        raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_RUN_IDS_WITHOUT_OPT_IN")
+    if wp_ids is None and ((plain_wp := work / "plain" / WARMUP_PREFIX_MANIFEST).exists() or (work / "plain" / "warmup-prefix").exists()):
+        raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_STAGED_WITHOUT_OPT_IN")
+    if wp_ids is not None:
+        smp = work / "plain" / "supplemental-manifest.json"
+        expected = list(json.loads(smp.read_text(encoding="utf-8"))["assembledRoster"]) if smp.is_file() else list(ANNUAL_SYMBOLS)
+        wpm = prepare_warmup_prefix(work, wp_ids, expected, wp_dirs if wp_dirs else None)
+        status_payload["warmupPrefixRunIds"] = wpm["warmupPrefixRunIds"]
     write_json(work / "prepare-status.json", status_payload)
     return 0
 
@@ -3094,11 +3575,17 @@ def evaluate(args) -> int:
     needs_bar_aggregation = (engine_name == "clean_slate_mhtsr")
     try:
         supp_manifest = None
+        wp_ids = warmup_prefix_request(plan)
+        if wp_ids is None and ((plain / WARMUP_PREFIX_MANIFEST).exists() or (plain / "warmup-prefix").exists()):
+            raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_STAGED_WITHOUT_OPT_IN")
+        wp_manifest = None
         if tick_files:
             kind = "ticks"
             supp_manifest = _load_and_verify_supplemental_manifest(plain)
             roster = list(supp_manifest["assembledRoster"]) if supp_manifest is not None else ANNUAL_SYMBOLS
             inputs = {tick_files[0].name: sha256_file(tick_files[0])}
+            if wp_ids is not None and (plain / WARMUP_PREFIX_MANIFEST).is_file():
+                inputs[WARMUP_PREFIX_MANIFEST] = sha256_file(plain / WARMUP_PREFIX_MANIFEST)
             if supp_manifest is not None:
                 inputs["supplemental-manifest.json"] = sha256_file(plain / "supplemental-manifest.json")
                 for srun in supp_manifest["runs"]:
@@ -3161,9 +3648,30 @@ def evaluate(args) -> int:
                     })
             else:
                 agg = {"source": "CUSTODY_TICKS_DIRECT_" + tick_files[0].name}
+            if wp_ids is not None:
+                if not needs_bar_aggregation:
+                    raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_REQUIRES_BAR_AGGREGATION")
+                wp_manifest = load_warmup_prefix_manifest(plain, list(roster))
+                wp_h1, wp_m5 = [], []
+                for wrun in wp_manifest["runs"]:
+                    rdir = plain / safe_rel(wrun["relDir"])
+                    rsyms = sorted(wrun["symbols"])
+                    h1_s, h1_r = load_d1_bars(rdir, "H1")
+                    m5_s, m5_r = load_d1_bars(rdir, "M5")
+                    if h1_s != rsyms or m5_s != rsyms:
+                        raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_SYMBOL_MISMATCH")
+                    wp_h1.extend(h1_r)
+                    wp_m5.extend(m5_r)
+                wp_stats = {"h1": prepend_warmup_prefix_bars(h1_csv, wp_h1, HOUR, h1_csv, list(roster)),
+                            "m5": prepend_warmup_prefix_bars(m5_csv, wp_m5, M5, m5_csv, list(roster))}
+                if isinstance(agg, dict):
+                    agg = dict(agg)
+                    agg["warmupPrefix"] = wp_stats
             gaps_arg = None
             terms_cands = [plain / "shared" / "terms.json", plain / "terms.json"]
         elif (plain / "bars").exists():
+            if wp_ids is not None:
+                raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_REQUIRES_ANNUAL_CUSTODY")
             kind = "d1"
             roster, h1rows = load_d1_bars(plain, "H1")
             m5_syms, m5rows = load_d1_bars(plain, "M5")
@@ -3189,6 +3697,8 @@ def evaluate(args) -> int:
             gaps_arg = gaps_csv
             terms_cands = [plain / "contract_specs.json"]
         elif (plain / "ticks").exists():
+            if wp_ids is not None:
+                raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_REQUIRES_ANNUAL_CUSTODY")
             kind = "d2"
             st_path = plain / "collection-status.json"
             if not st_path.is_file():
@@ -3348,6 +3858,15 @@ def evaluate(args) -> int:
                   "minCommissionWarnings": sorted({r["minCommissionWarning"] for r in rows if r.get("minCommissionWarning")})}
 
     trade_from = from_ms + args.warmup_days * DAY
+    if wp_ids is not None:
+        # warm-up is fed strictly from authentic bars < 2024-10-01; active trading starts exactly at 2024-10-01.
+        if (kind != "ticks" or from_ms != ANNUAL_FROM or end_ms != ANNUAL_UNTIL or args.warmup_days != CANONICAL["warmup_days"]
+                or args.from_utc or args.until_utc or wp_manifest is None):
+            fail("WARMUP_PREFIX_WINDOW_VIOLATION", out)
+        trade_from = ANNUAL_FROM
+        # ED60 forensic telemetry and the warm-up prefix are mutually exclusive (not composable), fail-closed.
+        if getattr(args, "exp_ed60_forensic_telemetry", False):
+            fail("WARMUP_PREFIX_EXCLUDES_EXP_ED60_FORENSIC", out)
     cfg = scratch / "config.json"
     cfg_payload = {"initialCapitalEur": float(Decimal(str(args.initial_capital))), "nonCanonical": bool(args.non_canonical),
                    "slippageBpsPerSide": float(Decimal(str(args.slippage_bps))), "requireMature": bool(args.require_mature),
@@ -3461,6 +3980,22 @@ def evaluate(args) -> int:
         for row_h1 in r_h1:
             active_days.add(datetime.fromtimestamp(int(row_h1["open_ms"]) / 1000, timezone.utc).strftime("%Y-%m-%d"))
     report, md = compute_report(summ, cycles, data_label, agg, terms_used, provenance, trade_from, end_ms, coverage, canonical, active_days=active_days)
+    if wp_ids is not None:
+        # opt-in only: absent when OFF so default public outputs stay byte-identical
+        report["warmupPrefix"] = {
+            "warmupPrefixEnabled": True,
+            "warmupPrefixRunIds": list(wp_manifest["warmupPrefixRunIds"]),
+            "prefixWindowUtc": wp_manifest["prefixWindowUtc"],
+            "tradeFromUtc": iso(trade_from),
+            "endUtc": iso(end_ms),
+            "activeTradingDays": (end_ms - trade_from) // DAY,
+            "activeCalendarMonths": 12,
+            "warmupSource": "AUTHENTIC_PREFIX_BARS_STRICTLY_BEFORE_2024_10_01",
+            "scope": "DEV_WAVE2EVAL_ONLY",
+            "replayCloudParityClaimed": False,
+            "oosRowsSeen": 0,
+            "economicVerdict": "UNDEMONSTRATED",
+        }
     report["elapsedSeconds"] = round(time.time() - t0, 1)
     report["privateLedgers"] = {n: sha256_file(priv / n) for n in ("cycles.csv", "equity_daily.csv", "terms.normalized.json")}
     if expq1_on:
@@ -3558,6 +4093,8 @@ def main(argv=None) -> int:
     p.add_argument("--repo")
     p.add_argument("--supplemental-collection-dirs", nargs="*", default=None,
                    help="Optional local supplemental Dev collection artifact directories (Dev-only, fail-closed)")
+    p.add_argument("--warmup-prefix-collection-dirs", nargs="*", default=None,
+                   help="Optional local pre-2024-10-01 warm-up prefix collection artifact directories (opt-in, Dev-only, fail-closed)")
     e = sub.add_parser("evaluate")
     e.add_argument("--work")
     e.add_argument("--out", required=True)
