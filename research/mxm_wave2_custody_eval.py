@@ -658,6 +658,146 @@ def check_oos_contract(plan: dict, coll_plan: dict, h1_symbols=None, m5_symbols=
     return {"plannedSymbols": sorted(planned), "collectionWindowMs": [c_start, c_end], "planWindowMs": [p_start, p_end]}
 
 
+_RUN_ID_RE = re.compile(r"[0-9]{6,20}")
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def _read_root_sha256sums(root: Path) -> dict:
+    """Parse and fully verify the dispatched artifact root SHA256SUMS (every listed file, digest match)."""
+    sums_path = root / "SHA256SUMS"
+    if not sums_path.is_file():
+        raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+    sums: dict = {}
+    for line in sums_path.read_text().splitlines():
+        if not line.strip():
+            continue
+        parts = line.split(None, 1)
+        if len(parts) != 2 or not _SHA256_RE.fullmatch(parts[0]):
+            raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+        rel = safe_rel(parts[1].strip())
+        if rel in sums and sums[rel] != parts[0]:
+            raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+        sums[rel] = parts[0]
+    for rel, digest in sums.items():
+        if not (root / rel).is_file() or sha256_file(root / rel) != digest:
+            raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+    return sums
+
+
+def _authorize_resumed_chunk(cdir: Path, rid: str, manifest: dict, chunk_sums: dict) -> bool:
+    """Fail-closed authorization of a unified chunk sealed by a PRIOR run (resumed collection).
+
+    Real schema (mxm_unified_workflow_helpers.run_resumable_collection, artifact of run 51848628701):
+      * top-level chunk-manifest.json: "resumedFromPriorArtifact": bool; each chunks[] entry has "resumed": bool.
+        The top-level manifest carries NO runId and NO priorRunId; the dispatched run id is the run whose
+        artifact was downloaded (checked by the caller against the GitHub API).
+      * chunk manifest.json keeps the "runId" of the run that sealed it; resumed chunks are byte copies.
+    Returns True only if every condition holds; raises a specific error for a declared-resume violation;
+    returns False when the artifact does not declare a resume at all (caller keeps the legacy rejection).
+    """
+    root = cdir.parent
+    dname = cdir.name
+    cm_path = root / "chunk-manifest.json"
+    if not re.fullmatch(r"chunk-[0-9]{3,}", dname) or (root / "manifest.json").is_file() or not cm_path.is_file():
+        return False  # flat legacy layout or not a unified chunk: unchanged behaviour
+    try:
+        cm = json.loads(cm_path.read_text(encoding="utf-8"))
+    except ValueError:
+        return False
+    if not isinstance(cm, dict):
+        return False
+    top_flag = cm.get("resumedFromPriorArtifact", False)
+    entries = cm.get("chunks")
+    entry = None
+    if isinstance(entries, list):
+        matches = [e for e in entries if isinstance(e, dict) and e.get("dir") == dname]
+        if len(matches) > 1:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_ENTRY_AMBIGUOUS")
+        entry = matches[0] if matches else None
+    entry_flag = entry.get("resumed", False) if entry is not None else False
+    if top_flag is False and entry_flag is False:
+        return False  # no resume declared: legacy MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN
+    if top_flag is not True:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_TOP_FLAG_INVALID")
+    if entry is None:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_LISTED")
+    if entry_flag is not True:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_MARKED_RESUMED")
+    if cm.get("readOnly") is not True or cm.get("orderExecutionAllowed") is not False:
+        raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_MANIFEST_INVALID")
+    if "runId" in cm and (type(cm.get("runId")) is not str or cm.get("runId") != rid):
+        raise SystemExit("MXM_WAVE2_COLLECTION_TOP_MANIFEST_NOT_SEALED_FOR_RUN")
+    idx = entry.get("chunkIndex")
+    if type(idx) is not int or idx < 0 or idx >= len(entries) or dname != "chunk-%03d" % idx or entries[idx] is not entry:
+        raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_INDEX_INVALID")
+    if entry.get("complete") is not True:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_INCOMPLETE")
+
+    chunk_rid = manifest.get("runId")
+    if type(chunk_rid) is not str or not _RUN_ID_RE.fullmatch(chunk_rid) or chunk_rid == rid:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_RUN_ID_INVALID")
+    # Optional explicit prior-run declaration (absent in the real schema): if present it must pin the chunk runId.
+    declared = [cm[k] for k in ("priorRunId", "resumeFromRunId") if k in cm]
+    for prior in declared:
+        if type(prior) is not str or not _RUN_ID_RE.fullmatch(prior) or prior == rid:
+            raise SystemExit("MXM_WAVE2_RESUMED_PRIOR_RUN_ID_INVALID")
+        if prior != chunk_rid:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_RUN_ID_NOT_DECLARED_PRIOR")
+
+    # Cryptographic coverage by the DISPATCHED run's root SHA256SUMS.
+    root_sums = _read_root_sha256sums(root)
+    if "chunk-manifest.json" not in root_sums:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_COVERED_BY_ROOT_SHA256SUMS")
+    present = sorted(p.relative_to(root).as_posix() for p in cdir.rglob("*") if p.is_file())
+    for rel in present:
+        if rel not in root_sums:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_COVERED_BY_ROOT_SHA256SUMS")
+    for required in (dname + "/manifest.json", dname + "/SHA256SUMS"):
+        if required not in root_sums:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_COVERED_BY_ROOT_SHA256SUMS")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not files:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_FILES_INVALID")
+    for rel, meta in files.items():
+        if not isinstance(meta, dict) or not isinstance(meta.get("sealed"), str):
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_FILES_INVALID")
+        sealed_rel = safe_rel(meta["sealed"])
+        if chunk_sums.get(sealed_rel) != meta.get("sealedSha256"):
+            raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
+        sp = cdir / sealed_rel
+        if not sp.is_file() or (dname + "/" + sealed_rel) not in root_sums:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_COVERED_BY_ROOT_SHA256SUMS")
+        # Envelope header (plaintext JSON, no decryption): binds ciphertext to the sealing run id.
+        try:
+            env = json.loads(sp.read_bytes())
+        except ValueError:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_ENVELOPE_INVALID")
+        if not isinstance(env, dict) or env.get("version") != 2 \
+                or env.get("namespace") != "MXM_NEW_PEPPERSTONE_READ_ONLY_SOURCE" \
+                or env.get("workflowRunId") != chunk_rid:
+            raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_ENVELOPE_RUN_MISMATCH")
+    if "manifest.json" not in chunk_sums:
+        raise SystemExit("MXM_WAVE2_RESUMED_CHUNK_NOT_COVERED_BY_ROOT_SHA256SUMS")
+
+    st = manifest.get("status") or {}
+    if isinstance(st, dict) and "oos_rows_seen" in st:
+        v = st.get("oos_rows_seen")
+        if type(v) is not int or v != 0:
+            raise SystemExit("MXM_WAVE2_SUPPLEMENTAL_DEV_OOS_BOUNDARY_VIOLATION")
+    return True
+
+
+
+def _chunk_seal_run_id(ch: dict) -> str:
+    """AEAD/AAD run id of a verified chunk: the run that sealed it (differs from the dispatched run only for an authorized resumed chunk)."""
+    mrid = (ch.get("manifest") or {}).get("runId")
+    if type(mrid) is str and mrid != str(ch["rid"]):
+        return mrid
+    return ch["rid"]
+
+
+
+
 def _verify_chunk_manifest(art: Path, rid: str) -> tuple[dict, dict, dict]:
     sums = {}
     for line in (art / "SHA256SUMS").read_text().splitlines():
@@ -669,7 +809,11 @@ def _verify_chunk_manifest(art: Path, rid: str) -> tuple[dict, dict, dict]:
             raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
     manifest = json.loads((art / "manifest.json").read_text())
     if manifest.get("sealed") is not True or str(manifest.get("runId")) != rid:
-        raise SystemExit("MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN")
+        # Resumed collection chunks keep the runId of the run that sealed them. They are accepted only
+        # when the dispatched run's own top-level manifest declares them resumed and the dispatched
+        # run's root SHA256SUMS covers them (see _authorize_resumed_chunk). Otherwise unchanged rejection.
+        if not (manifest.get("sealed") is True and _authorize_resumed_chunk(art, rid, manifest, sums)):
+            raise SystemExit("MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN")
     st = manifest.get("status") or {}
     mode = (st.get("plan") or {}).get("mode")
     if st.get("complete") is not True or mode not in ("h1_m5_bid_ask", "full_session_ticks"):
@@ -993,7 +1137,7 @@ def stage_collections(chunks: list[tuple[Path, str, str | None]], work: Path, un
             sealed = ch["art"] / safe_rel(meta["sealed"])
             if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
                 raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
-            data = unseal_new(sealed.read_bytes(), key, ch["rid"])
+            data = unseal_new(sealed.read_bytes(), key, _chunk_seal_run_id(ch))
             if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
                 raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
             dst = cdir / rel
@@ -1248,7 +1392,7 @@ def stage_supplemental_dev_collections(
                 sealed = ch["art"] / safe_rel(meta["sealed"])
                 if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
                     raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
-                data = unseal_new(sealed.read_bytes(), key, ch["rid"])
+                data = unseal_new(sealed.read_bytes(), key, _chunk_seal_run_id(ch))
                 if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
                     raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
                 dst = c_out / rel
