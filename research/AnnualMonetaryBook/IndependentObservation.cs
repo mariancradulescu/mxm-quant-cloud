@@ -75,6 +75,7 @@ internal static partial class Program
             string id=name+"-P"+(++sequence);
             offer=offer with{RiskPerUnit=risk/units,UnitMargin=q.MarginPerUnit};
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,units,reason:"NATIVE_CONDITIONAL_SELECTION");
+            TrackContinuousConsumption(at,id,offer,"REQUEST");
             pending[id]=new(id,offer,at,units,false,"NATIVE_CONDITIONAL_SELECTION");
             return true;
         }

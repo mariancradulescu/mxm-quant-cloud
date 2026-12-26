@@ -174,7 +174,7 @@ internal static partial class Program
             annualJoint?"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1":NativeEconomicStudy);
     }
     record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt,decimal RawAdaptive=0m);
-    static int EvaluateRecoveredAnnualForecasts(string root,string output,bool donorConsolidation=false,bool observerRenewal=false)
+    static int EvaluateRecoveredAnnualForecasts(string root,string output,bool donorConsolidation=false,bool observerRenewal=false,bool continuousObserver=false)
     {
         string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"failed-annual-forecasts");
         var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
@@ -245,7 +245,7 @@ internal static partial class Program
                     PriorPolicyReplayed=false,OriginalPredictorRefitted=false});
                 census["H2Issued"]=h2.Length;census["H2Maturities"]=extra.Count;
                 return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{
-                    {"ANNUAL_H2_OBSERVER_RENEWAL",donor.ToList()}},maturity,census,"OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",original,extra,seed);
+                    {"ANNUAL_H2_OBSERVER_RENEWAL",donor.ToList()}},maturity,census,continuousObserver?ContinuousObserverStudy:"OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",original,extra,seed,continuousObserver);
             }
             if(donorConsolidation)
             {
@@ -316,7 +316,7 @@ internal static partial class Program
     }
     static int ConsumeNativeEconomic(string work,string output,Manifest manifest,Dictionary<string,List<Frozen>> arms,
         Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study,Frozen[]? originalDonorContext=null,
-        Dictionary<(string Symbol,int H,long At),long>? extraMaturities=null,NativeCompleteCycleOutcome[]? observerSeed=null)
+        Dictionary<(string Symbol,int H,long At),long>? extraMaturities=null,NativeCompleteCycleOutcome[]? observerSeed=null,bool continuousObserver=false)
     {
         string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
         var names=arms.Keys.ToArray();
@@ -342,6 +342,10 @@ internal static partial class Program
                 }
         }
         var books=names.Select((n,i)=>new Book(n,envs[i],work,output,jointResourceFrontier:originalDonorContext is not null)).ToArray();
+        Check(!continuousObserver||names.Length==1&&observerSeed is not null&&originalDonorContext is not null&&
+            manifest.NativeAnnualJointOpening&&manifest.AnnualContinuitySelection,"CONTINUOUS_OBSERVER_SCOPE");
+        using var observer=continuousObserver?new ContinuousObserver(work,output,
+            new EnvironmentData(work,arms[names[0]].ToArray(),maturity,extraMaturities),envs[0],books[0],observerSeed!,originalDonorContext!):null;
         var replayTimer=System.Diagnostics.Stopwatch.StartNew();
         var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))
             .Select(i=>manifest.From+i*Hour+15000L):Enumerable.Empty<long>();
@@ -358,7 +362,9 @@ internal static partial class Program
         long groups=0,rawRecords=0;int clock=0;bool complete=false;
         void Clock(long at)
         {
+            observer?.BeforeClock(at);
             foreach(var book in books)book.Clock(at);
+            observer?.AfterClock(at);
             var date=DateTimeOffset.FromUnixTimeMilliseconds(at);
             if(at>manifest.From&&date.Day==1&&at%Day==0)
             {foreach(var env in envs)env.VerifyFundingFixingRestore();foreach(var book in books)book.MonthlyRestore(at);}
@@ -373,9 +379,10 @@ internal static partial class Program
                 long at=next.At;
                 Check(at>=manifest.From&&at<manifest.Until,"NATIVE_ECONOMIC_TICK_SCOPE");
                 while(clock<clocks.Length&&clocks[clock]<at){Clock(clocks[clock]);clock++;}
-                do{foreach(var env in envs)env.Update(next);rawRecords++;next=Next(reader);}while(next is not null&&next.At==at);
+                do{foreach(var env in envs)env.Update(next);observer?.Update(next);rawRecords++;next=Next(reader);}while(next is not null&&next.At==at);
                 if(clock<clocks.Length&&clocks[clock]==at){Clock(at);clock++;}
                 foreach(var book in books)book.Tick(at);
+                observer?.Tick(at);
                 groups++;
             }
             while(clock<clocks.Length){Clock(clocks[clock]);clock++;}
@@ -383,6 +390,7 @@ internal static partial class Program
             foreach(var book in books)book.FinalizeNative(manifest.Until-1);
             var results=books.Select(book=>book.Finish(manifest.Until-1)).ToArray();
             var money=books.Select(book=>book.NativeComplementaryMoneySummary()).ToArray();
+            observer?.Save(true);
             Write(Path.Combine(output,"summary.json"),new{Study=study,manifest.From,manifest.Until,
                 OriginalSourceAnnualBars=new{H1=78605,M15=313593,Symbols=13},Coverage=census,CommonForecasts=arms.Values.First().Count,
                 Books=results,Money=money,RawTimestampGroups=groups,RawTickRecords=rawRecords,
@@ -396,6 +404,7 @@ internal static partial class Program
         }
         finally
         {
+            if(!complete)observer?.Save(false);
             foreach(var book in books)book.PreservePartial(complete);
             for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(privateRoot,names[i]);
         }
