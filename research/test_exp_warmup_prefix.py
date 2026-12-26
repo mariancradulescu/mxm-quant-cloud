@@ -36,7 +36,7 @@ from research import test_mxm_wave2_hooks as H  # noqa: E402
 from research import test_track_c_dev_exp_c3_native_trend_cadence as C3  # noqa: E402
 
 WF = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
-BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "e1661f70a4d0428c2018897d50a4588d85df7b37")
+BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "34261d40b3d9117d8685253b24943560949aef00")  # origin/main after PR #1295 + PR #1294
 DAY, HOUR, M5 = ev.DAY, ev.HOUR, ev.M5
 AF, AU = ev.ANNUAL_FROM, ev.ANNUAL_UNTIL
 PS = AF - 35 * DAY  # 2024-08-27T00:00:00Z
@@ -444,7 +444,7 @@ class EndToEndNative(unittest.TestCase):
 
 
 class OffIdentityVsMain(unittest.TestCase):
-    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main e1661f70."""
+    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main 34261d40 (PR #1295 + PR #1294 merged)."""
 
     @classmethod
     def setUpClass(cls):
@@ -526,6 +526,273 @@ class OffIdentityVsMain(unittest.TestCase):
             outs.append((p.stdout, (td / "out").read_text()))
             shutil.rmtree(td)
         self.assertEqual(outs[0], outs[1])
+
+
+# --------------------------------------------------------------------------- delta audit PR #1296 (MINOR-1, MINOR-2, ED60 exclusivity)
+import base64  # noqa: E402
+from research import test_custody_resumed_chunks as RC  # noqa: E402
+
+PRIOR_RID = "60000000000"
+FOREIGN_RID = "60000000777"
+
+
+def _utc(s):
+    return int(datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def _drop_internal_range(art: Path, lo: int, hi: int, symbols=None):
+    """Remove authentic bars with lo <= open_ms < hi from every chunk (identity sealing), then re-hash chunk + root SUMS."""
+    for cdir in sorted(d for d in art.glob("chunk-*") if d.is_dir()):
+        man = json.loads((cdir / "manifest.json").read_text())
+        for rel, meta in man["files"].items():
+            if not (rel.endswith("-H1.csv") or rel.endswith("-M5.csv")):
+                continue
+            if symbols is not None and rel.split("/")[-1].rsplit("-", 1)[0] not in symbols:
+                continue
+            sp = cdir / meta["sealed"]
+            rows = list(csv.reader(io.StringIO(sp.read_bytes().decode())))
+            kept = [rows[0]] + [r for r in rows[1:] if r and not (lo <= int(r[0]) < hi)]
+            data = _csv_bytes(kept[1:])
+            sp.write_bytes(data)
+            h = hashlib.sha256(data).hexdigest()
+            meta["sealedSha256"] = h
+            meta["plainSha256"] = h
+        (cdir / "manifest.json").write_text(json.dumps(man, indent=2))
+        C3._write_sha256sums(cdir)
+    C3._write_sha256sums(art)
+
+
+def _max_gap(rows_opens):
+    o = sorted(rows_opens)
+    return max((b - a for a, b in zip(o, o[1:])), default=0)
+
+
+class InternalContinuity(unittest.TestCase):
+    """MINOR-1: internal continuity of the warm-up prefix (per symbol, H1 and M5)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-cont-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_threshold_is_five_days(self):
+        self.assertEqual(ev.WARMUP_PREFIX_MAX_INTERNAL_GAP_MS, 5 * DAY)
+        self.assertEqual(ev.WARMUP_PREFIX_MAX_INTERNAL_GAP_MS, ev.COVERAGE_MAX_SILENCE_MS)
+
+    def test_normal_weekend_gaps_accepted(self):
+        m, work = _stage(self.tmp)
+        worst = 0
+        for sym in SY:
+            with open(work / "plain" / "warmup-prefix" / ("run-" + PREFIX_RID) / "bars" / (sym + "-H1.csv")) as fh:
+                rows = list(csv.reader(fh))
+            worst = max(worst, _max_gap([int(r[0]) for r in rows[1:] if r]))
+            self.assertLessEqual(m["runs"][0]["perSymbol"][sym]["maxInternalGapH1Hours"], 120.0)
+        # non-crypto FX/indices: the weekend closure is a real internal gap of roughly 48-72h and is accepted
+        self.assertGreaterEqual(worst, 47 * HOUR)
+        self.assertLessEqual(worst, 72 * HOUR)
+
+    def test_19_day_internal_gap_rejected_fail_closed(self):
+        # audit witness test_OBS_internal_gap_accepted: 2024-09-06 -> 2024-09-25 (19 days) on all symbols, H1 and M5
+        art = self.tmp / "art"
+        build_prefix_artifact(art, PREFIX_RID, SY)
+        _drop_internal_range(art, _utc("2024-09-06"), _utc("2024-09-25"))
+        work = self.tmp / "work"
+        (work / "plain").mkdir(parents=True)
+        with self.assertRaises(SystemExit) as cm:
+            ev.stage_warmup_prefix_collections([(art, PREFIX_RID, None)], work, _identity_unseal, b"k" * 32, list(SY))
+        self.assertIn("MXM_WAVE2_WARMUP_PREFIX_INTERNAL_GAP:", str(cm.exception.code))
+        self.assertFalse((work / "plain" / ev.WARMUP_PREFIX_MANIFEST).exists())
+
+    def test_19_day_internal_gap_single_symbol_rejected(self):
+        art = self.tmp / "art"
+        build_prefix_artifact(art, PREFIX_RID, SY)
+        _drop_internal_range(art, _utc("2024-09-06"), _utc("2024-09-25"), symbols={"EURUSD"})
+        work = self.tmp / "work"
+        (work / "plain").mkdir(parents=True)
+        with self.assertRaises(SystemExit) as cm:
+            ev.stage_warmup_prefix_collections([(art, PREFIX_RID, None)], work, _identity_unseal, b"k" * 32, list(SY))
+        self.assertIn("INTERNAL_GAP:EURUSD", str(cm.exception.code))
+
+    def test_gap_just_above_five_days_rejected_and_at_five_days_accepted(self):
+        sym = "BTCUSD"  # trades every day: exact gap control
+        base = _utc("2024-09-10")
+        for gap, ok in ((5 * DAY, True), (5 * DAY + HOUR, False)):
+            with self.subTest(gap_hours=gap / HOUR):
+                tmp = Path(tempfile.mkdtemp(dir=self.tmp))
+                art = tmp / "art"
+                build_prefix_artifact(art, PREFIX_RID, SY)
+                # drop H1 opens strictly inside (base, base + gap) and the M5 opens likewise -> open-to-open gap == gap
+                for cdir in sorted(d for d in art.glob("chunk-*") if d.is_dir()):
+                    man = json.loads((cdir / "manifest.json").read_text())
+                    for rel, meta in man["files"].items():
+                        if rel in ("bars/BTCUSD-H1.csv", "bars/BTCUSD-M5.csv"):
+                            sp = cdir / meta["sealed"]
+                            rows = list(csv.reader(io.StringIO(sp.read_bytes().decode())))
+                            kept = [r for r in rows[1:] if r and not (base < int(r[0]) < base + gap)]
+                            data = _csv_bytes(kept)
+                            sp.write_bytes(data)
+                            meta["sealedSha256"] = meta["plainSha256"] = hashlib.sha256(data).hexdigest()
+                    (cdir / "manifest.json").write_text(json.dumps(man, indent=2))
+                    C3._write_sha256sums(cdir)
+                C3._write_sha256sums(art)
+                work = tmp / "work"
+                (work / "plain").mkdir(parents=True)
+                if ok:
+                    ev.stage_warmup_prefix_collections([(art, PREFIX_RID, None)], work, _identity_unseal, b"k" * 32, list(SY))
+                else:
+                    with self.assertRaises(SystemExit) as cm:
+                        ev.stage_warmup_prefix_collections([(art, PREFIX_RID, None)], work, _identity_unseal, b"k" * 32, list(SY))
+                    self.assertIn("INTERNAL_GAP:BTCUSD", str(cm.exception.code))
+
+    def test_prepend_rejects_internal_gap_second_defence(self):
+        rows = []
+        for sym in SY:
+            for r in _bar_rows(sym, PS, AF, HOUR):
+                if sym == "EURUSD" and _utc("2024-09-06") <= r[0] < _utc("2024-09-25"):
+                    continue
+                rows.append([sym] + [str(x) for x in r])
+        annual = self.tmp / "annual.csv"
+        annual.write_bytes(_csv_bytes([]).replace(b"open_ms,", b"symbol,open_ms,", 1))
+        # build annual csv with symbol column
+        buf = io.StringIO()
+        w = csv.writer(buf, lineterminator="\n")
+        w.writerow(["symbol", "open_ms", "bid_o", "bid_h", "bid_l", "bid_c", "ask_o", "ask_h", "ask_l", "ask_c"])
+        for sym in SY:
+            for r in _bar_rows(sym, AF, AF + 2 * DAY, HOUR):
+                w.writerow([sym] + r)
+        annual.write_text(buf.getvalue())
+        with self.assertRaises(SystemExit) as cm:
+            ev.prepend_warmup_prefix_bars(annual, rows, HOUR, self.tmp / "out.csv", list(SY))
+        self.assertIn("INTERNAL_GAP:EURUSD", str(cm.exception.code))
+
+
+def _resumed_prefix_artifact(art: Path, dispatched: str, *, resumed=(0,), prior=PRIOR_RID, mark=True,
+                             top_flag=True, chunk_run=None, prior_decl=True, drop_root_coverage=False):
+    """Prefix artifact whose `resumed` chunks are byte copies sealed by `prior` (run-bound envelope header)."""
+    build_prefix_artifact(art, dispatched, SY)
+    cm = json.loads((art / "chunk-manifest.json").read_text())
+    for e in cm["chunks"]:
+        idx = e["chunkIndex"]
+        cdir = art / e["dir"]
+        is_res = idx in resumed
+        seal_run = (chunk_run or prior) if is_res else dispatched
+        man = json.loads((cdir / "manifest.json").read_text())
+        man["runId"] = seal_run
+        for rel, meta in man["files"].items():
+            sp = cdir / meta["sealed"]
+            env = RC.envelope(sp.read_bytes(), seal_run)
+            sp.write_bytes(env)
+            meta["sealedSha256"] = hashlib.sha256(env).hexdigest()
+        (cdir / "manifest.json").write_text(json.dumps(man, indent=2))
+        C3._write_sha256sums(cdir)
+        e["resumed"] = bool(is_res and mark)
+    cm["resumedFromPriorArtifact"] = top_flag
+    if prior_decl:
+        cm["priorRunId"] = prior
+    (art / "chunk-manifest.json").write_text(json.dumps(cm, indent=2))
+    C3._write_sha256sums(art)
+    if drop_root_coverage:
+        lines = [l for l in (art / "SHA256SUMS").read_text().splitlines() if not l.endswith("chunk-000/manifest.json")]
+        (art / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+
+
+class ResumedPrefixChunks(unittest.TestCase):
+    """MINOR-2: warm-up prefix staging honours PR #1295 resumed-chunk authorization and seal run id."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-resume-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _stage(self, art, fake):
+        work = self.tmp / "work"
+        (work / "plain").mkdir(parents=True, exist_ok=True)
+        return ev.stage_warmup_prefix_collections([(art, PREFIX_RID, None)], work, fake, b"k" * 32, list(SY)), work
+
+    def test_resumed_prefix_chunk_verified_and_staged(self):
+        art = self.tmp / "art"
+        _resumed_prefix_artifact(art, PREFIX_RID, resumed=(0,))
+        fake = RC.FakeUnseal()
+        m, work = self._stage(art, fake)
+        self.assertEqual(m["warmupPrefixRunIds"], [PREFIX_RID])
+        self.assertEqual(m["runs"][0]["chunkCount"], 2)
+        self.assertEqual(m["tradeFromUtc"], "2024-10-01T00:00:00Z")
+        self.assertIn(PRIOR_RID, fake.calls)
+        self.assertIn(PREFIX_RID, fake.calls)
+        self.assertEqual(set(fake.calls), {PRIOR_RID, PREFIX_RID})
+        ev.load_warmup_prefix_manifest(work / "plain", SY)
+        self.assertTrue((work / "plain" / "warmup-prefix" / ("run-" + PREFIX_RID) / "bars" / "EURUSD-H1.csv").is_file())
+
+    def test_foreign_run_id_not_marked_resumed_rejected(self):
+        art = self.tmp / "art"
+        _resumed_prefix_artifact(art, PREFIX_RID, resumed=(0,), mark=False, top_flag=False, prior_decl=False)
+        with self.assertRaises(SystemExit) as cm:
+            self._stage(art, RC.FakeUnseal())
+        self.assertIn("MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN", str(cm.exception.code))
+
+    def test_foreign_third_run_rejected_even_if_declared_prior_differs(self):
+        art = self.tmp / "art"
+        _resumed_prefix_artifact(art, PREFIX_RID, resumed=(0,), chunk_run=FOREIGN_RID)
+        with self.assertRaises(SystemExit) as cm:
+            self._stage(art, RC.FakeUnseal())
+        self.assertIn("MXM_WAVE2_RESUMED_CHUNK_RUN_ID_NOT_DECLARED_PRIOR", str(cm.exception.code))
+
+    def test_resumed_chunk_not_covered_by_root_sums_rejected(self):
+        art = self.tmp / "art"
+        _resumed_prefix_artifact(art, PREFIX_RID, resumed=(0,), drop_root_coverage=True)
+        with self.assertRaises(SystemExit) as cm:
+            self._stage(art, RC.FakeUnseal())
+        self.assertIn("SHA256SUMS", str(cm.exception.code))
+
+
+class Ed60Exclusive(unittest.TestCase):
+    """exp_ed60_forensic and exp_dev_warmup_prefix_enabled are mutually exclusive, fail-closed."""
+
+    def plan(self, over):
+        proc, _ = DP._plan(over)
+        return proc
+
+    def test_workflow_both_true_rejected(self):
+        p = self.plan({"IN_EXP_ED60_FORENSIC": "true", "IN_EXP_DEV_WARMUP_PREFIX_ENABLED": "true",
+                       "IN_WARMUP_PREFIX_DEV_RUN_IDS": PREFIX_RID})
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("MXM_RESEARCH_EXP_ED60_FORENSIC_EXCLUDES_WARMUP_PREFIX", p.stderr)
+
+    def test_workflow_each_alone_accepted(self):
+        p = self.plan({"IN_EXP_ED60_FORENSIC": "true"})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("expDevWarmupPrefixEnabled", json.loads(p.stdout))
+        p = self.plan({"IN_EXP_ED60_FORENSIC": "false", "IN_EXP_DEV_WARMUP_PREFIX_ENABLED": "true",
+                       "IN_WARMUP_PREFIX_DEV_RUN_IDS": PREFIX_RID})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("expEd60Forensic", json.loads(p.stdout))
+
+    def test_orchestrator_plan_both_rejected(self):
+        with self.assertRaises(SystemExit) as cm:
+            ev.warmup_prefix_request(_plan(expDevWarmupPrefixEnabled=True, warmupPrefixDevCollectionRunIds=[PREFIX_RID],
+                                          expEd60Forensic=True))
+        self.assertEqual(str(cm.exception.code), "MXM_WAVE2_WARMUP_PREFIX_EXCLUDES_EXP_ED60_FORENSIC")
+        # ED60 alone (prefix OFF) is untouched
+        self.assertIsNone(ev.warmup_prefix_request(_plan(expEd60Forensic=True)))
+
+    def test_track_c_both_rejected(self):
+        from research import track_c_dev_exp_q1_attribution as T
+        old = os.environ.get("MXM_WAVE2_PLAN")
+        os.environ["MXM_WAVE2_PLAN"] = json.dumps(_plan(profile="track_c_dev_exp_q1_attribution",
+                                                     expDevWarmupPrefixEnabled=True,
+                                                     warmupPrefixDevCollectionRunIds=[PREFIX_RID], expEd60Forensic=True))
+        try:
+            with self.assertRaises(SystemExit) as cm:
+                T.run_native_arms(self.tmp if hasattr(self, "tmp") else Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp()),
+                                  exp_ed60_forensic=True)
+            self.assertEqual(str(cm.exception.code), "MXM_EXP_ED60_FORENSIC_EXCLUDES_WARMUP_PREFIX")
+        finally:
+            if old is None:
+                os.environ.pop("MXM_WAVE2_PLAN", None)
+            else:
+                os.environ["MXM_WAVE2_PLAN"] = old
 
 
 if __name__ == "__main__":

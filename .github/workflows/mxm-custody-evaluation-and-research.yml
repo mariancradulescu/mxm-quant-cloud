@@ -122,7 +122,7 @@ on:
         type: boolean
         default: false
       exp_dev_warmup_prefix_enabled:
-        description: 'EXP-DEV warm-up prefix opt-in, scope DEV_WAVE2EVAL_ONLY (profiles wave2_custody_eval and track_c_dev_exp_q1_attribution, Dev window annual_2024_2025 only): true = accept authentic read-only h1_m5_bid_ask warm-up prefix collections strictly before 2024-10-01 (complete, TERMS_CAPTURED, oos_rows_seen 0, covering >= 30 days and contiguous at 2024-10-01) for every evaluated symbol, prepend them to the annual_2024_2025 bars and set tradeFromMs = 2024-10-01T00:00:00Z so active trading covers the 365 days 2024-10-01..2025-10-01 (12 full calendar months). Requires warmup_prefix_dev_collection_run_ids. Composes with the EXP-AB/C1/V1-V4/UX opt-ins. Default false = unchanged.'
+        description: 'EXP-DEV warm-up prefix opt-in, scope DEV_WAVE2EVAL_ONLY (profiles wave2_custody_eval and track_c_dev_exp_q1_attribution, Dev window annual_2024_2025 only): true = accept authentic read-only h1_m5_bid_ask warm-up prefix collections strictly before 2024-10-01 (complete, TERMS_CAPTURED, oos_rows_seen 0, covering >= 30 days and contiguous at 2024-10-01) for every evaluated symbol, prepend them to the annual_2024_2025 bars and set tradeFromMs = 2024-10-01T00:00:00Z so active trading covers the 365 days 2024-10-01..2025-10-01 (12 full calendar months). Requires warmup_prefix_dev_collection_run_ids. Composes with the EXP-AB/C1/V1-V4/UX opt-ins. Mutually exclusive with exp_ed60_forensic (both true = fail-closed). Default false = unchanged.'
         required: false
         type: boolean
         default: false
@@ -318,6 +318,10 @@ jobs:
               wp_ids = wp_ids_raw.split(",")
               if len(set(wp_ids)) != len(wp_ids):
                   raise SystemExit("MXM_RESEARCH_WARMUP_PREFIX_RUN_IDS_DUPLICATE")
+          # exp_ed60_forensic (ED60, PR #1294) and exp_dev_warmup_prefix_enabled are MUTUALLY EXCLUSIVE (not composable):
+          # both true is rejected fail-closed. Either one alone is unaffected.
+          if exp_ed60 and wp_on:
+              raise SystemExit("MXM_RESEARCH_EXP_ED60_FORENSIC_EXCLUDES_WARMUP_PREFIX")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"

@@ -1647,6 +1647,9 @@ def warmup_prefix_request(plan: dict) -> list[str] | None:
     supp = list(plan.get("supplementalDevCollectionRunIds") or (plan.get("source") or {}).get("supplementalDevCollectionRunIds") or [])
     if CACHE_RUN in ids or PREFIX_RUN in ids or set(ids) & {str(s) for s in supp}:
         _wp_fail("RUN_IDS_CONFLICT")
+    # ED60 forensic (PR #1294) and the warm-up prefix are mutually exclusive: not composable, fail-closed.
+    if plan.get("expEd60Forensic", False) is not False:
+        _wp_fail("EXCLUDES_EXP_ED60_FORENSIC")
     return ids
 
 
@@ -1718,6 +1721,24 @@ def _wp_validate_prefix_bars(csv_path: Path, period_ms: int, c_start: int, c_end
     if not opens:
         _wp_fail("CSV_NO_ROWS:" + csv_path.name)
     return sorted(opens)
+
+
+WARMUP_PREFIX_MAX_INTERNAL_GAP_MS = COVERAGE_MAX_SILENCE_MS  # 5 calendar days: weekend + exchange holiday closures
+
+
+def _wp_check_internal_continuity(opens: list[int], sym: str, series: str) -> int:
+    """Fail-closed internal continuity of the warm-up prefix: consecutive authentic bars of one symbol/series must not
+    be separated by more than WARMUP_PREFIX_MAX_INTERNAL_GAP_MS (open-to-open), unless the gap is an explicitly declared
+    exchange holiday closure (_match_declared_holiday_gap, same rule as coverage_check SILENCE_GT_5D).
+    Returns the maximum internal open-to-open gap in ms."""
+    o = sorted(opens)
+    worst = 0
+    for a, b in zip(o, o[1:]):
+        gap = b - a
+        if gap > WARMUP_PREFIX_MAX_INTERNAL_GAP_MS and _match_declared_holiday_gap(sym, a, b) is None:
+            _wp_fail("INTERNAL_GAP:" + sym + "-" + series + ":" + iso(a) + "->" + iso(b))
+        worst = max(worst, gap)
+    return worst
 
 
 def stage_warmup_prefix_collections(entries: list[tuple[Path, str, str | None]], work: Path, unseal_new, key: bytes,
@@ -1805,7 +1826,8 @@ def stage_warmup_prefix_collections(entries: list[tuple[Path, str, str | None]],
                 sealed = ch["art"] / safe_rel(meta["sealed"])
                 if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
                     raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
-                data = unseal_new(sealed.read_bytes(), key, ch["rid"])
+                # PR #1295: a resumed chunk (authorized by _verify_chunk_manifest) is sealed under the prior run id.
+                data = unseal_new(sealed.read_bytes(), key, _chunk_seal_run_id(ch))
                 if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
                     raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
                 dst = c_out / rel
@@ -1852,12 +1874,16 @@ def stage_warmup_prefix_collections(entries: list[tuple[Path, str, str | None]],
         per_symbol = {}
         for sym in run_syms:
             h1o = _wp_validate_prefix_bars(run_plain / "bars" / (sym + "-H1.csv"), HOUR, merged_start, merged_end)
-            _wp_validate_prefix_bars(run_plain / "bars" / (sym + "-M5.csv"), M5, merged_start, merged_end)
+            m5o = _wp_validate_prefix_bars(run_plain / "bars" / (sym + "-M5.csv"), M5, merged_start, merged_end)
+            # MINOR-1: internal continuity of the merged prefix (multi-week silences are rejected fail-closed).
+            max_gap_h1 = _wp_check_internal_continuity(h1o, sym, "H1")
+            max_gap_m5 = _wp_check_internal_continuity(m5o, sym, "M5")
             if h1o[0] - merged_start > COVERAGE_EDGE_MS or h1o[0] > ANNUAL_FROM - int(warmup_days) * DAY + COVERAGE_EDGE_MS:
                 _wp_fail("INSUFFICIENT_WARMUP_COVERAGE:" + sym)
             if ANNUAL_FROM - (h1o[-1] + HOUR) > COVERAGE_EDGE_MS:
                 _wp_fail("SEAM_GAP:" + sym)
-            per_symbol[sym] = {"firstH1Utc": iso(h1o[0]), "lastH1CloseUtc": iso(h1o[-1] + HOUR), "h1Bars": len(h1o)}
+            per_symbol[sym] = {"firstH1Utc": iso(h1o[0]), "lastH1CloseUtc": iso(h1o[-1] + HOUR), "h1Bars": len(h1o),
+                               "maxInternalGapH1Hours": max_gap_h1 / HOUR, "maxInternalGapM5Hours": max_gap_m5 / HOUR}
         d1_completeness(run_plain, run_syms)
         specs_path = run_plain / "contract_specs.json"
         if not specs_path.is_file():
@@ -1995,6 +2021,7 @@ def prepend_warmup_prefix_bars(annual_csv: Path, prefix_rows: list[list], period
         first_annual[row[0]] = min(first_annual.get(row[0], o), o)
     last_prefix: dict[str, int] = {}
     first_prefix: dict[str, int] = {}
+    prefix_opens: dict[str, list[int]] = {}
     pre = []
     for row in prefix_rows:
         o = int(row[1])
@@ -2007,6 +2034,7 @@ def prepend_warmup_prefix_bars(annual_csv: Path, prefix_rows: list[list], period
         keys.add((row[0], o))
         last_prefix[row[0]] = max(last_prefix.get(row[0], o), o)
         first_prefix[row[0]] = min(first_prefix.get(row[0], o), o)
+        prefix_opens.setdefault(row[0], []).append(o)
         padded = list(row[:width]) + ["0"] * max(0, width - len(row))
         pre.append(padded)
     for s in roster:
@@ -2016,6 +2044,7 @@ def prepend_warmup_prefix_bars(annual_csv: Path, prefix_rows: list[list], period
             _wp_fail("INSUFFICIENT_WARMUP_COVERAGE:" + s)
         if s in first_annual and first_annual[s] - (last_prefix[s] + period_ms) > COVERAGE_EDGE_MS:
             _wp_fail("SEAM_GAP:" + s)
+        _wp_check_internal_continuity(prefix_opens.get(s, []), s, "H1" if period_ms == HOUR else "M5")
     combined = pre + annual
     combined.sort(key=lambda x: (int(x[1]), x[0]))
     with open(out_csv, "w", newline="", encoding="utf-8") as f:
@@ -3835,6 +3864,9 @@ def evaluate(args) -> int:
                 or args.from_utc or args.until_utc or wp_manifest is None):
             fail("WARMUP_PREFIX_WINDOW_VIOLATION", out)
         trade_from = ANNUAL_FROM
+        # ED60 forensic telemetry and the warm-up prefix are mutually exclusive (not composable), fail-closed.
+        if getattr(args, "exp_ed60_forensic_telemetry", False):
+            fail("WARMUP_PREFIX_EXCLUDES_EXP_ED60_FORENSIC", out)
     cfg = scratch / "config.json"
     cfg_payload = {"initialCapitalEur": float(Decimal(str(args.initial_capital))), "nonCanonical": bool(args.non_canonical),
                    "slippageBpsPerSide": float(Decimal(str(args.slippage_bps))), "requireMature": bool(args.require_mature),
