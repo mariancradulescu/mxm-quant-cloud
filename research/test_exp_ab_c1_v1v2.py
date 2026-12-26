@@ -329,6 +329,8 @@ from research import mxm_wave2_custody_eval as ev  # noqa: E402
 from research.test_remediation_r1_cycle_feed import _build, _dotnet, MODES, NATIVE_FILES, DAYS  # noqa: E402
 
 VTEL = "expAbC1V1V2PassiveTelemetry"
+# passive expAb sections keyed by entry family (the only ones the ED60 D3 UNKNOWN-family fix may change; decisions never change)
+ED60_D3_FAMILY_KEYED = frozenset({"symbolMonthExitReasonFamilyHorizon", "entrySessionBucket", "b2ConfirmationAtEntry", "volCapRejectedTelemetry"})
 
 
 class NativeByteIdentity(unittest.TestCase):
@@ -382,6 +384,30 @@ class NativeByteIdentity(unittest.TestCase):
                 if isinstance(j.get("expAb"), dict):
                     j["expAb"].pop(k, None)
         self.assertEqual(Q._find(ja, "decisionDigestSha256"), Q._find(jb, "decisionDigestSha256"), label)
+        self.assertEqual(json.dumps(ja, sort_keys=True), json.dumps(jb, sort_keys=True), label)
+
+    def assert_same_modulo_d3(self, a, b, label):
+        """ED60 D3 fix (UNKNOWN family root cause): decisions byte-identical (cycles.csv, equity_daily.csv, decisionDigestSha256);
+        native_summary.json identical EXCEPT, only when the baseline carries an UNKNOWN family leg, inside the passive family-keyed
+        expAb sections (ED60_D3_FAMILY_KEYED). The head summary must never carry an UNKNOWN family."""
+        self.assertEqual(a["rc"], 0, a["log"])
+        self.assertEqual(b["rc"], 0, b["log"])
+        for f in ("cycles.csv", "equity_daily.csv"):
+            self.assertTrue(filecmp.cmp(a["out"] / f, b["out"] / f, shallow=False), (label, f))
+        ja = json.loads((a["out"] / "native_summary.json").read_text())
+        jb = json.loads((b["out"] / "native_summary.json").read_text())
+        self.assertEqual(Q._find(ja, "decisionDigestSha256"), Q._find(jb, "decisionDigestSha256"), label)
+        self.assertNotIn('"UNKNOWN"', json.dumps(jb.get("expAb", {})), label)
+        if '"UNKNOWN"' not in json.dumps(ja.get("expAb", {})):
+            self.assertEqual(json.dumps(ja, sort_keys=True), json.dumps(jb, sort_keys=True), label)
+            return
+        diff = sorted({k for k in set(ja.get("expAb", {})) | set(jb.get("expAb", {}))
+                       if json.dumps(ja["expAb"].get(k), sort_keys=True) != json.dumps(jb["expAb"].get(k), sort_keys=True)})
+        print("ED60_D3_DIFF", label, diff)
+        self.assertTrue(set(diff) <= ED60_D3_FAMILY_KEYED, (label, diff))
+        for j in (ja, jb):
+            for k in ED60_D3_FAMILY_KEYED:
+                j["expAb"].pop(k, None)
         self.assertEqual(json.dumps(ja, sort_keys=True), json.dumps(jb, sort_keys=True), label)
 
     def test_default_off_byte_identical_to_main_ee1c6cec(self):
