@@ -1,3 +1,53 @@
+# MXM · Ediția documentară 71 · 27 decembrie 2026
+
+## E259 — Complementaritate reală vs multiplicarea aceleiași propuneri
+
+Continuitate ed. 70 blob 42c8f7651a9f5e3fde7ef86ca1fe8960f8fbe977. Cod inspectat la main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Recuperat V3 din #1292 (integrat la 908b30c3d53fd85ed3a440a924971a13d028cf9c), run autentic Dev 51841546755 SUCCESS, artefact 17870729092, 217637788 bytes, SHA256 174ad454c795d8105c2e6022239f305c21034b986018bff9ef51931ebb930068 verificat integral, 110/110 intrări manifest verificate. Raport exp_q1_report.json, expAbC1V3 și native_summary.json. Date expuse, oos_rows_seen=0; 47 săptămâni eligibile; 335 zile active; fără calificare. Nu rerulați V3 ca o noutate. Artefactul complet rămâne în GitHub la sursă, expirare afișată 25 martie 2027; nu am certificat custodia permanentă a întregului ZIP. Proba redusă conservă rezumatele, manifestele și raportul.
+
+### E259-A — Efectul efectiv al Factor B
+
+| Braț | NET EUR | Poziții complete | Cicluri eligibile în cele 47 săpt. | DD anvelopă % | Luni pozitive raportate | HARD21 | Săpt. zero |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V2 control | 43,7714 | 141 | 137 | 6,9156 | 7/12 | 0/47 | 9 |
+| V3A | 43,7714 | 141 | 137 | 6,9156 | 7/12 | 0/47 | 9 |
+| V3B | −30,3049 | 186 | 182 | 19,2362 | 4/12 | 3/47 | 14 |
+| V3AB | −29,5692 | 188 | 184 | 19,0243 | 4/12 | 3/47 | 14 |
+
+V3A reproduce identic totalul V2, inclusiv numărul de cicluri și vectorul săptămânal. Factor B (H8, H12, H24 pentru același eveniment B2) crește emisiile B2 3066→9198, dar numărul evenimentelor inițiale rămâne 3066. În raport, poziții B2 executate 114→159→161 (control/B/AB), evenimente B2 distincte la execuție 114→114→115, fără unmatch în această telemetrie. Definiția din ExpAbV3.cs la commit de execuție 908b30c3, L304–334: join pe ultima emisie anterioară sau egală cu EntryMs după (symbol, horizon, direction), count distinct (symbol, signal time). Este o numărătoare pe chei, nu independență statistică; numere egale nu dovedesc identitate a mulțimilor. O legătură directă prin ID de oportunitate este mai puternică decât asociația retrospectivă. Familia UNKNOWN persistă în V3: câte un leg −0,8091687066 EUR în B și AB; ED60 a corectat autoritatea familiei ulterior, nu îi atribuim retrospectiv o familie fără probă.
+
+| Familie/orizont | V2 NET EUR | V3B NET EUR | Diferență EUR |
+|---|---:|---:|---:|
+| B2 H24 | 40,4973 | 6,0821 | −34,4151 |
+| B2 H12 | — | −33,1029 | −33,1029 |
+| B2 H8 | — | −5,0313 | −5,0313 |
+| B1 H8 | 3,2741 | 2,5563 | −0,7179 |
+| UNKNOWN H8 | — | −0,8092 | −0,8092 |
+| Total | 43,7714 | −30,3049 | −74,0763 |
+
+H8/H12 B2: BRUT −32,4481, costuri ex-swap 6,0527, swap +0,3666, NET −38,1341 EUR. Diferența rămasă −35,9421 EUR pe populația inițială și UNKNOWN; fără atribuirea mecanică la crowding. Totale reconciliază cu native_summary. B2 H24 pierde ~85% din NET nominal de control. Pierderea majoră este brută, nu doar cost. V3B și V3AB au kill-switch activ. Nicio configurație nu trece toate gate-urile.
+
+Creșterea HARD21 cade în 4, 11 și 18 noiembrie 2024 (21,30,30), identică B/AB. Primele 4 săptămâni: 56→95 cicluri eligibile; celelalte 43: 81→87 (B) sau 89 (AB). B și AB activează doar 4 săptămâni goale ale controlului, pierd alte 9. Extinderea de orizont a tranzacționat mai intens un nucleu temporal deja activ. Actualizare E255: extinzând maximul retrospectiv pe săptămână din ed.68 cu V3B/AB (V2/V3A identice în vector), 249 cicluri brute, 231 utile după plafonare la 21, țintă 987, deficit 756. 3 săptămâni conforme, o săptămână zero în toate. După primele 4, nicio săptămână nu depășește 13 chiar în acest maxim retrospectiv. Este o limită pentru selecția dintre rezultatele observate, nu limita unui nou portofoliu combinat.
+
+### E259-B — Scorul B2 nu deosebește calitatea oportunităților
+
+CausalPistaBSignalEngine.cs blob fb2a8c1ef3e3f9003edf10b5f8b28a6607c8be38, L251–257, L337–361: pentru orice B2 emis, predBps=0,25*sigmaS*sqrt(H)*10000, sigmaH=sigmaS*sqrt(H), lcb=0,5*predBps, ScoreLowerBound=lcb/(sigmaH*10000). Rezultă exact 0,125 (în real-double numeric până la rotunjire), indiferent de instrument, H, magnitudinea volatilității sau intensitatea breakoutului, pentru intrări valide. Confirmarea și condiția compresie/breakout sunt binare; nu reprezintă estimare de probabilitate sau de încredere statistică. Verificat în 20 combinații sigma/H în script. Aceasta nu înseamnă că toate candidatele au aceeași valoare în întregul flux (allocatorul folosește alte variabile). Scorul în sine nu furnizează discriminarea cerută când se arbitrează familii/orizonturi.
+
+B1 un singur lead-lag BTCUSD→ETHUSD, H8 (L36–43, L262–286), B2 eveniment comun H24 și extensia V3 H8/H12. US500 confirmă equity/index/crypto, energie prin ambele Brent/Crude, FX/metal exceptate explicit (L299–326). 24 bare închise și last feed age ≤72h (L291–296), nu toate la aceeași oră pentru confirmare. Interdependența și valabilitatea temporală a confirmării se măsoară pasiv, nu eliminăm cerința fail-closed. Prioritizați mecanisme realmente distincte, nu multiplicarea nominală.
+
+### E259-C — Punct structural de selecție și eliminare prematură
+
+Wave2 Program.cs blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac L2683–2709/L2766–2777 comprimă propunerile la cheia (Symbol,Horizon,Direction), păstrează ScoreLowerBound maxim înainte de costuri/calibrator/marjă/WCL. La egalitate păstrează primul. B1 și B2 H8 pot concura pentru aceeași cheie în V3. Nu avem numărul coliziunilor din datele sigilate; nu atribuim pierderea V3 acestei ipoteze. Păstrați ID și eșecul fiecărei familii în telemetrie chiar dacă final există o singură direcție/poziție autorizată pe cheie.
+
+PortfolioCandidateRanker.cs blob 05099f48d6ab9ff0ccf6c7b22d5353fb0ef837b3, RankCandidates: evaluare raport NET estimat/risc marginal față de cartea înghețată; sortare și blocare de direcție după primul candidat eligibil la ranking, înainte de alocarea efectivă. Wave2 L3059–3114 rank pe gross necalibrat, costuri la probe volume, WCL max(stop,gap), apoi refuzurile rank sunt eliminate. L3215–3227 și L3257+ aplică ulterior calibrare și allocator. Contraexemplu condiționat fără poziții/pending pe simbol: LONG raw NET 0,30 EUR, risk 20, ratio=0,015; SHORT raw NET 0,20, risk 20, ratio=0,010. Rank lock LONG; SHORT respins. Dacă după calibrator LONG NET −0,10 și SHORT +0,10, LONG e refuzat, SHORT nu mai este examinat. Presupunând toate celelalte protecții îndeplinite, aceasta este o oportunitate posibilă pierdută prin ordinea verificărilor. Exemplu sintetic de structură, nu o tranzacție reală și nici recomandare să admitem SHORT din retrospectivă. Păstrați regula un singur sens pe simbol: verificați eligibilitatea economică/funding în aceeași stare înainte de blocare, sau fallback determinist la următoarea propunere dacă prima e refuzată, cu revalidare și test nativ. Pentru aceeași cheie alegeți când datele complete sunt disponibile, fără a deschide duplicate. Ranking-ul trebuie să folosească autoritatea comună E258 și risc/opportunity cost actualizate după admiteri.
+
+### Consecință strategică
+
+QUANT: încercați complementaritate după familie, mecanism și ceas economic, nu repetarea aceleiași propuneri cu H diferit. H1/H4/H8 din surse cauzale distincte și univers extins rămân cercetabile, V3 Factor B exact rămâne falsificat. Înainte de o nouă rulare decizională evaluați pe fluxuri existente: rata de evenimente unice incrementale pe săptămâni, amplitudine netă după toate costurile și disponibilitate volum minim, corelație cu riscul deja deschis, valoare marginală diferențiată pe regim. Semnalul de la ora t poate împărți context cu altul fără a fi independent; marcați suprapunerea orizonturilor. Comparație cu control înghețat, aceleași date expuse permise OWNER_SPEC, capital comun continuu, fără relaxări, fără forced HARD21. Păstrați V2, V3, V4, V5 și ED60 ca patrimoniu. 
+
+E259 contribuție empirică V3 și mecanisme structurale verificate. Impactul efectiv al fallback-ului și selecției între familii rămâne deschis. Niciun cod modificat, nicio repornire a agenților, nicio activare. Statut UNDEMONSTRATED. Probe MXM_Ed71_probe.zip.
+
+---
+
 # MXM · Ediția documentară 70 · 27 decembrie 2026
 
 ## E258 — Inconsistența autorității de risc la admitere, revalidare și execuție
