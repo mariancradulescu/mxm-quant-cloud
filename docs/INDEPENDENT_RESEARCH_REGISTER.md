@@ -1,3 +1,42 @@
+# MXM · Ediția documentară 68 · 27 decembrie 2026
+
+## E255 — Unde se pierde recurența săptămânală
+
+Referință main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Date Dev expuse din rulările 51965779554 (ED60), 51993046785 (V5), 51944007725 (V4). Verificat SHA-256 pentru 11 native_summary.json față de manifestele proprii. Ferestre eligibile identice, 47 chei UTC în cleanSlateFitness.eligibleWeekRoundTrips. La cele cinci brațe ED60 fiecare săptămână coincide cu expEd60Forensic.weeklyFunnel.hard21EligibleExitsByExitWeek. Nu extrapolați la 12 luni active.
+
+Test retrospectiv. Alegând în fiecare săptămână maximul observat între cele 11 brațe independente obținem 203 cicluri, din care 202 contribuie la ținta de 987 după plafonare la 21/săptămână. Lipsesc 785. Numai săptămâna din 11 noiembrie 2024 atinge pragul. După primele patru săptămâni, maximul săptămânal între brațe are mediana 3 și nu depășește 9 în niciuna dintre cele 43. Chiar și numărând toate ieșirile din cele 11 istorii cu duplicate, 29 săptămâni rămân sub 21, deficit cumulat 351. Aceste teste delimitează ce poate recupera simpla selecție din închiderile înregistrate. Nu constituie portofolii executabile sau limite pentru o nouă simulare cu alte intrări și stare comună.
+
+| V2 control | Candidați/săpt. | Deschideri/candidați | REJECT_NO_NET_EDGE/candidați | Respingeri stress WCL/candidați |
+|---|---:|---:|---:|---:|
+| Primele 4 | 61,50 | 56/246 (22,76%) | 16/246 (6,50%) | 14/246 (5,69%) |
+| Următoarele 43 | 59,00 | 81/2537 (3,19%) | 1479/2537 (58,30%) | 155/2537 (6,11%) |
+
+Schimbarea persistă la separarea 9/38 săptămâni (77/487 vs 60/2296 deschideri). Segmente descriptive, alese după observare. Motivele sunt contoare de decizie, nu partiții garantat exclusive. În cele 29 săptămâni identificate retrospectiv V2 are 1582 candidați, 28 deschideri, 1046 respingeri NO_NET_EDGE. V4G are 1593, 30, respectiv 638 și 341 STOP_GEOMETRY_CLAMPED. Scăderea unui tip de respingere poate coincide cu mutarea blocajului.
+
+7 aprilie 2025 UTC, singura săptămână cu zero cicluri în toate brațele. V2 are 17 candidați, 9 respingeri NO_NET_EDGE, 5 granularitate, 3 prag minim XIXA. V4G are 17 candidați, 14 stop limitat și 3 granularitate. B C1 ON deschide o poziție în acea săptămână, închisă ulterior. Nu confundați fluxurile de intrare și ieșire. Pozițiile anterioare pot contribui la săptămâna curentă.
+
+## E256 — Ce aduce extinderea de la 17 la 34
+
+Sume semnate din expAb.symbolMonthExitReason.rows, confruntate cu netEur, aceleași 17 simboluri de referință ca ED60 V2. Diferențe între execuții, fără atribuire cauzală exclusivă universului.
+
+| Braț | NET pe cele 17 inițiale EUR | NET pe celelalte EUR | Total EUR | Cicluri eligibile | Săptămâni zero |
+|---|---:|---:|---:|---:|---:|
+| V2 | 43,7714 | — | 43,7714 | 137 | 9 |
+| UX V2 C1 ON | 53,9548 | 0,0787 | 54,0335 | 145 | 15 |
+| V5U | 21,6853 | 3,6546 | 25,3399 | 154 | 13 |
+
+UX față de V2 câștigă 10,2621 EUR, din care 10,1834 pe vechiul grup. EURJPY +11,142 și JPN225-F +10,464 coexistă cu HK50 −10,220 și USDJPY −5,937. UX ridică numărul de cicluri în 12 săptămâni, egalează 25 și scade în 10. Pierde șase săptămâni active și nu acoperă niciuna dintre cele nouă goale. V5U față de UX acoperă cinci și pierde trei. Separarea 17+17 diferă de analiza celor nouă instrumente activate în V5U. Contribuția directă modestă în UX nu exclude valoare informațională sau efecte de capital.
+
+## Teste de discriminare la reluarea autorizată
+
+1. E257. Pentru fiecare propunere înaintea filtrelor logați cheia stabilă, familia, orizontul, costul, avantajul brut și net estimat, numărul de observații maturizate, starea adaptivă, prima respingere și rezultatul contrafactual maturizat ulterior. Comparați pe aceleași propuneri politica curentă cu scorul anterior adaptării calculat pasiv. Verificați întâi ordinea temporală. Distingeți schimbarea mixului de semnale, deteriorarea randamentului realizabil și o eventuală penalizare excesivă. Dacă respinsele suplimentare rămân negative după costuri, nu cereți relaxarea filtrului.
+2. E256. Aceeași versiune, date și ordine deterministă, comparați universul restrâns, extins numai informațional, apoi extins și monetar. Refolosiți controalele identice verificate. Localizați prima divergență, apoi separați efectul semnalului de efectele asupra ordinii, marjei, WCL, equity și pozițiilor deplasate. Fiecare braț are un singur portofoliu continuu de 300 EUR.
+3. E259. Pentru H1/H4/H8 contabilizați incremental ciclurile distincte în săptămânile deficitare și regresiile în rest, NET marginal după costuri, luni pozitive și DD inclusiv flotant. Nu selectați săptămânile după rezultat pentru activare. Nu creați tranzacții forțate. Păstrați toate protecțiile și paritatea Core–Replay–Cloud.
+
+E255 și E256 rămân deschise pentru explicația cauzală. Statut economic UNDEMONSTRATED. Fără reluare Grok sau activări. Probe Library MXM_Ed68_probe.zip, rezumate selectate cu manifestele originale și script reproductibil.
+
+---
+
 # MXM · Ediția documentară 67 · 27 decembrie 2026
 
 ## E253–E254, prima analiză pe cicluri consolidate și distanța inițială a stopului
