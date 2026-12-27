@@ -1,3 +1,36 @@
+## Ediția 89 — E322–E326 | 28 decembrie 2026
+
+Continuare ed. 88 blob 6f6eafb24b55e5282e06a83cc2f70bab288cb3e3. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00 și V5 Dev 51993046785, cinci brațe selectate din fiecare, aceleași ca E276. Zece rezumate SHA256 verificate, probe MXM_Ed89_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
+
+### E322 — Realocare observată versus management curent
+
+Extindere E57–59. În cele zece brațe, 15.751 evaluări ale CleanSlateActivePositionManager (APM), 0 decizii de rotație și 0 decizii CLOSE ale acestui manager. Există totuși 480 închideri active executate, toate identificate în evidența de ieșiri cu PISTAA_NO_PROGRESS_TIME_STOP. Program.cs ED60 și main, ApplyPistaA precede APM, o acțiune Pista A sare evaluarea APM. Contorul de execuții include acțiuni din ambele surse. Toate cele zece identități Pista A evaluări = APM evaluări + Pista A reduceri decise + Pista A închideri decise sunt verificate. Sumele descriu rapoarte cu perioade suprapuse, nu observații independente. Nu se poate deduce că au existat oportunități de rotație avantajoase.
+
+### E323 — Unde se pierd acțiunile între decizie și execuție
+
+| Grup | Închideri Pista A decise / executate | Reduceri Pista A | Reduceri APM | Total decise / executate |
+|---|---:|---:|---:|---:|
+| ED60 | 273 / 257 | 20 / 19 | 253 / 231 | 546 / 507 |
+| V5 | 236 / 223 | 13 / 13 | 232 / 212 | 481 / 448 |
+
+În fiecare raport pendingCloseRegistered = pendingCloseExecuted = execuții pe motive, zero superseded. Din 1027 decizii, 955 înregistrate și executate. Diferența de 72 se descompune în 29 închideri, 42 reduceri APM și o reducere Pista A. Evenimente, nu poziții distincte sau pierderi. Program.cs ED60 L2032–39,3330–52 și main L2033–40,3331–53 limitează căutarea la prima bară M5 cu deschidere în [decizie, decizie + 1h). Prima cotație invalidă nu determină căutarea următoarei în aceeași funcție. Absența poziției sau volum nevalid pot de asemenea împiedica înregistrarea. Agregatele nu certifică motivul individual.
+
+### E324 — O reducere decisă poate consuma singura ocazie de executare
+
+ED60_V2_C1off are 4 decizii Pista A de reducere și 3 execuții PISTAA_PARTIAL_AT_BREAKEVEN. CausalAsymmetricExitPolicy.cs L163–216, blob b45775a0c807062e3e5d3b6b2055b6f562ce9b80 identic ED60/main. La prima armare, dacă grila permite, decizia marchează PartialTaken și BreakEvenArmed. ExpAbFlags.cs ED60 L243 și main L249 scrie NextState înainte de verificarea cotației M5. Marcarea la decizie este documentată în politica de reconstrucție. Riscul operațional este că o reducere neînregistrată nu se mai declanșează prin aceeași regulă pe poziția rămasă, deoarece armedNow nu reapare. Resetarea exclusivă a PartialTaken nu rezolvă cazul. Alt manager poate reduce ulterior. Nu este demonstrată o debitare fictivă sau eliberare prematură de capital.
+
+Opt controale Python izolate LONG/SHORT, două volume minime, pas un minim, prag 1 D0, reducere 50%. Prima cotație validă produce o reducere. La absență, prima bară exact la +60 minute sau cotație inversată urmată de una validă, rămân două volume și marcajul activ, fără repetare la următoarea decizie validă. Transcriere parțială, fără simularea altor ieșiri sau execuție C#. Frecvența reală și efectul economic nu se deduc din controale.
+
+### E325 — Disponibilitatea capitalului
+
+Program.cs L3016–3018,3257,3323,3349–3351,1909–1924. Poziția continuă să consume marjă și risc în cartea deciziei până la fill. Această protecție trebuie menținută. Dacă o alternativă depinde de eliberarea resurselor, nu este garantat că va fi admisă la același ceas sau că va mai exista ulterior. Închiderea și deschiderea țintei necesită dovezi distincte. Un raport de execuție perfect între ordinele înregistrate și executate nu acoperă pierderile înaintea înregistrării.
+
+### E326 — Test de predare
+
+La reluare începeți cu cele patru decizii ED60_V2_C1off. Reconciliați ID poziție, ora și motivul deciziei, prima bară M5 disponibilă, motivul neînregistrării, volumul real, starea după, următoarea acțiune și închiderea finală. Distingeți intenție, ordin în așteptare, execuție, expirare și invalidare. Separați armarea protecției de confirmarea reducerii. Testați o reevaluare condiționată la prima decizie legală ulterioară numai dacă poziția și avantajul persistă, cu deduplicare și fără a relaxa stopul. Nicio reîncercare oarbă. Verificați în Dev restart/reconstrucție, ordine întârziate, stop înaintea execuției, degradarea prețului și două poziții ce urmăresc aceeași țintă. Păstrați varianta actuală dacă reevaluarea nu aduce valoare marginală după costuri și risc. Nu acordați prioritate economică unui singur caz înainte de măsurarea tuturor diferențelor. Fără OOS sau ordine externe.
+
+---
+
 ## Ediția 88 — E317–E321 | 28 decembrie 2026
 
 Continuare ed. 87 blob 736cb6e5ed08a7272222a42a0a9cb70734e51044. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 reverificat. Arhiva E249 / E246, Calibrated 030ae7d002fbcce72d7acf1923bf9ec065624903, altă arhitectură decât Wave2 actual. Patru intrări SHA256, 392 ID unice, volume și sume NET reconciliate cu închiderile. Probe MXM_Ed88_probe.zip. UNDEMONSTRATED.
