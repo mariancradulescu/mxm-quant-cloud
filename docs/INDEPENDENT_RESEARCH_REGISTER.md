@@ -1,3 +1,21 @@
+## Ediția 76 — E266–E267 | 27 decembrie 2026
+
+Continuare ed. 75 blob 1753d33e047d481e4efbb73d5083314f8f4a5757. Clarificare OWNER pentru reluare. Păstrați aurul, cercetați crypto pe întregul univers disponibil la broker și Forex cu prioritate perechilor neexotice. FX4, BTC/ETH și lista colectată sunt repere istorice, fără rol de listă închisă. Preferința privind exoticele rămâne orientativă. Nu restrângeți arbitrar nici cercetarea, nici fluxurile informative sau conversiile. Recomandarea anterioară de concentrare nu constituie mandat de eliminare.
+
+### E266 — Aur, localizare la plafonul de risc anterior alocării
+
+ED60 51965779554, revision.txt 34261d40b3d9117d8685253b24943560949aef00. Program.cs L3180–3266, ExpAbV3.cs L100–125, ExpEd60Forensic.cs L109–138. SHA256 pentru rezumate verificat. În cele trei brațe C1 active singurele metale sunt XAG și XAU. XAG are zero treceri de rol. Factor A inactiv, zero hookFaults. Prin urmare contorul metal B2 H24 symbolAdmittedClassEvaluated poate fi atribuit aurului în aceste brațe. ED60 V2 control 137 treceri de rol, 135 ajung la evaluarea pe clasă, zero evaluări metal la alocator. B C1on 138 → 136 → 0. V4G 143 → 141 → 0.
+
+Deducție prin eliminare, condiționată de exhaustivitatea contoarelor. V2 și B C1on au zero respingeri geometrie, predicție nefinita sau cost stop neprețuibil. Între acest contor și ObserveAllocator singura ieșire rămasă în codul inspectat este preCapUnits < minU. În V2, din cele 135, cel mult 28 pot fi STOP (total global 28), deci cel puțin 107 STRESS_WCL din total global 169, presupunând cele două motive raportate. B C1on cel puțin 136−29=107. V4G are și respingeri geometrie, nu transferați concluzia. Primele două diferențe pe braț rămân neatribuite. Nu există verificare individuală pe ID sau dovadă de profit ratat. Verificați unități, conversie, spread, gap, stop, comisioane, volum minim, ambele plafoane și capitalul la fiecare eveniment. Păstrați protecțiile. Dacă minimul autentic este prea mare, consemnați condiția de revenire și verificați existența altor contracte autentice pe aur.
+
+### E267 — Extindere fără excluderi implicite
+
+În V5U (51993046785) AUDUSD, NZDUSD, USDCAD sunt FxMajor, NZDJPY FxMinorOrCross, dar toate patru au gapLayerAssetClasses unknown și gapReserveFinal.q99 3%, față de EURUSD fx 2%. Emisii 213+246+210+226=895, fără a le echivala cu respingeri. Nu este demonstrat că toate diferențele de rezervă sunt erori sau că au costat bani. Verificați contractul, clasificarea fiecărui strat, istoricul și pragul aplicat înainte de comparații. Nu înlocuiți automat 3% cu 2%.
+
+GitHub confirmă artefacte neexpirate pentru colectările anterioare SOLUSD/XRPUSD 51944482603, ADAUSD/DOGEUSD 51944484691 și prefixele 52003401235, 51980672310. Identități și digesturi în artifacts.json. Metadate, fără certificare nouă de decriptare sau performanță. Comparați inventarul integral al brokerului cu seriile colectate și cu instrumentele efectiv consumate. Pentru fiecare simbol documentați datele lipsă, costurile, programul, rolurile, volumul minim, motivul exact de respingere și condițiile de reevaluare. Păstrați simbolurile neevaluate distinct de cele testate negativ. Pentru Forex folosiți clasificarea contractuală și criterii verificabile de lichiditate și cost, fără a declara automat exotice perechile încrucișate. Pentru crypto grupați expuneri corelate și evaluați contribuția după costuri în portofoliul comun. Folosiți date Dev existente pentru diagnostic și separați rezultatele de confirmarea robusteții. Nicio modificare executivă. UNDEMONSTRATED. MXM_Ed76_probe.zip.
+
+---
+
 ## Ediția 75 — E265 | Aur, crypto și Forex la 300 EUR
 
 Continuare ed. 74, blob 66688d3b0473fccff635063493a55548be34e745. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Aceleași zece brațe Dev ED60 și V5 ca E264. Recalculare din native_summary.json cu verificare SHA256 față de manifest. Coloanele results.txt sunt simbol, marjă minimă inițială EUR, pași cu rol tranzacționabil, emisii Pista B, emisii trecute de filtrul de rol, segmente de ieșire. Ferestre suprapuse. Fără backtest nou.
