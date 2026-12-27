@@ -1,3 +1,29 @@
+## Ediția 88 — E317–E321 | 28 decembrie 2026
+
+Continuare ed. 87 blob 736cb6e5ed08a7272222a42a0a9cb70734e51044. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 reverificat. Arhiva E249 / E246, Calibrated 030ae7d002fbcce72d7acf1923bf9ec065624903, altă arhitectură decât Wave2 actual. Patru intrări SHA256, 392 ID unice, volume și sume NET reconciliate cu închiderile. Probe MXM_Ed88_probe.zip. UNDEMONSTRATED.
+
+### E317 — Ce oportunități pot fi comparate la aceeași origine?
+
+338 momente OriginAt distincte, 287 cu un singur ciclu executat și 51 cu mai multe (48 perechi și 3 triplete). Simboluri distincte, ultima deschidere precede prima închidere în fiecare grup. Nu presupunem fill simultan sau că toate propunerile au fost executate. 105 cicluri cu origine comună +23,07919 EUR pe 12 zile UTC de origine, 287 cu origine unică −87,97898 pe 25 zile, total −64,89979. Cele 105 includ 101 FX și 4 XAUUSD. Un singur ciclu la origine nu înseamnă portofoliu gol. Selecția după execuție nu este filtru cauzal.
+
+### E318 — Control pe simbol, sens și zi
+
+EURUSD, GBPUSD și EURJPY, 32 combinații simbol × sens × zi cu ambele tipuri pe 11 zile. 94 cicluri la origine comună +20,60217 EUR și 114 la origine unică −59,84005 EUR. Diferența între mediile NET/R pe combinație, apoi mediana diferențelor, +0,00429 R, 18/32 pozitive. R=InitialRiskEur. După eliminarea retrospectivă a ciclurilor cu incident de sursă E249 și refacerea perechilor, mediana −0,01605 R, 12/28 pozitive. Grupurile mici, dependența temporală și schimbarea de semn împiedică o regulă bazată pe numărul de semnale. Eliminarea folosește informație ulterioară.
+
+### E319 — Cât discriminează scorul între oportunități contemporane?
+
+Doar 19 din cele 51 grupuri au model la fill complet pentru fiecare membru, toate FX, 40 cicluri, 8 zile. Pe 23 de perechi fără egalități, L/R cu L=LowerMeanEur concordă de 10 ori cu NET/R, 11 cu BRUT/R și 12 cu NET în EUR. L simplu concordă de 9 ori cu NET EUR. Fără incidente în întregul grup, 6/15 pentru L/R versus NET/R. Estimarea la fill nu era obligatoriu disponibilă la clasament. Cele 6 perechi cu L/R la cerere E246 provin din aceeași zi, ordinea se păstrează la fill și concordă 3/6 cu NET/R. Comparație descriptivă între executate. Acesta nu este scorul actual al PortfolioCandidateRanker.
+
+### E320 — Resurse și diferență economică
+
+Comparăm contabil maximul și minimul L/R din fiecare grup, fără a reface traiectoria. Maximul are R inițial mai mare în 16/19 grupuri. NET însumat +2,14182 vs +0,36063 EUR. Diferența +1,78119 EUR variază de la −0,70828 la +3,67371 la omiterea succesivă a câte unei zile. Expunere aproximată prin Σ R inițial × fracția de volum închisă × ore până la acea închidere, 392,83887 vs 141,23367 EUR·h. Aceasta ignoră schimbările stopului, WCL, marja și compensările. Nu reprezintă capital blocat efectiv. Cele două totaluri provin din același portofoliu, fără estimare a câștigului pierdut.
+
+### E321 — Cum se măsoară deplasarea reală
+
+În Wave2, PortfolioCandidateRanker L215–257 și Program L3101–3140,3224–3327, distingeți direcția deja deschisă de rezervarea de direcție în clasament, apoi de expunerea pending după admitere. Mecanism deja semnalat anterior. La reluare jurnalizați aceeași fotografie înainte și după fiecare rezervare, inclusiv direcția, ID, familia, volumul final, marja și toate limitele. Identificați separat un refuz care apare doar după rezervare, o direcție blocată de un candidat ulterior respins și o alternativă imposibilă chiar pe cartea inițială. Pentru primele două cazuri comparați în Dev alegerea originală, alternativa legală și WAIT din aceeași stare, la reper final comun, cu toate realocările. Raportați frecvența, NET marginal, DD, HARD21, luni, durata și integrala marjei și WCL efective. Nu împărțiți automat scorul la durata realizată, necunoscută la intrare. Nu cumulați experimente suprapuse. Nicio restrângere de univers, reactivare sau modificare executivă.
+
+---
+
 ## Ediția 87 — E312–E316 | 28 decembrie 2026
 
 Continuare ed. 86 blob e8a0b2f3d55e8d3cb63bc78894825a5357837813. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, 31 octombrie 2024 inclusiv – 1 octombrie 2025 exclusiv. Cinci rezumate SHA256 verificate, fiecare total reconciliat cu BRUT, costuri, swap și NET. Probe MXM_Ed87_probe.zip. UNDEMONSTRATED.
