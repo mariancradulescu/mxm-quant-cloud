@@ -1,3 +1,35 @@
+## Ediția 80 — E278–E281 | 27 decembrie 2026
+
+Continuare ed. 79 blob acf47ab379a42d674718cff8d2d999df3a7cea24. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Extindere E253–254 și E276 prin descompunerea pe familie, motiv de ieșire și progres. Cele cinci native_summary verificate față de SHA256SUMS. Număr poziții, sume NET, reduceri între tabele și rest reconciliate. Dev suprapus, UNDEMONSTRATED.
+
+### E278 — Reduceri parțiale pe familie
+
+NET al tranșelor reduse, EUR, V2 → V4G. ETH B1 +9,4794 → +31,6043 (Δ +22,1249), B2 toate instrumentele +28,2355 → +12,1426 (Δ −16,0929). Total +37,7149 → +43,7469. Diferența agregată de +6,0320 ascunde deplasarea între familii. Restul pozițiilor care au avut reduceri, agregat pe toate familiile, rămâne pozitiv +2,1124 / +1,6542. Rezultatul terminal negativ al ansamblului B1 din E276 include și poziții fără reducere. Nu atribuiți automat pierderea B1 restului după reducere. Nu rezultă un beneficiu cauzal al închiderii parțiale sau integrale.
+
+### E279 — Două populații diferite
+
+MFE în ExpEd60Forensic.cs L239–276 ia maximul între zero, progresul la închideri executabile H1 și mișcarea pozitivă realizată ponderată pe volume. Nu este maxim intrabar. Rezultatul executabil ≤0 este pe preț, iar sumele de mai jos sunt NET în EUR pe cicluri întregi. Grupuri disjuncte.
+
+| Braț | MFE sub 20 bps | Din acest grup cu ieșire STOP | MFE ≥20 bps și mișcare realizată ≤0 |
+|---|---:|---:|---:|
+| V2 | 57 / −97,2757 | 22 / −62,1314 | 31 / −19,0820 |
+| V4G | 56 / −108,3983 | 21 / −66,9041 | 21 / −13,1767 |
+| B C1on | 63 / −98,4229 | 26 / −70,0403 | 21 / −17,3279 |
+
+În V2, alte 34 poziții sub prag închise temporal −36,6242, una FLOOR_GUARD +1,4799. Cele 31 din ultima coloană includ 20 time-stop −6,8186, 6 HORIZON −2,8213, 5 STOP sau STOP_GAP −9,4421. Sumele nu sunt profit recuperabil. Un stop timpuriu poate limita chiar MFE observat.
+
+### E280 — Distanța inițială D0
+
+În V2, MFE sub 0,25 D0 are 64 poziții −93,1705, între 0,25 și 0,5 are 23 la −12,2208, între 0,5 și 1 are 21 la +17,7412, cel puțin 1 are 33 la +131,4215. Clasificarea se suprapune cu E279. Nu însumați pierderile între tabele. Politica Track A (CausalAsymmetricExitPolicy.cs L31–36,160–205) folosește deja progresul raportat la D0 pentru protecție și ieșire temporală. Relația observată este parțial impusă de regula de ieșire și de includerea rezultatului în MFE. Nu dovedește stop excesiv și nu autorizează praguri retrospective. Costul separat pe aceste grupe necesită legătura ID cu datele detaliate.
+
+### E281 — Protejarea contribuției mișcărilor mari
+
+MFE ≥ D0 și motiv final HORIZON în V2 are 23 poziții +114,7595 din care +102,0616 din tranșele finale (inclusiv închideri fără reduceri). În V4G 19 poziții +124,9682, în B C1on 20 poziții +103,7536. În V2, celelalte 10 poziții ≥ D0 închise STOP au +16,6620 NET. STOP nu echivalează cu pierdere. Nu este cunoscut ce s-ar fi obținut după orizont sau cu ieșire anticipată.
+
+La reluare, QUANT și auditorul intern să reconcilieze mai întâi cele 22 STOP cu progres observat mic, comparativ cu cele 23 HORIZON de mai sus. Pentru fiecare intrare verificați timpul până la prima observație H1, bid/ask M5 sau tick până la stop, distanțe, spread, comisioane, gap, slippage și swap. Separați mișcarea absentă de mișcarea omisă între eșantioane. Comparați la același timp de decizie toate pozițiile încă deschise, fără utilizarea MFE final ca predictor. Mai întâi diagnostic pe aceleași intrări, apoi portofoliu comun cu oportunități deplasate, DD și HARD21. Nu relansați identic V5R, nu modificați protecțiile. Arhivă MXM_Ed80_probe.zip. Fără rulare nouă sau reactivare.
+ 
+---
+
 ## Ediția 79 — E274–E277 | 27 decembrie 2026
 
 Continuitate ed. 78 blob 2d98edfa2ae6952c57868a2a8d462c42302cccfa. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00 și V5 51993046785. Zece brațe Dev suprapuse, nu zece eșantioane independente. Sumele NET reconciliază cu rezumatul fiecărui braț. Arhivă MXM_Ed79_probe.zip. UNDEMONSTRATED.
