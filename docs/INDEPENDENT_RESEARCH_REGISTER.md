@@ -1,3 +1,39 @@
+## Ediția 87 — E312–E316 | 28 decembrie 2026
+
+Continuare ed. 86 blob e8a0b2f3d55e8d3cb63bc78894825a5357837813. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, 31 octombrie 2024 inclusiv – 1 octombrie 2025 exclusiv. Cinci rezumate SHA256 verificate, fiecare total reconciliat cu BRUT, costuri, swap și NET. Probe MXM_Ed87_probe.zip. UNDEMONSTRATED.
+
+### E312 — Ce poate măsura fiecare canal
+
+Program.cs Wave2 main L1784–1801,2592–2606,2819–2824,3084–3101,3224–3227. Shadow urmărește semnalul de la mid la orizont cu costuri estimate. În traseul standard fără R1 calibratorul învață BRUT bps la ieșirea finală, adaptorul primește inclusiv NET bps și observații simulate. PortfolioCandidateRanker ordonează după NET anticipat pe WCL marginal, estimat înaintea calibrării finale. Riscul marginal este prezent. Câștigul marginal al portofoliului ar necesita diferența de rezultat între două traiectorii incluzând realocările. Nu este ținta observată în aceste actualizări. Predicția brută rămâne legitimă când costurile se deduc separat, o înlocuire directă cu NET ar risca deducere dublă.
+
+### E313 — Același diagnostic Shadow, rezultat economic de semn opus
+
+ED60 B C1off (Standard) și V2 C1off (AdverseOnly) au obiectele shadowReplay și expAb.shadowByClass.shadow identice câmp cu câmp. 1361 episoade maturizate, media −14,576644 bps, proporția pozitivă 45,5547%. Rezumatele egale nu dovedesc identitatea fiecărui episod. Poziții 95 → 90, NET +14,08639 → −1,78898 EUR. Diferența −15,87537 rezultă din BRUT −16,10943, economie de costuri +0,17079 și diferență swap +0,06328. DD maxim 7,276% → 9,461%. În C1 activ media Shadow se înrăutățește de la −6,60902 la −7,84695 bps, în timp ce NET crește +2,74732 EUR. Shadow singur nu poate selecta corect între aceste variante de management.
+
+### E314 — Localizarea inversărilor de semn
+
+31 grupuri braț × clasă × familie/timeframe cu poziții în cele cinci rezumate, număr episoade real reconciliat cu ieșirile integrale. 0/31 inversări între semnul mediei NET bps din shadowByClass.real și NET în EUR al tranșelor terminale. 12/31 între NET terminal și NET incluzând reducerile, toate din negativ în pozitiv, crypto B1 5, energie B2 4, acțiuni B2 3. Astfel 12 din cele 16 grupuri pozitive în EUR au media real bps terminală negativă. Separat, 3/31 inversări între BRUT și NET incluzând toate tranșele. Grupurile se suprapun între brațe. Este diagnostic agregat, fără inferență pe poziții individuale, fără dovadă de demotare efectivă sau de câștig dacă se schimbă învățarea. Extinde E276–278.
+
+### E315 — Diferența dintre efectele observate ale schimbării Standard → AdverseOnly
+
+| NET EUR | C1 oprit | C1 activ | Diferența variațiilor |
+|---|---:|---:|---:|
+| Portofoliu | −15,87537 | +2,74732 | +18,62269 |
+| Tranșe parțiale | −6,23905 | +3,61383 | +9,85287 |
+| Tranșe finale | −9,63632 | −0,86651 | +8,76981 |
+| Acțiuni | −16,31587 | +3,09255 | +19,40841 |
+| Crypto și FX împreună | +3,25771 | +0,13367 | −3,12405 |
+
+Rândurile pe tranșe și pe clase sunt descompuneri diferite ale acelorași bani. Cu C1 activ, clasamentul după NET terminal este invers față de NET complet. Acțiunile AAPL.US și AMD.US explică aritmetic +8,65935 și +10,74906 EUR din interacțiune. Restul însumat −0,78573 EUR. Fără a recalcula portofoliul, datele nu susțin transferul automat al avantajului V2 spre universul prioritar. Crypto executat aici doar ETHUSD, FX absent cu C1 oprit, aur fără execuții. Atribuire contabilă, fără eliminare de instrumente și fără pretenție de efect cauzal izolat.
+
+### E316 — Verificarea înaintea schimbării obiectivului de învățare
+
+La reluare, păstrați traseul curent drept control. Reconciliați după ID și în aceeași monedă toate tranșele, costurile și conversiile. La închiderea integrală calculați separat BRUT și NET pe noționalul inițial și NET EUR pe riscul rezervat. Comparați în observatori pasivi, pe aceeași populație, ținta terminală și cea integrală, cu același regim de atribuire și aceeași maturizare. Urmăriți exact ce scoruri, admiteri și demotări s-ar inversa, apoi următoarele rezultate executabile. Verificați ce acoperă deja R1 înainte de orice experiment, fără repetarea sau activarea lui automată. Dacă semnul agregat diferă dar deciziile nu se schimbă, nu atribuiți stagnarea acestei diferențe.
+
+Pentru câștig marginal comparați la același moment două continuări Dev din stare comună, alegerea curentă și următoarea alternativă legală sau WAIT. Păstrați aceeași informație disponibilă la decizie, portofoliu comun, capital inițial 300 EUR, protecții identice. Urmăriți valoarea până la un reper comun prestabilit, inclusiv pozițiile deschise, realocările, DD, HARD21, luni și costuri. Nu însumați diferențe suprapuse, nu folosiți viitorul pentru ordonarea inițială. Fără OOS, ordine, reactivare Grok sau modificări executive.
+
+---
+
 ## Ediția 86 — E307–E311 | 28 decembrie 2026
 
 Continuare ed. 85 blob 8d3bcce569232070adafa31a75fb571d7e4ff4f6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, cinci rezumate SHA256 verificate. Probe MXM_Ed86_probe.zip. UNDEMONSTRATED. Audit static și simulări independente, fără activare D2 sau alte intervenții executive.
