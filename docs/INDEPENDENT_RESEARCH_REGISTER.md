@@ -1,3 +1,39 @@
+# MXM · Ediția documentară 66 · 27 decembrie 2026
+
+## E252 continuare — separarea motoarelor și calitatea oportunităților respinse
+
+Audit extern pe main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Recalcul din exp_q1_report.json ED60 (51965779554) și V5 (51993046785), verificat SHA256SUMS, plus rezumatele native. Ledger-ele sigilate nu au fost decriptate. Rezultatele sunt expuse, diagnostice. E252 rămâne parțială pentru contrafactualul finanțat. Nicio activare.
+
+### Rectificarea ediției 64 și a interpretării raportului QUANT
+
+Am reconciliat exact +2753 în expAbC1V5.perSymbolDynamicMonetaryRoleNetWinRateCycles, rejectionsByFinalReason, motiv EXEC:REJECT:REJECT_NOT_IN_EXECUTABLE_UNIVERSE:REJECT_EXPC1_CANDIDATE_MIN_LOT_WCL_OVER_UNIFIED_POSITION_CAP. Este diferență de număr agregat, nu număr de oportunități unice pierdute identificat prin împerechere.
+
+| FX4 | EXEC UX→V5U | REJECT_TWO_TIER_STRESS_WCL_CAP UX→V5U | NET UX→V5U EUR |
+|---|---:|---:|---:|
+| EURUSD | 55→810 | 0→3 | 17,42→14,80 |
+| GBPUSD | 522→1784 | 2→84 | 17,18→−14,67 |
+| EURJPY | 35→310 | 0→4 | 6,91→−5,82 |
+| USDJPY | 69→530 | 0→0 | 21,26→28,47 |
+| Total | 681→3434 | 2→91 | 62,7760→22,7797 |
+
+Cele +542 din ediția 64 sunt încă valabile pentru contorul de stres pe întreg universul (148→690). În FX4 acest contor crește cu 89, dintre care 82 GBPUSD. În ambele brațe FX4 emite 952 semnale Track B. 947→945 trec partiția, 5→7 rămân informaționale. Cicluri FX4 30→21. Efectul WCL este plauzibil, mai ales pentru GBPUSD. +2753 nu poate fi volumul de semnale Track B FX4 pierdute.
+
+Explicația în cod. research/wave2eval/Program.cs L2630–2645 înregistrează executiveSet (în aceste brațe trackAPrA2ExecutiveAuthority.signalEngineMode = CompactAlpha), inclusiv digest, înainte de PistaBSignals. NativeExecutiveAuthority.cs L294–303 și 340–341 separă partiția de evaluarea pe candidat. ExpAbFlags.cs L185–211 generează semnalele Track B și le filtrează prin partition.IsExecutable(symbol), apoi returnează listele noi. ExpQ1PassiveRecorder.cs L91–115,228 folosește o cheie comună path, timp, simbol, orizont, direcție, fără familie la GetOrAdd, și ultimul element din Trail pentru final_reason. Un rând EXEC nu dovedește respingerea unei intrări Track B. Digestul executiv anterior substituției nu certifică singur paritatea deciziilor finale. Risc de atribuire, fără dovadă de dublare a ordinelor.
+
+Acțiune diagnostică recomandată la reluare: pentru fiecare dintre câștigătoarele raportate ratate GBPUSD și EURJPY, identificați aceeași oportunitate Track B prin motor, familie, simbol, decizie, orizont, direcție. Urmăriți prima divergență, valorile peak, equity, WCL, marjă, ocupare, prag și starea calibratorului. Dacă oportunitatea a dispărut mai devreme, păstrați acea cauză. Folosiți un identificator distinct pentru sursa semnalului și un identificator de comparație comun între configurații. Verificați separat prima divergență în întregul portofoliu. În V6, demonstrați efectul rezervei pe intrări eligibile finanțate și costul oportunităților deplasate, fără relaxări.
+
+### Ce arată comparația shadow
+
+V2 ED60 p2. Dintre cele 1302 respingeri atribuite aritmetic calibratorului, 1295 au rezultat shadow maturizat, medie −5,2352 bps, 47,72% pozitive. Mediile pe această cauză sunt negative în toate cele cinci brațe ED60, pe populații dependente. Cele 1503 observații maturizate din toate canalele de memorie V2 au −8,89294 bps, interval raportat ajustat Bonferroni [−24,3113, +5,8220]. Include zero. Ipoteza preregistrată de eliminare a canalului dominant nu trece. Nu s-a demonstrat nici protecția perfectă, nici valoare recuperabilă prin eliminare.
+
+ED60 p7. V2 are 169 respingeri la plafonul de stres cu +10,0474 bps shadow, toate marcate nefinanțabile la acel moment. Alte 136 respingeri la REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE au +6,08388 bps shadow și au trecut cele două plafoane minime. Aceasta nu înseamnă profit net finanțabil cu fricțiunile, ieșirile și concurența portofoliului. Nu relaxați breakerul. Cele 141 FILLED V2 au −15,3180 bps shadow, dar NET executat simulat +43,77 EUR. Populația și agregarea diferă de media globală ShadowReplay −7,847 bps și de contabilitatea EUR. FX4 +44,02 / +18,76 EUR sunt ale UX pentru porțiuni de 2024/2025, nu ale celor 141 V2 (+40,64 / +10,02). Raportați brațul și baza fiecărei cifre.
+
+### Atribuirea avantajului V4G
+
+ED60 p5, comparație V2→V4G reconciliată. Suma diferențelor NET native pentru oportunitățile executate în comun este −6,77517 EUR, diferența dintre contribuțiile celor exclusive +17,14921 EUR. Total +10,37404 EUR. Îmbunătățirea vine contabil din schimbarea selecției și a traseului portofoliului. Fără concluzie de superioritate universală a geometriei. Pentru V6 și transferul către produs separați rolul informației, selecția, volumul, capitalul ocupat, execuția și ieșirile. Protecții și obiective neschimbate.
+
+---
+
 # MXM · Ediția documentară 65 · 27 decembrie 2026
 
 ## Situație pentru reluare, audit independent transversal
