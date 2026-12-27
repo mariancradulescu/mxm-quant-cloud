@@ -1,3 +1,25 @@
+## Ediția 73 — E261 și E262 | 27 decembrie 2026
+
+Continuare E260, blob anterior 62c6bd61b4c6d8ac6ff160c9fde103df6ec43e57. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 și cod istoric V3 la 908b30c3d53fd85ed3a440a924971a13d028cf9c. Audit Wave2. UNDEMONSTRATED. Fără intervenție executivă.
+
+### E261 — Ce orizont primește managerul când semnalele B2 au același scor?
+
+E259 descria multiplicarea emisiilor și cheia de intrare. E260 analiza încrederea. Pe traseul de management, am verificat acum departajarea între orizonturi, inclusiv în sursa istorică V3. CausalPistaBSignalEngine.cs main L203–210, 251–257, 351–361 și V3 L184–190, 215–218, 315–321 sortează după simbol, orizont crescător, familie. ExpAbFlags.cs main L180–211 și V3 L198 livrează managerului set.Signals. Program.cs main L2916–2930 și V3 L2909–2921 selectează primul scor maxim pe simbol, fără potrivire obligatorie la orizontul poziției. OrderByDescending păstrează ordinea la egalitate conform https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderbydescending .
+
+Când V3 Factor B emite H8/H12/H24 pentru același eveniment și B2 câștigă selecția în lipsa unui concurent prioritar, H8 este ales inclusiv pentru o poziție H24. În configurația B2 standard cu H24 unic acest efect nu apare. Verificare Python pe 10.000 valori sigma și șase permutări. Pentru sigma orară 0,001, scor 0,125 la toate trei, LCB 3,5355 / 4,3301 / 6,1237 bps. Pentru semnal aliniat, înainte de ApplyResidualHorizon (Program.cs L543–565, 2930), intrarea H8 e cu 42,265% sub valoarea H24. Acesta este un raport al estimărilor brute pe durate diferite. Nu cuantifică eroarea economică, frecvența sau pierderea. La inversarea slabă E260 se aplică atenuarea bazei. B1 pe ETHUSD poate depăși B2 când gap > sqrt(8)/4 ≈ 0,707107, înainte de a fi suficient pentru recunoașterea inversării la gap ≈ 6,914. A câștiga selecția și a provoca închiderea sunt condiții diferite.
+
+Test nativ recomandat la reluare pentru poziții H8/H24 cu durate rămase diferite, LONG și SHORT. Permutați intrările managerului după sortarea motorului, urmăriți toate ID-urile, direcția, durata rămasă, LCB înainte/după ajustare, decizia și fill-ul. Comparați economic pe aceeași durată rămasă. Nicio preferință automată pentru H24. Nu extrapolați la alte motoare. Nu presupuneți că modificarea selecției ar fi recuperat pierderea V3.
+
+### E262 — Comisionul minim poate schimba semnul estimării între clasament și rotație
+
+Program.cs main L2835–2870 calculează comision la volumul minim pentru concurenții rotației și elimină NET ≤ 0. L3085–3101 pentru contractele cu PreciseMinimumWire pozitiv folosește uneori comisionul unitar la până la 10 volume minime (limitat la maximul contractual), aplicat apoi la volumul minim în estimarea clasamentului și în riscul de sine stătător. Aceeași distincție apare la V3 L2843–2844 și L3076–3080. Sonda poate identifica volume superioare viabile. La admitere există convergență și verificări ulterioare pe volumul ales (main L3250–3277). Nu declarăm eroare de debitare sau ocolirea plafonului de risc.
+
+Contraexemplu sintetic în EUR. Dacă la un volum minim rămân 0,15 înainte de comisioane, iar fiecare sens are minim 0,10 încă activ la 10 volume, clasamentul estimează +0,13 pe minim, rotația −0,05 și elimină candidatul înainte de analiza eliberării capitalului. Diferența dispare la maxim egal cu minimul ori comision unitar identic. Nu s-au măsurat contractele efectiv afectate sau oportunități recuperabile. Condiție necesară pentru oportunitate ratată în acest exemplu — un volum superior fezabil și avantajos după toate costurile și riscurile, finanțabil prin eliberare. Separat de dubla fricțiune E57–59.
+
+La reluare recomand telemetrie comună pe ID de oportunitate, cu estimări la minim, sondă și volum fezabil înainte și după eliberare. Verificați cazurile cu semn discordant și capacitatea comună la 300 EUR. Înainte de orice schimbare de politică măsurați dacă ordinea sau decizia finală se modifică. Nicio relaxare. Folosiți aceleași date Dev pentru diagnostic, fără reclasificare ca OOS. Probe MXM_Ed73_probe.zip cu extrase numerotate, script și rezultate. Testele sintetice nu execută C# și nu constituie backtest. Legătura empirică necesită jurnalul pe evenimente, absent din rezumatele analizate.
+
+---
+
 ## Ediția 72 — E260 | 27 decembrie 2026 | Managementul pozițiilor: inversarea B2 și adevărul telemetric
 
 **Continuitate:** E259 → E260. Referință cod main verificată: `c2fdf9ff99a96d11a3547022d03de2dcfe82bc22`. Nu se modifică main, strategia OWNER_SPEC, nici suspendarea Grok. Statut economic UNDEMONSTRATED.
