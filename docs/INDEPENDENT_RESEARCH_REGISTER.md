@@ -1,3 +1,23 @@
+# MXM · Ediția documentară 67 · 27 decembrie 2026
+
+## E253–E254, prima analiză pe cicluri consolidate și distanța inițială a stopului
+
+ED60 51965779554, exp_q1_report.json, expEd60Forensic.phenomena[arm].p6_geometry.rows. Suma pozițiilor și NET reconciliate cu fiecare braț. Gruparea după existența unei reduceri este retrospectivă. Numărul de reduceri diferă de numărul pozițiilor.
+
+| Braț | Poziții cu reduceri | NET ciclu întreg EUR | din care reduceri | din care rest | Poziții fără reduceri | NET fără reduceri pe acest grup |
+|---|---:|---:|---:|---:|---:|---:|
+| V2 | 18 | 39,827 | 37,715 | 2,112 | 123 | 3,944 |
+| V4G | 13 | 45,401 | 43,747 | 1,654 | 106 | 8,744 |
+| V2 C1 OFF | 20 | 38,326 | 35,424 | 2,902 | 70 | −40,115 |
+| B C1 ON | 14 | 36,214 | 34,101 | 2,113 | 130 | 4,810 |
+| B C1 OFF | 17 | 44,591 | 41,664 | 2,928 | 78 | −30,505 |
+
+V2, 59 reduceri în 18 poziții. Doar 12,77% din poziții concentrează 90,99% din NET. În V4G 13/119 concentrează 83,85%. V2 C1 OFF→ON, grupul fără reduceri trece de la −40,115 la +3,944, variație +44,059 din +45,560 EUR. Componența și dimensiunea grupurilor se schimbă. Nu atribuiți diferența mecanic reducerii sau C1. O poziție trebuie să supraviețuiască și să atingă condițiile de reducere pentru a intra în grup. Revedeți orice calibrare pe rest folosind numărul de poziții afectate și greutatea lor economică. Nu numărați reducerile ca noi cicluri.
+
+V2, subsetul celor 31 poziții cu MFE executabil H1 ≥20 bps și rezultat executabil ≤0 cumulează NET −19,082 EUR. Raport MFE/D0 sub 0,25: 9 poziții −7,164. Între 0,25 și 0,5: 15 poziții −5,793. Între 0,5 și 1: 7 poziții −6,125. Pragul 0,5 D0 poate atinge doar șapte din acest subset pe traiectoriile observate, nu 31. Nu rezultă un profit recuperabil de 19 EUR. V4G 21 poziții −13,177 EUR. Verificați întreaga populație inclusiv câștigătoarele tăiate prematur și execuția următoarei cotații. Pentru lot unic separați menținere vs ieșire integrală când avantajul rezidual după costuri devine insuficient, fără ordine fracționare imposibile. Mai întâi diagnostic pe aceleași intrări înaintea primei divergențe, apoi evaluare pe portofoliu comun cu riscul și oportunitățile deplasate. Nu repetați V5R care intervine după parțială. E253–E254 rămân deschise, fără recomandare de activare.
+
+---
+
 # MXM · Ediția documentară 66 · 27 decembrie 2026
 
 ## E252 continuare — separarea motoarelor și calitatea oportunităților respinse
