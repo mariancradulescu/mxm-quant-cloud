@@ -1,3 +1,29 @@
+## Ediția 79 — E274–E277 | 27 decembrie 2026
+
+Continuitate ed. 78 blob 2d98edfa2ae6952c57868a2a8d462c42302cccfa. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00 și V5 51993046785. Zece brațe Dev suprapuse, nu zece eșantioane independente. Sumele NET reconciliază cu rezumatul fiecărui braț. Arhivă MXM_Ed79_probe.zip. UNDEMONSTRATED.
+
+### E274 — Surse de intrare și contoare Wave2
+
+Inventar al traseului de decizie Wave2, fără pretenția de a acoperi toate clasele din repository. Program.cs L1576–1588,2178,2641–2648,2685–2710,2738–2749,3462–3463,3560. Moduri CompactAlpha, MacroMicro (direcție macro, raport de volatilitate, combinat), intraday (breakout, schimbare de regim, cadență M5, trend M30/M15 cu variantă cooldown), RLS online și LegacyMultiFamily. ExpAbFlags.cs L180–211 înlocuiește intrările și semnalele de management când motorul B este activ. În toate zece brațele, countsByFamily are numai B1 și B2. Activitatea internă CompactAlpha nu dovedește aport de ordine proprii.
+
+În ED60 V2 signalsEmitted=264441 însumează dimensiunea lotului de date × numărul de orizonturi în ramura executivă. 2808 semnale efective în multiFamilySignals.totalRawSignals. admittedNetPositiveSignals=2808 crește aici cu numărul de chei unificate înaintea clasificării monetare finale. Doar 141 intrări. Raportați separat evaluări, propuneri, chei unice, admiteri și fill-uri.
+
+### E275 — Cadența și orizontul
+
+În ED60 V2 pe ceasul H1, B1 H8 oferă 530 propuneri și 27 intrări, B2 H24 oferă 2278 și 114. H8/H24 sunt duratele prognozate, nu două ceasuri independente de generare. UX V2 → V5U, 3450 → 4791 propuneri dar 151 → 160 intrări. H8 rămâne la 30, H24 121 → 130. Nu se atribuie fiecărei intrări suplimentare un profit marginal din aceste agregate. Verificați complementaritatea prin evenimente distincte, sesiuni și săptămâni deficitare, fără repetarea V3 din E259.
+
+### E276 — Ce învață sistemul când profitul se realizează parțial
+
+Program.cs L1764–1801,1845–1852,2586–2606,2819–2823,3224. Din 2808 episoade V2, 2800 maturizate și 8 în așteptare. Canalul direct către calibrator pentru episoade simulate mid-to-mid este oprit intenționat (0 acceptate, 2800 omise). Adaptorul primește episoadele. Populația include propuneri ulterior executate. Calibratorul raportează 141 observații. La ieșire învață brutul în bps al volumului rămas, adaptorul primește și netul. RealizedSoFarEur este actualizat separat. R1 absent din cele 10 rezumate.
+
+Descoperire nouă la ETHUSD B1 H8. În toate 10 brațele suma terminală EUR e negativă și suma incluzând parțialele e pozitivă, atât BRUT cât și NET. În ED60 separarea se verifică prin legType, în V5 prin motivele PARTIAL. În V2, BRUT parțiale +10,68495, terminal −4,17902, total +6,50593 EUR. NET +9,4794, −6,2053, total +3,2741 EUR. V4G NET +31,6043, −8,5236, total +23,0807 EUR. În V2, adaptorul raportează media netă reală B1 −21,698 bps la 27 observații, față de +3,222 bps pentru 529 simulate. Aceste medii au populații și ponderări diferite. Suma EUR nu stabilește semnul mediei brute în bps și nici al stării calibrate. Nu deducem că restul trebuia închis mai devreme sau că sistemul a pierdut bani din această diferență.
+
+### E277 — Prioritatea de reluare propusă
+
+R1 rămâne oprit conform rezultatului anterior comunicat de echipă. Nu relansați identic experimentul. QUANT și auditorul intern să reconcilieze pe ID de poziție, folosind datele existente în mediul autorizat, rezultatul în EUR, bps normalizați la noționalul inițial, rezultatul ultimei tranșe și valoarea prognozei la orizont fix. Distingeți calitatea semnalului de efectul ieșirilor și de decizia de păstrare a volumului rămas. Măsurați stările calibratorului și adaptorului înainte/după și numărul deciziilor ulterioare schimbate într-o simulare pasivă. Comparați cu poziții fără reduceri. Dacă selecția nu se schimbă sau rezultatul pe portofoliu nu se îmbunătățește robust, deprioritizați modificarea. CTRADER verifică paritatea contabilă și clasificările E269/E272. Coordonatorul conservă legăturile ID și raportează lipsurile. Directorul păstrează cercetarea largă și condițiile OWNER. Fără modificări de cod, activare sau execuții noi.
+
+---
+
 ## Ediția 78 — E270–E273 | 27 decembrie 2026
 
 Continuare ed. 77 blob 792f9afe69ec3c0e5ce61aad573c856570ac4db6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Inventar 48727742359. Probe MXM_Ed78_probe.zip. UNDEMONSTRATED. Fără intervenție executivă.
