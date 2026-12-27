@@ -1,3 +1,31 @@
+## Ediția 77 — E268 și E269 | 27 decembrie 2026
+
+Continuare ed. 76 b1383e249ede7dfce2c272a3496abf2cae69c48f. Main și V5 c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. UNDEMONSTRATED. Fără intervenție executivă.
+
+### E268 — Acoperire verificată pe simbol
+
+Inventar istoric GitHub 48727742359, artefact 16493246126, SHA256 0e6fa954d969e5a533d1fab990f2bbbfaafb7fd200a79c6c2f0ebb62fd70f833 verificat. Inventarul E10 și native_summary V5U din 51993046785 verificate față de manifeste. 5343 simboluri distincte, toate cele 34 din tabelul de risc V5U prezente în inventar. coverage.csv păstrează fiecare simbol. Grupuri de diagnostic, fără excluderi.
+
+| Grup | Inventar | Cu serii la inventariere | Marjă observată atunci | Clasă de bază specificată | În tabelul de risc V5U |
+|---|---:|---:|---:|---:|---:|
+| CategoryId 12 incluzând BTCUSD și ETHUSD | 52 | 5 | 1 | 2 | 2 |
+| Perechi între EUR USD GBP JPY AUD NZD CAD CHF | 28 | 15 | 3 | 4 | 8 |
+| Prefix XAU în categoria 7 | 9 | 1 | 1 | 1 | 1 |
+
+Cele 52 sunt contracte, inclusiv cotații alternative. Nu echivalează cu 52 riscuri independente sau cu totalul crypto al brokerului. Cele 28 sunt o secțiune reproductibilă, fără a defini o listă exclusivă de Forex. Alte categorii, variante de contract și perechi rămân în inventar. Serii și marje sunt stări istorice. De exemplu SOLUSD, XRPUSD, ADAUSD și DOGEUSD au colectări ulterioare documentate în E266–267. Absența din V5U nu înseamnă neprofitabilitate. Nu avem aici o reconciliere a fiecărei colectări din toate campaniile sau inventarul live.
+
+### E269 — Cauza diferenței de clasificare și risc de test nevalid
+
+Precizare la E267. În ExpAbV5.cs L11–26,43–48,89–91, autorii au separat intenționat clasa folosită de semnal și factorul comun de clasa de risc conservată pentru control. Cele patru perechi FX noi au intrat în semnale prin V5U, dar au rămas unknown la calculul rezervei. Program.cs L144–149,1533–1541 aplică maximul dintre podea și cuantila observată. 3% final nu demonstrează singur pierdere, eroare de tarif sau necesitatea reducerii pragului. V5U testează mai multe schimbări împreună, inclusiv factorul.
+
+research/mxm_wave2_custody_eval.py L156–198,2533 scrie unknown pentru cele patru crypto noi. Niciuna nu apare în harta de nouă simboluri V5U. CausalPistaBSignalEngine.cs L299–327,345–351 respinge confirmarea pentru o clasă necunoscută. Dacă acele contracte ajung neschimbate pe acest traseu, B2 nu poate emite pentru ele. Predicție structurală, fără rulare pe noile date. BTCUSD și ETHUSD au q99 final 5% în V5U. Copierea rezervei unknown 3% la crypto nou nu este justificată. Verificați separat clasa, factorul, conversia, calendarul și rezerva contractuală. Evitați deducerea clasei doar din sufixul USD.
+
+### Instrucțiuni de diagnostic pentru reluarea autorizată
+
+Înaintea unui replay extins, verificați determinist cap-coadă cele patru simboluri și fiecare nou contract. Păstrați un control unknown blocat, un caz cu clasă validată și confirmare US500 validă, apoi confirmare absentă și expirată. Înregistrați motivul fiecărei opriri de la ingestie la execuție. Separați lipsa datelor, lipsa mecanismului, lipsa semnalului și respingerea economică. Fără dezactivarea protecțiilor, fără restrângere arbitrară și fără promisiune de profit. MXM_Ed77_probe.zip conține inventarul, sursele extrase, tabelul, rezumate și verificarea Python. E270 rămâne deschis pentru fezabilitatea contractelor pe aur.
+
+---
+
 ## Ediția 76 — E266–E267 | 27 decembrie 2026
 
 Continuare ed. 75 blob 1753d33e047d481e4efbb73d5083314f8f4a5757. Clarificare OWNER pentru reluare. Păstrați aurul, cercetați crypto pe întregul univers disponibil la broker și Forex cu prioritate perechilor neexotice. FX4, BTC/ETH și lista colectată sunt repere istorice, fără rol de listă închisă. Preferința privind exoticele rămâne orientativă. Nu restrângeți arbitrar nici cercetarea, nici fluxurile informative sau conversiile. Recomandarea anterioară de concentrare nu constituie mandat de eliminare.
