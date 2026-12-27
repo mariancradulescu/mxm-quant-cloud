@@ -1,3 +1,33 @@
+## Ediția 83 — E292–E296 | 27 decembrie 2026
+
+Continuare ed. 82 blob 814bd9f99e781d447a9fa8de682c2b2037d6c85d. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Două investigații distincte. Arhiva E249 Calibrated 030ae7d002fbcce72d7acf1923bf9ec065624903 pentru ordonare istorică și cod Wave2 actual pentru fezabilitate. Fără echivalarea arhitecturilor. UNDEMONSTRATED.
+
+### E292 — Cât distinge estimarea conservatoare între intrările istorice?
+
+392 ID unice reconciliate între results.json și cy2.json pe NET și InitialRiskEur R pozitiv. R este riscul inițial rezervat, nu pierderea realizată. Disponibilitate model la fill pe 115, dintre care 113 FX pe 17 date UTC de origine, un XAUUSD și un ETHUSD. Pentru același simbol și sens între date distincte comparăm ordinea LowerMeanEur/R cu ordinea NET/R. Concordanță 470/939 (50,05%), EURUSD 183/369, GBPUSD 199/390, EURJPY 88/180. Cu BRUT/R 479/939. Omiterea succesivă a unei date dă 48,24–51,66% NET. Perechi dependente, selecție pe acoperire și intrări executate. Fără test de semnificație, comparații simultane sau validare independentă. Nu rezultă că L este probabilitate sau că toate modelele sunt fără valoare.
+
+### E293 — Sensibilitate la sursa monetară și la estimarea folosită
+
+113 FX, BRUT −6,52381 EUR, costuri 16,55738, NET −23,08119. Excluderea retrospectivă a 31 terminale CURRENT_MONETARY_SOURCE_UNKNOWN lasă 82, NET −13,60365 și 253/481 concordante (52,60%). Excluderea ar folosi viitorul și rămâne diagnostic. Pe cele 939 de perechi raw/R din E249 are 517 concordante, T/R 489 și p 479. Alegerea câștigătorului retrospectiv ar introduce selecție suplimentară.
+
+### E294 — Frontiera lotului minim, independent de plafonul pe factor
+
+NativeContinuousRiskAllocator.cs L632–668 și Wave2 Program.cs L3168–70,3224–46. Pentru minimul m, G,C,S sunt m ori brutul calibrat, costul cotat și sigma monetară pe unitate din candidat. Cu B=equity−0,72×peak pozitiv, S>0, frontiera cere G−C ≥ a S², a=ln(20)/(1,6 B). Echivalență algebrică în aritmetică reală pentru acest singur test. WCL global și pe factor, scor, marjă, pas și celelalte protecții rămân separate. Dacă cotația provine din alt volum, C poate diferi de costul efectiv la minim (E262).
+
+Caz ilustrativ B2 conform CausalPistaBSignalEngine L237–258,351–361, numai dacă G=0,25 S după conversie, calibrare neutră și încredere unitară. C ≤ 0,25 S−a S². Maximul teoretic peste S>0 este 0,25²/(4a), la S=0,25/(2a). La peak 300 și equity 300/285/270 EUR rezultă respectiv 0,7010/0,5758/0,4506 EUR. La 300, peste S=11,216 EUR nici costul zero nu trece în acest scenariu. Nu sunt praguri universale sau măsurători ale respingerilor reale. Calibrarea și TrustMultiplier schimbă G. S nu este WCL. Nu optimiza orizontul după maximul parabolei.
+
+### E295 — Referință cronologică fără prag căutat
+
+Comparăm L/R la fill cu mediana aceluiași simbol și sens din date UTC de origine anterioare, închise strict înainte de originea curentă. 26 fără referință. Peste mediană 26, BRUT +1,38764 EUR, costuri 3,20536, NET −1,81773, media NET/R −0,003436. Restul 61, NET −21,38239, media −0,019149. Semnul comparației diferă pe subgrupe. EURUSD sens +1 peste mediană −3,37277 EUR față de +2,44859, GBPUSD sens +1 +0,93141 față de −13,73653. Compoziție inegală, unele referințe foarte scurte. Estimarea la fill trebuie verificată la momentul deciziei înaintea oricărei utilizări. Această separare descriptivă nu simulează capitalul eliberat sau tranzacțiile înlocuitoare. Nu introduce filtru pe mediană.
+
+### E296 — Ce trebuie măsurat la reluare
+
+Pentru fiecare candidat la același ceas, inclusiv refuzați, conservați identificatorul, prețul, conversia, termenii brokerului, G brut înainte și după calibrare, trust, S, C cotat și recotat la m, B, reziduul G−C−aS² și separat spațiul WCL global, pe factor și de marjă după minim. Marcați simultan toate limitele încălcate și primul refuz din cod. Reconciliere cu uFrontier/m și teste imediat sub, la și peste egalitate cu decimal. Dacă frontiera e negativă, rezervarea exclusivă de spațiu pe factor nu rezolvă acel candidat la stare fixă. Dacă trece, identificați restricția efectivă înainte de orice modificare. Evaluați ordonarea alternativelor simultan fezabile pe rezultate maturizate cu aceeași politică de ieșire, apoi efectul în portofoliul unic prin replay pereche Dev. Raportați separat lipsa datelor, inexistența semnalului și imposibilitatea lotului minim pentru întregul catalog crypto, aur și FX neexotic prioritar, păstrând sursele de confirmare. Fără eliminări după această probă, fără relaxări, fără acces OOS.
+
+Probe Library MXM_Ed83_probe.zip. Nicio reactivare executivă.
+
+---
+
 ## Ediția 82 — E287–E291 | 27 decembrie 2026
 
 Continuare ed. 81 blob 9e97c0c4a71f85435684e795fadcff36d67a8fab. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Arhivă istorică E243, annual-donor-consolidation 030ae7d002fbcce72d7acf1923bf9ec065624903, cohortă Calibrated selectată prin acoperire. 59 fragmente money verificate SHA256 cu indexul, cohortă, rezultate și index reconciliate cu manifestul E243. Verificare cash terminal pe ID. Nu se transferă procente la ED60, strategie diferită. Fără intervenție executivă. UNDEMONSTRATED.
