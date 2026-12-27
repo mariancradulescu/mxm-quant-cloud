@@ -1,3 +1,35 @@
+## Ediția 74 — E263 și E264 | 27 decembrie 2026
+
+Registru anterior c4ec88052610ae5c66a4ebba87154fc58a4cedd1. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 și V5 run 51993046785, câte cinci brațe din probele ed. 72. SHA-256 al fiecărui rezumat verificat față de manifestul rulării. Suma NET pe motive de ieșire reconciliată la 1e-6 EUR în fiecare braț. Ferestre Dev suprapuse, fără calificare OOS. UNDEMONSTRATED.
+
+### E263 — Clasamentul inițial și alocarea secvențială
+
+Wave2 Program.cs L3084–3114 folosește valoarea brută MuHatBps, costurile de referință, WCL, scorul și portofoliul curent pentru a ordona candidații. În bucla L3128, calibrarea pe familie și regim și multiplicatorul de încredere intervin ulterior (L3224–3226), apoi dimensionarea și convergența (L3254–3266). Fiecare admitere validă înscrie expunerea în decisionBook înaintea următorului candidat (L3320–3327). Ordinea inițială se păstrează chiar dacă avantajele economice relative se inversează după calibrare. E262 este doar una dintre diferențele de estimare. Posibilitatea de a bloca o alternativă mai valoroasă este o ipoteză. Agregatele nu identifică oportunități simultane deplasate.
+
+Recalculare ED60 V2 control, crypto B1+B2. Din 614 evaluări ale alocatorului, 509 respinse pentru avantaj net insuficient (420 atribuite de telemetrie calibrării, 86 încrederii XIX-A, 3 memoriei costului de stop), 18 respinse la frontiera de granularitate, 87 admise (68 la volum minim prin breaker). Aceste decizii preced ultimele verificări și execuția. Nu se transformă admiterile în cicluri. FX B2 are 852 evaluări, 505 respingeri fără avantaj net, 259 la frontiera de granularitate, 7 WCL, 6 plafon factorial, 1 marjă și 74 admiteri. Nu rezultă că 509 respingeri au fost eronate. Eliminarea concurenței FX nu rezolvă automat estimările crypto insuficiente.
+
+Test propus la reluare. În aceeași fotografie de portofoliu, înainte de prima rezervare, calculați în paralel, fără efecte asupra stării, decizia pentru fiecare candidat singur, la volum fezabil cu toate costurile și riscurile. După fiecare rezervare urmăriți candidații care devin nefezabili, ID-ul blocant, schimbarea ordinii și fill-urile. Comparați prin replay pereche politica actuală și reordonarea după estimări actualizate, cu toți candidații revalidați după fiecare rezervare. Dacă nu se schimbă alocările sau NET robust nu crește, deprioritizați ipoteza. Fără slăbirea protecțiilor.
+
+### E264 — Specializarea crypto
+
+În cele zece brațe selectate numai ETHUSD apare la ieșiri crypto. FX4 desemnează GBPUSD, EURUSD, USDJPY și EURJPY. Contribuții contabile realizate în portofoliul mixt, EUR.
+
+| Braț | Total | ETH B1 | ETH B2 | ETH combinat | FX4 |
+|---|---:|---:|---:|---:|---:|
+| ED60 V2 | 43,7714 | 3,2741 | −1,1168 | 2,1573 | 50,6556 |
+| ED60 V4G | 54,1454 | 23,0807 | −14,6678 | 8,4129 | 64,3588 |
+| UX V2 C1on | 54,0335 | 9,5824 | −0,7096 | 8,8729 | 62,7760 |
+| V5U | 25,3399 | 7,9329 | −1,0125 | 6,9204 | 22,7797 |
+| V1 noTimeStop | 12,1583 | 2,4453 | −5,3940 | −2,9487 | 35,2492 |
+
+ETH B1 pozitiv în 10/10 brațe, B2 negativ în 9/10. În cinci din zece brațe, scăderea contabilă a celei mai bune luni ETH B1 lasă suma B1 negativă. V4G are 17,514 EUR din 23,0807 în cea mai bună lună. Acesta este un diagnostic de concentrare, fără simularea unei noi traiectorii. C1off nu reprezintă un portofoliu exclusiv crypto. Nicio extrapolare la universul extins sau Batch 3a. Suma ETH nu estimează rezultatul unei rulări independente. Din aceste date nu putem determina HARD21 sau DD crypto-only.
+
+B1 utilizează BTCUSD pentru ETHUSD, iar B2 crypto cere US500 (CausalPistaBSignalEngine.cs L36–55, 262–286, 299–313). Absența fluxului de confirmare blochează emisia B2 pe traseul curent. Orarul fiecărui simbol se verifică prin https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/MarketHours/ și pe barele istorice efectiv disponibile, inclusiv prospețimea confirmărilor de weekend.
+
+Recomandare de cercetare, fără schimbarea mandatului. Păstrați capacitatea multi-asset. Comparați factorial FX și crypto ca universuri monetare, fiecare singur și împreună, plus controlul mixt integral. Mențineți identice fluxurile informaționale, inclusiv conversii și confirmări, perioadele și protecțiile. Un singur portofoliu de 300 EUR în fiecare simulare separată. Înghețați universurile înainte de evaluare. Repetați controlul numai dacă nu există rezultat perfect comparabil. Măsurați NET, DD, distribuție lunară, HARD21 pe săptămâni eligibile, concentrarea pe instrument, costurile, expunerea comună și activitatea weekend. Extinderea crypto este factor separat. Decizia strategică cere validare temporală distinctă și acord OWNER. Fără rulări noi, ordine sau reactivare Grok. Probe MXM_Ed74_probe.zip, test Python pe agregate, fără execuție C#.
+
+---
+
 ## Ediția 73 — E261 și E262 | 27 decembrie 2026
 
 Continuare E260, blob anterior 62c6bd61b4c6d8ac6ff160c9fde103df6ec43e57. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 și cod istoric V3 la 908b30c3d53fd85ed3a440a924971a13d028cf9c. Audit Wave2. UNDEMONSTRATED. Fără intervenție executivă.
