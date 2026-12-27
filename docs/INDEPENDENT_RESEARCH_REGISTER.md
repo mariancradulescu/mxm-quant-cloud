@@ -1,3 +1,42 @@
+## Ediția 72 — E260 | 27 decembrie 2026 | Managementul pozițiilor: inversarea B2 și adevărul telemetric
+
+**Continuitate:** E259 → E260. Referință cod main verificată: `c2fdf9ff99a96d11a3547022d03de2dcfe82bc22`. Nu se modifică main, strategia OWNER_SPEC, nici suspendarea Grok. Statut economic UNDEMONSTRATED.
+
+### Fapte demonstrate în cod și algebră
+
+- B2: `CausalPistaBSignalEngine.cs`, blob `fb2a8c1ef3e3f9003edf10b5f8b28a6607c8be38`, L251–257, L337–361. Predicția brută B2 = 0,25 × sigma × sqrt(H) × 10000; LCB = 0,5 × predicție; ScoreLowerBound = LCB / (sigma × sqrt(H) × 10000) = 0,125 pentru intrări finite valide. Rezultat E259 reutilizat, nu cercetare repetată.
+- Wave2 Program.cs, blob `922c2c36dd39bf7bd9c6dd472144dac6974a66ac`, L2909–2930: selecția semnalului de management pe simbol prin maximul scorului; dacă este ales B2, conversia scor/(1+scor) produce exact 1/9 ≈ 11,11%, independent de amplitudine și H. Setările L525–537 și ComputeCausalResidualEdge L543–565 impun 55% pentru inversare și 80% pentru inversare puternică (scor minim respectiv 1,2222 și 4). Un semnal contrar B2 sub prag atenuează baza pozitivă reziduală prin factorul 8/9, nu schimbă semnul. Exemplu analitic: +0,50 EUR bază → +0,444444 EUR la inversare B2.
+- CleanSlateActivePositionManager.cs, blob `3890745d3d6f8e7b128f2eaab3b0203aa5a264a4`, L135–175: în configurația cu RequireNegativeResidualForEdgeClose=true, o inversare B2 selectată nu poate genera singură închiderea prin inversare/degradare reziduală pe acest traseu direct, pornind de la baza nenegativă. Nu exclude stop, expirare, Track A, alte semnale sau alte mecanisme. Pentru B1 scorul depinde de gap; praguri algebrice aproximative 6,914 și 22,627 pentru gap, nu concluzie de imposibilitate sau frecvență empirică.
+- E14/E180 a ameliorat vizibilitatea semnalelor neadmise la intrare; vizibilitatea nu garantează utilizarea economică adecvată. E15/E16 (orizont rezidual), E57–59 (rotație) rămân distincte, nu se declară remediate prin prezenta constatare.
+- ExpAbFlags.cs blob `cf0521d01f17ab62bb5b4b23785dd22372e716dd`, L219–266: HOLD Track A nu scurtcircuitează managerul general; REDUCE/CLOSE da. Program.cs L2988–3006, L1916–17 și L3479–81: executedActiveCloses nu este echivalent cu deciziile CLOSE ale managerului general. Expirările programate sunt tratate separat (L2885–2887; ceasul H1 L2668–2674).
+
+### Recalculare independentă a artefactelor existente
+
+12 brațe din trei execuții autentice: ED60 `51965779554` (5), V5 `51993046785` (5), V3 `51841546755` (2). Fiecare native_summary.json verificat SHA256 față de manifestul originii; suma NET pe agregatele motivelor reconciliază NET raportat la 1e-6 EUR. Aceste brațe folosesc istorii suprapuse, nu reprezintă 12 eșantioane independente.
+
+| Indicator agregat de telemetrie (nu tranzacții unice) | Total |
+|---|---:|
+| Evaluări manager general | 18.878 |
+| HOLD | 18.351 |
+| REDUCE | 527 |
+| CLOSE | 0 |
+| Rotații executate | 0 |
+| executedActiveCloses | 654 |
+| dintre acestea picioare PISTAA_NO_PROGRESS_TIME_STOP | 654 |
+| Reduceri parțiale executate (manager + Track A) | 519 |
+
+Identitățile sunt verificate pentru fiecare braț, inclusiv 0 picioare ACTIVE_SIGNAL_REVERSAL, ACTIVE_EDGE_DEGRADATION, ACTIVE_OPPORTUNITY_ROTATION. V1_noTimeStop: 1.914 evaluări, 1.883 HOLD, 31 REDUCE, 0 CLOSE, 74 picioare HORIZON, 57 STOP/STOP_GAP. Dezactivarea time-stop nu a produs prin ea însăși închidere adaptivă a managerului. Nu se atribuie causal P&L gate-ului B2 și nu se confundă legs, cicluri și decizii. Nu se pretinde că absența CLOSE înseamnă absența oricărei activități utile (reducerile există).
+
+### Consecință strategică / ipoteză și falsificare
+
+Ecosistemul poate avea un canal de informație activ dar incapabil structural să reprezinte deteriorarea avantajului economic pe un anumit traseu. Nu rezultă că inversarea trebuie tranzacționată automat, că 55% trebuie redus, că un scor este probabilitate sau că schimbarea produce profit. Se impune coerența semantică intrare–HOLD–REDUCE–CLOSE–rotație: măsurarea avantajului NET incremental dintre păstrare și lichidare, pe orizont rezidual comparabil și cu costuri executabile, luând în calcul capacitatea capitalului comun. Test nativ determinist LONG/SHORT: B2 opus selectat, amplitudini/H variate, bază pozitivă, alte declanșatoare izolate; reproduce traseul actual, apoi testează estimarea reziduală alternativă fără relaxarea protecțiilor. Contabilizați semnalele opuse primite/selectate/ignorate, rezidualul, fiecare blocaj, alternativă economică și legătura cu fill/cost/ieșire; comparație pereche pe aceleași date sigilate pentru diagnostic și verificare ulterioară pe expunere temporală distinctă conform mandatului. Nu se prescriu parametri noi optimizați pe aceste rapoarte. Nicio promisiune de profit.
+
+### Custodie / limite
+
+Arhivă `MXM_Ed72_probe.zip`: script reproductibil Python pentru verificarea rapoartelor și algebră, rezultate, extrase de cod numerotate și rapoarte sursă cu manifestul original. Library ID: libfile_d7b9029d21708191947c5c3d3187908b; SHA256 arhivă: 10ee7b8ff897afe68a3bd9cabc43bf50696c8e6dc2faa3c17fff39ab6326dbf8. Scriptul nu execută C# și nu constituie backtest nou. Efectul monetar al unui remediu rămâne nedemonstrat. Fără declanșare workflow economic, fără ordine, fără activare Grok, fără modificare de cod. Următoarea direcție E261: relevanța economică și comparabilitatea semnalelor în competiția pentru managementul poziției și pentru capitalul comun, fără reiterarea E259/E260.
+
+---
+
 # MXM · Ediția documentară 71 · 27 decembrie 2026
 
 ## E259 — Complementaritate reală vs multiplicarea aceleiași propuneri
