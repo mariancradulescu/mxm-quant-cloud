@@ -1,3 +1,43 @@
+## Ediția 84 — E297–E301 | 27 decembrie 2026
+
+Continuare ed. 83 blob 6dc06de22db3be3dce8726b35ae7b07c5563e8f2. Main reverificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554, rev 34261d40b3d9117d8685253b24943560949aef00, până la 1 octombrie 2025 exclusiv. Cinci rezumate SHA256 verificate, comparație pe cele trei brațe cu evaluări FX. Rezultate istorice, UNDEMONSTRATED. Arhivă MXM_Ed84_probe.zip.
+
+### E297 — Două admiteri diferite
+
+În Program.cs L3266 admiterea alocatorului este consemnată înainte de reverificarea riscului și testul economic la volumul ales. ExpEd60Forensic.cs L85,219–223,293–295 separă luna deciziei UTC de luna ieșirii. Reconciliere pe 36 luni-braț, fără erori raportate de instrumentare. În fiecare lună acceptările alocatorului minus deciziile finale de admitere coincid numeric cu cele trei motive XIXA însumate. Rezultatul este specific acestor date.
+
+| Braț | Acceptări alocator | Refuzuri XIXA | Admitere finală | Poziții deschise |
+|---|---:|---:|---:|---:|
+| V2 | 325 | 181 | 144 | 141 |
+| V4G | 342 | 220 | 122 | 119 |
+| B C1on | 370 | 222 | 148 | 144 |
+
+Diferența finală provine din cotații lipsă sau încrucișate. Totalurile includ toate clasele. În V4G cele 17 acceptări suplimentare față de V2 coexistă cu 22 poziții mai puține.
+
+### E298 — Unde se opresc evaluările FX B2
+
+| Braț | Evaluate | NO_NET_EDGE | FRONTIER | Alte limite alocator | Acceptate intermediar | Închideri integrale |
+|---|---:|---:|---:|---:|---:|---:|
+| V2 | 852 | 505 | 259 | 14 | 74 | 27 |
+| V4G | 842 | 360 | 349 | 16 | 117 | 29 |
+| B C1on | 862 | 512 | 264 | 13 | 73 | 28 |
+
+V2 259/347 și V4G 349/482 cu estimare netă pozitivă oprite la frontieră. În V2, medii ponderate pe evaluare, bps brut inițial / brut final estimat / cost estimat pentru frontieră 9,763 / 4,152 / 2,274 față de 8,148 / 5,568 / 2,001 pentru acceptări. Ordinea mediilor se inversează înainte de deducerea costului. Nu identifică individual efectul calibrării sau profitul refuzaților. Crypto B1 V2 430/493 fără avantaj net estimat și 9 la frontieră. Crypto B2 V2 79/121 și 9. Metal fără rând la acest nivel, vezi E266–270. Nu extrapolați la catalogul extins.
+
+### E299 — Diferența economică se localizează în timp
+
+Mai–septembrie 2025 FX B2, V2 → V4G, 447 → 438 evaluări, 349 → 236 fără avantaj, 89 → 166 la frontieră, 9 → 36 acceptări intermediare. În ambele brațe ieșirile în aceste luni sunt două EURUSD, iunie −3,482013 EUR și august +3,374443 EUR, total −0,107570 EUR. Identitatea pozițiilor nu se certifică din agregate. Pe fereastra completă NET FX B2 +50,65555 → +64,35876 EUR, incluzând reducerile. Întreaga diferență de +13,70321 EUR este în ieșiri anterioare lunii mai. Pe simbol EURJPY +11,14236, GBPUSD +6,91506, USDJPY −4,35420, EURUSD zero, cu rotunjiri. Brațe diferite inclusiv prin geometria stopului și traseul portofoliului. Nu atribuiți diferența unui singur mecanism.
+
+### E300 — Limită inferioară pentru blocajul ulterior în V4G
+
+August și septembrie 2025, FX B2, 16+17=33 acceptări la alocator. Toate 33 în regim breaker. Cel mult una putea produce o poziție deschisă, fiind o singură închidere integrală FX B2 în acest interval terminal și lanțul ID închis complet. Chiar atribuind aici toate cele trei execuții ratate din întregul braț și singurul alt refuz XIXA din cele două luni, cel puțin 33−1−3−1=28 din 33 au fost oprite la REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE. Control separat din volumele lunare ale tuturor claselor, 26 și 36 astfel de refuzuri din 32 și 44 acceptări, dă limita mai slabă 10+9. Inferență condiționată de clasificarea consecventă familie/clasă și contabilizarea deciziilor. Nu este număr exact sau dovadă de câștig ratat.
+
+### E301 — Prioritate pentru echipa executivă la reluare
+
+Verificați întâi cele 33 cazuri prin identificatori decizie → alocator → motiv final → fill → toate ieșirile, folosind legitim în mediul autorizat exp_ed60_allocator și exp_ed60_positions sigilate. Dacă lipsește legătura, raportați acoperirea și completați prin instrumentare pasivă Dev. Falsificator pentru E300 sub 28 refuzuri specifice după reconciliere completă. Comparați la minimul legal estimările brute, sigma, costul recotat, WCL, marja și deficitul față de fiecare protecție. Măsurați și refuzații pierzători, cu aceeași politică de ieșire și preț executabil. Valoarea marginală în EUR cere replay pereche cu capital comun, inclusiv oportunități dislocate. Fără modificarea protecțiilor, selecție retrospectivă de simboluri sau acces OOS. Fără intervenție executivă.
+
+---
+
 ## Ediția 83 — E292–E296 | 27 decembrie 2026
 
 Continuare ed. 82 blob 814bd9f99e781d447a9fa8de682c2b2037d6c85d. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Două investigații distincte. Arhiva E249 Calibrated 030ae7d002fbcce72d7acf1923bf9ec065624903 pentru ordonare istorică și cod Wave2 actual pentru fezabilitate. Fără echivalarea arhitecturilor. UNDEMONSTRATED.
