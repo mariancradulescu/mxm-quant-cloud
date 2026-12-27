@@ -1,3 +1,43 @@
+## Ediția 85 — E302–E306 | 27 decembrie 2026
+
+Continuare ed. 84 blob caeb45c2c58fb0cb380e441ae9d47e7acbfab81e. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. CausalOnlineEdgeCalibrator.cs identic în ambele revizii, blob ea5ac9dd08629e7abaa20a23e7fec52028bf7513. Program.cs Wave2 diferă, traseul citit separat. 5 rezumate verificate SHA256, 3 cu FX B2. Probe MXM_Ed85_probe.zip. UNDEMONSTRATED.
+
+### E302 — Reconstrucția stării din ponderile raportate
+
+E257 demonstrase blocajul sintetic. Aici testăm pe ED60. Unitatea este evaluarea FX B2 H24 ajunsă la alocator. Pentru n actualizări ale unei celule de volatilitate, p(n)=min(1,(1−0,96^n)/0,4). Pentru n=5,6,≥13 rezultă 0,461568256, 0,54310552576 și 1. În fiecare lună fără ieșiri integrale FX B2, enumerăm toate tripletele neordonate de numere de actualizări cu suma egală cu închiderile anterioare. Pentru fiecare rând de N evaluări căutăm toate soluțiile întregi nenegative la Σk=N, Σk·p(n)=N·meanWarmupWeight. Soluție unică până la permutare în toate cele 12 luni-braț fără închideri, identică la toleranțe absolute 1e−8 și 1e−5 pe sumă. Nu identificăm etichetele Low/Mid/High.
+
+Premise necesare: inițializare goală, o actualizare pe poziție închisă integral, aceeași cheie clasă/familie/timeframe, trei regimuri, fără aport shadow direct. Verificări globale calibratorTotalObserved = intrări, zero observații viitoare ignorate, zero shadow acceptate direct, lanț ID închis. Nu avem jurnalul individual. Shadow alimentează alte mecanisme. Tripletele nu se deduc numai din p=1, ci și din numărul anterior de închideri.
+
+### E303 — Două celule fără actualizare timp de șase luni
+
+Aprilie, mai, iulie, septembrie 2025 în V2 au respectiv (5,6,14), (5,6,14), (5,6,15), (5,6,16). În B C1on ultima componentă este 15,15,16,17 și în V4G 16,16,17,18. Fiecare braț are o singură închidere FX B2 în iunie și una în august. Numerele nu pot scădea, deci ambele actualizări merg în celula cu cele mai multe observații. Ponderile rămân constante inclusiv în lunile cu actualizări datorită plafonării la 1. Aceasta permite inversia pe întreaga perioadă. Pondere constantă nu implică estimare constantă.
+
+### E304 — Evaluări aprilie–septembrie 2025, înaintea testelor finale XIXA
+
+| Braț / actualizări | Evaluări | NO_NET_EDGE | FRONTIER | Acceptări alocator |
+|---|---:|---:|---:|---:|
+| V2 / 5 | 12 | 0 | 6 | 6 |
+| V2 / 6 | 141 | 10 | 128 | 3 |
+| V2 / 14→16 | 369 | 369 | 0 | 0 |
+| B C1on / 5 | 13 | 0 | 8 | 5 |
+| B C1on / 6 | 141 | 10 | 131 | 0 |
+| B C1on / 15→17 | 372 | 372 | 0 | 0 |
+| V4G / 5 | 13 | 0 | 6 | 7 |
+| V4G / 6 | 138 | 9 | 100 | 29 |
+| V4G / 16→18 | 362 | 237 | 125 | 0 |
+
+Cele trei brațe folosesc date comune. În V2, 369/522 evaluări provin dintr-o singură celulă care nu trece testul de avantaj net. Cauza mecanică raportată pentru toate rândurile V2 NO_NET_EDGE din interval este EDGE_CALIBRATOR_SHRINK. În iulie 53/53 din celula respectivă, predicție brută medie 8,043 bps, cost mediu 2,250 bps, brut final mediu zero cu trust 1. Cum estimările sunt nenegative, fiecare este zero la precizia raportată. Nu reprezintă profit ratat. V4G arată cum se poate muta blocajul la dimensionare.
+
+### E305 — Ce parte a ipotezei rezistă
+
+Lipsa actualizărilor în două celule active este compatibilă cu selecția endogenă. În a treia, ipoteza simplă zero acceptări implică zero actualizări este contrazisă de reconstrucție. În Wave2 se interoghează regimul deciziei și se creditează regimul recalculat la ieșire. Rezultatul sugerează transfer între regimuri. Nu putem atribui tranzacțiile fără ID și controlul pozițiilor preexistente. Nu este demonstrat că pierderile inițiale au cauzat blocarea, că refuzații erau profitabili sau că mai multe actualizări ar îmbunătăți NET. Peste trei sferturi din evaluările celulei cu 6 observații din V2 sunt blocate la frontieră, deci simpla schimbare a calibratorului poate fi insuficientă.
+
+### E306 — Test decisiv la reluare
+
+Reconstituiți matricea 3×3 regim decizie → regim actualizare după ID, separat pe braț. Verificați proveniența celor două actualizări din iunie și august, pozițiile anterioare lunii aprilie, numărul real al observațiilor, familia, timeframe, p, panta, media și penalizarea. Invalidați reconstrucția dacă jurnalul diferă. În paralel, un calibrator observator primește exact aceleași rezultate realizate la aceeași maturizare, cu cheia deciziei păstrată. Comparați pe aceiași candidați viitori eroarea față de brutul realizabil, trecerea costului, frontierei și XIXA. Includeți refuzații maturizați prin simulare executabilă separată, fără a-i folosi ca rezultate reale de antrenament. Dacă blocarea persistă sau refuzații rămân negativi, nu atribuiți stagnarea transferului. Numai apoi replay pereche Dev cu portofoliu unic, NET, DD, HARD21, luni, costuri și contribuție marginală. Nicio relaxare, reactivare D2/R1, restrângere de univers sau acces OOS. Fără intervenție executivă.
+
+---
+
 ## Ediția 84 — E297–E301 | 27 decembrie 2026
 
 Continuare ed. 83 blob 6dc06de22db3be3dce8726b35ae7b07c5563e8f2. Main reverificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554, rev 34261d40b3d9117d8685253b24943560949aef00, până la 1 octombrie 2025 exclusiv. Cinci rezumate SHA256 verificate, comparație pe cele trei brațe cu evaluări FX. Rezultate istorice, UNDEMONSTRATED. Arhivă MXM_Ed84_probe.zip.
