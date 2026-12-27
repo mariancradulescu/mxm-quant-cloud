@@ -1,3 +1,62 @@
+# MXM · Ediția documentară 70 · 27 decembrie 2026
+
+## E258 — Inconsistența autorității de risc la admitere, revalidare și execuție
+
+Continuitate ed. 69, blob 16a044312da74480d7baefcdc21d32b1ca5a9ac3. Cod inspectat la main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. OWNER_SPEC blob 2306b83383c559279b079d126e54dcf8478a2020 reconfirmat. Obligații OWNER: capital comun continuu, DD strict sub 30% incl flotant și costuri, Held+Pending, revalidare la fill, paritate, fără relaxări neautorizate. Parametrii interni auditați nu sunt automat arbitrari sau eliminați.
+
+### E258-A — Discrepanță de implementare confirmată
+
+Core NativeContinuousRiskAllocator.cs (blob 21e2b2229f494887fc72063a81befd31bfac2426), L374–379, L418, L543–559, L648–670: floor = (0,70 + 0,02) × Peak; WCL candidat = stop + slippage + gap efectiv + costuri; factor cap = 0,40 × (E − floor). Gap efectiv aplicat indiferent de CanCrossClose (L358–366).
+
+Core CleanSlateFillRevalidator.cs (blob 33ec94ba72741ab437dfa8c82c76228ba9425a83), L194–233: comentariul declară floor 0,72 × Peak, dar L196 multiplică numai FloorFraction = 0,70; L212 folosește max(stopDist, fillPrice × effGap) + slip, față de suma stop + gap a alocatorului. Costurile revalidatorului includ suplimentar conversie/finanțare atunci când aplicabile. Nu generalizăm că revalidatorul subestimează orice tranzacție reală; în cazul fără aceste componente diferența este exactă. Nu se modifică protecțiile. 
+
+Contraexemplu sintetic determinist, transcriere Python cu Decimal a formulelor din cod, nu execuție nativă C#. E=Peak=300 EUR, carte goală, 1000 unități (minim=maxim), cv=1, intrare LONG 1,0000, SL 0,9880, rezervă slippage 0,0002/ unitate, comision 0,0005 EUR/unitate per sens, gap efectiv FX 2%, spread 0,0001, marjă 30 EUR, swap și conversie 0 în scenariul sintetic, predicție brută 0,01 EUR/unitate, cost la decizie 0,002 EUR/unitate, sigma 0,01, scor pozitiv. Frontier 3589 unități. Cotație la fill Bid 1,0009 / Ask 1,0010; drift 0,1%, sub plafonul implicit 0,5%; stop neîncrucișat; marjă și NET actualizat (+7,70 EUR în acest exemplu) valide.
+
+| Etapă | Floor EUR | Cap factor EUR | WCL nou EUR | Verdict condiționat |
+|---|---:|---:|---:|---|
+| Admitere la prețul 1,0000 | 216 | 33,60 | 33,20 | trece |
+| Revalidare conform codului actual | 210 | 36,00 | 21,22 | trece |
+| Revalidare la 1,0010 cu aceeași formulă de risc ca la admitere | 216 | 33,60 | 34,22 | factor cap depășit |
+
+Diferență WCL la fill 13 EUR. Buffer 6 EUR dispărut din formula floor-ului. Ambele discrepanțe pot individual permite acest exemplu (21,22 < 33,60; 34,22 < 36,00). Oportunitatea este inițial eligibilă la nivelul allocatorului și cap-ului unificat C1, dar nu mai este la noua cotație dacă invariantele acelei autorități se păstrează. Acesta este un contraexemplu pentru contractul revalidatorului, nu raport de ordin real, pierdere efectivă sau depășire DD istorică. 
+
+### E258-B — Stocul Held+Pending folosește două rezerve diferite
+
+NativeContinuousRiskAllocator.WorstCaseLoss(exposure), L427–437, este helper de bază: gap doar dacă CanCrossClose. EffectiveWorstCaseLoss L543–552 adaugă rezerva efectivă care include flash-gap. Evaluate utilizează EffectiveWorstCaseLoss, nu helperul de bază (L621–625). În schimb:
+- MxmCloud.CleanSlate.cs blob e57a28db382fd44fa1a912d0a0cfeb1c24c98b70 L1005–1022, L1074–1077, L1091–1097 folosește WorstCaseLoss pentru runningHeldPendingWcl și runningFactorWcl înaintea verificării dry-run; după fiecare intent adaugă WCL din revalidator.
+- CleanSlateReplayRunner.cs blob 3a05766caf7d5d28bc29a98c29dd6aa6c237f350 L1706–1711 și L1745–1747 folosește HeldPending din Evaluate dar existingFactorWcl din helperul de bază.
+- CleanSlateCloudStatelessAdapter.cs blob 09383fd28ac39e0fb5e4bf75e01b9a03f790deee L2009–2014 și L2049–2051 aceeași diferență.
+- Exemplu Held sintetic cu 1000 unități, ref 1, stop 0,988, slip 0,0002, cost close 0,50 EUR, canCross=false și gap declarat 0: helperul de bază 12,70 EUR; WCL efectiv FX 32,70 EUR; diferență 20 EUR; comision intrare deja plătit, exclus în Held. Validitatea situației în date reale depinde de valorile efectiv furnizate și ramura atinsă. Niciun ordin real.
+
+### E258-C — Wave2 nu exercită același contract de fill
+
+research/wave2eval/Program.cs blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac L3365–3401: H1 Phase B2 verifică existența și valabilitatea cotației M5, contabilizează comision/slippage și deschide poziția la fill. Stopul este reconstruit în jurul prețului efectiv (fill ± distanța inițială), în timp ce revalidatorul Core consultă StopPrice al cererii și verifică stop-side. Nu apare un apel CleanSlateFillRevalidator în acest bloc. Nu am reconstituit toate căile M30/M15 sau toate efectele ulterioare ale FloorGuard. Paritatea integrală a traseului decizie→fill→protecție nu poate fi dedusă din similitudinea alocatorului. Rezultatele Dev nu certifică fill-ul de producție.
+
+### E258-D — Separarea limitelor și interpretarea corectă a respingerilor
+
+C1 unified cap folosește 0,40 × room (ExpC1CausalConstraintCleanup.cs blob 57faec5a8611a99842b63dc283bbd0b905576ef8 L169–179 și L281–285); în Wave2 C1 ON nu aplică multiplicatorul DD (ExpC1Flags.cs blob 5fbf7305f2378a2e1fe31756d5223843bc68598e L93+), declarat pentru paritate. Mai vechiul cap stress min(0,55 × room, 0,15 × E) la m=1 este dominat de cap-ul factor 0,40 × room pentru E≤Peak deoarece room≤0,28×E, deci ≤0,112×E. Cu alte multiplicatoare concluzia se reverifică. C1 pre-cap WCL unificat este necesar cel mult ca test timpuriu al limitei individuale deja implicate de factor, iar un reject pre-cap nu demonstrează posibilitatea unei admiteri prin eliminarea sa. Tier stop include spread suplimentar, deci nu îl declarăm universal redundant.
+
+Capital minim aritmetic pentru un WCL de lot minim fix X, fără expunere existentă, cu peak fix 300 până la recuperare: E ≥216+2,5X. Pentru X>33,60 EUR, capitalul și peak-ul trebuie să crească împreună; minim E=X/0,112. X=30 →291 EUR; 32→296; 33→298,50; 34→303,5714; 36→321,4286. Frontiere condiționate; modificarea prețului, contractului, WCL, marjei și factorilor schimbă valorile. Nu propunem capital suplimentar sau reset; ținta OWNER este capitalul unic inițial de 300. 
+
+ED60 authentic run 51965779554, exp_q1_report.json SHA256 verificat. p7 rejectedQuality:
+| Braț | Stress WCL n / mean shadow NET bps | Stop cap n / mean shadow NET bps |
+|---|---:|---:|
+| V2 C1 ON | 169 / +10,0474 | 28 / −22,5496 |
+| B C1 ON | 171 / +20,8432 | 29 / −8,3099 |
+| V4G | 115 / +12,8343 | 34 / −23,3283 |
+
+Shadow nu este ciclul monetar comun, posibile suprapuneri, pre-cap reject nu certifică fezabilitate; pozitivitatea acestuia motivează screening de instrumente cu granularitate compatibilă, dimensionare corectă și îmbunătățirea identificării oportunităților, nu relaxarea riscului. Nu însumați brațele ca eșantioane independente.
+
+### Recomandare la reluarea autorizată
+
+CTRADER + COORDINATOR: fixați o singură autoritate matematică de WCL pentru Held/Pending/candidat/fill/floor guard în Core, cu aceeași compoziție justificată a costurilor și identitate de buffer, factor, gap, stop și marjă, conservând protecția cea mai strictă. Expuneți evaluatorul de risc efectiv comun către apelanți; nu reutilizați helperul de bază ca autoritate. Revalidați după schimbarea prețului, marjei, costului și stării cărții, inclusiv volume/intenții concurente. Nu schimbați strategia de stop la fill fără un contract explicit și dovezi.
+
+Test nativ obligatoriu pentru contraexemplul matematic, ambele direcții, cu/ fără CanCrossClose, Held + Pending, factor comun și factori distincți, gap peste/sub floor, fill favorabil/advers, multiple fill-uri. Instrumentați delta de risc decizie→fill și motivele fiecărei diferențe. Reconciliere offline Core–Replay–Cloud–Wave2 pe aceleași cotații, fără LIVE/DEMO/Cloud, apoi efect economic autentic în Dev. Nu blocați cercetarea QUANT paralelă (E257/E259) de refactorizare; nu proclamați reparația economică doar pe baza testelor structurale.
+
+E258: diferențele de cod și contraexemplele aritmetice confirmate, impactul monetar istoric și testele C# native rămân deschise; nicio modificare main/cod executabil, nicio reluare Grok. Statut UNDEMONSTRATED. Probe MXM_Ed70_probe.zip.
+
+---
+
 # MXM · Ediția documentară 69 · 27 decembrie 2026
 
 ## E257 — Calibratorul poate bloca învățarea inclusiv pentru un flux profitabil
