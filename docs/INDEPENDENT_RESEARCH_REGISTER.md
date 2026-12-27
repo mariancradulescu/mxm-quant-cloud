@@ -1,3 +1,37 @@
+## Ediția 82 — E287–E291 | 27 decembrie 2026
+
+Continuare ed. 81 blob 9e97c0c4a71f85435684e795fadcff36d67a8fab. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Arhivă istorică E243, annual-donor-consolidation 030ae7d002fbcce72d7acf1923bf9ec065624903, cohortă Calibrated selectată prin acoperire. 59 fragmente money verificate SHA256 cu indexul, cohortă, rezultate și index reconciliate cu manifestul E243. Verificare cash terminal pe ID. Nu se transferă procente la ED60, strategie diferită. Fără intervenție executivă. UNDEMONSTRATED.
+
+### E287 — Excursii monetare observate înaintea primei cereri
+
+V = CashDelta la OPEN_FILL + FloatingLiquidationEur, fără deducere repetată, fără finanțare intermediară în ferestrele verificate. MARK la minut întreg UTC strict ulterior intrării și anterior primei cereri de închidere/reducere. 4221 marcaje, zero valori lipsă pe grila definită. 85 poziții (80 FX, 4 ETH, una aur), dintre care 5 fără minut interior. Din 80 observabile, 60 ating V>0, 74 V<0, 54 ambele. Nu sunt extreme tick și nu sunt execuții garantate. 28 dintre 47 cu NET terminal negativ din cele 80 au fost anterior pe plus. NET final cumulat al celor 28 −22,9375 EUR, nu cuantum recuperabil.
+
+### E288 — Ordinea mișcărilor și riscul de a tăia câștigători
+
+Dintre cele 54 cu ambele semne, 26 încheie pozitiv, 28 negativ. 20 din 26 câștigătoare au avut un marcaj negativ înaintea primului pozitiv, la fel 18 din 28 pierzătoare. Maximul observat precedă minimul în 8/26 câștigătoare și 22/28 pierzătoare (prima apariție). Ordinea extremelor este cunoscută retrospectiv. Nu constituie predictor. Nu există suport pentru stop la prima valoare negativă. Pentru candidat adaptiv, estimați excursia adversă până la progresul favorabil și riscul de inversare după progres, pe ferestre comparabile și numai cu informații maturizate. Controlul păstrează stopul inițial. Testați izolat modificarea protecției față de momentul activării, păstrând limitele de risc. Nicio distanță nouă validată aici.
+
+### E289 — Frecvența și faza observației
+
+| Grilă UTC | Poziții observabile | Cel puțin un V pozitiv | Pozitive în subgrupul comun de 42 |
+|---|---:|---:|---:|
+| M1 | 80 | 60 | 34 |
+| M5 | 74 | 55 | 32 |
+| M15 | 61 | 40 | 29 |
+| M30 | 56 | 35 | 26 |
+| H1 | 42 | 15 | 15 |
+
+Dintre cele 60 cu marcaj pozitiv M1, H1 nu are observație în 26 și are observații exclusiv nepozitive în 19. M5 pierde 1 prin absență și 4 prin semn. Pe toate decalajele întregi ale grilei orare, 15–35 poziții cu pozitiv, mediană 25,5. Pentru M5 55–58, mediană 56. Sensibilitate descriptivă. Nu alegeți decalajul retrospectiv. În Cloud MxmCloud.cs blob 50906e3556b97a19cac1bdd388f65d295c9768c6 L183–192 OnTimer apelează ObserveNative iar OnBar apelează OnCleanSlateBar. Evenimentele depind de sosirea prețurilor (https://help.ctrader.com/ctrader-algo/documentation/cbots/cbot-bar-events/). Grilele ideale nu dovedesc paritatea Cloud.
+
+### E290 — Persistență și continuare
+
+După prima valoare strict pozitivă, 46 poziții au încă marcaj interior la +15 minute. În acest subgrup fix, 46/34/30/26 sunt pozitive la 0/1/5/15 minute. Semne instantanee, fără cerință de continuitate. Din cele 26 încă pozitive la +15, 17 încheie pozitiv. Din 20 nepozitive, 6 încheie pozitiv. Restul de 14 din 60 nu mai sunt observabile în fereastra definită. Prima cerere cenzurează analiza, iar procesul de ieșire influențează selecția. Fără concluzie de optimizare la 15 minute.
+
+### E291 — Test recomandat după reluare
+
+Reutilizați traseele ED60 autorizate. Prioritate instrumentării pasive M5 vs H1 pe aceleași ID-uri, păstrând decizia H1, aceleași intrări și fără ordine. Înregistrați separat timpul barei și al evenimentului disponibil, lichidarea pe bid/ask, costul ieșirii, minimul și maximul observat, durata și revenirea sub zero. Stare limitată pe poziție, nicio autoritate monetară paralelă. Validați paritatea Core–Replay–Cloud pe lipsă de tick, weekend, bare simultane, stop înainte de evaluare și poziții reduse. Numai după măsurarea persistenței pe execuții realiste comparați o politică distinctă cu controlul la același risc pe portofoliul comun. Monitorizați câștigătorii sacrificați, costul și HARD21. Nu restrângeți universul pe baza acestei cohorte. MXM_Ed82_probe.zip include script, rezultate, date și index. Rulare din folderul extras cu sha256sum -c INPUT_SHA256 și python verify.py. Fără backtest nou.
+
+---
+
 ## Ediția 81 — E282–E286 | 27 decembrie 2026
 
 Continuare ed. 80 a1d82f9521cdb111e3541fb0f760b8c5488791da. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Cod istoric ED60 rev 34261d40b3d9117d8685253b24943560949aef00, run 51965779554. Cinci rezumate verificate SHA256 cu manifestul, NET și număr de poziții reconciliate pe intervalele de intrare. Probe MXM_Ed81_probe.zip. UNDEMONSTRATED.
