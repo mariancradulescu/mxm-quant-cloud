@@ -1,3 +1,39 @@
+## Ediția 81 — E282–E286 | 27 decembrie 2026
+
+Continuare ed. 80 a1d82f9521cdb111e3541fb0f760b8c5488791da. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Cod istoric ED60 rev 34261d40b3d9117d8685253b24943560949aef00, run 51965779554. Cinci rezumate verificate SHA256 cu manifestul, NET și număr de poziții reconciliate pe intervalele de intrare. Probe MXM_Ed81_probe.zip. UNDEMONSTRATED.
+
+### E282 — Limita măsurării progresului
+
+Program.cs L1938–1955,2400,2667–2673,2886–2899. Stopurile sunt verificate prin extreme M5 înainte de evaluarea H1. ExpAbFlags.cs L215–224 actualizează maximul favorabil la ApplyPistaA folosind BidC pentru LONG și AskC pentru SHORT. Când BarsHeld atinge orizontul, ExitDueMs este deja setat și managerul sare peste poziție înainte de actualizare. ExpEd60Forensic.cs L240–252,456–461 ia maximul între zero, observațiile managerului și mișcarea pozitivă realizată ponderată. În consecință MFE poate omite inclusiv ultima închidere H1. Eticheta globală MFE_INTRABAR_PEAK=true nu descrie această statistică.
+
+Extindere E278–281. Contraexemplu Python de măsurare pe poziție supraviețuitoare, LONG și SHORT, H8 și H24. Intrare 100, progres zero la evaluările precedente, ultima închidere H1 +40 bps și ieșirea la următoarea deschidere −10 bps. Formula ED60 dă zero, includerea închiderii scadente dă 40 bps. Nu se presupune că poziția ar trebui menținută până acolo sau că ar putea captura maximul. În V2 niciuna dintre cele 57 de poziții sub 20 bps din E279 nu a terminat HORIZON. Omisiunea specifică scadenței nu explică pierderea lor de 97,28 EUR. Rămân de măsurat progresul intraorar și intervalele dinaintea stopului, cu ordine de evenimente verificată.
+
+### E283 — Timpul de intrare și selecția instrumentelor
+
+E128 reutilizat. L2032–2039,3371–3389 folosesc prima deschidere M5 la sau după decizie, strict sub o oră, apoi verifică validitatea cotației. Un fill la +55 minute ar putea acumula prima bară H1 după doar 5 minute. Nu există distribuția întârzierilor în aceste rezumate. Grupările de mai jos sunt după ora UTC a intrării efective, independent de momentul deciziei. Fereastra 12–20 aleasă exploratoriu după examinarea celor șase grupe, fără filtru operațional.
+
+| Braț | Poziții în 12–20 | NET total interval | NET FX4 interval | NET alte simboluri interval | NET restul zilei |
+|---|---:|---:|---:|---:|---:|
+| V2 | 76 | 40,2570 | 40,3846 | −0,1276 | 3,5143 |
+| V4G | 58 | 63,4047 | 58,4420 | 4,9626 | −9,2593 |
+| B C1on | 86 | 44,0200 | 41,2278 | 2,7921 | −2,9959 |
+
+În V2 numai 12 dintre cele 76 sunt FX4 (EURUSD, EURJPY, GBPUSD, USDJPY), USDJPY singur +27,90 EUR. Ferestre suprapuse, atribuție contabilă. Nu restrângeți orarul sau perechile.
+
+### E284 — Raportul prognozei cu distanța de risc
+
+CausalPistaBSignalEngine L237–258,351–361. În B2, D0 solicitat ca fracție de preț = 1,35 sigma sqrt(H), predicție brută în aceleași unități = 0,25 sigma sqrt(H). Raportul este 5,4 indiferent de H înainte de limitarea D0. Pentru sigma 0,001, H24 dă 12,25 bps prognoză și 66,14 bps distanță solicitată. Progresul 0,5 D0 și 1 D0 ar corespunde la 2,7 și 5,4 predicții în aceeași scară înaintea limitării și a diferențelor de execuție. Predicția de randament nu este maximul favorabil sau TP. Raportul nu este risc/recompensă realizat și nu justifică modificarea stopului. Estimați separat distribuțiile favorabilă și adversă la durată comparabilă.
+
+### E285 — Decizii și ieșiri
+
+V2 are 60 aplicări ale regulii temporale, cinci cu preț executabil advers și preț median favorabil sau plat. 58 ieșiri temporale executate. Nu se poate asocia fiecare decizie unui fill din agregate. Cele 43 tranșe temporale terminale B2 au −37,3376 EUR, cele 37 terminale B2 la orizont +109,1868 EUR. Condiționare retrospectivă puternică. Diferența nu estimează câștigul prin eliminarea regulii. StopFillBeyondStopEur V2 8,0880 EUR face parte din traseul prețului simulat, fără adăugare la NET.
+
+### E286 — Pachet minim de verificare la reluare
+
+Înaintea modificărilor de politică, instrumentați pasiv pe același ID timpul semnalului, fill-ului, primei evaluări, scadenței și ieșirii, maximul/minimul pe cotația executabilă la evaluările managerului, H1 complet până la ieșire și M5/tick. Nu includeți extrema după ieșire sau după stop. Dacă ordinea intrabar este necunoscută, prezentați limite, nu traiectorie inventată. Reconciliere pe cele 57 V2 și control pe câștigătorii E281. Separați efectele pe simbol și pe sesiune înaintea unui replay cu capital comun, costuri, DD și HARD21. Fără intervenție executivă sau activare Grok.
+
+---
+
 ## Ediția 80 — E278–E281 | 27 decembrie 2026
 
 Continuare ed. 79 blob acf47ab379a42d674718cff8d2d999df3a7cea24. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Extindere E253–254 și E276 prin descompunerea pe familie, motiv de ieșire și progres. Cele cinci native_summary verificate față de SHA256SUMS. Număr poziții, sume NET, reduceri între tabele și rest reconciliate. Dev suprapus, UNDEMONSTRATED.
