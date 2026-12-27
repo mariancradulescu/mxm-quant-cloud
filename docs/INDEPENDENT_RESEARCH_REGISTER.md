@@ -1,3 +1,16 @@
+# Addendum independent — 27 decembrie 2026 · Ediția documentară 63
+
+OWNER a solicitat suspendarea executivă controlată în seara de 26 decembrie și declară că nu a repornit echipa. Verificarea strict documentară GitHub arată main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 neschimbat, PR #1298 OPEN head 386259659e8587e6bf0d3e7883c397d025a70c98 publicat la 20:11:19 UTC (22:11 EET), CI 52002208180 SUCCESS. V6 experimental, implicit OFF, fără merge și fără evaluare economică identificată pe head. Q demotare clasă/familie/orizont pe baza evidenței cauzale cu Core defaults; P rezervă WCL min-lot pe baza priorității LCB, după gate-uri. Fereastra comparativă V6 fără prefix warm-up, explicit în PR. Integrările și rulările economice precedente neschimbate.
+
+Colectări read-only finalizate, conform logurilor GitHub, fără simboluri eșuate:
+- 51944484691 ADAUSD,DOGEUSD, 13 segmente, 26 dec. 22:17 EET, artefact 17933288218.
+- 51980672310 prefix warm-up 25 simboluri, 2024-08-27..2024-10-01, 2 segmente, 27 dec. 00:54 EET, artefact 17940033755.
+- 52003401235 prefix warm-up 13 simboluri (9 suplimente plus SOLUSD/XRPUSD/ADAUSD/DOGEUSD), aceeași fereastră, 2 segmente, 27 dec. 02:26 EET, artefact 17943789246. Planificare începută 27 dec. 00:54 EET. Nu se poate stabili dacă dispatch-ul era deja în coadă la mesajul OWNER. 38 simboluri distincte în cele două prefixe; disponibilitatea datelor demonstrată în colectare, conținutul/decriptarea/continuitatea și custodia durabilă nu sunt verificate aici, calificarea de 365 zile încă nedemonstrată. Rulările inspectate sunt finalizate; GitHub nu certifică lock-ul, procesele, checkpointurile sau toate activitățile locale.
+
+Observație pentru V6 (ipoteză de audit, nu defect confirmat): raportul QUANT trimis de OWNER atribuie canibalizarea V5U pragului dinamic individual 0,40×(E−0,72×Peak), iar P din PR verifică separat E−Floor−HeldPending−WCL_new < r*. Dacă Floor=0,72×Peak și cap-ul individual este exact formula raportată, exemplu sintetic E=330 EUR, Peak=350 EUR, HeldPending=0, WCL_new=10, r*=34: headroom rezidual 68≥34, deci P nu respinge, deși cap-ul individual este 31,2<34 și candidatul prioritar este momentan nefinanțabil. Rezervarea agregată nu garantează menținerea eligibilității individuale. Verifică sursa formulei, premisa, impactul asupra peak/equity și evoluția eligibilității priority tuple; izolează efectul indirect al evitării pierderilor de simpla rezervare. Nu propune relaxare. Q trebuie verificat pentru readmitere la regimuri noi și efect asupra HARD21, fără eliminare retrospectivă de clase. Rămâne UNDEMONSTRATED. E252–E259 rămân deschise; nicio intervenție executivă.
+
+---
+
 # Addendum independent — 26 decembrie 2026 · Ediția documentară 62
 
 Audit extern documentar al ED60, UX și V5. Continuă E252; E253–E259 nu sunt declarate închise. Fără intervenție executivă. Main observat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22, CI 51993034835 SUCCESS. PR #1295 (custodie reluată), #1294 (Ed60, familie UNKNOWN), #1296 (prefix warm-up), #1297 (V5) integrate. OWNER_SPEC nu cere istoric neexpus de 12 luni.
