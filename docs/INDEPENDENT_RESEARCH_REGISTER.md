@@ -1,3 +1,53 @@
+# MXM · Ediția documentară 69 · 27 decembrie 2026
+
+## E257 — Calibratorul poate bloca învățarea inclusiv pentru un flux profitabil
+
+Continuitate ed. 68, blob 7320528acc946b090ee3b2868ba4e8ce904a234f. Cod citit la main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. CausalOnlineEdgeCalibrator.cs blob ea5ac9dd08629e7abaa20a23e7fec52028bf7513; research/wave2eval/Program.cs blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac, L519–523, L1781–1801, L2594–2606, L3215–3227, L3319. ExpEd60Forensic.cs blob 00bf8dbc246177b0f6c83d8f5c50e422d24615d6. E257 aprofundează E252 și E255; nu este reluarea analizei de numărare a respingerilor.
+
+### Mecanism matematic demonstrat din implementare
+
+Wave2 folosește lambda=0,96, n0=20, mu0=0, z=0,25 și varianță prior 25. Greutatea bucketului se actualizează numai la observații: w_n=0,96*w_(n-1)+1; limita 25. c=w/(20+w). Media EB este c*media brută observată. În cazul unei predicții constante, varianța predicției este zero, deci alpha=0. Înaintea penalizării de incertitudine estimarea internă este c²*media brută observată, deoarece codul aplică încă o dată factorul c mediei EB. Multiplicatorul asimptotic pentru acest caz este (25/45)²=0,308642. În exterior există încă o tranziție între brutul necalibrat și estimare, p=min(10,w)/10. Trust-ul poate reduce suplimentar estimarea. Când nu există observații maturizate se folosește integral brutul necalibrat (p=0). Nu există trecere de timp în recurența w, numai observații.
+
+Exemplu sintetic de falsificare, ales pentru simplitate și apropiere de ordinul de mărime FX, nu parametri noi pentru producție. Fiecare candidat dintr-un bucket izolat prezice +10 bps brut și, dacă este executat, realizează exact +10 bps brut; cost total fix 2,30 bps; trust=1; toate celelalte filtre presupuse favorabile; observația se maturizează înaintea următoarei decizii. Profitul realizabil ipotetic este +7,70 bps la fiecare oportunitate. Transcriere independentă Python a formulelor C#, nu test nativ executat.
+
+| Observații maturizate | w | Estimare internă bps | Estimarea folosită bps |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 10 |
+| 5 | 4,615683 | 0,124501 | 5,441783 |
+| 9 | 7,686650 | 0,568877 | 2,750626 |
+| 10 | 8,379184 | 0,674792 | 2,186237 |
+| 13 | 10,294966 | 0,970281 | 0,970281 |
+| 30 | 17,653559 | 2,049662 | 2,049662 |
+| 60 | 22,841192 | 2,712106 | 2,712106 |
+| 1000 | 25 | 2,962194 | 2,962194 |
+
+În bucla izolată cu învățare exclusiv din execuții, din 1000 propuneri identice se execută primele zece. A 11-a este respinsă; starea nu se schimbă și următoarele 989 au aceeași respingere. Valabil chiar cu toate observațiile executate pozitive și predicția perfectă. Dacă primim 60 observații dintr-o sursă independentă, estimarea ar trece iar peste cost, dar nu pot apărea din acel flux blocat. Aceasta demonstrează existența unei stări absorbante condiționate de sursa de informații, fără a demonstra că același bucket real a urmat exact această traiectorie. Alte instrumente/episoade din același bucket pot debloca. R1 și D2 au fost anterior testate fără calificare și rămân OFF. Nu se reactivează din acest argument.
+
+### Legătura cu economia reală: FX B2 ED60
+
+Recalcul din allocatorInputDecomposition, ED60 run 51965779554, cu verificare SHA256 pentru 5 rezumate native. Medii ponderate după numărul evaluărilor, nu după tranzacții/volum. Această populație este după filtrele anterioare allocatorului. Pentru V2 toate cazurile NO_NET_EDGE din FX B2 sunt atribuite mecanic EDGE_CALIBRATOR_SHRINK, trust mediu exact 1.
+
+| Interval | Evaluări V2 FX B2 | Respingeri NO_NET_EDGE | Brut necalibrat bps | Brut final estimat bps | Cost estimat bps |
+|---|---:|---:|---:|---:|---:|
+| nov–dec 2024 | 110 | 17 (15,45%) | 9,00888 | 4,52366 | 2,19038 |
+| ian–apr 2025 | 295 | 139 (47,12%) | 9,90603 | 3,00730 | 2,36580 |
+| mai–sept 2025 | 447 | 349 (78,08%) | 8,23843 | 1,00927 | 2,24627 |
+
+Ponderea medie a tranziției p crește 0,54372 → 0,78036 → 0,89187. V4G mai–sept: 438 evaluări, 236 respingeri, brut necalibrat 8,24178, brut final 2,28264, cost 2,25299. B C1 ON mai–sept: 451, 352, 8,25222, 0,99754, 2,24344. Diferențe de selecție și de traseu economic între brațe. Cele 141/119/90/144/95 observații calibrator (V2/V4G/V2 C1 OFF/B C1 ON/B C1 OFF) coincid cu numărul de poziții raportat pentru brațele respective; 0 ignorate ca viitoare. Nu echivalează cu validarea acurateței.
+
+Deja cunoscut: regimul recalculat la ieșire în Program.cs L1790–1797 (recitit la main actual), în timp ce interogarea la intrare folosește regimul curent L3212–3224; D2 înregistrează regimul de la decizie L3319. Nu rebranduiți observația veche ca descoperire nouă. Cauzalitatea actuală nu exclude creditarea către un context diferit. Mid-to-mid shadow nu alimentează calibratorul, dar continuă să alimenteze unitEconAdapter. Nu confundați cele două canale.
+
+### Remediere de investigat și criterii de falsificare
+
+- Core/QUANT: adăugați test nativ determinist cu scenariul pozitiv omogen, apoi cu fluxuri mixte/negative și diverse costuri; verificați conservarea dovezii fără impunere de tranzacții. Reevaluați teoretic dacă dublarea contracției priorului are justificare, cum trecerea progresivă poate deveni non-monotonă chiar pe observații identic pozitive, și dacă regresia pe covarianță este bine identificată. Nu înlocuiți scorul cu brutul necalibrat, nu ridicați artificial avantajul estimat și nu ajustați pragurile în funcție de NET istoric.
+- Mai întâi instrumentați pasiv pe același flux: cheie clasă/familie/TF/regim de intrare și ieșire, w, c, alpha, EB mean, penalizare, rezultat brut exact, cost, net, maturizare, ponderare, observator sursă și decizie finală. Distingeți un bucket cu experiență puțină de unul în care oportunitățile s-au deteriorat. Evaluați și perioadele inactive. Corelațiile și suprapunerile trebuie tratate.
+- Candidat principial de comparație: o singură aplicare coerentă a contracției către prior, cu incertitudine și continuitate, comparată pasiv cu modelul actual. Separat, experiențe contrafactuale realizabile, condiționate de decizie și de politica completă de exit, cu cost și fezabilitate. Eșecurile R1/D2 anterior rămân în patrimoniu. Nu propunem resetare periodică a stării și nici schimbarea regulilor OWNER pentru reutilizarea datelor.
+- Comparați precizia pe aceleași oportunități maturizate înainte de orice test decizional; apoi pe capital comun continuu 300 EUR, aceleași date Dev, NET, DD, cicluri distincte, recurență, oportunități deplasate, cost și paritate Core–Replay–Cloud. Nu presupuneți că reducerea respingerilor este profit. Actualizarea stării trebuie să rămână strict cauzală și reconstructibilă în cBot stateless.
+
+Demonstrație structurală E257 finalizată în Python; validarea efectului financiar real și a unei remedieri rămâne deschisă. Nicio schimbare de cod executabil, nicio activare și nicio repornire a agenților. Statut economic UNDEMONSTRATED. Probe: MXM_Ed69_probe.zip (script, rezultate, rezumate verificate, surse relevante fixate la commit).
+
+---
+
 # MXM · Ediția documentară 68 · 27 decembrie 2026
 
 ## E255 — Unde se pierde recurența săptămânală
