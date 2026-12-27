@@ -1,3 +1,40 @@
+# MXM · Ediția documentară 65 · 27 decembrie 2026
+
+## Situație pentru reluare, audit independent transversal
+
+Referință main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. OWNER_SPEC blob 2306b83383c559279b079d126e54dcf8478a2020. V6 PR #1298 OPEN head 386259659e8587e6bf0d3e7883c397d025a70c98. Analiză statică a codului și recalcul independent pe șase native_summary.json reverificate față de SHA256SUMS din ED60 51965779554 și V5 51993046785. Ledger-ele sigilate nu au fost deschise. Nu este rulare nouă sau calificare. E252 și E253–259 rămân deschise. OWNER controlează repornirea.
+
+### 1. Calendarul comun al portofoliului
+
+Wave2Eval Program.cs L1640–1646,2397 formează reuniunea închiderilor H1 din toate simbolurile. În src/Mxm.Cloud/MxmCloud.cs L183–192 OnTimer apelează ObserveNative, OnBar apelează OnCleanSlateBar. În MxmCloud.CleanSlate.cs L351–400 observarea sincronizează registrul brokerului. L764–794 selectează Bars.Count−2 al graficului, L855–869 caută barele celorlalte instrumente pentru acel moment, L904–905 apelează EvaluateClosedBarTimestamp cu closedBarOpenMs. L732–756 reconstruiește istoricul pe timpii graficului, cel mult 257 indici în bucla respectivă, fără a demonstra că acesta este tot istoricul produsului. Diferență structurală de calendar pe traseele inspectate, independentă de alegerea alpha. Nu echivalați observarea contului cu apelul decizional.
+
+Contraexemplu de proiectare, fără execuție Cloud. Univers constant FX și crypto, interval cu trei ore în care numai crypto are bare. Reuniunea conține trei timestampuri. Grila unui grafic FX fără bare în interval conține zero. Sincronizarea pe un timestamp deja selectat nu recuperează singură timpii lipsă. Aceasta nu demonstrează ordine pierdute sau lipsa protecțiilor brokerului. Test prioritar offline cu aceleași date, același univers explicit, grafice gazdă diferite, weekend, bare întârziate, reconectare și restart cu poziție deschisă. Comparați fiecare pereche simbol–timp, recența, intrările în management, WCL, starea adaptivă, prima decizie divergentă și motivul. Fără evaluări duplicate, date viitoare sau completări fictive. Infirmați riscul arătând un mecanism compensator complet sau echivalența pe grile divergente. Dacă se confirmă, sincronizare nativă pe reuniunea momentelor relevante, cu trecere o singură dată pe fiecare moment și separarea gestionării riscului de admiterea intrărilor. Măsurați costul memoriei, latența și recuperarea fără storage. Fără activări.
+
+### 2. Cât de recurent este câștigul
+
+| Configurație | NET EUR | Săpt. pozitive /47 | Săpt. zero cicluri | Mediană cicluri | NET minus cel mai bun ciclu | NET minus două luni complete maxime |
+|---|---:|---:|---:|---:|---:|---:|
+| V2 | 43,77 | 18 | 9 | 1 | 21,33 | 6,78 |
+| V4G | 54,15 | 13 | 11 | 1 | 31,70 | 1,82 |
+| UX | 54,03 | 16 | 15 | 2 | 31,59 | 6,63 |
+| V5U | 25,34 | 18 | 13 | 2 | 2,90 | −16,74 |
+| V5R | 47,28 | 14 | 16 | 1 | 24,84 | 4,28 |
+| V5UR | 19,78 | 15 | 15 | 1 | −2,66 | −17,16 |
+
+Săptămâni pozitive după PnL cicluri consolidate la închidere, nu randament mark-to-market. Concentrarea pe luni folosește variații monthEndEquityEur noiembrie 2024–septembrie 2025, 11 luni întregi, octombrie 2024 parțial rămâne în NET. Pentru cele șase cazuri, fără terminale excluse și cu NET reconciliat, maximul dedus = maxSingleTradeProfitShare × NET × PF / (PF−1), conform CleanSlateFitnessEvaluator.cs L487–608 și Wave2Eval Program.cs L260–291. Rezultă 22,441651 EUR în toate cele șase. Nu afirmăm același ID. În fiecare există și agregatul USDJPY HORIZON decembrie 2024 două componente +29,1945 EUR. Scăderile sunt sensibilități contabile retrospective fără realocare. Rezultatele expuse nu sunt confirmări independente. UX are 6/11 luni complete pozitive, V4G 5/11. Nu promovați pe baza NET singur.
+
+### 3. Unde dispare frecvența
+
+V2, primele 9 săptămâni eligibile vs ultimele 38, ordonate după începutul săptămânii. 487→2296 candidați (54,1→60,4 pe săptămână), 77→60 deschideri (8,56→1,58 pe săptămână), 89→1406 NO_NET_EDGE (18,3%→61,2% din fluxul brut). Raport deschideri/candidați 15,8%→2,61%. Raport de flux, fără potrivire individuală. V4G 489→2312 candidați și 59→56 deschideri. UX 84→61 cicluri la închidere. Separați mecanismul de respingere de calitatea reală a oportunităților.
+
+V2, pe segmente calendaristice diferite de ferestrele săptămânale de mai sus, FX ajunse la allocator: 17/110 în 2024 și 488/742 în 2025 atribuite EDGE_CALIBRATOR_SHRINK prin regula mecanică ED60. În V4G 20/115 și 340/727. ObserveAllocator L3267 precede verificări suplimentare. Nu deduceți profit pierdut sau eroare doar din respingeri. Testați predicția brută vs calibrată pe aceleași oportunități, clase, regimuri de intrare și orizonturi, cu rezultate maturizate și erori pe luni. Urmăriți separat valoarea incrementală finanțată pe un portofoliu, incluzând oportunitățile deplasate și costurile adverse.
+
+### 4. Ordinea de verificare la reluarea autorizată
+
+Păstrați checkpointul și controalele V6. Reconciliere în paralel a celor 2753 evenimente și eligibilității rezervelor din ediția 64, test offline pentru calendar, diagnostic pentru conversia semnalelor. Folosiți testul V6 pentru atribuirea modificărilor Q/P. Nu atribuiți produsului rezultatele motorului Dev. Candidatul ales trebuie ulterior validat integrat cu prefix autentic, 12 luni efective expuse permise, capital unic, fără resetare, paritate la restart, contabilitate a fluxurilor în scenariul operațional separat, costuri adverse, DD global inclusiv floating strict sub 30%, HARD21 fără forțare, audit independent. Păstrați interdicțiile LIVE/DEMO/Cloud. Acest document nu declanșează reluarea.
+
+---
+
 # MXM · Ediția documentară 64 · 27 decembrie 2026
 
 Audit transversal extern înaintea reluării. OWNER nu a repornit echipa. Referințe main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22 și PR #1298 deschis 386259659e8587e6bf0d3e7883c397d025a70c98. Recitire cod și agregări noi din native_summary.json ED60 (51965779554) și V5 (51993046785), probe și SHA în ediția 62. Fără cod executiv, execuții noi sau decriptare. E252 și direcțiile E253–259 rămân deschise.
