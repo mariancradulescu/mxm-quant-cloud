@@ -1,3 +1,15 @@
+## Ediția 75 — E265 | Aur, crypto și Forex la 300 EUR
+
+Continuare ed. 74, blob 66688d3b0473fccff635063493a55548be34e745. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. Aceleași zece brațe Dev ED60 și V5 ca E264. Recalculare din native_summary.json cu verificare SHA256 față de manifest. Coloanele results.txt sunt simbol, marjă minimă inițială EUR, pași cu rol tranzacționabil, emisii Pista B, emisii trecute de filtrul de rol, segmente de ieșire. Ferestre suprapuse. Fără backtest nou.
+
+ED60 V2 control. XAUUSD avea marja minimă 161,34 EUR (53,78% din capitalul inițial), respins la evaluarea inițială de marjă. Pe parcurs rolul dinamic a permis tranzacționare în 3930 pași. Din 207 emisii, 137 au trecut de rol. În expEd60Forensic.allocatorInputDecomposition, zero evaluări metal în toate cele cinci brațe ED60. Zero ieșiri XAUUSD în toate cele zece brațe. Diferența după filtrul de rol rămâne neatribuită. Marja inițială singură nu explică întregul rezultat. E223–224 consemnează anterior 7 cicluri Calibrated, +5,607104 EUR într-o implementare diferită. Nu se transferă la Wave2.
+
+BTCUSD 269,42 EUR marjă minimă, toate cele 8583 decizii V2 doar informaționale din motivul plafonului de marjă, 186 emisii, zero trecute. ETHUSD 7,675 EUR, 719 din 725 trecute, 59 segmente de ieșire. În toate zece brațele, BTC are zero emisii trecute. În configurația observată V2 nici toate cele 725 de emisii ETH la câte un ciclu pe emisie nu acoperă 21 × 47 = 987 cicluri cerute. Limită optimistă pentru fluxul ETH observat, fără extrapolare la univers extins sau alte motoare. Marja este cea din simulare, distinctă de pierdere și de condițiile curente ale brokerului.
+
+Propunere de cercetare fără schimbarea mandatului. Forex și crypto drept control restrâns, aur candidat. Păstrați BTCUSD și US500 informațional. Reconciliați cele 137 ID-uri până la primul motiv terminal, inclusiv filtrare înaintea clasării, rang, lichiditate, adaptor, plafon de risc și integritatea telemetriei (Wave2 Program.cs L2688–2777, 3074–3267). Nu presupuneți că sunt oportunități profitabile. Dacă traseul permite execuții, comparați controlul cu și fără permisiune monetară XAU, date informaționale identice. Urmăriți NET incremental după oportunități deplasate, DD, HARD21, luni pozitive și stabilitate temporală. Fără relaxări sau volum forțat. UNDEMONSTRATED. Probe MXM_Ed75_probe.zip.
+
+---
+
 ## Ediția 74 — E263 și E264 | 27 decembrie 2026
 
 Registru anterior c4ec88052610ae5c66a4ebba87154fc58a4cedd1. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 și V5 run 51993046785, câte cinci brațe din probele ed. 72. SHA-256 al fiecărui rezumat verificat față de manifestul rulării. Suma NET pe motive de ieșire reconciliată la 1e-6 EUR în fiecare braț. Ferestre Dev suprapuse, fără calificare OOS. UNDEMONSTRATED.
