@@ -1,3 +1,35 @@
+## Ediția 78 — E270–E273 | 27 decembrie 2026
+
+Continuare ed. 77 blob 792f9afe69ec3c0e5ce61aad573c856570ac4db6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 run 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Inventar 48727742359. Probe MXM_Ed78_probe.zip. UNDEMONSTRATED. Fără intervenție executivă.
+
+### E270 — Fezabilitatea aurului
+
+Inventar istoric categoria 7, prefix XAU. Minimul și pasul în sutimi de unitate din protocol sunt 100/100 pentru AUD, CHF, EUR, GBP, JPY, SGD și USD, respectiv 1000/1000 pentru CNH și THB. Nicio grilă mai mică decât XAUUSD în acest grup. Marja observată în inventar numai la XAUUSD (166,20 / 166,18 EUR). ED60 folosește separat 161,34 EUR. Nu combinați tarifele. Nu deduceți marja alternativelor din moneda de cotare.
+
+În ED60 C1 activ, la E=P=300 EUR și portofoliu liber, limita marjei este 150 EUR, plafonul de risc pe poziție 0,40 × (300 − 0,72 × 300) = 33,60 EUR. NativeContinuousRiskAllocator L339–378 aplică minimum 3% metal inclusiv când canCrossClose este fals. CausalUnitEconomicsGovernance L268–296 adună rezerva de gap la stop, slippage și comisioane. Prin urmare noționalul minim la prețul de referință trebuie să fie strict sub 1120 EUR înainte de celelalte constrângeri. La noționalul raportat la începutul V2 de 2565,36 EUR, rezerva singură ar fi 76,96 EUR, la cel final de 3291,87 EUR ar fi 98,76 EUR. Ilustrații de scară, nu reconstrucție pe fiecare semnal. minLotWclEur=0 la respingerea preliminară pentru marjă nu dovedește risc nul. Aceste calcule explică de ce simpla trecere de marjă nu rezolvă E266. Verificați unitatea, multiplicatorul, conversia și tarifele efective pe fiecare contract. Păstrați aurul în cercetare și reevaluarea dinamică fără relaxarea protecțiilor.
+
+### E271 — Complementaritate realizată, în portofoliile mixte
+
+Agregare temporalAttribution, luna UTC a ieșirii, NET inclusiv reduceri, numărare doar FULL_EXIT pentru închideri. Netul tuturor claselor și numărul total de închideri reconciliate pe fiecare braț. Perioade suprapuse, octombrie 2024–septembrie 2025, 335 zile active. Nu reprezintă un portofoliu FX+crypto rerulat separat.
+
+| Braț | Închideri FX / crypto | Luni NET pozitive FX / crypto / împreună | HARD21 întreg portofoliu |
+|---|---:|---:|---:|
+| V2 control | 27 / 39 | 4 / 5 / 6 | 0/47 |
+| V4G | 29 / 35 | 5 / 4 / 6 | 0/47 |
+| B C1on | 28 / 42 | 4 / 4 / 5 | 0/47 |
+
+În aceste brațe crypto a făcut pozitivă suma în iulie 2025 și suplimentar în septembrie pentru V2, când FX avea NET zero. Nicio lună cu FX strict negativ nu a devenit pozitivă prin contribuția crypto. În V2, 37 din 66 închideri FX+crypto au fost în noiembrie 2024. Chiar optimist, fiecare grup combinat are material pentru cel mult trei săptămâni de 21 la volumele de activitate observate. Nu se extrapolează la crypto extins. La reluare măsurați aportul pe săptămânile deficitare, cicluri eligibile, dependența de evenimente comune și deplasarea celorlalte oportunități.
+
+### E272 — Extindere și clasificare
+
+NativeContinuousRiskAllocator.cs blob 21e2b2229f494887fc72063a81befd31bfac2426 identic în ED60 și main. Test de recunoaștere lexicală L320–347 pentru cele 52 de contracte din categoria 12 cu factor ipotetic UNKNOWN_<simbol>. 29 nu ating ramura crypto prin lista de fragmente, inclusiv XAUTUSD care ajunge prin prefix la metal. BTC, ETH, SOL, XRP, ADA, DOGE în USD toate ating ramura crypto de risc. Acest rezultat coexistă cu E269, unde ultimele patru sunt necunoscute în clasificarea de semnal. Nu implică 29 execuții subprotejate. Un factor CRYPTO explicit sau o rezervă declarată mai mare pot schimba tratamentul, iar emisia poate fi deja blocată. Testați etichetele contractuale înaintea regulilor lexicale și păstrați controlul fail-closed.
+
+### E273 — Ordine de lucru propusă la reluarea autorizată
+
+Directorul reconciliază checkpointul și ramurile după ordinul OWNER. Coordonatorul verifică prezența și rezultatele tuturor rolurilor. CTRADER verifică grila, marja și riscul pe fiecare XAU și paritatea de clasificare de la contract până la Cloud. QUANT măsoară contribuția marginală săptămânală pe universul larg, inclusiv datele deja colectate, cu control comparabil, fără selecție retrospectivă de câștigători. Auditorul intern reproduce independent calculele și verifică ID-urile, costurile și riscul înaintea integrării. Prioritate testelor deterministe de clasificare și fezabilitate înainte de noi rulări ample. Cereți motive verificabile de neparticipare pe simbol. Niciun simbol exclus definitiv din aceste observații. Fără reactivare implicită, fără LIVE/DEMO/Cloud.
+
+---
+
 ## Ediția 77 — E268 și E269 | 27 decembrie 2026
 
 Continuare ed. 76 b1383e249ede7dfce2c272a3496abf2cae69c48f. Main și V5 c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. UNDEMONSTRATED. Fără intervenție executivă.
