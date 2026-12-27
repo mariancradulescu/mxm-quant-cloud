@@ -1,3 +1,41 @@
+## Ediția 86 — E307–E311 | 28 decembrie 2026
+
+Continuare ed. 85 blob 8d3bcce569232070adafa31a75fb571d7e4ff4f6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, cinci rezumate SHA256 verificate. Probe MXM_Ed86_probe.zip. UNDEMONSTRATED. Audit static și simulări independente, fără activare D2 sau alte intervenții executive.
+
+### E307 — Ce ar putea observa D2 pe fluxul fix din E305
+
+RealizableRejectedCandidateObserver.cs L62,100–113 acceptă numai REJECT_NO_NET_EDGE. RemediationD2Flags.cs L36–69 cere fezabilitate la minim, apoi elimină inclusiv suprapuneri după simbol, direcție și orizont prin observator. MinimumLotFeasibility.cs L50–72 testează WCL, factor și marjă. Program.cs L3309–3319 trece peste înregistrare la refuz XIXA. Aprilie–septembrie 2025 FX B2, număr maxim eligibil după motiv / evaluări, condiționat de reconstrucția ed. 85.
+
+| Braț | 5 observații | 6 observații | ≥13 observații |
+|---|---:|---:|---:|
+| V2 | 0/12 | 10/141 | 369/369 |
+| B C1on | 0/13 | 10/141 | 372/372 |
+| V4G | 0/13 | 9/138 | 237/362 |
+
+În V2, 369/379 = 97,36% din eligibilitatea inițială se concentrează în singurul grup care primea deja actualizări. Grupurile fără actualizări au împreună doar 10/153. Distribuția după fezabilitate, deduplicare și maturizare rămâne necunoscută. D2 activ schimbă deciziile viitoare, deci cifrele nu descriu rularea D2 și nu explică singure rezultatul ei.
+
+### E308 — Acoperire diferită pe piețe
+
+Pe același interval crypto B1 și B2 sunt eligibile după motiv respectiv 261/282 și 65/75 în V2, 266/286 și 54/71 în B C1on, 91/126 și 5/25 în V4G. Zero evaluări metal B2 la alocator în toate cinci rezumatele. D2 nu poate furniza experiență pentru ce se oprește anterior. Pentru aur începeți cu motivul din amonte. Pentru crypto extins raportați acoperirea individual, fără transferul acestor rate către alte instrumente.
+
+### E309 — Prețul atribuit unei oportunități refuzate poate inversa rezultatul
+
+RemediationD2Flags L55–56 fixează intrarea la bid/ask de închidere H1. EXP-S1 primește și el BidC/AskC la Stage L3045. Intrarea Wave2 admisă folosește următoarea deschidere M5 executabilă, poate fi anulată și ancorează stopul la fill, Program L3353–3396. D2 are stop/gap sau orizont pe H1. GrossMidBps merge la calibrator, ExecutableBps este separat și nu este NET complet. Aceste diferențe nu demonstrează acces la viitor.
+
+10 controale sintetice LONG/SHORT în Python, cu același moment final ipotetic, fără gestiune activă, spread 2 tickuri, stop 20, rezervă 1. LONG mid inițial 10000, următorul mid 10006, mid final 10004. D2 brut +4 bps, raportat la intrarea următoare −1,999 bps. La următorul mid 9994 și final 9998 sensul erorii se inversează. Cu 10006, minim bid 9985 și final 10008, stopurile 9981 și 9987 dau supraviețuire, respectiv stop. Rezultate simetrice de semn în SHORT și egalitate la controalele fără salt. Izolare a mecanicii intrării, nu replay nativ, frecvență empirică sau estimare de profit.
+
+### E310 — Cât de repede pot domina observațiile simulate
+
+CausalOnlineEdgeCalibrator L152–161 actualizează aceleași sume cu lambda 0,96 în Wave2. D2 folosește regimul deciziei, închiderile pozițiilor folosesc regimul recalculat. După n=14 observații inițiale și k noi consecutive D2 în aceeași celulă, fără alte observații, fracția ponderii eșantionului atribuită D2 este (1−0,96^k)/(1−0,96^(14+k)). Pentru k=10,17,30 rezultă 53,66%, 69,71%, 84,66%. Este pondere în statisticile de eșantion, nu procent din predicția finală. Numerele sunt sensibilități, nu volume observate. Nu combinați fără validare semnale simulate și rezultate executate.
+
+### E311 — Test minim înaintea oricărei activări
+
+Păstrați D2 OFF. Folosiți infrastructura pasivă S1 și motivul final. Mai întâi reproduceți pe poziții admise, cu ID, următoarea cotație M5, anulări, volum, stop, reduceri, ieșiri, costuri, conversie și NET pe întreg ciclul. Reconciliați fiecare diferență cu ledgerul, inclusiv geometria stopului și timpul maturizării. Separați prețul de intrare de politica de ieșire prin comparații pereche, schimbând întâi numai intrarea, apoi și managementul. Pentru refuzați, distingeți imposibilitatea de finanțare, refuzul de predicție, dimensionarea și protecțiile finale. Păstrați motivele multiple și suprapunerile. Fără cotație validă marcați neevaluabil. Un rezultat virtual individual nu intră în capital sau în HARD21.
+
+Țineți separat un calibrator observator, fără influență asupra deciziilor. Comparați pe date Dev ulterioare fiecărei maturizări, cu aceleași oportunități și erori grupate pe perioade, inclusiv pierderile evitate. Dacă observatorul nu reproduce rezultatele admise sau nu îmbunătățește predicția ulterioară, opriți promovarea. Doar replay pereche cu portofoliu unic poate măsura contribuția marginală după concurență, NET, DD, luni și HARD21. Fără OOS, ordine de explorare, relaxări sau restrângeri de univers.
+
+---
+
 ## Ediția 85 — E302–E306 | 27 decembrie 2026
 
 Continuare ed. 84 blob caeb45c2c58fb0cb380e441ae9d47e7acbfab81e. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. CausalOnlineEdgeCalibrator.cs identic în ambele revizii, blob ea5ac9dd08629e7abaa20a23e7fec52028bf7513. Program.cs Wave2 diferă, traseul citit separat. 5 rezumate verificate SHA256, 3 cu FX B2. Probe MXM_Ed85_probe.zip. UNDEMONSTRATED.
