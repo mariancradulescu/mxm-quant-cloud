@@ -1,3 +1,33 @@
+## Ediția 99 — E372–E376 | 28 decembrie 2026
+
+Continuă ed. 98 blob d5bcff85166e149dae7341242da54f7bf35aac22. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed99_probe.zip, python audit99.py din directorul extras, rezultat în result. UNDEMONSTRATED. Reconstrucție din agregate, fără identificarea ID-urilor sau o nouă rulare.
+
+### E372 — Cheia citită și cheia actualizată
+
+Program.cs istoric dc2200739bb7a03e6d24787a5d519f277cfaedbf L3214–3225 citește clasa, familia, timeframe și regimul de volatilitate la decizie. L3325–3326,3386–3398 păstrează prognoza brută inițială și EntryVolatilityBps. L1780–1796 calculează din nou regimul la actualizare din starea disponibilă atunci și îl asociază cu predicția inițială. EntryVolatilityBps singur nu codifică raportul scurt/lung. Pe main blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac am verificat corespondența textuală a liniilor cheie, inclusiv L1793,1796–1797 și L3215,3224–3226. Persistența traseului nu dovedește frecvența lui într-o configurație nouă.
+
+### E373 — Eliminarea pozițiilor mai vechi
+
+ED60 weeklyFunnel, săptămâni UTC de luni. La început de 20 ianuarie și 30 iunie 2025, deschideri cumulate minus ieșiri integrale = 0. Admiteri finale cumulate minus cele trei categorii de neexecutare și minus deschideri = 0. Program L2032–2038 limitează următoarea bară executabilă la mai puțin de o oră. Lanț complet, 141 ID-uri închise, 141 observații calibrator, zero alimentări shadow directe, D2 inactiv. Nu există admiteri inițiale B1 în ianuarie. În iunie toate cinci admiteri inițiale B1 au n=1. Astfel nicio poziție veche din cheia dominantă nu poate explica transferurile următoare. Admiterile inițiale sunt doar un superset al deschiderilor.
+
+### E374 — Februarie, un transfer cu rezultat identificabil
+
+ETHUSD B1 H8. Notăm A, B, C cheile ordonate după numărul actualizărilor din ianuarie. Literele nu indică Low/Mid/High. Enumerarea la toleranțe pe sumă 1e−8 și 1e−6 dă numai (1,9,11) în ianuarie și (1,9,12) în martie, fără actualizări în aceste două luni. În februarie exact o închidere integrală, deci C primește actualizarea 12. Cele două admiteri inițiale B1 din februarie au ambele n=1, p=0,1. Prin E373, singura poziție închisă provine obligatoriu din A. Rezultă A→C. Raportul indică STOP, BRUT −1,510396 EUR, costuri 0,063229 EUR, NET −1,573625 EUR. Calibratorul învață din BRUT normalizat în bps, nu din suma NET. Nu atribuim acestei observații pierderi sau profituri ulterioare.
+
+A păstrează 90% pondere directă a prognozei brute până la final de iunie. C trece de la 9,5598% la 3,1774%. Acestea sunt ponderi ale căii directe, nu sensibilitatea totală. Observația din februarie reprezintă 10,3282% din masa observațiilor ponderate din C în martie–iunie și încă 8,4681–9,3249% la n=14 sau 13, fără pseudo-observațiile priorului. Ponderea nu măsoară contribuția la P&L.
+
+### E375 — Iulie și bilanțul pe interval
+
+În iulie, din (1,9,12) se ajunge la (2,9,14) sau (3,9,13) în august, lună fără actualizări B1. Cele trei închideri din iulie adaugă una sau două observații în C. Admiterile inițiale din iulie au indicii 1,2,9,9. Niciuna din C. Prin urmare cel puțin încă o actualizare din alt regim. În august și septembrie indicii admiterilor inițiale sunt 9,9 respectiv 3,4,4,4,4,9. Prin E365 starea finală C este 13 sau 14. Între februarie și septembrie inclusiv, toate cele două sau trei actualizări primite de C provin din alte regimuri, din șase închideri totale B1. Pot exista și transferuri A↔B. Cele 252 de refuzuri din E367 nu constituie măsura efectului acestor transferuri.
+
+### E376 — Verificare executivă la reluare
+
+Prioritate pentru reproducere Dev pe aceeași revizie. Logați în evaluator ID, orele de decizie, fill și actualizare, familia, orizontul, rapoartele de volatilitate și regimurile la toate cele trei momente, BRUT normalizat, observațiile acceptate și motivul terminal. Falsificator concret pentru februarie, poziția STOP trebuie să provină din cheia cu o actualizare și să alimenteze cheia cu 11. Orice contradicție impune reconcilierea populațiilor, ceasurilor și cheilor înainte de schimbări.
+
+Testați întâi două copii pasive ale calibratorului pe aceleași închideri, una cu cheia actuală, alta cu cheia deciziei inițiale. Preziceți înainte de fiecare actualizare, separați BRUT comparabil la H8 de rezultatul politicii efective, includeți respingerile maturizate fără a le adăuga în antrenarea controlului. Raportați separat erorile pe regim, matricea tranzițiilor și schimbările de semn după costuri. Apoi replay pereche pe portofoliul complet pentru efectul economic, cu același flux de piață și istorii proprii. Cheia deciziei este candidatul natural pentru evaluarea prognozei inițiale. Regimul de ieșire poate fi util separat pentru management. Nu deduceți că o schimbare produce profit și nu modificați praguri, univers, OOS sau operațiuni reale pe baza acestei reconstrucții.
+
+---
+
 ## Ediția 98 — E367–E371 | 28 decembrie 2026
 
 Continuă ed. 97 blob 3f4afdd05975c67b329cb773383bc6845dcd79f6. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed98_probe.zip. UNDEMONSTRATED. Fără intervenție executivă.
