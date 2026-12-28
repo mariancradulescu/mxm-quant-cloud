@@ -1,3 +1,90 @@
+## Ediția 131 — E509–E510 | 29 decembrie 2026
+
+Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0. Extindere E508. Regula de confirmare este experimentală, nu o cerință descoperită în cBot. Reproducere NumPy: pentru fiecare secvență de mai jos porniți independent de la prefixul E503–504 până la return res inclusiv. Nu este rulare C#, nici test al portofoliului. Rezultate la mid cu 5 bps debitați per tranzacție, fără stop, rezervare, cost variabil, execuție sau reinvestire.
+
+### E509 · Termen comun și separarea efectelor
+
+Pentru primul semnal opus eligibil t până la ora 240 după schimbarea impusă, comparați intrare acum cu intrare la t+d numai dacă aceeași direcție e eligibilă atunci. Nu se cere continuitate între momente. Ieșire în ambele brațe la t+24. Deci 24−d ore de expunere în brațul întârziat. Nicio tranzacție la semnal dispărut, zero NET pentru acea origine. Diferență medie pe toate originile = suma NET imediat cu semn schimbat pentru omise / N + suma diferențelor pe păstrate / N. E508 seed 508, drift descendent 72h: pentru d=1,3,6,12 h diferențe −10,79 / −16,54 / −19,00 / −31,68 bps. Pentru 24h: +24,10 / +34,41 / +41,32 / +48,79, dar toate mediile finale rămân negative. Durata viitoare a regimului nu e cunoscută la decizie.
+```python
+rng=np.random.default_rng(508)
+r=rng.normal(0,.001,(T,N))
+r[-120:]+=.0003
+p0=100*np.cumprod(1+r,axis=0)
+eps=rng.normal(0,.001,(264,N))
+for pulse in [0,24,48,72,264]:
+ drift=np.full((264,1),.0003)
+ drift[:pulse]=-.0003
+ noise=np.vstack([np.ones(N),np.cumprod(1+eps+drift,axis=0)])
+ b=calc(0,0)
+ def side(k):
+  x,g,e,s=b[k]
+  return np.sign(g*x)*((abs(x)>=.45)&(5/s<=.2)&((abs(g*x)-.25*e)*s>5))
+ m=side(0)==1
+ ss=np.stack([side(k) for k in range(253)])
+ first=ss[:241]==-1
+ i=np.flatnonzero(m&first.any(0))
+ t=first[:,i].argmax(0)
+ q=10000*(1-noise[t+24,i]/noise[t,i])-5
+ print(pulse,len(i),round(q.mean(),2))
+ for d in (1,3,6,12):
+  keep=ss[t+d,i]==-1
+  v=10000*(1-noise[t+24,i]/noise[t+d,i])-5
+  skip=-q[~keep].sum()/len(i)
+  lag=(v[keep]-q[keep]).sum()/len(i)
+  assert np.isclose(skip+lag,(v*keep).mean()-q.mean())
+  z=v[keep]
+  print(d,len(z),sum(z>0),*(round(x,2) for x in [z.mean(),(v*keep).mean(),skip,lag,skip+lag,v.mean()]))
+
+```
+
+### E510 · Selecția poate aduce informație și totuși să coste mai mult decât recuperează
+
+Exploratoriu, d=6 după E509, 3 seeds × 2 sensuri inițiale, 512 istorii per grup, aceleași inovații între brațe. Controlul aleator este așteptarea exactă a selecției uniforme după aceeași întârziere cu același număr păstrat în fiecare grup. Nu este strategie executabilă anticipat. Toate mediile în bps per oportunitate inițială, inclusiv 0 la omise. Win rate doar pe tranzacțiile ipotetice luate.
+
+Durată drift opus | păstrate/N | imediat | confirmare | aleator întârziat | win imediat → confirmat
+---|---:|---:|---:|---:|---:
+24h | 144/326 | −69,67 | −25,46 | −25,79 | 7,98% → 9,03%
+48h | 703/1003 | −10,08 | −8,89 | −15,25 | 44,57% → 39,83%
+72h | 899/1217 | +51,11 | +30,09 | +24,96 | 79,13% → 80,42%
+264h | 1276/1695 | +68,14 | +37,53 | +37,22 | 90,03% → 87,15%
+
+72h: selecția bate aleatorul întârziat cu 5,13 bps dar pierde 21,02 vs intrare imediată (−1,33 omiteri, −19,69 întârziere pe păstrate, raportate la N). Ambele sensuri ale comparației în toate 6 grupurile. 24h: +44,22 vs imediat, numai +0,33 vs aleator întârziat, semn mixt pe grupuri. Numitorii diferă între lumi, orizontul viitor e impus artificial, grupele nu sunt independente. Nu se estimează probabilitatea regimurilor reale sau HARD21. Nu modificați timpii din produs pe aceste rezultate. Dev: măsurați întâi cronologia reală a fiecărei confirmări, motivul refuzului, semnalele pierdute și efectul asupra capitalului, cu d stabilit înainte de validare, termene fixe și separat orizonturi realiniate, fără selecție pe viitor.
+
+```python
+out={k:[] for k in (24,48,72,264)}
+for seed in (508,509,510):
+ for sign in (1,-1):
+  rng=np.random.default_rng(seed)
+  r=rng.normal(0,.001,(T,N))
+  r[-120:]+=sign*.0003
+  p0=100*np.cumprod(1+r,axis=0)
+  eps=rng.normal(0,.001,(264,N))
+  for pulse in [24,48,72,264]:
+   drift=np.full((264,1),.0003)
+   drift[:pulse]=-.0003
+   noise=np.vstack([np.ones(N),np.cumprod(1+eps+sign*drift,axis=0)])
+   b=calc(0,0)
+   def side(k):
+    x,g,e,s=b[k]
+    return np.sign(g*x)*((abs(x)>=.45)&(5/s<=.2)&((abs(g*x)-.25*e)*s>5))
+   m=side(0)==sign
+   ss=np.stack([side(k) for k in range(253)])
+   first=ss[:241]==-sign
+   i=np.flatnonzero(m&first.any(0))
+   t=first[:,i].argmax(0)
+   q=sign*10000*(1-noise[t+24,i]/noise[t,i])-5
+  
+   for d in (6,):
+    keep=ss[t+d,i]==-sign
+    v=sign*10000*(1-noise[t+24,i]/noise[t+d,i])-5
+    out[pulse].append([len(i),keep.sum(),q.sum(),v[keep].sum(),keep.mean()*v.sum(),sum(q>0),sum(v[keep]>0),-q[~keep].sum(),(v[keep]-q[keep]).sum()])
+for pulse,L in out.items():
+ n,k,q,z,a,w,b,skip,lag=np.sum(L,axis=0)
+ print(pulse,n,k,q/n,z/n,a/n,(z-a)/n,w/n,b/k,skip/n,lag/n,[(round((r[3]-r[4])/r[0],2),round((r[3]-r[2])/r[0],2)) for r in L])
+```
+
+---
+
 ## Ediția 130 — E507–E508 | 29 decembrie 2026
 
 Diagnostic sintetic, fără intervenții în produs. Main CausalCompactAlphaSignalEngine.cs 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0 L334–364,544–605,710–843,899–916. Distingeți memoria statistică, semnul beta, scorul pieței și eligibilitatea finală. Nicio propunere de schimbare a parametrilor.
