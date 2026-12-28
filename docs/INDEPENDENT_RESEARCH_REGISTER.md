@@ -1,3 +1,21 @@
+## Ediția 133 — E513–E514 | 29 decembrie 2026
+
+Diagnostic istoric exploratoriu, AnnualMonetaryBook Calibrated 49748176630, separat de CompactAlpha. GitHub 030ae7d002fbcce72d7acf1923bf9ec065624903, evidence/annual-donor-consolidation/ANNUAL_PATH_CALIBRATED-admissions-00000.json până la 00063 inclusiv (8192 rânduri), index a5955650676808c5f05bb16e7b3e6b88e42c5255, feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri ac4479dc20cbe76891afcdf9b7863d3f9555863a. Primele două date UTC cu cereri (14–15 octombrie 2024), fereastră extinsă după inspecția primelor 32 fragmente. Nu e OOS. Termeni proiectați, fără execuții broker sau modificări în produs.
+
+### E513 · Cât se schimbă distribuția între cerere și revalidare?
+
+Selectați JOINT_REQUEST_OPEN înainte de 16 oct 00 UTC. JOINT_ACTUAL_LEGAL_VOLUME potrivit pe At, Symbol,H,Side,Units,LowerMeanEur,LowerLog=LowerExpectedLog. Apar evaluări multiple, dar o singură distribuție distinctă (ScenarioNetEur,ScenarioWeights,MeanEur) per cerere după această potrivire. Nu folosiți prima evaluare la volum identic fără potrivirea scorurilor. ROBUST_FILL_DISTRIBUTION_REVALIDATION unic pe Id, RequestedAt=At cerere, Units identic. Ponderi nenegative, sumă 1 și medie ponderată reconciliată cu MeanEur la 1e−8. Pondere pozitivă = suma ponderilor cu ScenarioNetEur>0, verificată și față de PositiveProbability la cerere. Toate 41 ciclurile din feedback în interval reconciliate, OpenedAt=At revalidare. O a 42-a cerere P20294 cu OPEN_INTENT_TERMINAL_REFUSAL, MeanEur 2,940995→2,803407, fără atribuire de PnL. E247–248 deja tratează riscul individual. Nu confundăm revalidarea distribuției cu decizia finală.
+
+Pe 41 execuții, suma MeanEur 60,943770→60,991239, 21 creșteri și 20 scăderi, suma diferențelor absolute 1,648155 EUR. Suma LowerMeanEur 48,008506→48,127744. Pondere pozitivă medie neponderată între cicluri 81,15%→81,81%. BRUT realizat 17,025785, cost contabilizat 9,758737, NET 7,267048 EUR, 22/41 pozitive (53,66%). Nu deduceți costuri încă o dată din estimările de scenariu NET. Sumele prognozelor nu sunt equity sau promisiuni de profit. Arhiva nu identifică aici prima apariție a informației înaintea cererii, iar intervalul nu acoperă propunerile eliminate înainte de JOINT_REQUEST_OPEN.
+
+### E514 · Eterogenitate pe zile, simboluri și motiv terminal
+
+14 oct: 20 cicluri, pondere pozitivă la revalidare 89,19%, realizat 8/20, NET +3,166974 EUR. 15 oct: 21, 74,79%, 14/21, +4,100074 EUR. Pe simbol (n, suma MeanEur la revalidare, NET gestionat): GBPUSD (18, +14,742394, −15,792133), EURUSD (10, +21,789373, +2,876146), EURJPY (13, +24,459472, +20,183035). Suma fără EURJPY −12,915988 este sensibilitate contabilă, nu resimulare ori criteriu de eliminare.
+
+Join Id=PositionId pe unică tranșă CompletesRoundTrip, atribuire descriptivă a NET întreg pe Reason terminal. FORECAST_MONETARY_TARGET_REACHED 16/16 pozitive +31,463947 EUR, CURRENT_MONETARY_SOURCE_UNKNOWN 4/18 −7,321724, PROJECTED_GLOBAL_HELD_PENDING_PROTECTION 0/1 −0,165035, MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE 2/6 −16,710140. Motivul este cunoscut ulterior, nu constituie predictor sau efect cauzal. Scenariile de preț și ciclurile gestionate pot avea politici de ieșire diferite. Diferența 81,81% vs 53,66% nu dovedește singură eroare de calibrare. Test următor: reconstruiți pe aceleași ID-uri rezultatul sub regula exactă a scenariilor la fill, separat de traiectoria gestionată și de situațiile cu sursă necunoscută. Fără înlocuirea cotațiilor lipsă cu rezultate favorabile, fără relaxarea protecțiilor. Extindeți pe date separate înainte de generalizare.
+
+---
+
 ## Ediția 132 — E511–E512 | 29 decembrie 2026
 
 Revenire la datele istorice, fără modificare produs. Rulare 49748176630, bloburi complete-cycle-feedback Donor/Search/Calibrated ef74acd73165914d2d7f0e753d14c434a7a23940, b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 recitite din GitHub. Alternative distincte, date suprapuse, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Program.cs AnnualMonetaryBook la 970d6477cee09a6c3076ec4e825cb99e7531f753, blob 14ba6771590b4eb8f9561a1bf56ec5e480dd02d3. Acest motor istoric nu este experimentul CompactAlpha E509–510.
