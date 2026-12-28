@@ -1,3 +1,38 @@
+## Ediția 93 — E342–E346 | 28 decembrie 2026
+
+Continuare ed. 92 blob e78f9cdef7275a6127bd0338212a92f3052f00d6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, cinci rezumate SHA256. Probe MXM_Ed93_probe.zip, nouă fișiere GitHub cu bloburi verificate. UNDEMONSTRATED. Fără intervenții executive.
+
+### E342 — Praguri care operează înainte de activarea frânei progresive
+
+În cele cinci brațe ED60, val8Governance.ddThrottleActiveSteps = 0, maxime DD raportate 6,92–10,75%. Nu atribuiți refuzurile acestor brațe activării progresive de la 14%. Contorul este specific traseului observat. Chiar cu multiplicator 1, room B=E−0,72P scade permanent dacă equity E scade la peak P constant. Cu factorUsed=0, limita pe factor este 0,40B. Limita la P=300 scade de la 33,60 la 25,20 EUR când E ajunge la 279. O pierdere de 7% reduce cu 25% această capacitate. Nu echivalează cu scăderea întregii capacități de tranzacționare.
+
+### E343 — Intersecția testelor economice la volumul minim
+
+Program.cs L3150–3198,3224–3266,3285–3315, CausalUnitEconomicsGovernance.cs L288–294,388–434 și NativeContinuousRiskAllocator.cs L632–659. Cu N noțional mid în EUR la minim, S sigma monetară la minim, W WCL minim, c cost estimat bps al volumului executabil propus și cost unitar identic între etape în acest model, pragul NET necesar în bps pentru testele selectate este maximul dintre:
+
+- pragul nominal 2 normal sau 3,5 breaker, plus ajustarea DD;
+- (k−1)c, k=1,60 normal sau 2 breaker, plus ajustarea aplicată lui k;
+- 10000 × 0,015 W/N;
+- 10000 × ln(20) S²/(1,6 B N).
+
+Pragurile nu se adună. Sunt condiții necesare, insuficiente fără grilă, marjă, factor, volatilitate, spread, risc, univers și celelalte filtre. La recotări pe alt volum testați separat costurile pe fiecare etapă. Nu transformați aceste valori interne în mandat OWNER.
+
+### E344 — Control numeric B2 LONG
+
+Scenariu sintetic, N=1000, noțional ask 1000,05, spread 1 bp, sigma 40 bps, stop 54 bps, rezervă 1 bp, gap 2%, comisioane zero, cost anticipat total 2 bps, carte liberă și peak 300. W=25,501 EUR. La E=300 rezultă 3,82515 bps NET necesar, impus de NET/WCL, peste nominalul ambelor regimuri. La 285 domină frontiera cu 4,34164 bps, iar la 280 cere 4,68083. La E sub 279,7525 plafonul factorului împiedică minimul indiferent de avantaj în această stare fixă. Pragul nu este universal. O predicție brută de 10 bps rămasă neschimbată ar acoperi costul și cele patru teste la 280 dar ar eșua pe factor la 279. Calcul Decimal izolat, nu replay sau identificare a unui refuz autentic.
+
+### E345 — Sensibilitate la contract
+
+Fotografie ED60 V2 la început, noționale minime fixe, aproximând mid și referința identice, stop B2 minim 0,25%, gap minim canonic, ignorând rezerve suplimentare, comisioane și alte poziții. La peak fix 300, egalitatea 0,40(E−216)=N(gap+0,0025) dă equity de frontieră USDJPY 267,80, EURUSD 272,25, EURJPY 272,25, GBPUSD 283,13, ETHUSD 219,21. Pentru XAUUSD 424,44 depășește peak-ul ipotetic, deci nu există soluție E≤300 în această fotografie. Nu este capital recomandat, peak-ul se modifică la creșterea equity. Nu extrapolați la alte contracte sau simboluri crypto. Calculele nu probează profit ratat și nu justifică relaxarea protecțiilor.
+
+### E346 — Paritate de demonstrat
+
+Wave2 Program L3309 verifică explicit PassesExecutionUnitEconomicsGate după dimensionare. În traseele inspectate, CleanSlateReplayRunner L1616 și CleanSlateCloudStatelessAdapter L1948 folosesc alocatorul comun și verificări ulterioare de marjă și cotație. Nu am identificat apelul nominal al aceluiași test economic în aceste fișiere, în builder, bridge, MxmCloud.CleanSlate sau alocatorul nativ. CleanSlateSignalCandidateBuilder L117,186–198 folosește prețul de intrare și predicția transmisă, în timp ce Wave2 dimensionează stopul, sigma și brutul calibrat pornind de la mid. Aceasta este diferență de traseu, fără verdict asupra echivalenței finale sau a tuturor ramurilor.
+
+La reluare comparați aceleași intrări sintetice la aceeași stare în testele locale pentru Core, Wave2, Replay și adaptorul Cloud. Caz discriminatoriu N=1000, W=25,501, S=4, c=2, E=P=300 și NET 3,7 bps. Acoperă frontiera 3,56635 și minimele nominale, dar nu NET/WCL 3,82515. Verificați recotarea, motivul exact și toate filtrele simultan. Repetați separat la 280 și 279 cu NET 8 bps. Păstrați protecțiile și configurația de referință, fără lansare Cloud, ordine sau acces OOS.
+
+---
+
 ## Ediția 92 — E337–E341 | 28 decembrie 2026
 
 Continuare ed. 91 blob fbd1812fbc83f193824304cf4d8d24c3ce65cf51. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22, OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020. ED60 Dev 51965779554. Probe MXM_Ed92_probe.zip, inclusiv inventar.csv cu surse, linii și setări, script și rezultate. UNDEMONSTRATED.
