@@ -1,3 +1,38 @@
+## Ediția 90 — E327–E331 | 28 decembrie 2026
+
+Continuare ed. 89 blob ac8709ba7c191c50612ea91ebce57a1dfc3c7e99. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, V5 51993046785, aceleași zece brațe Dev ca E322. Zece rezumate SHA256 verificate, probe MXM_Ed90_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
+
+### E327 — Populația expusă limitei de inversare
+
+Extindere E15 și E259–261. În ED60, CleanSlateActivePositionManager și CausalPistaBSignalEngine au aceleași bloburi ca pe main. PistaBSignals întoarce pentru management setul de semnale, iar Program filtrează pe simbol. Parametrii raportați în cele zece brațe fixează B1 pe ETHUSD și B2 la 0,25 sigma. Numărăm numai rândurile de ieșiri finale, fără tranșe parțiale. Totalul se reconciliază cu admittedEntries în fiecare braț.
+
+| Rapoarte | Poziții | B2 non-ETH | ETH B1 | ETH B2 |
+|---|---:|---:|---:|---:|
+| ED60 | 589 | 390 | 137 | 62 |
+| V5 | 739 | 535 | 147 | 57 |
+
+925/1328 = 69,65% sunt pe simboluri care nu au sursa alternativă B1. Pentru traseul Pista B verificat, dacă managerul primește semnal pe aceste simboluri, B2 produce scor 0,125 și încredere 1/9, sub 0,55 indiferent de amplitudine. Nu includem automat ETH B2 în acest grup deoarece B1 poate gestiona și acea poziție. Numărătoarea este de poziții în brațe suprapuse, nu din 15.751 evaluări sau simboluri unice. Nu toate pozițiile primesc evaluări. În cele cinci ED60, cinci închideri nu au nici măcar observație D0. Pentru V5 aplicarea concluziei depinde de traseul de management descris, fără verificarea separată a fiecărei revizii istorice.
+
+### E328 — De ce două ramuri nu sunt două soluții independente
+
+În configurația Wave2 analizată, concluzia E15 se menține pentru baza nenegativă și transformări care păstrează semnul. Un reziduu negativ necesită opoziție suficientă. Dacă sunt îndeplinite cele două bare cerute de degradare, inversarea are deja prioritate. Pe ETHUSD, B1 poate trece pragul. Pentru gap standardizat = |zL| − direcție × zF, scor = gap/(4√2). Gap 6 și 7 dau 51,47% și 55,31%, iar 22 și 23 dau 79,55% și 80,26%. Sunt controale algebrice, nu frecvențe. Nu avem simultan direcția, gap, vârsta poziției și selecția managementului pentru fiecare evaluare. Nu deduceți că pragul trebuie micșorat.
+
+### E329 — Costul efectiv cerut de regula de rotație
+
+Program.cs L525–537,2697–2701,2847–2870 și CleanSlateActivePositionManager L205–261. Pentru G prognoză brută la minim, C cost estimat complet al candidatului, F cost de închidere al poziției vechi, R avantaj rezidual, toate în EUR, avantajul calculat este G−2C−F−R. Trebuie simultan G > R+F+2C+0,15 și G ≥ R+3F+4C. În plus avantajul în bps trebuie să depășească 8 și poziția să aibă minimum 3 bare. Coeficientul 4 exprimă efectul cumulat al formulei și marjei de prudență, nu patru comisioane debitate. Dacă poziția a ajuns la rotație pe traseul de la E328, R este nenegativ.
+
+Exemple sintetice Python cu aritmetică decimală, candidat de alt simbol, marjă suficientă, risc cerut 21, risc eliberabil 15, noționale 1000, cost intrare jumătate din C. G=2, C=0,2, F=0,1, R=0,2 și risc liber 18 trec testele de rotație izolate. La risc liber 22 nu e necesară eliberarea, la 5 nu ajunge. La C=0,4 eșuează numai pragul multiplu în această probă. G=1,05 și C=0,05 trec EUR dar dau 6,75 bps. Acoperirea logică a ramurii nu certifică admiterea ulterioară sau accesibilitatea empirică.
+
+### E330 — Efectul noționalului minim
+
+B2, numai când stopul solicitat înainte de plafonare este ≤2,5%, predicția brută fracțională ≤0,025 × 0,25 / 1,35 = 1/216. Pentru noționalul minim N, G ≤ N/216. Cu R,F,C nenegative, N ≤ 32,40 EUR face imposibilă trecerea pragului strict de 0,15 EUR chiar dacă toate trei sunt zero. Fotografia ED60 V2 la începutul tranzacționării pentru ETHUSD, N=24,481 EUR, dă plafon 0,11334 EUR și ar cere peste 61,27 bps doar pentru pragul fix, față de maximul condiționat de 46,30 bps. Exemplul privește ETH ca alternativă B2, nu ca poziție de închis. Nu extindeți la B1, alte noționale sau la semnalele cu stop solicitat peste plafon, unde predicția nu este automat tăiată. Nu este dovada unui refuz istoric. N se schimbă cu prețul și conversia.
+
+### E331 — Verificarea pentru reluare
+
+Înaintea oricărei calibrări suplimentare, înregistrați pentru fiecare poziție și ceas câte semnale contrare au fost emise, selectate, peste prag și eligibile după vârstă. Separați preempția Pista A, reziduul înainte și după actualizare și primul motiv de ieșire. Pentru fiecare pereche poziție–alternativă raportați N, stop solicitat și aplicat, G,C,F,R, diferențele față de fiecare prag, fezabilitatea cu și fără eliberare și execuția efectivă a țintei. Separați cazul în care prețul minimului împiedică rotația dar un volum mai mare ar fi legal, fără a mări volumul pentru a trece un prag. Verificați ulterior în observator pasiv dacă un semnal contrar are valoare predictivă pentru continuarea NET a poziției, condiționat de cost, orizont rezidual și volum. Semnal slab sau absent nu justifică automat CLOSE. Rămân intacte protecțiile, universul, OOS și suspendarea executivă.
+
+---
+
 ## Ediția 89 — E322–E326 | 28 decembrie 2026
 
 Continuare ed. 88 blob 6f6eafb24b55e5282e06a83cc2f70bab288cb3e3. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00 și V5 Dev 51993046785, cinci brațe selectate din fiecare, aceleași ca E276. Zece rezumate SHA256 verificate, probe MXM_Ed89_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
