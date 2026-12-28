@@ -175,7 +175,7 @@ public static class ExpC1CausalConstraintCleanup
         try
         {
             var peak = Math.Max(peakEquityEur, equityEur);
-            var room = equityEur - (NativeContinuousRiskAllocator.FloorFraction + NativeContinuousRiskAllocator.SafetyBufferFraction) * peak;
+            var room = equityEur - NativeContinuousRiskAllocator.AdmissionFloorEur(peak); // Wave 1A m1: single Core F_t
             return room <= 0m ? 0m : NativeContinuousRiskAllocator.FactorCapFraction * room * ddThrottleMultiplier;
         }
         catch (OverflowException) { return 0m; }

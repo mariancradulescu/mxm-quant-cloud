@@ -248,7 +248,7 @@ public static class CleanSlateCompetingCandidatePricing
 
     public static decimal Wave2EvalSlippagePrice(decimal mid) => Math.Max(0m, mid) * Wave2EvalSlippageBpsPerSide / 10_000m;
 
-    public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig)
+    public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig, ContinuousRiskConfig? riskConfig = null)
     {
         if (sig is null || b.Bid <= 0m || b.Ask < b.Bid || b.EurPerUnitPerPrice <= 0m) return null;
         if (sig.Direction == 0 || !double.IsFinite(sig.StopDistanceFraction) || !double.IsFinite(sig.PredictedGrossEdgeBps)) return null;
@@ -287,7 +287,8 @@ public static class CleanSlateCompetingCandidatePricing
         var reqMargin = b.MarginPerUnitEur * minU;
         // Wave 1A (E258): required risk = the allocator's effective Core WCL of the candidate at the minimum lot
         // (additive stop + slippage + asset-class-floored gap + close + entry commission), never max(stop, gap).
-        var reqRisk = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(null, b.Factor ?? string.Empty, b.Symbol, minU, stop, slip, mid, cv,
+        // Audit m5: the session RiskConfig (Replay / Cloud pass their own), Canonical only when none is supplied.
+        var reqRisk = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(riskConfig, b.Factor ?? string.Empty, b.Symbol, minU, stop, slip, mid, cv,
             gap, true, exitComm * minU, entryComm * minU);
         var rotCost = expCost * minU;
         if (reqMargin < 0m || reqRisk < 0m || !double.IsFinite(expNetBps) || !double.IsFinite(entryCostBps)) return null;

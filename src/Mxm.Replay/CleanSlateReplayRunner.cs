@@ -97,7 +97,6 @@ public sealed record CleanSlateReplayConfig(
     CrossMarketConfig? CrossMarketConfig = null,
     ShadowReplayConfig? ShadowReplayConfig = null,
     bool ObserveIntrabarFloatingPeak = true,
-    bool MinimumCommissionPerSide = true,
     bool UseCalendarRolloverSwap = true,
     Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null,
     DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
@@ -110,6 +109,10 @@ public sealed record CleanSlateReplayConfig(
     // EXP-C1 Causal Constraint Cleanup (opt-in, default false = byte-identical to main). Same flag as Cloud and Wave2Eval.
     bool ExpC1CausalConstraintCleanup = false)
 {
+    /// <summary>Wave 1A m3: the minimum commission is enforced per side in EVERY configuration (single Core rule
+    /// TrackACostAccounting.EffectiveSideCommissionEur); the former legacy round-trip switch no longer exists.</summary>
+    public bool MinimumCommissionPerSide => true;
+
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
     ///   * Intrabar MFE HWM observation enabled (Long Bar.High, Short Bar.Low, live FX)
@@ -141,7 +144,6 @@ public sealed record CleanSlateReplayConfig(
             CrossMarketConfig: crossMarketConfig,
             ShadowReplayConfig: shadowReplayConfig,
             ObserveIntrabarFloatingPeak: true,
-            MinimumCommissionPerSide: true,
             UseCalendarRolloverSwap: true);
 
     /// <summary>
@@ -174,7 +176,6 @@ public sealed record CleanSlateReplayConfig(
             CrossMarketConfig: crossMarketConfig,
             ShadowReplayConfig: shadowReplayConfig,
             ObserveIntrabarFloatingPeak: false,
-            MinimumCommissionPerSide: false,
             UseCalendarRolloverSwap: false,
             EnforceDynamicUniverseGate: false);
 }
@@ -395,6 +396,9 @@ public sealed class CleanSlateCoreSession
     public ExecutiveSignalMode SignalMode => _config.SignalMode;
     /// <summary>Causal HOLD/REDUCE/CLOSE decisions (one per evaluated open position per closed bar), in evaluation order.</summary>
     public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
+    private readonly List<(long TimestampUtcMs, ActiveManagementBudget Budget)> _activeManagementBudgets = new();
+    /// <summary>Wave 1A (audit M2/m4): the Core APM budget actually fed to the manager at each evaluated close (session-level T2 evidence; never read back).</summary>
+    public IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> ActiveManagementBudgets => _activeManagementBudgets;
     public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
     /// <summary>PendingClose orders cancelled because no executable bar opened within the Wave2Eval latency window, or no Open price.</summary>
     public int ActiveManagementUnexecuted => _activeManagementUnexecuted;
@@ -1168,20 +1172,12 @@ public sealed class CleanSlateCoreSession
         // Wave 1A (E258 / D1 / E461): the APM budget is the allocator's own budget, from the single Core authority:
         // usedRisk = Σ effective Core WCL over the same Held + Pending book the allocator sums, free risk above the
         // pre-trade floor F_t = 0.72 × causal peak, free margin under the 50% margin cap (never E − usedMargin).
-        decimal usedMargin = 0m;
-        decimal usedRisk = 0m;
-        var riskBookById = new Dictionary<string, decimal>(StringComparer.Ordinal);
-        foreach (var p in _openPositions) usedMargin += p.MarginEur;
-        foreach (var ex in BuildOpenExposures(barBySymbol, pendingOrders))
-        {
-            var w = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, ex);
-            usedRisk += w;
-            riskBookById[ex.Id] = w;
-        }
-        if (pendingOrders is not null)
-            foreach (var po in pendingOrders) usedMargin += po.MarginEur;
-        var freeMargin = NativeContinuousRiskAllocator.OperationalFreeMarginEur(currentEquity, usedMargin);
-        var freeRisk = Math.Max(0m, NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(currentEquity, _peakEngine.EffectivePeakEquityEur) - usedRisk);
+        // Audit m4: ONE Core function with the allocator's exact inputs (Held + Pending book incl. margins), identical in Cloud / Wave2Eval.
+        var apmBudget = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(_config.RiskConfig, currentEquity,
+            _peakEngine.FloorEur != decimal.MaxValue ? _peakEngine.EffectivePeakEquityEur : null, BuildOpenExposures(barBySymbol, pendingOrders), bookComplete: true);
+        var freeMargin = apmBudget.FreeMarginEur;
+        var freeRisk = apmBudget.FreeRiskBudgetEur;
+        _activeManagementBudgets.Add((timestampUtcMs, apmBudget with { FreeMarginEur = freeMargin, FreeRiskBudgetEur = freeRisk })); // exactly what the manager receives
 
         var competing = BuildCompetingSnapshots(execSet, barBySymbol);
 
@@ -1195,11 +1191,11 @@ public sealed class CleanSlateCoreSession
             var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
             var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
             var gross = pos.Direction * (curPx - pos.EntryPrice) * pos.VolumeUnits * fx;
-            var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, _config.MinimumCommissionPerSide ? pos.MinimumCommissionEur : 0m);
+            var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, pos.MinimumCommissionEur);
             var exitSlip = pos.AdverseSlippagePrice * pos.VolumeUnits * fx;
             var unreal = gross - exitComm - exitSlip;
             if (unreal > pos.BestUnrealizedNetEur) pos.BestUnrealizedNetEur = unreal;
-            var riskUsed = riskBookById.TryGetValue(pos.Id, out var rw) ? rw : 0m;
+            var riskUsed = apmBudget.RiskOf(pos.Id);
             var curVol = _ewmaRangeFracBySymbol.TryGetValue(pos.Symbol, out var rngF) && rngF > 0d
                 ? rngF * 10_000d
                 : Math.Max(1d, pos.EntryVolatilityBps);
@@ -1266,10 +1262,10 @@ public sealed class CleanSlateCoreSession
             if (BuildCandidateFromExecutive(bar, es) is null) continue; // same validity gate as before
             var snap = CleanSlateCompetingCandidatePricing.FromBarTerms(new CleanSlateCompetingCandidateInput(
                 bar.Symbol, bar.Bid, bar.Ask, bar.EurPerUnitPerPrice, bar.MinVolumeUnits, bar.MarginPerUnitEur,
-                bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, _config.MinimumCommissionPerSide ? bar.MinimumCommissionEur : 0m,
+                bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, bar.MinimumCommissionEur,
                 CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((bar.Bid + bar.Ask) / 2m), RotationGapFractionQ99(bar.Symbol, bar.GapFractionQ99), bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
                 bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs,
-                bar.DirectionalSwapLongPerUnitEur, bar.DirectionalSwapShortPerUnitEur, bar.Factor), es);
+                bar.DirectionalSwapLongPerUnitEur, bar.DirectionalSwapShortPerUnitEur, bar.Factor), es, _config.RiskConfig);
             if (snap is not null) list.Add(snap);
         }
         return list;
@@ -1326,11 +1322,12 @@ public sealed class CleanSlateCoreSession
             chargeWeekends: bar.ChargeSwapAtWeekends);
     }
 
-    /// <summary>Wave 1A (E258): candidate WCL at the minimum lot = the allocator's effective per-unit Core WCL × minimum lot.</summary>
-    private decimal CandidateMinLotWclEur(CleanSlateCandidate cand) =>
-        NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, cand.Factor, cand.Symbol, cand.MinVolumeUnits,
-            cand.StopDistancePrice, cand.AdverseSlippagePrice, cand.ReferencePrice, cand.EurPerUnitPerPrice, cand.GapFractionQ99,
-            cand.CanCrossClose, cand.CloseCostPerUnitEur * cand.MinVolumeUnits, cand.EntryCostPerUnitEur * cand.MinVolumeUnits);
+    /// <summary>Wave 1A (E258, audit M3c): candidate WCL at the minimum lot from the single Core candidate kernel (no local formula).</summary>
+    private decimal CandidateMinLotWclEur(CleanSlateCandidate cand) => CandidateMinLotWclEur(_config.RiskConfig, cand);
+
+    /// <summary>Wave 1A (audit M3c): the ranker's candidate WCL at the minimum lot, exposed so Mxm.Checks pins it to a literal oracle (T2-30).</summary>
+    public static decimal CandidateMinLotWclEur(ContinuousRiskConfig? riskConfig, CleanSlateCandidate cand) =>
+        NativeContinuousRiskAllocator.CandidateWorstCaseLossEur(riskConfig, cand, cand.MinVolumeUnits);
 
     private void EvaluateCandidatesWithPortfolioRanking(
         long timestampUtcMs,
@@ -1718,7 +1715,7 @@ public sealed class CleanSlateCoreSession
                 for (var ex = 0; ex < openExposures.Count; ex++)
                 {
                     if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
-                        existingFactorWcl += NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[ex]);
+                        existingFactorWcl += NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex]); // Wave 1A B1
                 }
                 var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, fillBar.QuoteAsset ?? bar.QuoteAsset);
                 var revalReq = new CleanSlateFillRevalidationRequest(
@@ -1924,13 +1921,9 @@ public sealed class CleanSlateCoreSession
 
     private decimal ComputeRoundTripCommissionEur(OpenPositionState pos)
     {
-        if (_config.MinimumCommissionPerSide)
-        {
-            // P0.2 strict broker parity: MinimumCommissionEur enforced per side (Wave 1A: the single Core rule).
-            return TrackACostAccounting.EffectiveRoundTripCommissionEur(pos.EntryCostEur, pos.CloseCostEur, pos.MinimumCommissionEur);
-        }
-        var linear = pos.EntryCostEur + pos.CloseCostEur;
-        return pos.MinimumCommissionEur > linear ? pos.MinimumCommissionEur : linear;
+        // P0.2 strict broker parity: MinimumCommissionEur enforced per side in EVERY configuration (Wave 1A m3: the single Core
+        // rule; the former legacy round-trip branch max(min, entry + close) made realization asymmetric to admission).
+        return TrackACostAccounting.EffectiveRoundTripCommissionEur(pos.EntryCostEur, pos.CloseCostEur, pos.MinimumCommissionEur);
     }
 
     private decimal ComputeSwapCostEur(OpenPositionState pos, long atUtcMs)

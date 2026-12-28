@@ -23,6 +23,11 @@ internal static class Wave1aCrossAuthorityChecks
     private static CleanSlateExposure Exp(string id, CleanSlateExposureKind kind, decimal vol, decimal refPx, decimal stop, decimal close, decimal entry, string factor = "FX_USD") =>
         new(id, "EURUSD", factor, "TREND", kind, vol, refPx, stop, 0.0001m, 0.90m, 0.005m, true, close, entry, vol * 0.033m, refPx);
 
+    // Audit M2 / T3: INDEPENDENT closed-form oracle (no production helper): u (stop + slip) cv + u p cv effGap + close + entry,
+    // effGap = max(declared gap, OWNER asset-class floor) with the floor written as a literal by each caller (FX 6-char pair = 2%).
+    private static decimal OracleWcl(decimal u, decimal stopDist, decimal slip, decimal px, decimal cv, decimal effGap, decimal close, decimal entry) =>
+        u * (stopDist + slip) * cv + u * px * cv * effGap + close + entry;
+
     private static decimal PerUnit(CleanSlateCandidate c) => NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(
         ContinuousRiskConfig.Canonical, c.Factor, c.Symbol, 1m, c.StopDistancePrice, c.AdverseSlippagePrice, c.ReferencePrice,
         c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose, c.CloseCostPerUnitEur, c.EntryCostPerUnitEur);
@@ -60,7 +65,7 @@ internal static class Wave1aCrossAuthorityChecks
             CurrentEquityEur: 300m, EffectivePeakEquityEur: 300m, CurrentUsedMarginEur: 0m, CurrentFreeMarginEur: 300m,
             RequiredMarginForOrderEur: 33m, HeldPendingWorstCaseEur: 0m, ExistingFactorWorstCaseEur: 0m);
         var rev = CleanSlateFillRevalidator.Validate(revBase);
-        C(rev.Passed && rev.PostFillDrawdownFloorEur == NativeContinuousRiskAllocator.AdmissionFloorEur(revBase.EffectivePeakEquityEur),
+        C(rev.Passed && rev.PostFillDrawdownFloorEur == 216m,
             $"WAVE1A-T2-02: fill revalidator post-fill floor == allocator F_t (Core AdmissionFloorEur), not 0.70 x Peak (floor={rev.PostFillDrawdownFloorEur})");
 
         // Adversarial: projected worst-case equity between 0.70 x Peak (210) and F_t (216) must be refused at fill, exactly as admission refuses it.
@@ -76,11 +81,9 @@ internal static class Wave1aCrossAuthorityChecks
         {
             var fill = rev.ExecutableFillPrice;
             var effSlip = Math.Max(revBase.AdverseSlippagePrice, fill * cfg.MinAdverseSlippageFractionOfPrice);
-            var priceLoss = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(cfg, revBase.Factor, revBase.Symbol, revBase.VolumeUnits,
-                Math.Abs(fill - revBase.StopPrice), effSlip, fill, revBase.EurPerUnitPerPrice, revBase.GapFractionQ99, revBase.CanCrossClose, 0m, 0m);
-            var oracle = priceLoss + priceLoss * revBase.PnlConversionFeeRate +
-                TrackACostAccounting.EffectiveRoundTripCommissionEur(revBase.VolumeUnits * revBase.EntryCostPerUnitEur,
-                    revBase.VolumeUnits * revBase.CloseCostPerUnitEur, revBase.MinimumCommissionEur);
+            // T3: literal FX flash-gap floor 2% (declared 0.5%, CanCrossClose=false still floored), per-side minimum 0.05 + 0.05.
+            var priceLoss = OracleWcl(1000m, Math.Abs(fill - 1.0952m), effSlip, fill, 0.90m, 0.020m, 0m, 0m);
+            var oracle = priceLoss + priceLoss * 0.007m + (0.05m + 0.05m);
             C(rev.UpdatedWorstCaseLossEur == oracle,
                 $"WAVE1A-T2-04: fill revalidator WCL == Core effective WCL kernel + conversion fee + per-side commissions (rev={rev.UpdatedWorstCaseLossEur}, oracle={oracle})");
         }
@@ -91,18 +94,19 @@ internal static class Wave1aCrossAuthorityChecks
             var al = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "W1A_T2"));
             var c = Cand(1000m, 100_000m);
             var d = al.Evaluate(300m, 0m, new[] { held, pend }, c);
-            var heldOracle = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(cfg, held) + NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(cfg, pend);
-            C(d.Admitted && d.HeldPendingWorstCaseEur == heldOracle,
+            var heldOracle = OracleWcl(1000m, 0.0050m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.05m, 0m) + OracleWcl(1000m, 0.0040m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.05m, 0.03m); // 24.44 + 23.57 (T3 literal)
+            C(d.Admitted && d.HeldPendingWorstCaseEur == heldOracle && heldOracle == 48.01m,
                 $"WAVE1A-T2-05: allocator Held+Pending WCL == sum of Core EffectiveWorstCaseLossEur over the same book (APM / ranker budget source) (alloc={d.HeldPendingWorstCaseEur}, oracle={heldOracle}, reason={d.Reason})");
-            C(d.Admitted && d.WorstCaseNewEur == PerUnit(c) * d.VolumeUnits,
+            var perUnitOracle = OracleWcl(1m, 0.0050m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.00003m, 0.00003m); // T3 literal
+            C(d.Admitted && d.WorstCaseNewEur == perUnitOracle * d.VolumeUnits && PerUnit(c) == perUnitOracle,
                 $"WAVE1A-T2-06: allocator new-exposure WCL == Core effective per-unit kernel x volume (alloc={d.WorstCaseNewEur}, vol={d.VolumeUnits})");
             var gov = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(cfg, c.Factor, c.Symbol, c.ReferencePrice, c.StopDistancePrice,
                 c.AdverseSlippagePrice, c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose, c.EntryCostPerUnitEur, c.CloseCostPerUnitEur);
-            C(gov == PerUnit(c), $"WAVE1A-T2-07: XIX-A governance per-unit WCL == allocator per-unit WCL (gov={gov}, alloc={PerUnit(c)})");
+            C(gov == perUnitOracle, $"WAVE1A-T2-07: XIX-A governance per-unit WCL == allocator per-unit WCL (gov={gov}, alloc={PerUnit(c)})");
             var publicBase = NativeContinuousRiskAllocator.WorstCaseLoss(held);
             var kernelBase = NativeContinuousRiskAllocator.WorstCaseLossEur(held.VolumeUnits, Math.Abs(held.ReferencePrice - held.StopPrice),
                 held.AdverseSlippagePrice, held.ReferencePrice, held.EurPerUnitPerPrice, held.GapFractionQ99, held.CloseCostEur, 0m);
-            C(publicBase == kernelBase && NativeContinuousRiskAllocator.WorstCaseLossPerUnit(c) ==
+            C(publicBase == kernelBase && publicBase == 9.59m && NativeContinuousRiskAllocator.WorstCaseLossPerUnit(c) ==
                   NativeContinuousRiskAllocator.WorstCaseLossEur(1m, c.StopDistancePrice, c.AdverseSlippagePrice, c.ReferencePrice, c.EurPerUnitPerPrice, c.GapFractionQ99, c.CloseCostPerUnitEur, c.EntryCostPerUnitEur),
                 "WAVE1A-T2-08: public base WorstCaseLoss / WorstCaseLossPerUnit are the same Core kernel");
         }
@@ -125,10 +129,10 @@ internal static class Wave1aCrossAuthorityChecks
             var mid = (inp.Bid + inp.Ask) / 2m;
             var stop = (decimal)sig.StopDistanceFraction * mid;
             var slip = Math.Max(inp.Ask - inp.Bid, Math.Max(inp.AdverseSlippagePrice, Math.Max(0.001m * stop, 0.00001m)));
-            var entryComm = TrackACostAccounting.EffectiveSideCommissionEur(inp.EntryCostPerUnitEur * inp.MinVolumeUnits, inp.MinimumCommissionEur) / inp.MinVolumeUnits;
-            var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(inp.CloseCostPerUnitEur * inp.MinVolumeUnits, inp.MinimumCommissionEur) / inp.MinVolumeUnits;
-            var oracle = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(cfg, "FX_USD", "EURUSD", inp.MinVolumeUnits, stop, slip, mid,
-                inp.EurPerUnitPerPrice, inp.GapFractionQ99, true, exitComm * inp.MinVolumeUnits, entryComm * inp.MinVolumeUnits);
+            // T3: independent closed form; per-side minimum max(0.1, 0.05) = 0.1 per side; FX floor 2% > declared 0.2%.
+            var entryComm = Math.Max(inp.EntryCostPerUnitEur * inp.MinVolumeUnits, inp.MinimumCommissionEur) / inp.MinVolumeUnits;
+            var exitComm = Math.Max(inp.CloseCostPerUnitEur * inp.MinVolumeUnits, inp.MinimumCommissionEur) / inp.MinVolumeUnits;
+            var oracle = OracleWcl(inp.MinVolumeUnits, stop, slip, mid, inp.EurPerUnitPerPrice, 0.020m, exitComm * inp.MinVolumeUnits, entryComm * inp.MinVolumeUnits);
             C(snap is not null && snap.RequiredRiskBudgetEur == oracle,
                 $"WAVE1A-T2-10: rotation candidate RequiredRiskBudgetEur (Replay/Cloud/Wave2 pricing) == Core effective WCL at the minimum lot (snap={snap?.RequiredRiskBudgetEur}, oracle={oracle})");
         }
@@ -192,7 +196,7 @@ internal static class Wave1aCrossAuthorityChecks
             var h1 = NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(350m, 400m);
             al2.ObserveEquity(500m);
             var h2 = NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(500m, 400m);
-            C(h1 == 350m - NativeContinuousRiskAllocator.AdmissionFloorEur(400m) && h2 == 500m - al2.FloorEur &&
+            C(h1 == 62m && h2 == 140m && h2 == 500m - al2.FloorEur && // T3 literals: 350 - 0.72 x 400 = 62; 500 - 0.72 x 500 = 140
               NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(250m, 400m) == 0m,
                 $"WAVE1A-T2-20: APM risk headroom == E - allocator F_t on the causal peak max(peak, E), clamped at 0 (h1={h1}, h2={h2})");
         }
@@ -211,6 +215,105 @@ internal static class Wave1aCrossAuthorityChecks
             var bEquity = CleanSlateFamilyCircuitBreaker.Evaluate(now, equityCycles);
             C(bSigma.Tripped && !bEquity.Tripped,
                 $"WAVE1A-T2-22: the same -0.60 EUR cycles trip the -0.02 breaker in NET / sigma units ({bSigma.HacLowerBound}) but not in NET / equity units ({bEquity.HacLowerBound}): the units are not interchangeable");
+        }
+
+        // ---- (6) Audit remediation: B1, shared T2 scenario through Core / Replay / Cloud (Wave2Eval: --selftest + e2e) --------
+        {
+            // B1: the validated EFFECTIVE WCL (fill revalidation Held / Factor in MxmCloud, Replay and the Cloud adapter) vs the retired base form.
+            var noCross = new CleanSlateExposure("B1", "EURUSD", "FX_USD", "TREND", CleanSlateExposureKind.Held, 1000m, 1.1000m, 1.0950m, 0.0001m, 0.90m, 0.005m, false, 0.05m, 0m, 33m, 1.1000m);
+            var eff = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(cfg, noCross);
+            var baseW = NativeContinuousRiskAllocator.WorstCaseLoss(noCross);
+            C(eff == OracleWcl(1000m, 0.0050m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.05m, 0m) && eff == 24.44m && baseW == 4.64m && eff > baseW,
+                $"WAVE1A-T2-23: B1 fill-revalidation book WCL = effective Core WCL with the 2% FX flash-gap floor even when CanCrossClose=false (24.44), never the base 4.64 (eff={eff}, base={baseW})");
+            var badExp = noCross with { AdverseSlippagePrice = 0m };
+            var threw = false;
+            try { NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(cfg, badExp); } catch (ArgumentException) { threw = true; }
+            C(threw, "WAVE1A-T2-24: validated effective WCL keeps the base invariant validation (invalid exposure throws, fail-closed)");
+        }
+        {
+            // T2-SHARED scenario (identical literals in research/wave2eval --selftest WAVE1A_T2_SHARED_APM_BUDGET_LITERAL_ORACLE).
+            var t2Held = new CleanSlateExposure("T2E", "EURUSD", "FX_USD", "MH-TSR", CleanSlateExposureKind.Held, 1000m, 1.1000m, 1.0900m, 0.0002m, 0.9m, 0.005m, true, 0.07m, 0m, 40m, 1.1000m);
+            var t2Pend = new CleanSlateExposure("T2P", "GBPUSD", "FX_USD", "MH-TSR", CleanSlateExposureKind.Pending, 1000m, 1.2500m, 1.2400m, 0.0002m, 0.9m, 0.03m, false, 0.08m, 0.09m, 50m, 1.2500m);
+            var both = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(cfg, 400m, 450m, new[] { t2Held, t2Pend }, true);
+            // literals: held 9.18 + 19.80 + 0.07 = 29.05; pending 9.18 + 33.75 + 0.08 + 0.09 = 43.10; F_t = 0.72 x 450 = 324;
+            // free risk = 400 - 324 - 72.15 = 3.85; free margin = 0.50 x 400 - 90 = 110 (broker E - used would be 310).
+            C(both.UsedRiskEur == 72.15m && both.UsedMarginEur == 90m && both.FreeMarginEur == 110m && both.FreeRiskBudgetEur == 3.85m &&
+              both.RiskOf("T2E") == 29.05m && both.RiskOf("T2P") == 43.10m && !both.FailClosed,
+                $"WAVE1A-T2-25: Core APM budget on the shared Held + Pending scenario = literal oracle (risk {both.UsedRiskEur}, margin {both.FreeMarginEur}, freeRisk {both.FreeRiskBudgetEur})");
+            var heldOnly = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(cfg, 400m, 450m, new[] { t2Held }, true);
+            C(heldOnly.UsedRiskEur == 29.05m && heldOnly.FreeMarginEur == 160m && heldOnly.FreeRiskBudgetEur == 46.95m,
+                "WAVE1A-T2-26: Core APM budget on the held-only shared scenario = the Wave2Eval --selftest literal oracle (29.05 / 160 / 46.95)");
+            var incomplete = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(cfg, 400m, 450m, new[] { t2Held }, false);
+            var noPeak = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(cfg, 400m, null, new[] { t2Held }, true);
+            C(incomplete.FailClosed && incomplete.FreeMarginEur == 0m && incomplete.FreeRiskBudgetEur == 0m &&
+              noPeak.FailClosed && noPeak.FreeMarginEur == 0m && noPeak.FreeRiskBudgetEur == 0m,
+                "WAVE1A-T2-27: missing quote (incomplete book) or unknown peak -> APM budget fail-closed (0 / 0), never skipped (audit m4)");
+        }
+        {
+            var (replayBudgets, cloudBudgets) = CtraderParityUnexecutedActiveCloseChecks.Wave1aApmBudgetSessions();
+            static (int N, int Open, int MarginBinding, int RiskPositive, bool Ok, string Bad) Inv(IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> bs)
+            {
+                int n = 0, open = 0, mb = 0, rp = 0; var ok = true; var bad = "";
+                foreach (var (ts, b) in bs)
+                {
+                    n++;
+                    var peak = b.PeakEquityEur ?? 0m;
+                    // T3 literals: 50% margin cap, F_t = 0.72 x causal peak; fail-closed -> 0 / 0.
+                    var fm = b.FailClosed ? 0m : Math.Max(0m, 0.50m * b.EquityEur - b.UsedMarginEur);
+                    var fr = b.FailClosed ? 0m : Math.Max(0m, b.EquityEur - 0.72m * Math.Max(peak, b.EquityEur) - b.UsedRiskEur);
+                    var sum = 0m; foreach (var v in b.RiskByExposureId.Values) sum += v;
+                    var good = b.FreeMarginEur == fm && Math.Abs(b.FreeRiskBudgetEur - fr) <= 0.0000000001m && Math.Abs(b.UsedRiskEur - sum) <= 0.0000000001m;
+                    if (!good && ok) bad = $"ts={ts} fm={b.FreeMarginEur}/{fm} fr={b.FreeRiskBudgetEur}/{fr}";
+                    ok &= good;
+                    if (!b.FailClosed) open++;
+                    if (!b.FailClosed && b.FreeMarginEur < b.EquityEur - b.UsedMarginEur) mb++;
+                    if (fr > 0m) rp++;
+                }
+                return (n, open, mb, rp, ok, bad);
+            }
+            var r = Inv(replayBudgets);
+            C(r.Ok && r.Open > 0 && r.MarginBinding > 0 && r.RiskPositive > 0,
+                $"WAVE1A-T2-28: Replay SESSION feeds the manager exactly max(0, 0.50E - usedMargin) and max(0, E - 0.72 x peak - usedRisk) at every evaluated close (kills M6a) (n={r.N}, open={r.Open}, marginBinding={r.MarginBinding}, riskPositive={r.RiskPositive} {r.Bad})");
+            var c = Inv(cloudBudgets);
+            C(c.Ok && c.Open > 0 && c.MarginBinding > 0 && c.RiskPositive > 0,
+                $"WAVE1A-T2-29: Cloud adapter SESSION feeds the manager the same Core budget at every evaluated close (kills M6b / M7) (n={c.N}, open={c.Open}, marginBinding={c.MarginBinding}, riskPositive={c.RiskPositive} {c.Bad})");
+            // Independent cross-authority oracle (audit M2): at each evaluated close the Cloud book risk must EQUAL the Replay book risk at the
+            // same timestamp (same Held + Pending book, same Core function): per-exposure effective WCL, used risk, used margin, 50% free margin,
+            // fail-closed flag. The causal PEAK is compared separately and only REPORTED: Replay applies the intrabar floating peak while the
+            // Cloud adapter (restart-parity shadow, IA-1285-M3) treats it as a witness only - a pre-existing peak-semantics difference outside
+            // Wave 1A, declared in the PR body; each side's free risk against its OWN peak is pinned by T2-28 / T2-29.
+            var replayByTs = new Dictionary<long, ActiveManagementBudget>();
+            foreach (var (ts, b) in replayBudgets) replayByTs[ts] = b;
+            int matched = 0, multi = 0, peakDiff = 0; var parityOk = true; var parityBad = "";
+            foreach (var (ts, cb) in cloudBudgets)
+            {
+                if (!replayByTs.TryGetValue(ts, out var rb)) { parityOk = false; parityBad = $"cloud ts={ts} absent in Replay"; break; }
+                matched++;
+                if (rb.RiskByExposureId.Count > 1) multi++;
+                if (rb.PeakEquityEur != cb.PeakEquityEur) peakDiff++;
+                var same = rb.FailClosed == cb.FailClosed && rb.FreeMarginEur == cb.FreeMarginEur && rb.UsedRiskEur == cb.UsedRiskEur &&
+                           rb.UsedMarginEur == cb.UsedMarginEur && rb.EquityEur == cb.EquityEur && rb.RiskByExposureId.Count == cb.RiskByExposureId.Count;
+                foreach (var kv in rb.RiskByExposureId) same &= cb.RiskByExposureId.TryGetValue(kv.Key, out var cv) && cv == kv.Value;
+                if (!same && parityOk) parityBad = $"ts={ts} R(fm={rb.FreeMarginEur},ur={rb.UsedRiskEur},um={rb.UsedMarginEur},n={rb.RiskByExposureId.Count}) C(fm={cb.FreeMarginEur},ur={cb.UsedRiskEur},um={cb.UsedMarginEur},n={cb.RiskByExposureId.Count})";
+                parityOk &= same;
+            }
+            C(parityOk && matched > 0 && matched == replayBudgets.Count && multi > 0,
+                $"WAVE1A-T2-32: Cloud APM book risk / margin == Replay APM book risk / margin per exposure at every evaluated close of the shared session (independent cross-authority oracle) (matched={matched}/{replayBudgets.Count}, multiExposureCloses={multi}, peakDiffReportedOnly={peakDiff} {parityBad})");
+        }
+        {
+            var c = Cand(1000m, 1000m);
+            var w = NativeContinuousRiskAllocator.CandidateWorstCaseLossEur(cfg, c, c.MinVolumeUnits);
+            var wReplay = Mxm.Replay.CleanSlate.CleanSlateCoreSession.CandidateMinLotWclEur(cfg, c);
+            C(w == OracleWcl(1000m, 0.0050m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.03m, 0.03m) && w == 24.45m && wReplay == 24.45m,
+                $"WAVE1A-T2-30: candidate WCL at the minimum lot (Replay ranker CandidateMinLotWclEur, MinimumLotFeasibility) = literal additive oracle 24.45 (kills M3c) (w={w}, replay={wReplay})");
+            var inp = new CleanSlateCompetingCandidateInput("EURUSD", 1.09995m, 1.10005m, 0.9m, 1000m, 0.0367m, 0.0001m, 0.0001m, 0.05m,
+                0.0001m, 0.002m, 0m, 1320, DayOfWeek.Wednesday, false, 1_704_200_400_000L, Factor: "FX_USD");
+            var sig = new CausalRlsSignalCandidate("EURUSD", "COMPACT", "H1", 24, 1, 40d, 1d, 39d, 1d, 0.004d, 0.01d, 1d, 50d, 50d, Array.Empty<double>());
+            var canon = CleanSlateCompetingCandidatePricing.FromBarTerms(inp, sig);
+            var strict = CleanSlateCompetingCandidatePricing.FromBarTerms(inp, sig, new ContinuousRiskConfig { FxGapReserveFloor = 0.030m });
+            var mid = (inp.Bid + inp.Ask) / 2m;
+            C(canon is not null && strict is not null && strict.RequiredRiskBudgetEur - canon.RequiredRiskBudgetEur == 1000m * mid * 0.9m * 0.010m,
+                $"WAVE1A-T2-31: rotation candidate risk honours the SESSION RiskConfig (3% FX floor adds exactly u p cv 1%), not a hard-wired Canonical (audit m5)");
         }
 
         DistinctChecks = names.Count;

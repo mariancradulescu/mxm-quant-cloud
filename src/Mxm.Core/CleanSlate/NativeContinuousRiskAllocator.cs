@@ -383,6 +383,8 @@ public sealed class NativeContinuousRiskAllocator
     public const decimal InitialCapitalEur = 300m;
     public const decimal FloorFraction = 0.70m;
     public const decimal SafetyBufferFraction = 0.02m;
+    /// <summary>Wave 1A (D1): derived pre-trade floor fraction F_t / Peak = 0.70 + 0.02 (NOT a new parameter). Every floor fraction outside the allocator derives from this constant.</summary>
+    public const decimal AdmissionFloorFraction = FloorFraction + SafetyBufferFraction;
     public const decimal FactorCapFraction = 0.40m;
     public const decimal MarginCapFraction = 0.50m;
     public const decimal FrontierShrink = 0.8m;
@@ -509,6 +511,57 @@ public sealed class NativeContinuousRiskAllocator
             e.AdverseSlippagePrice, e.ReferencePrice, e.EurPerUnitPerPrice, e.GapFractionQ99, e.CanCrossClose, e.CloseCostEur, entry);
     }
 
+    /// <summary>
+    /// Wave 1A B1: validated effective WCL of one book exposure = exactly what the allocator adds to Held + Pending and to the
+    /// factor sum (base invariants validated, throws ArgumentException on an invalid exposure, then the effective kernel with the
+    /// asset-class / flash-gap floor). The ONLY per-exposure WCL used by fill revalidation, feasibility and APM budgets.
+    /// </summary>
+    public static decimal ValidatedEffectiveWorstCaseLossEur(ContinuousRiskConfig? config, CleanSlateExposure e)
+    {
+        _ = WorstCaseLoss(e);
+        return EffectiveWorstCaseLossEur(config, e);
+    }
+
+    /// <summary>Wave 1A: effective Core WCL of a candidate at volumeUnits (per-unit costs scaled by volume); per-unit sizing uses volumeUnits = 1.</summary>
+    public static decimal CandidateWorstCaseLossEur(ContinuousRiskConfig? config, CleanSlateCandidate c, decimal volumeUnits)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        return EffectiveWorstCaseLossEur(config, c.Factor, c.Symbol, volumeUnits, c.StopDistancePrice, c.AdverseSlippagePrice, c.ReferencePrice,
+            c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose, c.CloseCostPerUnitEur * volumeUnits, c.EntryCostPerUnitEur * volumeUnits);
+    }
+
+    /// <summary>
+    /// Wave 1A (E258 / D1 / E461, audit m4): the ONLY active-position-manager budget, computed identically by Replay, the Cloud
+    /// adapter and Wave2Eval from the SAME inputs the allocator admits against: the full Held + Pending book (effective Core WCL,
+    /// margin of every exposure), the causal peak and the equity. Fail-closed: an incomplete book (an exposure without a valid live
+    /// quote) or an unknown peak gives zero free margin and zero free risk (no rotation can be funded from free resources).
+    /// </summary>
+    public static ActiveManagementBudget ActiveManagementBudgetEur(
+        ContinuousRiskConfig? config, decimal equityEur, decimal? peakEquityEur, IReadOnlyList<CleanSlateExposure>? book, bool bookComplete)
+    {
+        var riskById = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        decimal usedRisk = 0m, usedMargin = 0m;
+        var complete = bookComplete && peakEquityEur is decimal pk && pk > 0m && equityEur > 0m;
+        if (book is not null)
+        {
+            foreach (var e in book)
+            {
+                if (e is null) { complete = false; continue; }
+                usedMargin += e.MarginEur > 0m ? e.MarginEur : 0m;
+                decimal w;
+                try { w = ValidatedEffectiveWorstCaseLossEur(config, e); }
+                catch (Exception ex) when (ex is ArgumentException or OverflowException) { complete = false; continue; }
+                usedRisk += w;
+                riskById[e.Id] = riskById.TryGetValue(e.Id, out var prev) ? prev + w : w;
+            }
+        }
+        if (!complete)
+            return new ActiveManagementBudget(0m, 0m, usedRisk, usedMargin, riskById, FailClosed: true, equityEur, peakEquityEur);
+        var freeMargin = OperationalFreeMarginEur(equityEur, usedMargin);
+        var freeRisk = AdmissionRiskHeadroomEur(equityEur, peakEquityEur!.Value) - usedRisk;
+        return new ActiveManagementBudget(freeMargin, freeRisk > 0m ? freeRisk : 0m, usedRisk, usedMargin, riskById, FailClosed: false, equityEur, peakEquityEur);
+    }
+
     /// <summary>Causal peak update (monotone, never reset). Returns the new floor.</summary>
     public decimal ObserveEquity(decimal equityEur)
     {
@@ -627,19 +680,9 @@ public sealed class NativeContinuousRiskAllocator
     private static bool ObservedMarketPriceMissing(decimal? observedMarketPrice) =>
         observedMarketPrice is not decimal obs || obs <= 0m;
 
-    private decimal EffectiveWorstCaseLoss(CleanSlateExposure e)
-    {
-        // Validate base invariants via WorstCaseLoss (throws on invalid), then the single effective kernel
-        // (asset-class / flash-gap floor), shared with every risk budget outside the allocator.
-        _ = WorstCaseLoss(e);
-        return EffectiveWorstCaseLossEur(Config, e);
-    }
+    private decimal EffectiveWorstCaseLoss(CleanSlateExposure e) => ValidatedEffectiveWorstCaseLossEur(Config, e);
 
-    private decimal EffectiveWorstCaseLossPerUnit(CleanSlateCandidate c)
-    {
-        return EffectiveWorstCaseLossEur(Config, c.Factor, c.Symbol, 1m, c.StopDistancePrice, c.AdverseSlippagePrice, c.ReferencePrice,
-            c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose, c.CloseCostPerUnitEur, c.EntryCostPerUnitEur);
-    }
+    private decimal EffectiveWorstCaseLossPerUnit(CleanSlateCandidate c) => CandidateWorstCaseLossEur(Config, c, 1m);
 
     /// <summary>Converts an admitted candidate into a Pending exposure at its worst admissible price.</summary>
     public static CleanSlateExposure ToPendingExposure(CleanSlateCandidate c, decimal volumeUnits, string id)
@@ -846,4 +889,19 @@ public sealed class NativeContinuousRiskAllocator
         }
         return remove;
     }
+}
+
+/// <summary>Wave 1A (audit m4): the single active-position-manager budget (see NativeContinuousRiskAllocator.ActiveManagementBudgetEur).</summary>
+public sealed record ActiveManagementBudget(
+    decimal FreeMarginEur,
+    decimal FreeRiskBudgetEur,
+    decimal UsedRiskEur,
+    decimal UsedMarginEur,
+    IReadOnlyDictionary<string, decimal> RiskByExposureId,
+    bool FailClosed,
+    decimal EquityEur,
+    decimal? PeakEquityEur)
+{
+    /// <summary>Effective Core WCL of one book exposure; 0 when it is not in the book (it then unlocks no risk budget: conservative).</summary>
+    public decimal RiskOf(string exposureId) => RiskByExposureId.TryGetValue(exposureId, out var w) ? w : 0m;
 }

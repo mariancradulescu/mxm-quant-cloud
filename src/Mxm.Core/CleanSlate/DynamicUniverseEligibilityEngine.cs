@@ -42,7 +42,6 @@ public sealed record DynamicUniverseEligibilityConfig
     public decimal MaxMarginFractionPerSymbol { get; init; } = 0.40m;
     public decimal MaxTotalMarginFraction { get; init; } = 0.50m;
     public decimal MaxRiskPerPositionFraction { get; init; } = 0.035m;
-    public decimal ContinuousDrawdownFloorFraction { get; init; } = 0.72m;
     public double DefaultMaxSpreadBps { get; init; } = 25.0d;
     public IReadOnlyDictionary<PepperstoneAssetClass, double>? MaxSpreadBpsByClass { get; init; }
     public double MaxTotalCostBps { get; init; } = 35.0d;
@@ -199,7 +198,7 @@ public static class DynamicUniverseEligibilityEngine
         decimal floorEur;
         try
         {
-            floorEur = checked(account.PeakEquityEur * cfg.ContinuousDrawdownFloorFraction);
+            floorEur = NativeContinuousRiskAllocator.AdmissionFloorEur(account.PeakEquityEur); // Wave 1A m1: single Core F_t
         }
         catch (OverflowException)
         {
@@ -355,8 +354,7 @@ public static class DynamicUniverseEligibilityEngine
         error = null;
         if (cfg.MaxMarginFractionPerSymbol <= 0m || cfg.MaxMarginFractionPerSymbol > 1m ||
             cfg.MaxTotalMarginFraction <= 0m || cfg.MaxTotalMarginFraction > 1m ||
-            cfg.MaxRiskPerPositionFraction <= 0m || cfg.MaxRiskPerPositionFraction > 1m ||
-            cfg.ContinuousDrawdownFloorFraction <= 0m || cfg.ContinuousDrawdownFloorFraction >= 1m)
+            cfg.MaxRiskPerPositionFraction <= 0m || cfg.MaxRiskPerPositionFraction > 1m)
         {
             error = "REJECT_INVALID_CONFIG_FRACTIONS";
             return false;

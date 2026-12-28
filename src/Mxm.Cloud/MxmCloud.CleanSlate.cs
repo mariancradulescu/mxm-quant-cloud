@@ -1007,6 +1007,8 @@ public partial class MxmCloud
                 // R1-M3: Compute REAL Held + Pending WCL & per-Factor WCL from the broker book (never 0m placeholders).
                 var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(
                     ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);
+                // Wave 1A B1: the allocator's validated EFFECTIVE Core WCL (asset-class / flash-gap floor), never the base WCL.
+                var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;
                 decimal runningHeldPendingWcl = 0m;
                 var runningFactorWcl = new Dictionary<string, decimal>(StringComparer.Ordinal);
                 decimal runningUsedMargin = ledger.MarginEur;
@@ -1016,7 +1018,7 @@ public partial class MxmCloud
                     for (var ex = 0; ex < liveBookExposures.Count; ex++)
                     {
                         var exp = liveBookExposures[ex];
-                        var wcl = NativeContinuousRiskAllocator.WorstCaseLoss(exp);
+                        var wcl = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(revalRiskConfig, exp);
                         runningHeldPendingWcl += wcl;
                         runningFactorWcl[exp.Factor] = runningFactorWcl.TryGetValue(exp.Factor, out var prev) ? prev + wcl : wcl;
                     }
@@ -1074,6 +1076,7 @@ public partial class MxmCloud
                             RequiredMarginForOrderEur: reqMargin,
                             HeldPendingWorstCaseEur: runningHeldPendingWcl,
                             ExistingFactorWorstCaseEur: existingFactorWcl,
+                            RiskConfig: revalRiskConfig,
                             EnforcePositiveNetEdge: true);
                         preFlight = preFlight with { FillRevalidation = revalReq };
                         var receipt = _cleanSlateDryRunGateway.SubmitEntry(
