@@ -1,3 +1,35 @@
+## Ediția 107 — E412–E416 | 28 decembrie 2026
+
+Continuă ed. 106 blob 82bed76a504601a61c0cfee32f281853e547b718. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c și V4 din E259 și următoarele. Probe MXM_Ed107_probe.zip, șase rezumate SHA256 verificate, extrase cu bloburi, python audit.py, rezultat out. UNDEMONSTRATED.
+
+### E412 — Clarificare OWNER privind independența
+
+Consemnările anterioare de tip „prioritate”, „test pentru Grok” sau „la reluare” reprezintă sugestii ale auditorului în măsura în care sunt propuneri proprii. Nu sunt directive ale OWNER. Grok decide independent ipotezele, ordinea, metoda și soluțiile, cu mandatul și protecțiile existente. Sunt legitime infirmarea observațiilor, rezultatele nule și alte explicații. Nicio reactivare prin acest registru.
+
+### E413 — Ce măsoară Shadow
+
+Wave2 Program.cs V3 L2597–2600,2810–2813,1793–1796. Pentru o propunere urmărită se înregistrează direcția, prețul mediu, costuri estimate și pasul viitor de evaluare. Nu rezervă capital. Include și oportunități care nu devin poziții. 6991 episoade înregistrate, 6978 maturizate în fiecare braț V3B și V3AB. Adaptorul combină rezultate shadow și închideri simulate pe aceeași cheie. La H12 observația shadow adaugă 1/12 la pondere, închiderea adaugă 1. Decăderea diferă și ea. Aceste cantități nu sunt numere de probe independente. Formula 1/H nu măsoară autocovarianțele realizate. Nu confundați media shadow brută de raportare a episoadelor NET cu memoria internă ponderată.
+
+Corecție metodologică la ediția 106. Comparația între toate episoadele și ciclurile simulate nu demonstrează selecție adversă. Diferă populația, prețul, durata, ieșirea și ponderarea. Un diagnostic posibil ar compara pe ID comun întâi aceleași reguli de preț și termen pentru acceptate și respinse, apoi execuția și managementul efectiv pentru acceptate. Semnalele suprapuse pe același eveniment nu sunt replicări independente.
+
+### E414 — Ce a schimbat efectiv învățarea pe clase
+
+V3B → V3AB, inițial doar monitorizare la nivel de clasă, apoi filtru activ. H12 are 23 refuzuri ipotetice din 2007 evaluări de clasă versus 23 aplicate din 2006. În ambele brațe cinci demotări și cinci readmiteri prin expirarea pauzei. H12 NET −33,1029 → −33,3908 EUR, portofoliu −30,3049 → −29,5692. Un refuz la acest pas nu echivalează cu o tranzacție evitată. Nicio dovadă că filtrul a salvat H12.
+
+Adaptor V3 L218–237 șterge memoria locală la readmiterea prin pauză. Main oferă și persistența opțională. În experimentul V4, NET control 43,7714 → V4P 41,3282 EUR și V4G 54,1454 → V4PG 45,2955. Efectul persistenței pe aceste două contraste este negativ. Alte configurații decât V3 multiorizont. Nu se poate atribui pierderea H12 resetării sau generaliza concluzia.
+
+### E415 — Contraexemplu verificabil pentru corelații, extensie E95
+
+CrossMarketIntelligenceEngine af1f7eabd15c78e5e082243e2f1f1261ac707439 identic V3 și main, L175–232,303–320. Două serii sintetice au același preț subiacent. A observat orar, B doar din două în două ore. În fiecare bloc, față de început, A ajunge la ±1% apoi ambele închid la ±0,6%, semnul alternând între blocuri. După 20 observații comune, formula necentrată pe ultima variație proprie compară ora a doua cu întregul bloc și dă −0,99995. Pe capete comune dă +0,99999997. Nu este necesară vreo diferență economică între active pentru această inversare.
+
+Program V3 L3092 transmite corelația clasamentului. În formula PortfolioCandidateRanker main, poziție B LONG risc 10 EUR, propunere A LONG risc 2 EUR, NET estimat 0,10 EUR. Corelația negativă este limitată la zero. Riscul marginal trece de la 0,198 la 2 EUR după aliniere, scorul de la 0,505 la 0,050. Un concurent cu raport constant 0,20 inversează ordinea. Port Python de formule, fără rulare C# integrală. Nu demonstrează încălcarea limitelor finale sau pierdere istorică.
+
+### E416 — Limite și explicații concurente
+
+Nu avem frecvența intervalelor nealiniate pe perechi active, rangurile efectiv inversate sau execuțiile schimbate. Dacă intervalele tuturor perechilor relevante coincid, acest mecanism nu explică rezultatul respectiv. Comparația pe capete comune sau excluderea exclusiv a actualizărilor nealiniate sunt alternative de diagnostic, fiecare cu altă acoperire. Datele deja studiate rămân Dev. Nicio selecție de piețe, prag sau intervenție executivă dedusă din aceste exemple.
+
+---
+
 ## Ediția 106 — E407–E411 | 28 decembrie 2026
 
 Continuă ed. 105 blob 9c7363dccffa9a323a0351dc4b7abbc53883ddf8. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Două rezumate SHA256 verificate față de manifest. Probe MXM_Ed106_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
