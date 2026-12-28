@@ -1,3 +1,41 @@
+## Ediția 98 — E367–E371 | 28 decembrie 2026
+
+Continuă ed. 97 blob 3f4afdd05975c67b329cb773383bc6845dcd79f6. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed98_probe.zip. UNDEMONSTRATED. Fără intervenție executivă.
+
+### E367 — Reconstrucția celulei ETHUSD B1 H8 înainte de septembrie
+
+Extind E365. Calibrator L131–166,241–286 și Program L519–525,1792–1800,3223–3226. La n actualizări w=25(1−0,96^n), p=min(1,w/10). În fiecare dintre lunile martie–iunie fără actualizări B1, cele 22 de închideri cumulate și toate mediile de pondere lunare permit un singur triplet neordonat (1,9,12). În iulie sunt trei actualizări, în august zero, în septembrie două. Condițiile E365 limitează tripletul din august la (2,9,14) sau (3,9,13). Monotonia fixează corespondența cheilor. Etichetele Low/Mid/High rămân necunoscute. În iulie setul posibil de indici pentru ponderi este 1,2,3,9,12,≥13. Am enumerat toate multiseturile pentru fiecare grup, la toleranțe pe suma ponderilor 1e−8 și 1e−6. În out indicele 13 al enumerării comprimă toate valorile ≥13.
+
+| Luna 2025 | Refuzuri din aceeași celulă B1 | Actualizări deja în celulă la evaluare |
+|---|---:|---|
+| Martie | 29 | 12 |
+| Aprilie | 23 | 12 |
+| Mai | 31 | 12 |
+| Iunie | 28 | 12 |
+| Iulie | 47 | 40 la 12 și 7 la ≥13 |
+| August | 48 | ≥13 |
+| Septembrie | 46 | ≥13 |
+
+În total 252 evaluări EDGE_CALIBRATOR_SHRINK, inclusiv cele 94 din E365. Nicio admitere inițială identificată în această celulă în cele șapte luni. 151 refuzuri înainte de saturația ponderii și 101 după. Nu sunt 252 tranzacții independente sau profituri pierdute. În iulie celula primește totuși cel puțin o actualizare. Regimul închiderii poate fi diferit de cel al intrării. Proveniența exactă cere legătura prin ID.
+
+### E368 — Când poate ajuta o prognoză mai mare
+
+R prognoză brută bps, μ și V media și varianța ponderate ale rezultatelor BRUT limitate la ±500, c=w/(20+w), α panta restrânsă de cod în [0,1], g=cα, U=0,25√(500+wV)/(20+w), d=c(c−g)μ−U. Calibratul C=max(0,gR+d). Scorul înainte de costuri este T[(1−p)R+pC], T încrederea. Codul folosește varianța rezultatelor, nu erorile individuale ale prognozei. La n=12, p=0,96822561, deci rămâne 3,1774% din R pe calea directă. La n≥13 dispare numai această cale. Pentru p=1, T>0, cost K≥0 și g>0, scorul depășește costul dacă R>(K/T−d)/g. Pentru g=0 și C=0 nicio creștere finită a lui R nu rezolvă blocajul la stare fixă. Alte chei au alte stări. Nu este dovada unui blocaj permanent.
+
+### E369 — Limită numerică pe cele 46 evaluări din septembrie
+
+La n≤14, g≤c(14)=0,35239803. Pentru fiecare C(R)=0, rezultă C(R+Δ)≤0,35239803Δ pentru Δ≥0. T=1. Înghețăm separat starea și costul fiecărei evaluări. Chiar cu R majorat cu 50% peste tot, media scorului minus cost este cel mult −5,9086 bps. Pentru medie strict pozitivă prin multiplicarea tuturor prognozelor ar fi necesară o majorare de peste 76,895% (medie brută peste aproximativ 110,28 bps față de 62,34). Condiție doar necesară pe media acestui grup selectat. Nu este țintă de optimizare, limită pe fiecare poziție sau rezultat de replay. Controale sintetice la n=14 în verify.py demonstrează două cazuri compatibile cu un zero la R=62,34, unul cu g=0 și unul cu g>0 care depășește costul de referință la R=250. Nu identifică panta istorică.
+
+### E370 — Ce putem identifica despre pantă în august
+
+În august starea rămâne fixă. Grupul de 50 refuzuri include 48 la p=1 și două la n=9. Folosind nenegativitatea și M=(1−p)R+pC, pentru cele 48 media R este cel puțin 115,7074 bps, iar media C este cel mult 0,5070 bps. Pentru μ²+V≤500², Cauchy–Schwarz dă U−c(c−g)μ ≤ hypot(c(c−g),0,25√w/(20+w))√(500²+500/w). Impunem g·media R ≤ media C plus această limită. Prin bisecție g≤0,21745 dacă n=13 sau ≤0,22723 dacă n=14. Sunt limite superioare pe panta înainte de tăierea la zero. Nu transferăm automat limitele din august după o actualizare.
+
+### E371 — Test propus pentru reluare
+
+Reconciliați cele 252 de evaluări pe ID, inclusiv regimul deciziei și cel al fiecărei închideri care actualizează cheia. Logați în Dev n,w,p,μ,V,varPred,covPredGross,α,g,d,U,R,C,T,K și scorul înainte de tăiere. Verificați dacă g=0 din varianța predicției ≤1e−6 sau covarianță nepozitivă, ori dacă g>0 și pragul implicit depășește semnalele disponibile. Măsurați separat eroarea predicției BRUT la H8 și rezultatul NET executabil al politicii de ieșire. Analizați intervalele suprapuse pe blocuri. Păstrați controlul, universul, protecțiile și separarea OOS. Nu umflați prognozele pentru a trece filtrul.
+
+---
+
 ## Ediția 97 — E362–E366 | 28 decembrie 2026
 
 Continuă ed. 96 blob c980ade404cbfe13a9f341dee17f78549764703f. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. Program.cs dc2200739bb7a03e6d24787a5d519f277cfaedbf, ExpAbFlags.cs 94317c6e3b4e1851ff8a1708f97cb4267d46857b. MXM_Ed97_probe.zip. UNDEMONSTRATED.
