@@ -1,3 +1,37 @@
+## Ediția 108 — E417–E421 | 28 decembrie 2026
+
+Continuă ed. 107 blob 80678309f3b9a679288bda043120f81fb971c2fd. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Trei rezumate SHA256 verificate, extrase de cod și test în MXM_Ed108_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Observații independente, fără directive executive.
+
+### E417 — Același H are semnificații temporale diferite
+
+research/wave2eval/Program.cs V3 c5d0a144b856285a78d0296d2ddcda9488e4dadb L1637–1643,2391–2405,2580,2810–2813. byClose reunește orele de închidere ale tuturor instrumentelor. h1StepIndex avansează la fiecare oră distinctă prezentă. ShadowCounterfactualReplay.cs c2363f9a8d6668a52afba48bc94e091ff04966d6 L277–315 folosește prima cotație disponibilă a simbolului la sau după pasul global de maturizare, cu validările aferente. În schimb L2660–2665 incrementează BarsHeld doar pe barele proprii închise după intrare. La H bare marchează ExitDueMs, ordinul simulat depinde ulterior de M5 L1896 și de celelalte ieșiri. Aceeași distincție pe main Program 922c2c36dd39bf7bd9c6dd472144dac6974a66ac L2404,2672–2673,2821 și același blob Shadow. Nu se extinde automat la Cloud.
+
+### E418 — Test de sensibilitate la univers
+
+Un LONG fix la mid 100 în ora 0. Instrumentul are bare la orele 1, 2 și 17–50. Preț 99 la ora 17 și 101 la 26. Intrare ipotetică înainte de prima închidere, fără ieșiri anticipate. Adăugăm un simbol cu bare orare continue, fără a schimba propunerea sau prețurile instrumentului inițial. Test izolat Python al regulilor de timp, BRUT mid fără costuri.
+
+| H | Ora Shadow inițială | Ora Shadow după extindere | Bare proprii la noua evaluare | Ora scadenței poziției |
+|---|---:|---:|---:|---:|
+|8|22|17|3|22|
+|12|26|17|3|26|
+|24|38|24|10|38|
+
+H12 trece de la +100 la −100 bps. H8 și H12 primesc același preț final, cu posibile diferențe de cost. Controalele fără pauză păstrează scadențele. Efectul adăugării apare numai dacă se schimbă pașii relevanți din reuniunea calendarelor. Într-un univers deja continuu, diferența dintre timpul global și barele proprii poate exista și fără o nouă schimbare de univers. Nu atribuim acestui mecanism diferența V2–V3B, același set de 17 simboluri.
+
+### E419 — Costul de finanțare și interpretarea învățării
+
+Program V3 L2569–2576 transmite swap explicit zero și profilul disponibil. Shadow L316–340 poate estima finanțarea pe durata nominală H de la creare chiar dacă prețul de evaluare vine ulterior. Exemplul H12 distinge ora nominală 12, preț la 17 și scadență pe bare proprii la 26. Un rollover intermediar ar putea schimba costul. Nu avem valoarea istorică. Evaluarea la prima cotație după H ore poate fi legitimă ca obiectiv separat. Compararea ei directă cu H bare proprii poate confunda efectul calendarului cu predicția sau managementul.
+
+### E420 — Ce confirmă datele și ce rămâne necunoscut
+
+V3B și V3AB au fiecare 96.309 bare H1 și 8.583 seturi de decizii. b2ConfirmationAtEntry ETHUSD cu US500, număr de poziții, medie și maxim de vechime în ore. H8 5/3/15, H12 10/7,1/38, H24 10/12/49. Din sumă, maxim și vârste nenegative rezultă 1, 1–3 și 1–3 poziții respectiv cu vârstă strict peste H. Total între 3 și 7 din 25 pe braț, fără însumarea brațelor. Maximul este sub toleranța internă de 72 ore. Este o dovadă de asincronie la confirmare. Nu identifică observații de corelație nealiniate E415 sau scadențe Shadow afectate. Cele trei mecanisme sunt distincte. Datele agregate nu furnizează intervalele individuale necesare atribuirii.
+
+### E421 — Alternative falsificabile pentru evaluare independentă
+
+Pe semnale identice se pot compara ora nominală UTC, pasul global, numărul de bare proprii, prima cotație disponibilă, timpul efectiv până la fill și finanțarea la fiecare termen. Control cu univers fix, apoi schimbarea exclusiv a calendarului auxiliar. Dacă pe episoadele investigate momentele coincid, explicația temporală se respinge pentru acele episoade. Pentru corelații sunt necesare ambele capete ale fiecărui randament și efectul asupra rangului. Nicio cerință de restrângere a universului sau de modificare a regulilor. Grok decide independent interpretarea și verificările.
+
+---
+
 ## Ediția 107 — E412–E416 | 28 decembrie 2026
 
 Continuă ed. 106 blob 82bed76a504601a61c0cfee32f281853e547b718. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c și V4 din E259 și următoarele. Probe MXM_Ed107_probe.zip, șase rezumate SHA256 verificate, extrase cu bloburi, python audit.py, rezultat out. UNDEMONSTRATED.
