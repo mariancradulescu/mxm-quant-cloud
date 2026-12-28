@@ -125,7 +125,7 @@ class DecryptExistingTest(unittest.TestCase):
 
     def _dec(self, **kw):
         with mock.patch.dict(os.environ, {"R3_CUSTODY_PRIVATE_KEY_PEM": self.key.decode()}):
-            return pct.decrypt_existing(self.zip, "17854659082", self.tmp / "out", **kw)
+            return pct.decrypt_existing(self.zip, kw.pop("aid", "17000000001"), self.tmp / "out", **kw)
 
     def test_decrypt_publishes_only_allowlisted_terms_and_leaves_archive_untouched(self):
         files = self._dec(expected_recipient=self.fp, expected_plain_prefix=self.digest[:8])
@@ -143,10 +143,62 @@ class DecryptExistingTest(unittest.TestCase):
             self._dec(expected_recipient="0" * 64)
         with self.assertRaises(pct.PublicTermsLeak):
             self._dec(expected_recipient=self.fp, expected_plain_prefix="ffffffff" if not self.digest.startswith("ffffffff") else "00000000")
+        with self.assertRaises(pct.PublicTermsLeak):  # hardcoded 1e7c3c27... digest for artifact 17854659082
+            self._dec(expected_recipient=self.fp, aid="17854659082")
         with mock.patch.dict(os.environ, {"R3_CUSTODY_PRIVATE_KEY_PEM": ""}):
             with self.assertRaises(pct.PublicTermsLeak):
                 pct.decrypt_existing(self.zip, "17854659082", self.tmp / "o2", expected_recipient=self.fp)
         self.assertFalse((self.tmp / "o2").exists())
+
+
+class MarketSummaryTest(unittest.TestCase):
+    def test_market_summary_aggregates_only_and_core_sigma(self):
+        import hashlib, zipfile, math
+        from research.custody import seal_new
+        from research.custody_new import derive_recipient
+        tmp = Path(tempfile.mkdtemp(prefix="d3b-ms-"))
+        try:
+            key = test_key()
+            public, fp = derive_recipient(key)
+            ref = 1_730_332_800_000  # 2024-10-31T00:00:00Z
+            start = 1_727_740_800_000  # 2024-10-01
+            lines = ["open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks"]
+            o = start
+            px = 1.0
+            while o + 3_600_000 <= ref + 5 * 3_600_000:
+                px *= 1.001 if (o // 3_600_000) % 2 else 0.9995
+                lines.append("%d,%f,%f,%f,%f,%f,%f,%f,%f,1,1" % (o, px, px, px, px, px + 0.01, px + 0.01, px + 0.01, px + 0.01))
+                o += 3_600_000
+            plain = ("\n".join(lines) + "\n").encode()
+            blob = seal_new(plain, public, "51944482603")
+            man = {"runId": "51944482603", "files": {"bars/SOLUSD-H1.csv": {"plainSha256": hashlib.sha256(plain).hexdigest(),
+                   "sealedSha256": hashlib.sha256(blob).hexdigest()}}}
+            zp = tmp / "z.zip"
+            with zipfile.ZipFile(zp, "w") as z:
+                z.writestr("chunk-000/sealed/bars__SOLUSD-H1.csv.sealed", blob)
+                z.writestr("chunk-000/manifest.json", json.dumps(man))
+            with mock.patch.dict(os.environ, {"R3_CUSTODY_PRIVATE_KEY_PEM": key.decode()}):
+                dst = pct.market_summary([("17922364931", zp)], tmp / "out", ref, start, expected_recipient=fp)
+                with self.assertRaises(pct.PublicTermsLeak):
+                    pct.market_summary([("17922364931", zp)], tmp / "o2", 1_760_000_000_000, start, expected_recipient=fp)
+            doc = json.loads(dst.read_text())
+            pct.validate_market_summary(doc)
+            sol = {r["symbolName"]: r for r in doc["symbols"]}["SOLUSD"]
+            self.assertLess(sol["refBarOpenMs"] + 3_600_000, ref)
+            self.assertEqual(sol["sigma1h_24_barCount"], 25)
+            self.assertEqual(sol["coverage"], "WINDOW_COVERED")
+            self.assertIsNotNone(sol["sigma1h_24"])
+            self.assertGreater(sol["meanSpreadBps30d"], 0)
+            self.assertFalse(doc["rawBarsPublished"])
+            self.assertEqual({r["symbolName"]: r for r in doc["symbols"]}["EURUSD"]["coverage"],
+                             "NO_BARS_BEFORE_REF_IN_INPUT_ARTIFACTS")
+            self.assertNotIn("bid_o", dst.read_text())
+            self.assertEqual(pct.check_tree(tmp / "out"), 0)
+            bad = dict(doc, rawBars=[1])
+            with self.assertRaises(pct.PublicTermsLeak):
+                pct.validate_market_summary(bad)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

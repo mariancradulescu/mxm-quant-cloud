@@ -23,7 +23,10 @@ client id/secret, registration timestamps, any account identifier or account-lev
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
+import io
+import math
 import json
 import os
 import re
@@ -203,14 +206,16 @@ def build_public_terms(specs: dict) -> dict:
 
 def check_tree(root: Path) -> int:
     """CLI/workflow guard: validate every public terms file under root; on ANY failure delete them all."""
-    files = sorted(p for p in root.rglob("public_contract_terms.json") if p.is_file())
+    names = ("public_contract_terms.json", "public_market_summary.json")
+    files = sorted(p for p in root.rglob("*") if p.is_file() and p.name in names)
     stray = sorted(p for p in root.rglob("*") if p.is_file() and "public" in p.relative_to(root).parts
-                   and p.name != "public_contract_terms.json")
+                   and p.name not in names)
     try:
         if stray:
             _fail("UNEXPECTED_PUBLIC_FILE")
         for p in files:
-            validate_public_terms(json.loads(p.read_text(encoding="utf-8")))
+            d = json.loads(p.read_text(encoding="utf-8"))
+            (validate_market_summary if p.name == "public_market_summary.json" else validate_public_terms)(d)
     except (PublicTermsLeak, ValueError) as exc:
         for p in files + stray:
             p.unlink(missing_ok=True)
@@ -222,6 +227,9 @@ def check_tree(root: Path) -> int:
 
 
 EXPECTED_RECIPIENT = "89ff6cd3fbc150cca22ab29ce69e912685ed708dac2fa1c6216463361a512a99"
+# Hardcoded expected plaintext digests (fail closed on mismatch). 17854659082 = run 51803212634 contract_specs.json
+# (8743 B, SOLUSD/XRPUSD/ADAUSD/DOGEUSD), confirmed read-only by QUANT from the public manifest.
+EXPECTED_PLAIN_SHA256 = {"17854659082": "1e7c3c275c193cc007e95ddec9e2728f849d190c4e1cd89729bfa0697b650b6f"}
 _SEALED_SPECS = re.compile(r"^((?:chunk-[0-9]{3}/)?)sealed/contract_specs\.json\.sealed$")
 
 
@@ -269,6 +277,8 @@ def decrypt_existing(zip_path: Path, artifact_id: str, out: Path, expected_recip
                     _fail("PLAIN_SHA256_MISMATCH")
                 if expected_plain_prefix and not digest.startswith(expected_plain_prefix):
                     _fail("PLAIN_SHA256_PREFIX_MISMATCH")
+                if artifact_id in EXPECTED_PLAIN_SHA256 and digest != EXPECTED_PLAIN_SHA256[artifact_id]:
+                    _fail("PLAIN_SHA256_HARDCODED_MISMATCH")
                 specs = json.loads(plain)
                 del plain
                 if specs.get("termsStatus") != "TERMS_CAPTURED":
@@ -290,6 +300,156 @@ def decrypt_existing(zip_path: Path, artifact_id: str, out: Path, expected_recip
         key = b""
 
 
+# ----------------------------------------------------------------------------- (c) market_summary
+MARKET_SUMMARY_SCHEMA = "mxm.broker.public-market-summary.v1"
+MARKET_SUMMARY_FILE = "public/public_market_summary.json"
+MARKET_SUMMARY_SYMBOLS = ("SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD", "EURUSD")
+DEV_END_MS = 1_759_276_800_000          # 2025-10-01T00:00:00Z: nothing at/after this instant is ever read (no OOS)
+HOUR_MS = 3_600_000
+_SEALED_BARS = re.compile(r"^((?:chunk-[0-9]{3}/)?)sealed/bars__([A-Za-z0-9._-]{1,24})-H1\.csv\.sealed$")
+SUMMARY_TOP = {"schema": STR, "refDateUtc": STR, "refDateMs": INT, "window30dStartUtc": STR, "readOnly": BOOL,
+               "orders": INT, "rawBarsPublished": BOOL, "closeRule": STR, "sigmaRule": STR, "priceRule": STR,
+               "sourceArtifactIds": "ints", "symbols": "summary"}
+SUMMARY_SYMBOL = {"symbolName": STR, "quoteCurrency": STR, "refClose": NUM, "refCloseBid": NUM, "refCloseAsk": NUM,
+                  "refBarOpenMs": INT, "sigma1h_24": NUM, "sigma1h_24_barCount": INT, "sigma1h_24_firstBarOpenMs": INT,
+                  "sigma1h_24_lastBarOpenMs": INT, "sigma1h_30d": NUM, "sigma1h_30d_barCount": INT,
+                  "sigma1h_30d_firstBarOpenMs": INT, "sigma1h_30d_lastBarOpenMs": INT, "sigma1h_30d_gapCount": INT,
+                  "meanSpreadBps30d": NUM, "coverage": STR, "barsAvailableBeforeRef": INT}
+
+
+def _sample_sigma(closes):
+    """Core-identical: sample stdev (n-1) of bar-to-bar log returns (CausalPistaBSignalEngine.Sigma)."""
+    rets = [math.log(b / a) for a, b in zip(closes, closes[1:])]
+    n = len(rets)
+    if n < 2:
+        return None
+    s = sum(rets); sq = sum(r * r for r in rets)
+    v = (sq - s * s / n) / (n - 1)
+    return math.sqrt(v) if v > 0 and math.isfinite(v) else None
+
+
+def validate_market_summary(doc) -> None:
+    if not isinstance(doc, dict):
+        _fail("NOT_OBJECT")
+    for k, v in doc.items():
+        if k not in SUMMARY_TOP:
+            _fail("KEY_NOT_ALLOWLISTED:summary-top")
+        kind = SUMMARY_TOP[k]
+        if kind == "ints":
+            if not isinstance(v, list) or any(type(x) is not int for x in v):
+                _fail("TYPE:" + k)
+        elif kind == "summary":
+            if not isinstance(v, list):
+                _fail("TYPE:symbols")
+            for row in v:
+                if not isinstance(row, dict):
+                    _fail("TYPE:summary-symbol")
+                for sk, sv in row.items():
+                    if sk not in SUMMARY_SYMBOL:
+                        _fail("KEY_NOT_ALLOWLISTED:summary-symbol")
+                    _check_scalar(SUMMARY_SYMBOL[sk], sv, sk, set(), set())
+                if row.get("symbolName") not in MARKET_SUMMARY_SYMBOLS:
+                    _fail("SYMBOL_NOT_ALLOWED")
+        else:
+            if k in ("closeRule", "sigmaRule", "priceRule"):
+                if not isinstance(v, str) or not _SAFE_DESC.fullmatch(v):
+                    _fail("UNSAFE_STRING:" + k)
+            else:
+                _check_scalar(kind, v, k, set(), set())
+
+
+def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_recipient: str = EXPECTED_RECIPIENT):
+    """Decrypt Dev H1 bars in memory and publish ONLY per-symbol aggregates (never raw bars, never >= 2025-10-01)."""
+    from research.custody import unseal_new
+    from research.custody_new import derive_recipient
+    if not (window_start_ms < ref_ms <= DEV_END_MS):
+        _fail("REF_DATE_OUTSIDE_DEV")
+    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+    bars = {s: {} for s in MARKET_SUMMARY_SYMBOLS}
+    try:
+        if derive_recipient(key)[1] != expected_recipient:
+            _fail("INSTALLED_KEY_RECIPIENT_MISMATCH")
+        for artifact_id, zip_path in zips:
+            with zipfile.ZipFile(zip_path) as z:
+                for name in z.namelist():
+                    m = _SEALED_BARS.match(name)
+                    if not m or m.group(2) not in bars:
+                        continue
+                    prefix, sym = m.group(1), m.group(2)
+                    manifest = json.loads(z.read(prefix + "manifest.json"))
+                    meta = (manifest.get("files") or {}).get("bars/%s-H1.csv" % sym) or {}
+                    blob = z.read(name)
+                    if hashlib.sha256(blob).hexdigest() != meta.get("sealedSha256"):
+                        _fail("SEALED_SHA256_MISMATCH")
+                    env = json.loads(blob)
+                    run_id = str(manifest.get("runId") or "")
+                    if env.get("version") != 2 or env.get("namespace") != "MXM_NEW_PEPPERSTONE_READ_ONLY_SOURCE" \
+                            or env.get("recipient") != expected_recipient or env.get("workflowRunId") != run_id:
+                        _fail("ENVELOPE_INVALID")
+                    plain = unseal_new(blob, key, run_id)
+                    if hashlib.sha256(plain).hexdigest() != meta.get("plainSha256"):
+                        _fail("PLAIN_SHA256_MISMATCH")
+                    for r in csv.DictReader(io.StringIO(plain.decode("utf-8"))):
+                        o = int(r["open_ms"])
+                        if o + HOUR_MS > DEV_END_MS:
+                            continue  # never OOS
+                        if o + HOUR_MS < ref_ms:  # closed strictly before ref_date
+                            bc, ac = float(r["bid_c"]), float(r["ask_c"])
+                            prev = bars[sym].get(o)
+                            if prev is not None and prev != (bc, ac):
+                                _fail("CONFLICTING_DUPLICATE_BAR")
+                            bars[sym][o] = (bc, ac)
+                    del plain
+        rows = []
+        for sym in MARKET_SUMMARY_SYMBOLS:
+            ser = sorted(bars[sym].items())
+            row = {"symbolName": sym, "quoteCurrency": sym[-3:], "barsAvailableBeforeRef": len(ser)}
+            if not ser:
+                row["coverage"] = "NO_BARS_BEFORE_REF_IN_INPUT_ARTIFACTS"
+                rows.append(row)
+                continue
+            mids = [(o, (b + a) / 2.0, b, a) for o, (b, a) in ser]
+            last = mids[-1]
+            row.update({"refClose": last[1], "refCloseBid": last[2], "refCloseAsk": last[3], "refBarOpenMs": last[0]})
+            s24 = mids[-25:]
+            sig = _sample_sigma([x[1] for x in s24]) if len(s24) == 25 else None
+            row.update({"sigma1h_24": sig, "sigma1h_24_barCount": len(s24), "sigma1h_24_firstBarOpenMs": s24[0][0],
+                        "sigma1h_24_lastBarOpenMs": s24[-1][0]})
+            w = [x for x in mids if x[0] >= window_start_ms]
+            if w:
+                gaps = sum(1 for a, b in zip(w, w[1:]) if b[0] - a[0] != HOUR_MS)
+                row.update({"sigma1h_30d": _sample_sigma([x[1] for x in w]), "sigma1h_30d_barCount": len(w),
+                            "sigma1h_30d_firstBarOpenMs": w[0][0], "sigma1h_30d_lastBarOpenMs": w[-1][0],
+                            "sigma1h_30d_gapCount": gaps,
+                            "meanSpreadBps30d": sum((x[3] - x[2]) / x[1] * 1e4 for x in w) / len(w)})
+            full = w and w[0][0] - window_start_ms < HOUR_MS * 2 and ref_ms - (w[-1][0] + HOUR_MS) <= HOUR_MS * 2
+            row["coverage"] = "WINDOW_COVERED" if full else "WINDOW_PARTIAL"
+            rows.append(row)
+        from datetime import datetime, timezone
+        iso = lambda ms: datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        doc = {"schema": MARKET_SUMMARY_SCHEMA, "refDateUtc": iso(ref_ms), "refDateMs": ref_ms,
+               "window30dStartUtc": iso(window_start_ms), "readOnly": True, "orders": 0, "rawBarsPublished": False,
+               "closeRule": "last H1 bar with close time strictly before refDate; mid = (bid_c + ask_c) / 2",
+               "sigmaRule": ("sample stdev (n-1) of H1 bar-to-bar log returns of mid close; sigma1h_24 = last 24 "
+                             "returns (25 bars), Core CausalPistaBSignalEngine.Sigma B2ShortVolBars = 24; sigma1h_30d "
+                             "= all bars from window30dStart closing before refDate"),
+               "priceRule": "Dev window only; bars closing after 2025-10-01T00:00:00Z are never read",
+               "sourceArtifactIds": [int(a) for a, _ in zips], "symbols": rows}
+        validate_market_summary(doc)
+        dst = out / MARKET_SUMMARY_FILE
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        return dst
+    except PublicTermsLeak:
+        raise
+    except Exception as exc:
+        raise PublicTermsLeak("MARKET_SUMMARY_FAILED:" + type(exc).__name__) from None
+    finally:
+        key = b""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -301,9 +461,33 @@ def main(argv=None) -> int:
     d.add_argument("--out", required=True)
     d.add_argument("--expected-recipient", default=EXPECTED_RECIPIENT)
     d.add_argument("--expected-plain-prefix", default="")
+    ms = sub.add_parser("market-summary")
+    ms.add_argument("--zip", action="append", required=True, help="artifactId=path, repeatable")
+    ms.add_argument("--out", required=True)
+    ms.add_argument("--ref-date", default="2024-10-31T00:00:00Z")
+    ms.add_argument("--window-start", default="2024-10-01T00:00:00Z")
     args = ap.parse_args(argv)
     if args.cmd == "check-tree":
         return check_tree(Path(args.root))
+    if args.cmd == "market-summary":
+        from datetime import datetime, timezone
+        def ts(v):
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", v):
+                raise SystemExit("MXM_MARKET_SUMMARY_TIMESTAMP_INVALID")
+            return int(datetime.strptime(v, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000)
+        zips = []
+        for item in args.zip:
+            aid, _, path = item.partition("=")
+            if not re.fullmatch(r"[0-9]{6,20}", aid):
+                raise SystemExit("MXM_MARKET_SUMMARY_ARTIFACT_ID_INVALID")
+            zips.append((aid, Path(path)))
+        try:
+            dst = market_summary(zips, Path(args.out), ts(args.ref_date), ts(args.window_start))
+        except PublicTermsLeak as exc:
+            print("MXM_MARKET_SUMMARY_FAILED " + str(exc), file=sys.stderr)
+            return 1
+        print("MXM_MARKET_SUMMARY_OK " + dst.name)
+        return 0
     try:
         files = decrypt_existing(Path(args.zip), args.artifact_id, Path(args.out), args.expected_recipient,
                                  args.expected_plain_prefix)
