@@ -1,3 +1,65 @@
+## Ediția 127 — E501–E502 | 29 decembrie 2026
+
+**Diagnostic sintetic, fără intervenții în produs.** Main CausalCompactAlphaSignalEngine.cs 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0, L22–25, 334–364, 560–605, 760–843, 899–924. Extindere E499. Ponderea 1/H reduce contribuția fiecărei etichete suprapuse. Formula seBeta folosește varianțe reziduale pe orizont și un numitor comun, fără termeni expliciți de covarianță între simboluri, orizonturi sau erori la momente diferite. Testăm comportamentul aproximării fără a presupune o probabilitate nominală de acoperire pentru LcbZ=0,25.
+
+### E501 · Aceeași greutate cumulată poate ascunde dispersii foarte diferite
+
+4096 traiectorii per configurație, 1200 pași orari fiecare, o clasă, randamente simple normale fără predictibilitate, volatilitate cunoscută 10 bps/oră, corelație contemporană rho, origine inițială t=0. Scor impus +1 independent de randamente. Transcriere a actualizării și pooling-ului cu scor de modul 1, nu întregul generator. O singură evaluare la capătul fiecărei traiectorii. Testul T este |beta| > 0,25 seBeta + 0,05, adică predicatul de avantaj pozitiv cu sens bidirecțional și cost egal cu 5% din sigma orizontului. Nu este win rate, frecvență de ordine sau eroare nominală de test. Raportul D este deviația standard empirică a pantei împărțită la media seBeta, nu o măsură completă de calibrare condițională.
+
+H | simboluri | rho | SD(beta) | medie seBeta | D | T
+---|---:|---:|---:|---:|---:|---:
+12 | 1 | — | 0,076897 | 0,089101 | 0,86 | 34,81%
+12/24/48 | 1 | — | 0,108257 | 0,071054 | 1,52 | 53,27%
+12/24/48 | 4 | 0 | 0,060514 | 0,037734 | 1,60 | 32,18%
+12/24/48 | 4 | 0,5 | 0,096626 | 0,037723 | 2,56 | 53,27%
+12/24/48 | 4 | 1 | 0,122265 | 0,037716 | 3,24 | 61,79%
+
+În ultimele trei rânduri suma ponderilor este aceeași 671,853089. Patru copii identice constituie un control extrem. Multiplicarea observațiilor schimbă și influența priorului, deci diferența față de un singur simbol nu este atribuită exclusiv erorii standard. Comparația la n=4 izolează mai bine dependența transversală. Schimbarea orizonturilor modifică și ponderile, regularizarea și maturizarea.
+
+### E502 · Contraprobă: efectul depinde de persistența scorului
+
+Patru copii identice, toate orizonturile, aceleași piețe sintetice. Scor comun ±1 independent de piață, semn aleator nou la începutul fiecărui bloc de k ore (poate coincide cu precedentul). k=1,12,48: D=0,652 / 2,010 / 2,790, T=1,66% / 43,58% / 56,47%. Alternanța deterministă la 6 ore, control special cu anulare pe ferestre multiplu de 12, D=0,082 și T=0. Un multiplicator universal de penalizare nu e justificat. Aceleași costuri relative și aceleași ponderi nu echivalează cu aceeași precizie. Nu deducem că semnalele reale sunt lipsite de avantaj sau că acestea sunt ratele native. Verificarea utilă este pe scorurile cauzale observate și motorul C# complet, cu controale de duplicare, resampling pe blocuri temporale comune între simboluri, evaluări ulterioare separate pe H și clasă, NET, raport câștig/pierdere, DD și HARD21. Fără praguri noi din aceste rezultate.
+
+Reproducere NumPy 2.3.5, preț relativ prin raport minus unu, algebric echivalent, nu identitate bit cu bit. Coloane după parametri: greutate, media beta, SD beta, media seBeta, D, T.
+```python
+import numpy as np
+def run(H,n,rho,flip=False):
+    rng=np.random.default_rng(501)
+    out=[]
+    for block in range(16):
+        N=256
+        p=np.ones((49,n,N))
+        W=np.zeros(len(H))
+        U=np.zeros((len(H),N))
+        V=np.ones_like(U)
+        for t in range(1,1201):
+            z=rng.standard_normal((1,N))*np.sqrt(rho)+rng.standard_normal((n,N))*np.sqrt(1-rho)
+            p[t%49]=p[(t-1)%49]*(1+.001*z)
+            for i,h in enumerate(H):
+                if t<h: continue
+                x=(-1)**((t-h)//6) if flip else 1
+                eta=1/(1500*h)
+                W[i]*=1-eta
+                U[i]*=1-eta
+                Y=np.clip((p[t%49]/p[(t-h)%49]-1)/(.001*np.sqrt(h)),-4,4)
+                for y in Y:
+                    e=y-U[i]*x/(W[i]+30)
+                    V[i]=np.clip((1-eta)*V[i]+eta*e*e,.0001,16)
+                    W[i]+=1/h
+                    U[i]+=x*y/h
+        b=U.sum(0)/(W.sum()+30)
+        se=np.sqrt((V*W[:,None]).sum(0)/W.sum()/(W.sum()+30))
+        out.append(np.array([b,se]))
+    b,se=np.hstack(out)
+    print(H,n,rho,flip,*[round(float(z),6) for z in [W.sum(),b.mean(),b.std(ddof=1),se.mean(),b.std(ddof=1)/se.mean(),np.mean(abs(b)>.25*se+.05)]],flush=True)
+run([12],1,0)
+for n,r in [(1,0),(4,0),(4,.5),(4,1)]:run([12,24,48],n,r)
+run([12,24,48],4,1,True)
+```
+Pentru cele trei controale aleatoare reluați definiția funcției, inserați înainte de p=np.ones în bucla block linia `sg=np.random.default_rng(8000+block).choice([-1.,1.],size=(1201,N))`, înlocuiți expresia pentru x cu `x=sg[(t-h)//flip]` și rulați exclusiv `for k in (1,12,48):run([12,24,48],4,1,k)`.
+
+---
+
 ## Ediția 126 — E499–E500 | 29 decembrie 2026
 
 Audit de model, fără intervenții în produs. Main verificat prin API: NativeExecutiveAuthority e1d5e0cfb2a684190ba1da4e68f0cbecb2ff26f5 L186–227,285–305 și CausalCompactAlphaSignalEngine 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0. CompactAlpha cu valorile implicite, nu toate motoarele sau campaniile istorice. Teste de formulă, fără rulare nativă, fără date de piață și fără atribuire de pierdere.
