@@ -12,9 +12,12 @@ using Mxm.Replay.CleanSlate;
 internal static class CtraderParityUnexecutedActiveCloseChecks
 {
     private const long HourMs = 3_600_000L;
-    private const long DecisionTs = 2_160_000_000L; // manager CLOSE on CS-6, entry CS-16 decided on the same close
+    // Wave 1A-2 re-baseline: the entry decided on the same close is the same EURUSD/h12 entry; its sequence id moved CS-16 -> CS-20
+    // because the NET/σ family breaker trips on this fixture's two-sided spike stop-outs and admits four extra minimum-volume
+    // positions between ReduceTs and DecisionTs (ids are a position counter, not an identity of the decision).
+    private const long DecisionTs = 2_160_000_000L; // manager CLOSE on CS-6, entry CS-20 decided on the same close
     private const string CloseId = "CS-6";
-    private const string EntryId = "CS-16";
+    private const string EntryId = "CS-20";
     private const long ReduceTs = 2_026_800_000L;   // manager REDUCE on CS-7, entry CS-8 decided on the same close
     private const string ReduceId = "CS-7";
     private const string ReduceEntryId = "CS-8";
