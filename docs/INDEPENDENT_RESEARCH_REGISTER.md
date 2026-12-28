@@ -1,3 +1,49 @@
+## Ediția 101 — E382–E386 | 28 decembrie 2026
+
+Continuă ed. 100 blob 162d743c464c27d4871878448e3b209fb63386c0. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed101_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
+
+### E382 — Ordinea filtrelor în Wave2 H1
+
+Program.cs istoric dc2200739bb7a03e6d24787a5d519f277cfaedbf L2835–2870,3083–3111. Concurenții pentru rotație și clasamentul folosesc prognoza brută minus costuri preliminare. PortfolioCandidateRanker L186–240 cere NET preliminar pozitiv și ordonează după raportul la riscul marginal. Ulterior, Program L3184–3266 folosește încrederea T, calibrarea și costul inclusiv rezerva pentru stop. Pozitiv la clasament nu implică pozitiv la alocator. Clasamentul nu consumă direct T și prognoza calibrată ale pasului curent. Istoricul poate influența indirect cartea de poziții, prețurile de referință, costurile și riscul disponibil. Refuzul prin semn precede dimensionarea. Nu deduceți că fiecare candidat respins a deplasat altul. Numai 8 refuzuri directe de direcție opusă în V2, inclusiv conflictele cu poziții deschise, fără atribuire individuală la blocarea din clasament.
+
+### E383 — Separarea refuzurilor la costul observat
+
+În cele 2314 evaluări V2 ajunse la alocator, 1510 refuzuri REJECT_NO_NET_EDGE (65,25%). ExpEd60Forensic L109–139,299–309. R brut, M amestec după calibrare înainte de T, K cost estimat la cotația evaluată. Partiție după etichetă și contorul trustBelowOne.
+
+| Configurație | Total refuzuri de semn | M≤K<R, T=1 | M≤K<R, T<1 | MT≤K<M | Memorie cost stop |
+|---|---:|---:|---:|---:|---:|
+| B C1off |794|295|381|102|16|
+| B C1on |1458|885|408|143|22|
+| V2 C1off |877|211|415|238|13|
+| V2 control |1510|892|410|194|14|
+| V4G |891|579|144|155|13|
+
+În V2, la cotație și stare fixe, 892 de comparații devin pozitive prin înlocuirea exclusivă a lui M cu R și 194 prin neutralizarea exclusivă a lui T. Pentru cele 410 cazuri cu ambele ajustări, RT nu este cunoscut individual. Cele 14 rămase urmează definiția secvențială ED60. Nu rezultă admitere după dimensionare, marjă, recotarea comisioanelor sau selecția finală și nici profit. Cele cinci brațe împart istoricul.
+
+### E384 — FX și crypto diferă
+
+În V2 control toate cele 505 refuzuri de semn FX au T=1 și M≤K<R. În crypto doar 95 din 509 aparțin acestui grup și 325 din 509 au M≤K<R cu T<1. Totalul de 892 include și energie 182, indici Asia 84, acțiuni 24 și alți indici 2. Pentru datele FX nu are suport ipoteza că refuzurile specifice de semn ar fi fost rezolvate schimbând doar încrederea. Nu confundați cele 892 cu întregul grup de 1302 din ED60 p2. Rezultatele shadow negative ale grupului larg rămân relevante, dar nu identifică media subgrupului separat aici. Păstrați referința.
+
+### E385 — Traseul către management și un contraexemplu
+
+Program L3324–3326,3395 memorează separat avantajul NET estimat la volumul decis și prognoza brută. La gestionare, L2911–2929 pornește de la NET inițial scalat cu orizontul rămas. Semnalul aliniat poate înlocui reziduul cu EdgeLcbBps (Pista B L251–257, jumătate din prognoza brută), înainte de eventuala ajustare de orizont. Ramura de captură folosește NET inițial scalat după reduceri, chiar când reziduul a fost înlocuit. Manager L282–325,486–502. Pista A poate prelua decizia anterior. Zero rotații decise sau executate în cele cinci brațe.
+
+Calcul sintetic Decimal limitat la dimensionare și captură. N minim 250 EUR, ask 250,0125, sigma 50 bps, stop 67,5 bps, rezervă 1 bp, gap 2%, WCL 6,71275 EUR, equity și peak 300, carte liberă, marjă suficientă, grilă de un minim, breaker inactiv, M=10 bps, K=2 bps. Mișcare NET nerealizată +4 bps, fără declanșator de volatilitate sau prioritate superioară. Nu este un replay al unui instrument real.
+
+| T | NET anticipat bps | Multipli minimi | NET inițial EUR | Profit curent EUR | Prag captură EUR | Reducere în multipli |
+|---|---:|---:|---:|---:|---:|---:|
+|1|8|5|1,00|0,50|0,65|0|
+|0,70|5|3|0,375|0,30|0,25|1|
+|0,61|4,10|2|0,205|0,20|0,25|0|
+
+Efectul este nemonoton. La volum mic domină minimul de 0,25 EUR, la volum mare domină 65% din avantajul inițial. Testul nu demonstrează frecvența sau impactul monetar al fenomenului în ED60.
+
+### E386 — Test de propagare propus
+
+La reluare păstrați controlul, atașați același ID de oportunitate și ID-ul poziției de la clasament la ieșire. Pentru fiecare verigă raportați primul punct de divergență și efectul la aceeași stare, apoi separat evoluția portofoliului cu stări independente. În FX verificați prioritar ținta calibratorului și regimul de învățare. În crypto calculați și RT−K pe ID. Urmăriți prețul de recotare, volumul, pragul de captură, semnalul care a înlocuit reziduul și sursa deciziei de reducere. Verificați pe date Dev rezultatele realizate ale subgrupurilor, fără relaxări automate, restrângeri de univers, OOS sau operațiuni reale.
+
+---
+
 ## Ediția 100 — E377–E381 | 28 decembrie 2026
 
 Continuă ed. 99 blob b8c2fb381e940a3db141e76194e4658e6f6d6cd4. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed100_probe.zip, python audit.py din directorul extras, rezultat out. UNDEMONSTRATED. Reconstrucție pe agregate, fără ordine, OOS sau rulare nouă.
