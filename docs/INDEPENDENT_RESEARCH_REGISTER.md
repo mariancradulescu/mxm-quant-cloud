@@ -1,3 +1,81 @@
+## Ediția 128 — E503–E504 | 29 decembrie 2026
+
+Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0 L560–605,606–740,760–863,899–974. Transcriere Python/NumPy a caracteristicilor, maturizării, regresiei și predicatelor H24, câte un simbol per istorie, orizonturi comune 12/24/48. Bare orare continue, high/low între deschiderea și închiderea barei, 1600 prețuri de istoric, 512 istorii independente în fiecare braț, aceleași istorii între brațe. Cost total sintetic în bps, swap zero. Numărări la un ceas fix, nu ordine, tranzacții, win rate, HARD21 sau estimare de profit. În ferestrele testate pragul de greutate 30 este satisfăcut după încălzire. Nu s-au rulat C# sau date broker.
+
+### E503 · Persistența după o mișcare consumată
+
+La 24 h după salt +1% și platou exact, dintre 512 istorii trec predicatele H24 cu cost 5 bps 78 LONG, 106 SHORT. Fără salt, același platou 18/30. La +47 h, cu salt 64/97, la +48 h 28/34. Saltul părăsește randamentul pe 48 bare, dar rămâne în volatilitatea calculată pe 72 randamente. La +24 h pe platou, continuarea ulterioară fixată încă 24 h plată nu oferă mișcare terminală în niciun sens. Controale cu derivă după salt +2 bps/oră respectiv −2 bps/oră, la +24 h 105/134 și 27/37. Sensul depinde de semnul pantei estimate și de scor. Scor pozitiv nu înseamnă automat LONG. Absența unui randament ulterior în platoul impus este prin construcție, nu dovadă de epuizare previzibilă pe piețe.
+
+### E504 · Separarea volatilității de restul prognozei
+
+Randamente ulterioare identice între brațe, normale independente cu medie zero și sigma 10 bps. Spre deosebire de platou, piața continuă să fluctueze. La +24 h, cost 5 bps: control 70, salt 141, din care 105 noi, 34 pierdute față de control. Înlocuind doar sigma folosită la evaluare cu cea din brațul cu salt, păstrând scorul, beta și se din control, trec 129. Invers, scor/beta/se din brațul cu salt și sigma control dau 90. Efectele nu sunt aditive. La cost 2 bps cele patru valori în ordinea control, numai sigma schimbată, numai restul schimbat, salt integral sunt 173/214/211/244, iar la 10 bps 11/51/13/57. Din formulă, la coeficient pozitiv fix, sigma mai mare crește avantajul în bps și reduce raportul cost/sigma. Efectul persistă la +47 h (81/129/83/141 la 5 bps). Nu atribuim această diferență profitului sau erorilor istorice. Fără recomandare de cooldown ori penalizare universală.
+
+Test Dev: clasificați cauzal contribuția mișcării trecute la varianța pe 72 bare și vechimea ei. Pentru aceeași clasă, H, direcție, scor și cost comparabile, măsurați separat evoluția executabilă ulterioară, excursia adversă, NET gestionat, raport câștig/pierdere și frecvența săptămânală. Includeți continuări și inversări și controlați dependența ferestrelor. Dacă avantajul viitor justifică emisiile suplimentare, păstrați mecanismul. Reproducere numerică, calcule vectorizate, fără pretenție de identitate bit cu bit:
+
+```python
+import numpy as np
+N=512; T=1600
+r=np.random.default_rng(503).normal(0,.001,(T,N))
+p0=100*np.cumprod(1+r,axis=0)
+H=[12,24,48]
+def calc(jump,drift):
+ p=np.vstack([p0,p0[-1]*(1+jump)*noise])
+ R=np.diff(p,axis=0)/p[:-1]
+ mu=None;W=np.zeros(3);U,V,E=np.zeros((3,3,N));E[:]=1
+ hist={};res={}
+ for t in range(240,len(p)):
+  for i,h in enumerate(H):
+   eta=1/(1500*h)
+   U[i]*=1-eta; V[i]*=1-eta; W[i]*=1-eta
+   if t-h in hist:
+    x,vol=hist[t-h]
+    y=np.clip((p[t]/p[t-h]-1)/np.maximum(vol*np.sqrt(h),1e-4),-4,4)
+    e=y-U[i]*x/(V[i]+30)
+    E[i]=np.clip((1-eta)*E[i]+eta*e*e,1e-4,16)
+    U[i]+=x*y/h;V[i]+=x*x/h;W[i]+=1/h
+  sd=lambda h:R[t-h:t].std(axis=0,ddof=1)
+  vol=sd(72)
+  if not np.any(vol>0):continue
+  assert np.all(vol>0)
+  momentum=lambda h:(p[t]/p[t-h]-1)/np.maximum(sd(h)*np.sqrt(h),1e-5)
+  a=p[t-72:t+1];hi=a.max(0);lo=a.min(0)
+  raw=np.array([momentum(48),momentum(240),(2*p[t]-hi-lo)/(hi-lo)])
+  if mu is None:mu=raw.copy();var=np.ones_like(mu);continue
+  d=raw-mu
+  z=np.clip(d/np.sqrt(var),-3,3)
+  mu+=d/336;var=np.maximum(335/336*var+d*(raw-mu)/336,1e-12)
+  if t<312:continue
+  x=(z*np.array([.4,.35,.25])[:,None]).sum(0)
+  hist[t]=(x,vol)
+  if t<T:continue
+  beta=U.sum(0)/(V.sum(0)+30)
+  se=np.sqrt((E*W[:,None]).sum(0)/W.sum()/(V.sum(0)+30))
+  sig=vol*np.sqrt(24)*10000
+  edge=(abs(beta*x)-.25*se*abs(x))*sig-5
+  ok=(abs(x)>=.45)&(5/sig<=.2)&(edge>0)&(W.sum()>=30)
+  res[t-T]=(x,beta,se,sig)
+ return res
+for j,d in [(0,0),(.01,0),(.01,.0002),(.01,-.0002)]:
+ noise=(1+d)**np.arange(73)[:,None]
+ b=calc(j,d)
+ for k in (24,47,48):
+  x,beta,se,s=b[k]
+  ok=(abs(x)>=.45)&(5/s<=.2)&((abs(beta*x)-.25*se*abs(x))*s>5)
+  print(j,d,k,int(sum(ok&(beta*x>0))),int(sum(ok&(beta*x<0))))
+noise=np.vstack([np.ones(N),np.cumprod(1+np.random.default_rng(504).normal(0,.001,(72,N)),axis=0)])
+a=calc(0,0);b=calc(.01,0)
+def check(z,s,c):
+ x,beta,se,_=z
+ return (abs(x)>=.45)&(c/s<=.2)&((abs(beta*x)-.25*se*abs(x))*s>c)
+for k in (0,24,47,48):
+ for c in (2,5,10):
+  print(k,c,[int(check(z,w[3],c).sum()) for z,w in [(a[k],a[k]),(a[k],b[k]),(b[k],a[k]),(b[k],b[k])]])
+u=check(a[24],a[24][3],5);v=check(b[24],b[24][3],5)
+print('new lost',sum(v&~u),sum(u&~v))
+```
+
+---
+
 ## Ediția 127 — E501–E502 | 29 decembrie 2026
 
 **Diagnostic sintetic, fără intervenții în produs.** Main CausalCompactAlphaSignalEngine.cs 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0, L22–25, 334–364, 560–605, 760–843, 899–924. Extindere E499. Ponderea 1/H reduce contribuția fiecărei etichete suprapuse. Formula seBeta folosește varianțe reziduale pe orizont și un numitor comun, fără termeni expliciți de covarianță între simboluri, orizonturi sau erori la momente diferite. Testăm comportamentul aproximării fără a presupune o probabilitate nominală de acoperire pentru LcbZ=0,25.
