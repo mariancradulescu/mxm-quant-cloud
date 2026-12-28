@@ -1,3 +1,33 @@
+## Ediția 97 — E362–E366 | 28 decembrie 2026
+
+Continuă ed. 96 blob c980ade404cbfe13a9f341dee17f78549764703f. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. Program.cs dc2200739bb7a03e6d24787a5d519f277cfaedbf, ExpAbFlags.cs 94317c6e3b4e1851ff8a1708f97cb4267d46857b. MXM_Ed97_probe.zip. UNDEMONSTRATED.
+
+### E362 — Atribuirea la instrument
+
+ExpAbFlags L176–206, Program L2643,2687–2705,2772–2821. Singurele crypto din acest braț sunt BTCUSD și ETHUSD. BTCUSD are 186 emise, zero transmise pentru intrare, ETHUSD 725 emise și 719 transmise. B1 H8 folosește BTCUSD ca lider și ETHUSD ca instrument urmărit. BTC contribuie informațional. Ambele familii Crypto B1 H8 și B2 H24 ajunse la alocator aparțin ETHUSD în această probă. Fără concluzie de excludere a altor instrumente.
+
+### E363 — Când se poate folosi martorul de clasă
+
+Program L1744–1746,1795–1800,2602–2605,3184–3185. Aceleași observații în aceeași ordine și configurație, simbol unic după filtrare. Fără retrogradare la cele două chei de clasă, deci fără resetare diferențială prin expirare. Factor A oprit. În aceste condiții starea de clasă permite reconstrucția încrederii de simbol la sfârșit de lună. Încrederea din timpul evaluărilor se citește separat din ED60. Verificarea ponderilor și a ieșirilor terminale pe luni reconciliază B1 27 închideri/529 shadow și B2 12/135.
+
+În iunie 2025, B1 are 45 maturizări shadow, zero închideri terminale, încrederea la final crește de la 0,4215 la 0,5488. B2 în septembrie are 12 shadow și zero închideri, 0,2500 → 0,2997. Încrederea se poate redresa fără execuții închise suplimentare. Nu deduceți că întreaga revenire din iulie B1 a fost doar shadow, există trei închideri.
+
+### E364 — Separarea celor două mecanisme active
+
+În septembrie B1 53/53 evaluări cu T=1. Dintre ele, 46 cu prognoză BRUT medie 62,3421 bps, cost mediu 16,8932, pondere de calibrare 1 și rezultat calibrat zero. Media zero a scorurilor nenegative implică zero pentru fiecare la precizia raportării. Restul sunt șase admiteri inițiale breaker la minim și un refuz de frontieră. În B2 toate 12 au T<1, media 0,2565. Cinci depășesc costul înainte de aplicarea încrederii și nu îl mai depășesc după. Celelalte șapte sunt deja sub sau la cost înaintea încrederii. Cauzalitate aritmetică locală la cotația observată, fără concluzie despre profit sau admitere finală.
+
+### E365 — Concentrare într-o singură celulă B1
+
+Canalul shadow direct al calibratorului închis, D2 inactiv, total 141 observații egal cu 141 ieșiri integrale. B1 are 25 actualizări până la sfârșit de iulie, zero în august și două în septembrie. Cele trei regimuri au p(n)=min(1,(1−0,96^n)/0,4). Pentru fiecare grup de N evaluări comparăm suma ponderilor cu N ori media raportată. Enumerare la toleranțe pe sumă 1e−8 și 1e−6. În septembrie cele șase admiteri au unica distribuție n=(3,4,4,4,4,9), refuzul de frontieră n=9, cele 46 refuzuri cu p=1 implică n≥13. Prin enumerarea stărilor din august și celor două actualizări ulterioare, condițiile necesare lasă la sfârșit de august doar (2,9,14) sau (3,9,13), până la permutare. În toate traseele rămâne o singură celulă cu n≥13. În august 48 din cele 50 refuzuri EDGE_CALIBRATOR_SHRINK provin din ea, două din n=9. Cele două admiteri inițiale din august provin din n=9.
+
+Prin urmare 94 dintre cele 105 evaluări B1 din aceste două luni sunt refuzuri concentrate în aceeași celulă matură. Nu atribuim scor individual zero celor 48 din august. Nu cunoaștem eticheta Low/Mid/High. Reconstrucția depinde de cheile și fluxul de actualizare observate, fără identificarea cronologiei unice. Fișierul out listează întâi luna, ieșirile, maturizările, evaluările, numărul cu T<1, media T la evaluări și T la final, precedate de orizont.
+
+### E366 — Test pentru reluare
+
+În Dev legați cele 94 ID-uri de regimul la predicție și la actualizare, orizont, rezultat BRUT la H8, cost executabil, capacitate și politica reală de ieșire. Includeți celelalte 11 drept comparație descriptivă, fără a presupune comparabilitate. Verificați dacă cele două închideri din septembrie au alimentat celula matură. Comparați separat eroarea prognozei brute, a mediei calibrate și scorul prudent după penalizare. Folosiți blocuri temporale pentru episoadele suprapuse. Un scor zero poate proteja capitalul. Efectul asupra portofoliului cere replay pereche. Fără praguri noi, OOS, ordine sau intervenție executivă.
+
+---
+
 ## Ediția 96 — E357–E361 | 28 decembrie 2026
 
 Continuă ed. 95 blob 17774ba637920bca5212b7181ccfadd4739b9f83. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed96_probe.zip. UNDEMONSTRATED.
