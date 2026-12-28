@@ -1,3 +1,39 @@
+## Ediția 100 — E377–E381 | 28 decembrie 2026
+
+Continuă ed. 99 blob b8c2fb381e940a3db141e76194e4658e6f6d6cd4. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed100_probe.zip, python audit.py din directorul extras, rezultat out. UNDEMONSTRATED. Reconstrucție pe agregate, fără ordine, OOS sau rulare nouă.
+
+### E377 — Legătura FX dintre intrare și actualizare
+
+Extind E373 și reconstrucția anterioară a ponderilor FX B2 H24. În B C1on, V2 control și V4G, la început de 28 aprilie și 30 iunie 2025, soldul cumulat al deschiderilor minus închiderile integrale și soldul admiterilor finale minus neexecutări și deschideri sunt zero. Lanț ID complet. Din aprilie până în septembrie inclusiv există numai două ieșiri FX în fiecare braț, EURUSD în iunie și august. Zero tranșe parțiale FX pe întregul ED60 în aceste brațe. Calibratorul are câte o observație pe ieșire integrală la nivel de rulare, fără canal shadow direct sau D2.
+
+Inversia p(n)=min(1,(1−0,96^n)/0,4) la toleranțe pe sumă de 1e−8 și 1e−6 reproduce stările (5,6,N) în aprilie și mai, (5,6,N+1) în iulie, (5,6,N+2) în septembrie. N=14 V2, 15 B C1on și 16 V4G. Numai ultima cheie a primit cele două actualizări. În toate lunile aprilie–septembrie, inclusiv cele cu actualizări, ponderile celor trei chei sunt constante, ultima fiind saturată. Enumerarea compoziției fiecărui grup de admiteri la alocator exclude complet ultima cheie. Acest superset al intrărilor și soldurile zero elimină alternativa unei intrări mai vechi în aceeași cheie.
+
+### E378 — Ambele semne ajung în alt regim
+
+În iunie unica admitere FX la alocator este cu n=5 în fiecare braț. În august B C1on admite inițial 3 la n=5, V2 admite 3 la n=5 și 2 la n=6, V4G admite 3 la n=5 și 13 la n=6. În V4G sunt și două admiteri inițiale în iulie, tot din cele două chei. Nu atribuim arbitrar un n precis execuției din august. NET la închidere în iunie −3,482013 EUR în toate brațele, august +3,374443 EUR în V2 și V4G, +0,815765 EUR în B C1on. Calibratorul primește BRUT normalizat. Două luni cu transfer în fiecare configurație, pe istoric comun. Nu sunt șase probe independente și nu rezultă că transferul este cauza pierderilor.
+
+### E379 — Inversare individuală demonstrabilă la AMD.US
+
+V2 control B2 H24. După reperul de 30 iunie până la final, trei reduceri în iulie pentru o singură poziție AMD și un singur terminal STOP. Nicio poziție neînchisă la final. Așadar cele patru tranșe aparțin aceluiași ciclu chiar fără ID în rezumat.
+
+| AMD.US EUR | BRUT | NET |
+|---|---:|---:|
+| Reduceri | +0,687755 | +0,595131 |
+| Terminal | −0,023970 | −0,060617 |
+| Ciclul întreg | +0,663785 | +0,534515 |
+
+### E380 — AAPL.US și semnificația observațiilor
+
+V2 control, aceeași fereastră. Șapte reduceri în august, două ID-uri conform numărului de poziții, singurele două ieșiri terminale în august și septembrie. BRUT terminal cumulat −0,199165 EUR și NET −0,286611 EUR. Fiecare terminal negativ în ambele măsuri. Cu reducerile, BRUT +3,716282 EUR și NET +3,254717 EUR. Cel puțin o poziție are semnul inversat pentru NET și cel puțin una pentru BRUT. Distribuția exactă între cele două ID-uri nu rezultă din agregate.
+
+Program istoric dc2200739bb7a03e6d24787a5d519f277cfaedbf L1751–1802,1810–1851,3776 și RemediationR1Flags.cs 6a9ffbbed2848b9882fd398cacb561f9df250505 L42–50. Cu R1 oprit, cantitatea rămasă și ultima tranșă determină BRUT și NET normalizate pentru învățare. Reducerile sunt contabilizate, inclusiv în RealizedSoFarEur. În exemplele de mai sus calibratorul primește BRUT negativ și adaptorul NET negativ la fiecare terminal. Nu echivalați un semnal de învățare negativ cu lipsa profitului din cont. Pe main blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac am verificat corespondentele L1759,1770,1783,1789,1793,1797–1799,1845–1846,1851,3224. Configurația ED60 nu dovedește activarea altor experimente astăzi.
+
+### E381 — Verificarea recomandată la reluare
+
+Folosiți ca teste de regresie EURUSD iunie/august, AMD iulie și perechea AAPL august/septembrie. Extrageți ID, oră decizie și actualizare, chei de regim, noțional inițial și rezidual, toate tranșele cu costuri și swap. Pentru prognoza brută la intrare evaluați aceeași țintă la orizontul declarat. Pentru politica de gestionare măsurați întregul ciclu pe capitalul inițial angajat. Pentru decizia de păstrare evaluați separat rezultatul marginal al restului. Păstrați controlul, nu repetați identic R1. Verificați pasiv cheia deciziei versus cheia actualizării înainte de replay pereche. Nu modificați universul, pragurile sau protecțiile pe baza acestor cazuri.
+
+---
+
 ## Ediția 99 — E372–E376 | 28 decembrie 2026
 
 Continuă ed. 98 blob d5bcff85166e149dae7341242da54f7bf35aac22. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 V2 control rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed99_probe.zip, python audit99.py din directorul extras, rezultat în result. UNDEMONSTRATED. Reconstrucție din agregate, fără identificarea ID-urilor sau o nouă rulare.
