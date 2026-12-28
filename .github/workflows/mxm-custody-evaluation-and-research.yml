@@ -121,6 +121,11 @@ on:
         required: false
         type: boolean
         default: false
+      remediation_wave1b_calibrator_ab:
+        description: 'Wave 1B (RC-1 causal calibrator convergence) preregistered A/B opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_universe_supplement_dev=true and therefore exp_ab_c1_v1v2=true): true = add the treatment arms W1B_ED60_V2 (= V2_timeStopAdverseOnly, the ED60_V2_control configuration, roster 17) and W1B_UX_V2_C1on (= UX_V2_C1on, assembled Dev universe) with remediationWave1bCalibratorConvergence ON (prior n0 20, lambda 0.96, z 0.25 unchanged; no new parameter). Controls V2_timeStopAdverseOnly (P0 NET 43.77137882845891) and UX_V2_C1on (P0 NET 54.03349045968328); primary paired NET EUR treatment - control, Holm m=2 with Bonferroni CI; kill-switches DD >= 30% or above control, NET below control, oos_rows_seen != 0, mechanism absent. Exclusive with exp_ab_2x2, exp_ab_c1_combined, exp_ab_c1_v3, exp_ab_c1_v4, exp_ed60_forensic, exp_ab_c1_v5 and exp_dev_warmup_prefix_enabled. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
       exp_universe_supplement_dev:
         description: 'EXP-UX Dev universe supplement opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only, requires exp_ab_c1_v1v2=true): true = accept the 3 preregistered supplemental Dev run ids 50680886349,50712703160,50712722422 as a prefix plus additional validated Dev supplemental run ids, and add the separate extended-universe arm UX_V2_C1on (V2_timeStopAdverseOnly + EXP-C1, no roster17 filter) beside the roster17 reference arms. Default false = unchanged.'
         required: false
@@ -184,6 +189,7 @@ jobs:
           IN_EXP_DEV_WARMUP_PREFIX_ENABLED: ${{ inputs.exp_dev_warmup_prefix_enabled }}
           IN_WARMUP_PREFIX_DEV_RUN_IDS: ${{ inputs.warmup_prefix_dev_collection_run_ids }}
           IN_EXP_AB_C1_V5: ${{ inputs.exp_ab_c1_v5 }}
+          IN_REMEDIATION_WAVE1B_AB: ${{ inputs.remediation_wave1b_calibrator_ab }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -341,6 +347,19 @@ jobs:
           # EXP-AB+C1 V5 and exp_dev_warmup_prefix_enabled are MUTUALLY EXCLUSIVE: the V5 P0 control reference (51958373101) has no warm-up prefix.
           if exp_ab_v5 and wp_on:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_EXCLUDES_WARMUP_PREFIX")
+          w1b_ab_raw = os.environ.get("IN_REMEDIATION_WAVE1B_AB", "").strip().lower()
+          if w1b_ab_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_WAVE1B_AB_INVALID")
+          w1b_ab = w1b_ab_raw == "true"
+          if w1b_ab and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_WAVE1B_AB_DEV_ONLY")
+          if w1b_ab and not exp_ux:
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_WAVE1B_AB_REQUIRES_EXP_UNIVERSE_SUPPLEMENT_DEV")
+          if w1b_ab and (exp_ab or exp_ab_c1 or exp_ab_v3 or exp_ab_v4 or exp_ed60 or exp_ab_v5):
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_WAVE1B_AB_EXCLUDES_PRIOR_EXP_AB_ED60_AND_V5_OPT_INS")
+          # Wave 1B A/B and exp_dev_warmup_prefix_enabled are MUTUALLY EXCLUSIVE: the P0 control references (51993046785) have no warm-up prefix.
+          if w1b_ab and wp_on:
+              raise SystemExit("MXM_RESEARCH_REMEDIATION_WAVE1B_AB_EXCLUDES_WARMUP_PREFIX")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -468,6 +487,8 @@ jobs:
               plan["warmupPrefixDevCollectionRunIds"] = wp_ids
           if exp_ab_v5:
               plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
+          if w1b_ab:
+              plan["remediationWave1bAb"] = True  # Wave 1B A/B opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -655,7 +676,8 @@ jobs:
                               + (["--exp-ab-c1-v4"] if plan.get("expAbC1V4") is True else [])
                               + (["--exp-ed60-forensic"] if plan.get("expEd60Forensic") is True else [])
                               + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else [])
-                              + (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else []),
+                              + (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else [])
+                              + (["--remediation-wave1b-ab"] if plan.get("remediationWave1bAb") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"

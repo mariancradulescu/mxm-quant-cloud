@@ -678,13 +678,18 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
                     exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
                     exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False,
                     exp_universe_supplement_dev: bool = False, exp_ab_c1_v3: bool = False,
-                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False) -> dict[str, Any]:
+                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False, remediation_wave1b_ab: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
     # EXP-AB+C1 V5: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 opt-in (checked first, fail-closed)
     if exp_ab_c1_v5 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic):
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_PRIOR_EXP_AB_AND_ED60_OPT_INS")
     if exp_ab_c1_v5 and not (exp_universe_supplement_dev and exp_ab_c1_v1v2):
         raise SystemExit("MXM_EXP_AB_C1_V5_REQUIRES_EXP_UNIVERSE_SUPPLEMENT_DEV")
+    # Wave 1B RC-1 A/B: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 / V5 opt-in (checked first, fail-closed)
+    if remediation_wave1b_ab and not (exp_universe_supplement_dev and exp_ab_c1_v1v2):
+        raise SystemExit("MXM_REMEDIATION_WAVE1B_AB_REQUIRES_EXP_UNIVERSE_SUPPLEMENT_DEV")
+    if remediation_wave1b_ab and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic or exp_ab_c1_v5):
+        raise SystemExit("MXM_REMEDIATION_WAVE1B_AB_EXCLUDES_PRIOR_EXP_AB_ED60_AND_V5_OPT_INS")
     # ED60 forensic: exclusive with EVERY prior EXP-AB / EXP-UX opt-in (checked first, fail-closed)
     if exp_ed60_forensic and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v1v2 or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_universe_supplement_dev):
         raise SystemExit("MXM_EXP_ED60_FORENSIC_EXCLUDES_PRIOR_EXP_AB_AND_EXP_UX_OPT_INS")
@@ -708,6 +713,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_DEV_ONLY_VIOLATION")
     if wp_ids is not None and exp_ab_c1_v5:  # the V5 P0 control reference (51958373101) has no warm-up prefix
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_WARMUP_PREFIX")
+    if wp_ids is not None and remediation_wave1b_ab:  # the Wave 1B P0 control references (51993046785) have no warm-up prefix
+        raise SystemExit("MXM_REMEDIATION_WAVE1B_AB_EXCLUDES_WARMUP_PREFIX")
     wp_arms: dict[str, Any] = {}
     if exp_ab_c1_combined and exp_ab_2x2:
         raise SystemExit("MXM_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
@@ -722,7 +729,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ()) + (EXP_AB_C1_V5_ARMS if exp_ab_c1_v5 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ()) + (EXP_AB_C1_V5_ARMS if exp_ab_c1_v5 else ()) + (W1B_AB_ARMS if remediation_wave1b_ab else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -770,6 +777,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-ed60-forensic-telemetry")
         if arm.get("abv5"):
             cmd.append("--exp-ab-c1-v5-passive-telemetry")
+        if arm.get("w1b"):
+            cmd.append("--remediation-wave1b-calibrator")
         if arm.get("v5u"):
             cmd.append("--exp-ab-v5-class-map-completion")
         if arm.get("v5r"):
@@ -860,6 +869,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     exp_ab_c1_v4_rep = exp_ab_c1_v4_reading(stage, out, summaries) if exp_ab_c1_v4 else None
     exp_ed60_rep = exp_ed60_forensic_reading(stage, out, summaries) if exp_ed60_forensic else None
     exp_ab_c1_v5_rep = exp_ab_c1_v5_reading(stage, out, summaries, ux_universe) if exp_ab_c1_v5 else None
+    w1b_ab_rep = remediation_wave1b_ab_reading(stage, out, summaries, ux_universe) if remediation_wave1b_ab else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -902,6 +912,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         }
     if exp_ab_c1_v5_rep is not None:
         report["expAbC1V5"] = exp_ab_c1_v5_rep
+    if w1b_ab_rep is not None:
+        report["remediationWave1bAb"] = w1b_ab_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -2989,6 +3001,262 @@ def exp_ab_c1_v5_reading(stage: Path, out: Path, summaries: dict[str, Any], ux: 
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
+# Wave 1B RC-1 A/B (opt-in, --remediation-wave1b-ab, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2; exclusive with
+# --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4, --exp-ed60-forensic and --exp-ab-c1-v5 and with the warm-up prefix).
+# Preregistered BEFORE any run (MXM DIRECTOR, Val 1B A/B Dev profile; PR #1299). Two pairs, each = the SAME arm dict + w1b:
+#   pair ED60_V2 : control V2_timeStopAdverseOnly (the ED60_V2_control configuration: roster 17, Track B + Track A rule 4 AdverseOnly
+#                  + EXP-C1 ON; ED60 telemetry is decision-neutral, so the decision path is identical; P0 NET 43.77137882845891 in
+#                  51817011817 / 51841546755 / 51993046785)   vs treatment W1B_ED60_V2
+#   pair UX      : control UX_V2_C1on (P0 NET 54.03349045968328 in 51958373101 / 51993046785)   vs treatment W1B_UX_V2_C1on
+# The treatment sets remediationWave1bCalibratorConvergence = true (single Kish shrink, regime alignment, causal idle decay; implies
+# the R1 complete-cycle feed natively). Prior n0 = 20, lambda = 0.96, z = 0.25 UNCHANGED; no new numeric parameter; no protection relaxed.
+# PRIMARY: paired NET EUR (treatment - control) per pair; 48h block bootstrap (exit-time blocks, N_BOOT, SEED) of the per-block NET
+# difference; one-sided p = (1 + #{D* <= 0}) / (N + 1); Holm step-down m = 2 at alpha 0.05; Bonferroni alpha/2 two-sided CI (97.5%).
+# SECONDARY (reported, not gating): FILLED + 2025 Mar..Sep cadence, DD_A / DD_B, positive months, HARD21.
+# KILL-SWITCHES (per treatment): DD_B >= 30% or DD_B above its control; NET below its control; oos_rows_seen != 0; mechanism absent.
+W1B_AB_PAIRS = (("ED60_V2", "V2_timeStopAdverseOnly", "W1B_ED60_V2"), ("UX", "UX_V2_C1on", "W1B_UX_V2_C1on"))
+_W1B_V2 = next(a for a in EXP_AB_C1_V1V2_ARMS if a["arm_id"] == "V2_timeStopAdverseOnly")
+W1B_AB_ARMS = (
+    dict(_W1B_V2, arm_id="W1B_ED60_V2", w1b=True,
+         role="treatment: V2_timeStopAdverseOnly (= ED60_V2_control configuration, roster 17) + remediationWave1bCalibratorConvergence ON"),
+    dict(EXP_UX_ARMS[0], arm_id="W1B_UX_V2_C1on", w1b=True,
+         role="treatment: UX_V2_C1on (assembled Dev universe) + remediationWave1bCalibratorConvergence ON"),
+)
+W1B_AB_CONTROL_REFERENCES = {
+    "V2_timeStopAdverseOnly": {"runIds": "51817011817/51841546755/51993046785", "configuration": "ED60_V2_control",
+                               "netEur": 43.77137882845891, "maxContinuousDrawdownFraction": 0.0691563888101643451565793038,
+                               "closedCycles": 141, "positiveMonths": 7},
+    "UX_V2_C1on": {"runIds": "51958373101/51993046785", "configuration": "UX_V2_C1on", "netEur": 54.03349045968328,
+                   "maxContinuousDrawdownFraction": 0.0653704954968993912455639001, "closedCycles": 151, "positiveMonths": 6},
+}
+W1B_AB_REPRO_TOL_EUR = 1e-6
+W1B_AB_REPRO_TOL_DD = 1e-6
+W1B_AB_ALPHA = 0.05
+W1B_AB_BONFERRONI_Q = (W1B_AB_ALPHA / 2 / 2, 1 - W1B_AB_ALPHA / 2 / 2)  # alpha/m two-sided, m = 2 -> 97.5% CI
+W1B_AB_CADENCE_MONTHS = ("2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09")
+W1B_AB_PRESERVED = {"shrinkMode": "SingleShrinkKish", "idleDecayMode": "PerCellHorizon", "decayLambda": 0.96,
+                    "priorPseudoCount": 20.0, "uncertaintyZ": 0.25}
+W1B_AB_SCHEMA = "mxm.remediation.wave1b.causal-calibrator-convergence.v1"
+W1B_AB_PREREGISTRATION = "team/quant-wave1b-ab-dev-profile.md; MXM DIRECTOR Val 1B A/B Dev mandate (PR #1299 accepted for internal audit)"
+
+
+def _w1b_fail(code: str) -> None:
+    raise SystemExit("MXM_REMEDIATION_WAVE1B_AB_" + code)
+
+
+def _w1b_check_arm(aid: str, treatment: bool, s: dict[str, Any], owner_spec_changed: bool) -> dict[str, Any]:
+    """Fail-closed isolation: control and treatment carry exactly the V2 / UX flag set; only the treatment carries Wave 1B (+ R1)."""
+    t = s.get("expAb")
+    if not isinstance(t, dict):
+        _w1b_fail("TELEMETRY_MISSING:" + aid)
+    if t.get("pistaA") is not True or t.get("pistaB") is not True or t.get("v1v2PassiveTelemetry") is not True:
+        _w1b_fail("FLAG_NOT_ISOLATED:" + aid)
+    if t.get("pistaATimeStopMode", "Standard") != "AdverseOnly":
+        _w1b_fail("TIME_STOP_MODE_NOT_ISOLATED:" + aid)
+    if any(k in t for k in ("v3", "v4", "v5", "v6")):
+        _w1b_fail("VARIANT_FACTOR_LEAK:" + aid)
+    c1 = s.get("expC1ConstraintCleanup")
+    if not (isinstance(c1, dict) and c1.get("enabled") is True):
+        _w1b_fail("EXPC1_FLAG_NOT_ISOLATED:" + aid)
+    if "remediationD2" in s or "expS1" in s or "expEd60Forensic" in s:
+        _w1b_fail("FOREIGN_FLAG_LEAK:" + aid)
+    if t.get("scope") != EXP_AB_SCOPE or t.get("replayCloudParityClaimed") is not False:
+        _w1b_fail("SCOPE_NOT_DEV_WAVE2EVAL_ONLY:" + aid)
+    if owner_spec_changed or any(t.get(k) is not False for k in ("riskLimitsChanged", "softDemotedRelaxed", "xixaBreakerRelaxed")) \
+            or (t.get("protectionMismatches") or []) != []:
+        _w1b_fail("PROTECTION_CHANGED:" + aid)
+    prm = {k: float(v) for k, v in (t.get("pistaAParameters") or {}).items() if k in EXP_AB_PISTA_A_PREREGISTERED}
+    if prm != EXP_AB_PISTA_A_PREREGISTERED or not _ab_pista_b_params_ok(t, True):
+        _w1b_fail("PARAMETERS_NOT_PREREGISTERED:" + aid)
+    we = t.get("windowEndUtcMs")
+    if we is None or int(we) > OOS_BOUNDARY_MS:
+        _w1b_fail("WINDOW_AFTER_DEV_END:" + aid)
+    w = s.get("remediationWave1bCalibrator")
+    if not treatment:  # control: byte-identical V2 / UX flag set, no Wave 1B and no R1 key at all
+        if w is not None or "remediationR1" in s:
+            _w1b_fail("CONTROL_WAVE1B_LEAK:" + aid)
+        return {"expAb": t, "wave1b": None}
+    r1 = s.get("remediationR1")
+    if not isinstance(w, dict) or not isinstance(r1, dict) or r1.get("enabled") is not True:
+        _w1b_fail("TELEMETRY_MISSING:" + aid + ":wave1b")
+    if (w.get("schema") != W1B_AB_SCHEMA or w.get("enabled") is not True or w.get("decisionChanging") is not True
+            or w.get("riskLimitsChanged") is not False or w.get("economicVerdict") != "UNDEMONSTRATED"
+            or w.get("completeCycleFeedImplied") is not True):
+        _w1b_fail("WAVE1B_TELEMETRY_INVALID:" + aid)
+    for k, v in W1B_AB_PRESERVED.items():
+        if (w.get(k) != v) if isinstance(v, str) else (w.get(k) is None or float(w[k]) != v):
+            _w1b_fail("PARAMETER_CHANGED:" + aid + ":" + k)
+    return {"expAb": t, "wave1b": w}
+
+
+def _w1b_block_net(cycles_csv: Path) -> dict[int, float]:
+    """NET EUR per 48h exit-time block (realised P&L lands at exit). Aggregates only."""
+    out: dict[int, float] = {}
+    for c in _rows(cycles_csv):
+        try:
+            b = int(c["exit_ms"]) // BLOCK_MS
+            out[b] = out.get(b, 0.0) + float(c["net_eur"])
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
+def _w1b_paired(ctrl_csv: Path, trt_csv: Path, net_ctrl: float | None, net_trt: float | None) -> dict[str, Any]:
+    """PRIMARY: paired NET difference D = NET(treatment) - NET(control). 48h block bootstrap of the per-block difference (union of
+    blocks; same N_BOOT, SEED), CI95, Bonferroni alpha/2 (97.5%) CI, one-sided p = (1 + #{D* <= 0}) / (N + 1)."""
+    bc, bt = _w1b_block_net(ctrl_csv), _w1b_block_net(trt_csv)
+    keys = sorted(set(bc) | set(bt))
+    pairs = [(k * BLOCK_MS, bt.get(k, 0.0) - bc.get(k, 0.0)) for k in keys]
+    valid = len(keys) >= EXP_AB_MIN_BOOTSTRAP_BLOCKS
+    boot = sorted(block_bootstrap(pairs, sum)) if valid else []
+    pick = lambda q: boot[int(q * (len(boot) - 1))] if boot else None
+    p = (1 + sum(1 for v in boot if v <= 0)) / (len(boot) + 1) if boot else None
+    d_ledger = sum(v for _, v in pairs)
+    d = None if net_ctrl is None or net_trt is None else net_trt - net_ctrl
+    return {"netDiffEur_treatmentMinusControl": d, "ledgerNetDiffEur": d_ledger,
+            "ledgerReconciled": d is not None and abs(d - d_ledger) <= 1e-6,
+            "blocks48h": len(keys), "minBlocksRequired": EXP_AB_MIN_BOOTSTRAP_BLOCKS, "ciValid": valid, "nBoot": N_BOOT, "seed": SEED,
+            "ci95BlockBootstrap48h": [pick(0.025), pick(0.975)],
+            "ciBonferroni975BlockBootstrap48h": [pick(W1B_AB_BONFERRONI_Q[0]), pick(W1B_AB_BONFERRONI_Q[1])],
+            "bonferroniPercentiles": list(W1B_AB_BONFERRONI_Q), "bootstrapOneSidedPValue": p}
+
+
+def _w1b_secondary(stage_arm: Path, e: dict[str, Any], x: dict[str, Any]) -> dict[str, Any]:
+    mc = monthly_decision_counters(_rows(stage_arm / "exp_q1_opportunities.csv"), _rows(stage_arm / "cycles.csv"))["months"]
+    cad = {m: {"filled": int((mc.get(m) or {}).get("filled") or 0), "closedCyclesByExitMonth": int((mc.get(m) or {}).get("closedCyclesByExitMonth") or 0),
+               "rejectNoNetEdge": int(((mc.get(m) or {}).get("finalReason") or {}).get("REJECT_NO_NET_EDGE") or 0)} for m in W1B_AB_CADENCE_MONTHS}
+    months = _ab_monthly_net(e)
+    return {"filledTotal": sum(int(v.get("filled") or 0) for v in mc.values()),
+            "rejectNoNetEdgeTotal": sum(int((v.get("finalReason") or {}).get("REJECT_NO_NET_EDGE") or 0) for v in mc.values()),
+            "cadence2025MarSep": cad,
+            "filled2025MarSep": sum(v["filled"] for v in cad.values()),
+            "closedCycles2025MarSep": sum(v["closedCyclesByExitMonth"] for v in cad.values()),
+            "monthsWithFill2025MarSep": sum(1 for v in cad.values() if v["filled"] > 0),
+            "ddExactA": x["ddExactA"], "ddEnvelopeB": x["ddEnvelopeB"],
+            "positiveMonths": sum(1 for v in months.values() if v > 0), "months": len(months),
+            "hard21": x["hard21"], "closedCycles": x["closedCycles"]}
+
+
+def remediation_wave1b_ab_reading(stage: Path, out: Path, summaries: dict[str, Any], ux: dict[str, Any],
+                                  owner_spec_path: Path | None = None) -> dict[str, Any]:
+    """Wave 1B RC-1 preregistered A/B on the Dev window (scope DEV_WAVE2EVAL_ONLY). Fail-closed on flag leaks, changed calibrator
+    parameters, protection changes, window after the Dev end, OOS rows; P0 = both controls reproduce their references exactly."""
+    ids = [x for _, c, t in W1B_AB_PAIRS for x in (c, t)]
+    owner_spec_changed = _ab_owner_spec_changed(owner_spec_path)
+    treat = {t for _, _, t in W1B_AB_PAIRS}
+    tel = {aid: _w1b_check_arm(aid, aid in treat, summaries[aid], owner_spec_changed) for aid in ids}
+    oos_rows = 0
+    for aid in ids:
+        guard = oos_boundary_guard(_rows(stage / aid / "exp_q1_opportunities.csv"), _rows(stage / aid / "cycles.csv"))
+        if guard["offending"]:
+            raise OosRowSeen(guard)
+        oos_rows += sum(int(guard.get(k, 0) or 0) for k in ("decisionsAfterBoundary", "decisionsEqualBoundaryRejectedNonH1", "exitsAfterBoundary",
+                                                            "entriesEqualBoundary", "entriesAfterBoundary", "unparsableRows"))
+    if oos_rows != 0:
+        _w1b_fail("OOS_ROWS_SEEN")
+    evals = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
+    universe = {"ED60_V2": tuple(sorted(ROSTER_17)), "UX": tuple(sorted(ux["assembledRoster"]))}
+    for name, c, t in W1B_AB_PAIRS:
+        for aid in (c, t):
+            if tuple(sorted(((evals[aid].get("aggregation") or {}).get("symbols")) or [])) != universe[name]:
+                _w1b_fail("PAIR_UNIVERSE_MISMATCH:" + aid)
+    econ: dict[str, Any] = {}
+    for aid, e in evals.items():
+        x = _econ(e)
+        dd = e.get("drawdown") or {}
+        dual = dd.get("dualCertification") or {}
+        x["ddExactA"] = None if dual.get("ddExactSimultaneousMax") is None else float(dual["ddExactSimultaneousMax"])
+        x["ddEnvelopeB"] = None if dd.get("maxContinuousDrawdownFraction") is None else float(dd["maxContinuousDrawdownFraction"])
+        x["ddBreachEventsAtOrAbove30Pct"] = dd.get("breachEventsAtOrAbove30Pct")
+        h = e.get("hard21") or {}
+        x["hard21"] = {k: h.get(k) for k in ("weeksWithAtLeast21ClosedCycles", "eligibleWeeks", "maxClosedCyclesPerEligibleWeek",
+                                             "medianClosedCyclesPerEligibleWeek", "minClosedCyclesPerEligibleWeek", "all_eligible_weeks_ge_21")}
+        x["closedCycles"] = (e.get("cycles") or {}).get("closed")
+        x["decisionDigestSha256"] = _find(summaries[aid], "decisionDigestSha256")
+        econ[aid] = x
+    monthly = {aid: _ab_monthly_net(e) for aid, e in evals.items()}
+    sec = {aid: _w1b_secondary(stage / aid, evals[aid], econ[aid]) for aid in ids}
+
+    repro: dict[str, Any] = {}
+    for _, c, _t in W1B_AB_PAIRS:
+        ref, a = W1B_AB_CONTROL_REFERENCES[c], econ[c]
+        rc = {"reference": ref, "netEur": a["netEur_NET"], "ddEnvelopeB": a["ddEnvelopeB"], "closedCycles": a["closedCycles"],
+              "positiveMonths": sum(1 for v in monthly[c].values() if v > 0)}
+        rc["netOk"] = rc["netEur"] is not None and abs(rc["netEur"] - ref["netEur"]) <= W1B_AB_REPRO_TOL_EUR
+        rc["ddOk"] = rc["ddEnvelopeB"] is not None and abs(rc["ddEnvelopeB"] - ref["maxContinuousDrawdownFraction"]) <= W1B_AB_REPRO_TOL_DD
+        rc["cyclesOk"] = rc["closedCycles"] == ref["closedCycles"]
+        rc["positiveMonthsOk"] = rc["positiveMonths"] == ref["positiveMonths"]
+        rc["passed"] = bool(rc["netOk"] and rc["ddOk"] and rc["cyclesOk"] and rc["positiveMonthsOk"])
+        repro[c] = rc
+    p0 = all(r["passed"] for r in repro.values())
+    run_valid = bool(p0 and not owner_spec_changed and oos_rows == 0)
+    paired = {name: _w1b_paired(stage / c / "cycles.csv", stage / t / "cycles.csv", econ[c]["netEur_NET"], econ[t]["netEur_NET"])
+              for name, c, t in W1B_AB_PAIRS}
+    holm = _v3_holm({name: paired[name]["bootstrapOneSidedPValue"] for name, _, _ in W1B_AB_PAIRS}, W1B_AB_ALPHA)
+
+    gates: dict[str, Any] = {}
+    kill: dict[str, Any] = {"runInvalid_P0Failed": not p0, "runInvalid_protectionChanged": owner_spec_changed,
+                            "runInvalid_oosRowsSeen": oos_rows != 0, "runValid": run_valid}
+    eligible = []
+    for name, c, t in W1B_AB_PAIRS:
+        a, b, w, pr = econ[t], econ[c], tel[t]["wave1b"], paired[name]
+        d = pr["netDiffEur_treatmentMinusControl"]
+        lo95, lob = pr["ci95BlockBootstrap48h"][0], pr["ciBonferroni975BlockBootstrap48h"][0]
+        primary = {"netDiffEur": d, "netDiffAtLeastMaterialityEur": d is not None and d >= EXP_AB_MATERIALITY_EUR,
+                   "materialityEur": EXP_AB_MATERIALITY_EUR, "holmNullRejected": bool(holm["rejected"][name]),
+                   "ci95LowerAbove0": bool(pr["ciValid"]) and lo95 is not None and lo95 > 0,
+                   "ciBonferroni975LowerAbove0": bool(pr["ciValid"]) and lob is not None and lob > 0,
+                   "ledgerReconciled": pr["ledgerReconciled"]}
+        primary["passed"] = bool(run_valid and all(primary[k] for k in ("netDiffAtLeastMaterialityEur", "holmNullRejected", "ci95LowerAbove0",
+                                                                         "ciBonferroni975LowerAbove0", "ledgerReconciled")))
+        st, sc = sec[t], sec[c]
+        secondary = {"treatment": st, "control": sc,
+                     "filledNotBelowControl": st["filledTotal"] >= sc["filledTotal"],
+                     "cadence2025MarSepFilledNotBelowControl": st["filled2025MarSep"] >= sc["filled2025MarSep"],
+                     "ddALeDdBBelow30Pct": st["ddExactA"] is not None and st["ddEnvelopeB"] is not None
+                     and st["ddExactA"] <= st["ddEnvelopeB"] + 1e-12 and st["ddEnvelopeB"] < 0.30,
+                     "positiveMonthsNotBelowControl": st["positiveMonths"] >= sc["positiveMonths"],
+                     "hard21WeeksNotBelowControl": int(st["hard21"].get("weeksWithAtLeast21ClosedCycles") or 0)
+                     >= int(sc["hard21"].get("weeksWithAtLeast21ClosedCycles") or 0),
+                     "ownerHard21Met": st["hard21"].get("all_eligible_weeks_ge_21") is True}
+        mech_absent = (int(w.get("entryRegimesBound") or 0) == 0 or int(w.get("closesAligned") or 0) == 0
+                       or int(w.get("closesWithoutEntryRegime") or 0) != 0 or int(w.get("idleDecayUnparsedTimeframe") or 0) != 0
+                       or (a["decisionDigestSha256"] is not None and a["decisionDigestSha256"] == b["decisionDigestSha256"]))
+        ddB, cB = a["ddEnvelopeB"], b["ddEnvelopeB"]
+        k = {"treatmentRejected_ddAtOrAbove30Pct": ddB is None or ddB >= 0.30,
+             "treatmentRejected_ddAboveControl": ddB is None or cB is None or ddB > cB + 1e-12,
+             "treatmentRejected_netBelowControl": a["netEur_NET"] is None or b["netEur_NET"] is None or a["netEur_NET"] < b["netEur_NET"],
+             "treatmentRejected_oosRowsSeen": oos_rows != 0,
+             "treatmentRejected_mechanismAbsent": mech_absent}
+        k["treatmentRejected"] = any(v for kk, v in k.items() if kk.startswith("treatmentRejected_"))
+        kill[name] = k
+        gates[name] = {"control": c, "treatment": t, "P0_reproduction": repro[c]["passed"], "primary": primary, "secondary": secondary,
+                       "mechanism": {kk: w.get(kk) for kk in ("entryRegimesBound", "entryRegimesFromDecision", "entryRegimesFromFill",
+                                                               "closesAligned", "closesRegimeDiffersFromCloseTime", "closesWithoutEntryRegime",
+                                                               "idleDecayApplications", "idleDecayUnparsedTimeframe")},
+                       "decisionDigestDiffersFromControl": a["decisionDigestSha256"] != b["decisionDigestSha256"]}
+        if primary["passed"] and not k["treatmentRejected"]:
+            eligible.append(name)
+    dlt = lambda x, y, kk: None if x.get(kk) is None or y.get(kk) is None else x[kk] - y[kk]
+    comparisons = {t + "_minus_" + c: {kk: dlt(econ[t], econ[c], kk) for kk in ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur",
+                                                                               "netEur_NET", "closedCycles", "ddEnvelopeB")}
+                   for _, c, t in W1B_AB_PAIRS}
+    return {"schema": "mxm.remediation.wave1b.ab.reading.v1", "optIn": True, "scope": EXP_AB_SCOPE, "replayCloudParityClaimed": False,
+            "window": DEV_WINDOW, "oos_rows_seen": oos_rows,
+            "pairs": [{"pair": n, "control": c, "treatment": t} for n, c, t in W1B_AB_PAIRS],
+            "arms": dict({c: "control (must reproduce %s NET %r exactly)" % (W1B_AB_CONTROL_REFERENCES[c]["runIds"], W1B_AB_CONTROL_REFERENCES[c]["netEur"])
+                          for _, c, _t in W1B_AB_PAIRS}, **{x["arm_id"]: x["role"] for x in W1B_AB_ARMS}),
+            "preregistration": W1B_AB_PREREGISTRATION, "preservedCalibratorParameters": W1B_AB_PRESERVED,
+            "reproduction": dict(repro, P0_reproductionPassed=p0),
+            "econ": econ, "monthlyNetEur": monthly, "pairedPrimary": paired, "holmBonferroni": holm,
+            "wave1bTelemetry": {t: tel[t]["wave1b"] for _, _, t in W1B_AB_PAIRS},
+            "comparisons_preregistered": comparisons, "gates": gates, "killSwitch": kill,
+            "pairsPassingPrimaryHolmAndKillSwitches": eligible,
+            "protections": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB},
+            "noPostHocTuning": "PREREGISTERED_2_PAIRS; PRIOR n0 20 / LAMBDA 0.96 / Z 0.25 UNCHANGED; NO NEW NUMERIC PARAMETER; NO SYMBOL SELECTION; NO PROTECTION RELAXED",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
 def _find(d, key):
     if isinstance(d, dict):
         if key in d:
@@ -3423,12 +3691,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (EXP-UX, scope DEV_WAVE2EVAL_ONLY, requires --exp-ab-c1-v1v2): accept validated additional Dev supplements after the 3 preregistered supplemental run ids and add the separate extended-universe arm UX_V2_C1on")
     ap.add_argument("--exp-ab-c1-v5", action="store_true", default=False,
                     help="opt-in (EXP-AB+C1 V5, scope DEV_WAVE2EVAL_ONLY, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2): run the 2x2 arms V5U (class map completion), V5R (remainder break-even), V5UR on the assembled Dev universe with UX_V2_C1on as control (P0 = 51958373101), Holm m=3 and the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4 and --exp-ed60-forensic")
+    ap.add_argument("--remediation-wave1b-ab", action="store_true", default=False,
+                    help="opt-in (Wave 1B RC-1 A/B, scope DEV_WAVE2EVAL_ONLY, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2): add the treatment arms W1B_ED60_V2 and W1B_UX_V2_C1on (remediationWave1bCalibratorConvergence ON) paired with the controls V2_timeStopAdverseOnly and UX_V2_C1on; primary paired NET, Holm m=2, Bonferroni CI; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4, --exp-ed60-forensic and --exp-ab-c1-v5")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
                           r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
                           exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2,
                           exp_universe_supplement_dev=a.exp_universe_supplement_dev, exp_ab_c1_v3=a.exp_ab_c1_v3,
-                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5)
+                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5,
+                          remediation_wave1b_ab=a.remediation_wave1b_ab)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0

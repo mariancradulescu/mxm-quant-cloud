@@ -115,7 +115,7 @@ class V5Workflow(unittest.TestCase):
         self.assertIn('+ (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else [])', t)
         self.assertIn("if exp_ab_v5 and (exp_ab or exp_ab_c1 or exp_ab_v3 or exp_ab_v4 or exp_ed60):", t)
         self.assertIn("if exp_ab_v5 and not exp_ux:", t)
-        self.assertEqual(t.count(DP.PROFILE), 27)
+        self.assertEqual(t.count(DP.PROFILE), 28)  # +1: Wave 1B A/B DEV-only profile gate
 
 
 class V5Orchestrator(unittest.TestCase):
