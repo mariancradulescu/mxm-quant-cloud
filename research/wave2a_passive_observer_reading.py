@@ -14,7 +14,12 @@ Preregistered gate (fixed BEFORE any Dev observation, no tuning on data):
     3. IC_nonOverlap > 0 in BOTH segments 2024Q4 and 2025 (same sign, disjoint segments).
 IC_req(class, H): median over the class's symbols of IC_req = cost_H / (0.8 * sigma_H) in RC-2 section 5
 (team/quant-rc2-signal-magnitude-hard21.md, sha256 05569ee7...), excluding SOLUSD/XRPUSD/ADAUSD/DOGEUSD (broker terms
-not captured: UNFUNDABILITY_UNKNOWN). USDHKD (peg) is kept in FxMinorOrCross. Unknown class => not gateable (p = 1).
+PENDING_BROKER_COLLECTION: collected read-only by MXM COORDINATOR, see CRYPTO_BATCH3_COLLECTION; not readable in Dev until the
+artefacts are sealed/released). USDHKD (peg) is kept in FxMinorOrCross. Unknown class => not gateable (p = 1).
+OWNER permanent rule (2026-12-29): missing broker terms are never "unknown", only "not yet collected/readable":
+PENDING_BROKER_COLLECTION is NOT a final state. While PENDING no cell may be declared fundable for those symbols; the
+statistical gate (family, Holm, IC_req table) is unchanged by the PENDING state. After sealing, fundability at 300 EUR is
+recomputed from the real terms with FUNDABILITY_RECALC_RULE (same default / EXP-C1 rule as RC-2 section 4).
 """
 from __future__ import annotations
 
@@ -64,8 +69,33 @@ RC2_SECTION5_IC_REQ = {
     "NVDA.US": (0.056, 0.029, 0.022, 0.015), "PLTR.US": (0.041, 0.021, 0.016, 0.011), "XOM.US": (0.140, 0.073, 0.054, 0.037),
 }
 CRYPTO_BATCH3 = ("SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD")
-CRYPTO_BATCH3_STATUS = "UNFUNDABILITY_UNKNOWN"
-CRYPTO_BATCH3_TERMS_SOURCE = "NONE_AUTHENTIC: no captured broker terms (margin, min volume, spread, swap) in repo or unsealed artefacts; sealed/ not read"
+CRYPTO_BATCH3_STATUS = "PENDING_BROKER_COLLECTION"
+CRYPTO_BATCH3_TERMS_SOURCE = ("PENDING_BROKER_COLLECTION: broker terms collected read-only by MXM COORDINATOR (D3_broker_terms, run 51803212634, "
+                              "TERMS_CAPTURED, sealed artefact); not readable in Dev until sealed/released; sealed/ not read by this module")
+# Exact citation of the read-only collection (custody register team/coordinator-convergence-custody-register.md, lines 68/221/269/343).
+CRYPTO_BATCH3_COLLECTION = {
+    "collector": "MXM COORDINATOR (read-only broker collection)",
+    "workflow": ".github/workflows/mxm-broker-readonly-collection.yml",
+    "lane": "D3_broker_terms", "mode": "contract_specs", "batch": "Batch 0b",
+    "symbols": ["SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD"], "capture": "TERMS_CAPTURED, complete=true, 4/4, 8 requests, 0 orders",
+    "runId": "51803212634", "runCreatedUtc": "2026-12-25T14:56:54Z", "runHeadSha": "ee1c6cec283131aa307cbc475a5e4890e099336e",
+    "artifactId": "17854659082", "artifactName": "mxm-broker-readonly-collection", "artifactSizeBytes": 13304,
+    "artifactDigest": "sha256:0cc60553af07ba5aada46a3475580a5c6346b7c2b93f0f021b9f0971e62905e1", "artifactExpiresUtc": "2027-03-25T14:56:55Z",
+    "zipMembers": 7, "sealedMembers": 2,
+    "evidenceBranch": "evidence/wave2-readonly-collection-51803212634", "evidenceCommit": "45b31b78f8f4b47e91083afbd48ecf40748ea33b",
+    "custodyRegister": "team/coordinator-convergence-custody-register.md",
+}
+# Recalculation after sealing (RC-2 section 4, team/quant-rc2-signal-magnitude-hard21.md; same rule for every symbol, no tuning).
+FUNDABILITY_RECALC_RULE = {
+    "equityEur": 300.0,
+    "default": "NativeExecutiveAuthority.cs:20-21 partition: min-lot margin <= 0.35*E (105 EUR) AND min-lot worst WCL (stop 2.5% + gap floor) <= 0.045*E (13.5 EUR)",
+    "expC1": "MinimumLotFeasibility / NativeContinuousRiskAllocator.cs:375-378: floor 0.72*Peak (room 84 EUR at E = Peak = 300); factor cap 0.40*84 = 33.6 EUR "
+             "on WCL at the real B stop (1.35*sigma*sqrt(H), clamped) + gap floor; min-lot margin <= 105 EUR; total margin <= 0.50*E = 150 EUR",
+    "inputsFromRealTerms": ["minVolume", "lotSize/contractSize", "marginRate (leverage)", "spread", "commission", "swapLong/swapShort", "digits/pipPosition"],
+    "icReq": "recompute IC_req(H) = cost_H / (0.8 * sigma_H) per symbol from the real round-trip cost (RC-2 section 5); the preregistered class table "
+             "IC_REQ is NOT changed retroactively (the family and Holm stay as preregistered)",
+    "state": "PENDING_BROKER_COLLECTION until sealing; then FUNDABLE_DEFAULT | FUNDABLE_EXP_C1_ONLY | NOT_FUNDABLE_AT_300",
+}
 # Connected engines and the native horizons they are observed at (must equal the native telemetry; fail closed otherwise).
 ENGINE_OBSERVED_HORIZONS = {
     "COMPACT_ALPHA": (24,), "MACROMICRO_ARM1": (24,), "MACROMICRO_ARM3": (24,), "INTRADAY_ARM1": (4, 8), "INTRADAY_ARM2": (4, 8),
@@ -168,7 +198,17 @@ def validate_telemetry(t: dict[str, Any], window_end_ms: int | None = None) -> N
 def crypto_batch3_status(t: dict[str, Any]) -> dict[str, Any]:
     seen = {r["symbol"]: r.get("assetClass") for r in (t.get("symbolsObserved") or [])}
     return {s: {"inDevBars": s in seen, "brokerTerms": CRYPTO_BATCH3_TERMS_SOURCE, "funding": CRYPTO_BATCH3_STATUS,
+                "finalState": False, "fundableAt300Eur": None, "fundabilityDeclarable": False,
+                "collection": dict(CRYPTO_BATCH3_COLLECTION), "recalculationAfterSealing": dict(FUNDABILITY_RECALC_RULE),
                 "excludedFromIcReqDerivation": True} for s in CRYPTO_BATCH3}
+
+
+def pending_symbols_by_class(t: dict[str, Any]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for r in (t.get("symbolsObserved") or []):
+        if r.get("symbol") in CRYPTO_BATCH3 and CRYPTO_BATCH3_STATUS == "PENDING_BROKER_COLLECTION":
+            out.setdefault(r.get("assetClass"), []).append(r["symbol"])
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[str, Any]:
@@ -193,7 +233,8 @@ def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[st
                      "calibrationSlope": a.get("calibrationSlopeNonOverlap"), "hitRate": a.get("hitRate"),
                      "meanSignTradeNetBps": a.get("meanSignTradeNetBps"), "meanCostBps": a.get("meanCostBps"),
                      "quintiles": a.get("quintiles"), "ic2024Q4": ic_q4, "ic2025": ic_25, "pOneSided": p})
-    rej = holm(pvals)
+    rej = holm(pvals)  # Holm is computed BEFORE and independently of the PENDING_BROKER_COLLECTION annotation (unchanged family)
+    pending = pending_symbols_by_class(t)
     passing = []
     for r, hr in zip(rows, rej):
         same = r["ic2024Q4"] is not None and r["ic2025"] is not None and r["ic2024Q4"] > 0 and r["ic2025"] > 0
@@ -201,6 +242,9 @@ def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[st
         r["sameSignBothSegments"] = same
         r["passes"] = bool(hr and r["icNonOverlap"] is not None and r["icNonOverlap"] > r["icReq"] and same)
         r["passesConservativeTimeBlockBound"] = bool(r["passes"] and r["icLcb95TimeBlocks"] is not None and r["icLcb95TimeBlocks"] > r["icReq"])
+        # Statistical pass != fundable. Symbols PENDING_BROKER_COLLECTION in this class can never be declared fundable here.
+        r["pendingBrokerCollectionSymbols"] = pending.get(r["assetClass"], [])
+        r["fundabilityDeclaredForPendingSymbols"] = False
         if r["passes"]:
             passing.append({k: r[k] for k in ("engine", "assetClass", "horizonHours")})
     return {"schema": SCHEMA, "gate": {"alpha": ALPHA, "minNeff": MIN_NEFF, "test": "one-sided Fisher z, H0: IC <= IC_req, non-overlap n_eff",
@@ -211,5 +255,8 @@ def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[st
             "cells": rows, "passingCells": passing, "anyCellPasses": bool(passing),
             "rc2Reading": "AT_LEAST_ONE_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV" if passing else "NO_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV",
             "cryptoBatch3": crypto_batch3_status(t),
+            "pendingBrokerCollection": {"status": CRYPTO_BATCH3_STATUS, "symbols": list(CRYPTO_BATCH3), "finalState": False,
+                                        "noCellDeclaredFundableWhilePending": True, "holmFamilyUnchangedByPending": True,
+                                        "collection": dict(CRYPTO_BATCH3_COLLECTION), "recalculationAfterSealing": dict(FUNDABILITY_RECALC_RULE)},
             "notConnected": t.get("notConnected"),
             "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED", "killVerdictEmitted": False}

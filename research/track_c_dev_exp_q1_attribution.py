@@ -1044,8 +1044,14 @@ def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dic
                  "decisionDigestReference": _find(ctl, "decisionDigestSha256"), "decisionDigestOn": _find(on, "decisionDigestSha256"),
                  "cyclesShaReference": sha(ref, "cycles.csv"), "cyclesShaOn": sha(aid, "cycles.csv"),
                  "equityShaReference": sha(ref, "equity_daily.csv"), "equityShaOn": sha(aid, "equity_daily.csv")}
+        canon = lambda d: hashlib.sha256(json.dumps({k: v for k, v in d.items() if k != W2A.SUMMARY_KEY}, sort_keys=True, default=str).encode()).hexdigest()
+        ident.update({"netEurReference": _find(ctl, "netEur"), "netEurOn": _find(on, "netEur"),
+                      "closedCyclesReference": _find(ctl, "closedCycles"), "closedCyclesOn": _find(on, "closedCycles"),
+                      "summaryMinusObserverShaReference": canon(ctl), "summaryMinusObserverShaOn": canon(on), "tolerance": 0})
         ident["identical"] = (ident["decisionDigestOn"] is not None and ident["decisionDigestReference"] == ident["decisionDigestOn"]
-                              and ident["cyclesShaReference"] == ident["cyclesShaOn"] and ident["equityShaReference"] == ident["equityShaOn"])
+                              and ident["cyclesShaReference"] == ident["cyclesShaOn"] and ident["equityShaReference"] == ident["equityShaOn"]
+                              and ident["netEurReference"] == ident["netEurOn"] and ident["closedCyclesReference"] == ident["closedCyclesOn"]
+                              and ident["summaryMinusObserverShaReference"] == ident["summaryMinusObserverShaOn"])
         if not ident["identical"]:
             raise SystemExit("MXM_WAVE2A_NOT_DECISION_NEUTRAL:" + aid)
         t = on[W2A.SUMMARY_KEY]

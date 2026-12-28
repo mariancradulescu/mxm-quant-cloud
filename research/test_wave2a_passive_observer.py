@@ -142,7 +142,8 @@ class Wave2ANative(unittest.TestCase):
             self.assertEqual(rd["economicVerdict"], "UNDEMONSTRATED")
             self.assertFalse(rd["killVerdictEmitted"])
             for s in R.CRYPTO_BATCH3:
-                self.assertEqual(rd["cryptoBatch3"][s]["funding"], "UNFUNDABILITY_UNKNOWN")
+                self.assertEqual(rd["cryptoBatch3"][s]["funding"], "PENDING_BROKER_COLLECTION")
+                self.assertFalse(rd["cryptoBatch3"][s]["finalState"])
 
     def test_engines_actually_connected_on_synthetic(self):
         t = self._summary(self.runs[("CompactAlpha", "on")])[SKEY]
@@ -256,12 +257,41 @@ class Wave2AReading(unittest.TestCase):
             R.gate_reading(t)
         self.assertEqual(str(e.exception), "MXM_WAVE2A_ENGINE_SET_MISMATCH")
 
-    def test_crypto_batch3_unfundability_unknown(self):
+    def test_crypto_batch3_pending_broker_collection(self):
         st = R.crypto_batch3_status(_telemetry([], symbols=(("SOLUSD", "CryptoCfd"),)))
         self.assertEqual(sorted(st), sorted(R.CRYPTO_BATCH3))
         self.assertTrue(st["SOLUSD"]["inDevBars"])
         self.assertFalse(st["DOGEUSD"]["inDevBars"])
-        self.assertTrue(all(v["funding"] == "UNFUNDABILITY_UNKNOWN" for v in st.values()))
+        for v in st.values():
+            self.assertEqual(v["funding"], "PENDING_BROKER_COLLECTION")
+            self.assertFalse(v["finalState"])
+            self.assertIsNone(v["fundableAt300Eur"])
+            self.assertFalse(v["fundabilityDeclarable"])
+            self.assertEqual(v["collection"]["runId"], "51803212634")
+            self.assertEqual(v["collection"]["lane"], "D3_broker_terms")
+            self.assertEqual(v["collection"]["workflow"], ".github/workflows/mxm-broker-readonly-collection.yml")
+            self.assertIn("0.35*E", v["recalculationAfterSealing"]["default"])
+            self.assertIn("33.6", v["recalculationAfterSealing"]["expC1"])
+        src = (ROOT / "research" / "wave2a_passive_observer_reading.py").read_text()
+        self.assertNotIn("UNFUNDABILITY_" + "UNKNOWN", src)  # OWNER rule: missing broker terms are never "unknown"
+
+    def test_pending_never_fundable_and_holm_unchanged(self):
+        cell = self._cell("MULTIFAMILY", "CryptoCfd", 24, 0.30, 0.30, 0.30)
+        base_syms = (("EURUSD", "FxMajor"), ("ETHUSD", "CryptoCfd"))
+        a = R.gate_reading(_telemetry([cell], symbols=base_syms))
+        b = R.gate_reading(_telemetry([cell], symbols=base_syms + (("SOLUSD", "CryptoCfd"), ("XRPUSD", "CryptoCfd"))))
+        strip = lambda rd: [{k: v for k, v in c.items() if k != "pendingBrokerCollectionSymbols"} for c in rd["cells"]]
+        self.assertEqual(strip(a), strip(b))  # same family, same p, same Holm rejections, same passes
+        self.assertEqual(a["gate"]["familySize"], b["gate"]["familySize"])
+        cb = next(c for c in b["cells"] if c["engine"] == "MULTIFAMILY" and c["assetClass"] == "CryptoCfd" and c["horizonHours"] == 24)
+        self.assertTrue(cb["passes"])
+        self.assertEqual(cb["pendingBrokerCollectionSymbols"], ["SOLUSD", "XRPUSD"])
+        self.assertFalse(cb["fundabilityDeclaredForPendingSymbols"])
+        self.assertTrue(all(c["fundabilityDeclaredForPendingSymbols"] is False for c in b["cells"]))
+        pb = b["pendingBrokerCollection"]
+        self.assertTrue(pb["noCellDeclaredFundableWhilePending"])
+        self.assertTrue(pb["holmFamilyUnchangedByPending"])
+        self.assertFalse(pb["finalState"])
 
 
 class Wave2AArmsAndWitness(unittest.TestCase):
@@ -293,7 +323,7 @@ class Wave2AArmsAndWitness(unittest.TestCase):
         t["windowEndUtcMs"] = Q.OOS_BOUNDARY_MS
         return t
 
-    def _stage(self, td, diverge=False, leak=False):
+    def _stage(self, td, diverge=False, leak=False, net_on=None, extra_on=None):
         stage = Path(td)
         for aid in ("C_control_25", "W2A_observer_C25"):
             (stage / aid).mkdir()
@@ -302,6 +332,10 @@ class Wave2AArmsAndWitness(unittest.TestCase):
         good = self._telemetry_ok()
         ctl = {"executiveAuthority": {"decisionDigestSha256": "d" * 64}}
         on = {"executiveAuthority": {"decisionDigestSha256": "d" * 64}, SKEY: good}
+        ctl["netEur"] = 1.25
+        on["netEur"] = 1.25 if net_on is None else net_on
+        if extra_on:
+            on.update(extra_on)
         if leak:
             ctl[SKEY] = good
         return stage, {"C_control_25": ctl, "W2A_observer_C25": on}
@@ -324,6 +358,20 @@ class Wave2AArmsAndWitness(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 Q.wave2a_reading(stage, sm, False)
             self.assertEqual(str(e.exception), "MXM_WAVE2A_FLAG_NOT_ISOLATED:W2A_observer_C25")
+        # tolerance 0 on NET and on the whole summary minus the observer key
+        for kw in ({"net_on": 1.25 + 1e-12}, {"extra_on": {"closedCycles": 1}}):
+            with self.subTest(kw=kw):
+                with tempfile.TemporaryDirectory() as td:
+                    stage, sm = self._stage(td, **kw)
+                    with self.assertRaises(SystemExit) as e:
+                        Q.wave2a_reading(stage, sm, False)
+                    self.assertEqual(str(e.exception), "MXM_WAVE2A_NOT_DECISION_NEUTRAL:W2A_observer_C25")
+        with tempfile.TemporaryDirectory() as td:
+            stage, sm = self._stage(td)
+            dn = Q.wave2a_reading(stage, sm, False)["arms"]["W2A_observer_C25"]["decisionNeutral"]
+            self.assertEqual(dn["tolerance"], 0)
+            self.assertEqual(dn["netEurReference"], dn["netEurOn"])
+            self.assertEqual(dn["summaryMinusObserverShaReference"], dn["summaryMinusObserverShaOn"])
 
     def test_cli_flag_reaches_native_config(self):
         self.assertIn('cfg_payload["expWave2aPassiveMultiEngineObserver"] = True', (ROOT / "research" / "mxm_wave2_custody_eval.py").read_text())
