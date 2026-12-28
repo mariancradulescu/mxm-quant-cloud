@@ -1,3 +1,39 @@
+## Ediția 120 — E487–E488 | 28 decembrie 2026
+
+Audit independent, după E486. Analiză statică pe main și teste Decimal Python de predicate izolate. Fără execuție C#, ordine sau estimare de profit. Surse verificate (blob GitHub):
+NativeContinuousRiskAllocator.cs 21e2b2229f494887fc72063a81befd31bfac2426
+CleanSlateSignalCandidateBuilder.cs c456f3a444a35e02f85e975245750db70fd34428
+CleanSlateReplayRunner.cs 3a05766caf7d5d28bc29a98c29dd6aa6c237f350
+DynamicUniverseEligibilityEngine.cs e7cf036a209de4f982092a3b0014dc2b217a63ec
+NativeExecutiveAuthority.cs e1d5e0cfb2a684190ba1da4e68f0cbecb2ff26f5
+
+### E487 · Control de unități și limită a interpretării frontierei pe portofoliu
+
+Builder L195–224, allocator L603–675. Dacă o unitate nouă reprezintă u unități vechi, edge, sigma monetară, WCL și marja liniare per unitate se multiplică cu u, iar volumele min/max/pas se împart la u. Frontiera și celelalte plafoane de volum se împart la u. La pas reprezentabil, grila economică rămâne identică. Control pozitiv în 216 combinații × 5 exprimări (1080 evaluări). Fără concluzie despre precizia extremă decimal C#, rotunjirea brokerului sau conversia efectivă din fiecare adaptor.
+
+Întrebare diferită: ce se întâmplă dacă două semnale reprezintă aceeași expunere economică? NativeExecutiveAuthority L306–350 verifică perechea simbol–orizont. Replay L821–834 permite evaluarea pe orizonturi distincte, condiționat de emitere și restul filtrelor. În allocator held, factorUsed și marja reduc capacitatea disponibilă, dar uFrontier se recalculează per candidat fără sigma comună cu pozițiile deținute. La E=P=300, room=84, edge=0,10 EUR/unitate, sigma=1, WCL=4,10, marjă=5, min=pas=1, max=100, breaker inactiv, fără cost imediat, frontiera este 4,48638. Prima alocare 4, a doua încă 4 cu 16,40 WCL deja angajat și marjă folosită 20. Total 32,80 sub cap factor 33,60. Pentru două rezultate identice, perfect corelate, expunerea cumulată de 8 are deviație standard 8 EUR față de 4 EUR pentru ordinul unic. Nicio încălcare demonstrată a capului de factor. Formula este pe ciclu. Interpretarea acesteia ca limită globală a expunerii la aceeași sursă de risc nu este justificată. Orizonturi diferite NU implică rezultate identice. Ipoteză de investigat, fără recomandare de blocare a diversificării. Test nativ propus: clonă economică perfectă, apoi orizonturi cu ieșiri diferite, cuantificând suprapunerea temporală, PnL comun și efectul marginal pe portofoliu.
+
+Reproducere Decimal a controlului, fără breaker, fără pending, cu marja utilizată zero în grila sintetică independentă:
+```python
+from decimal import Decimal as D
+from itertools import product
+def q(u,e,s,w,m,h,used=0):
+    f=D('.8')*e*u/((D(20).ln()/168)*(s*u)**2)
+    raw=min(f,(84-h)/(w*u),(D('33.6')-h)/(w*u),(150-used)/(m*u),100/u)
+    return max(0,int(raw*u))
+for row in product(['.01','.1','.2','1'],['.5','1','2'],['2','4.1','8'],[1,10],[0,16,30]):
+    assert len({q(D(u),*map(D,row)) for u in ['.01','.1','1','10','100']})==1
+assert [q(D(1),D('.1'),D(1),D('4.1'),D(5),D(h),m) for h,m in [(0,0),('16.4',20)]]==[4,4]
+```
+
+### E488 · P1 · Marja marginală pre/post sizing folosește baze diferite chiar la volum identic
+
+Replay L1519–1537,1574 transmite noționalul poziției existente la preț și FX de intrare. DynamicUniverseEligibilityEngine L614–665 calculează marja incrementală a minimului la mid și respinge la depășirea plafonului. Replay L1587–1606 oprește candidatul. În schimb L1634–1658 folosește pentru aceeași poziție prețul de referință al candidatului și conversia curentă. Builder L285–337,347–375. Distinct de E484, fără reducere, fără schimbare FX. Condiții: gate activ, tiers active, același simbol, alt orizont, expunere existentă, fără pending, preț bid=ask pentru a izola baza.
+
+Martor: o unitate existentă la 101, acum 99, FX=1, candidat minim=volum final=1. M(x)=min(x,100)/10+max(x−100,0)/5, plafon cont leverage ≥10. Gate M(200)−M(101)=19,80. Verificarea ulterioară teoretică M(198)−M(99)=19,70. Cu E=300, plafon 50%, marjă utilizată fixată 130,25, totalurile sunt 150,05 și 149,95. Primul refuz închide traseul înainte de a doua verificare. Sens invers, intrare 99 acum 101, rezultă 20,10 vs 20,20. La used=129,85 primul predicat trece iar cel ulterior refuză dacă este atins. Schimbarea deciziei privește exclusiv predicatele de marjă, sub ipoteza celorlalte filtre favorabile. Nu dovedește incidența istorică sau alegerea corectă pentru orice broker. Test nativ: reconciliați baza contractuală folosită în ambele faze, cu martori de control la preț constant și leverage unic, apoi variați separat FX, spread și pragul între tranșe. Nu relaxați limitele.
+
+---
+
 ## Ediția 119 — E481–E486 | 28 decembrie 2026
 
 Continuitate Ed118/E480; registru anterior blob 070539db3184dfd693624701f9df49f7dac2e1aa. Prioritate: identitatea economică unică a portofoliului după fiecare eveniment. Sursele din main reconfirmate prin API; 6 martori Decimal cu assert-uri legate de extrasele codului, nu execuție C#, run nativ sau statistică istorică. Condițiile martorilor izolează predicatul în discuție; nu pretindem că toate semnalele/filtrele native au fost reproduse sau că pierderea respectivă a existat în evaluare. În particular, factorii și marjele sunt ipotetice, nu specificații broker. Verificarea obligatorie ulterioară: teste native, paritate și rerulări economice autentice numai după remediere.
