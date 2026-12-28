@@ -1,3 +1,39 @@
+## Ediția 110 — E427–E431 | 28 decembrie 2026
+
+Continuă ed.109, blob 0b33060df04ccc2db5ced84ad8efee665df2e6a3. Revizie inspectată c2fdf9ff99a96d11a3547022d03de2dcfe82bc22; cele cinci bloburi de cod au fost reverificate identice pe main în această intervenție. Proba MXM_Ed110_probe.zip: extrase numerotate cu bloburi, port Python Decimal, rezultat out. UNDEMONSTRATED, numai audit independent. OWNER atrage atenția asupra stagnării și solicită investigarea transversală a defectelor, nu limitarea la optimizarea semnalelor. Independența echipei executive E412 rămâne activă.
+
+### E427 — Contaminare inter-instrument la revalidarea Cloud
+
+MxmCloud.CleanSlate.cs blob e57a28db382fd44fa1a912d0a0cfeb1c24c98b70 L484–510,539–545,580–587,620–633: currentBars este construit la capturarea registrului din simbolurile pozițiilor deschise și ordinelor pending; nu din întregul univers de propuneri. L850–869 construiește separat universeQuotes. L917–927, providerul pentru fill pe simbol s obține bid/ask de la s, DAR pentru un s absent din currentBars folosește symQuote (simbolul gazdă) și schimbă doar Bid, Ask, ObservedMarketPrice. Simbolul, factorul, familia, conversia în EUR, comisioanele, swap-ul, marja unitară, gap și slippage rămân cele ale gazdei. În carte goală, această ramură este cea utilizată pentru orice candidat non-gazdă care ajunge la provider.
+
+CleanSlateCloudStatelessAdapter.cs blob 09383fd28ac39e0fb5e4bf75e01b9a03f790deee L1795–1811 construiește candidatul din bara proprie. L1994–2067 consumă conversia, gap, costurile etc. ale fillQuote fără identitate obligatorie fillQuote.Symbol == sym; marja post-sizing poate fi estimată corect separat. L2134–2155 folosește inclusiv effectiveBar.Factor la rezervarea următoare, deși Symbol este sym. L1031–1077 din cBot repetă fallback-ul gazdei la a doua revalidare dry-run, cu prețuri live ale țintei. Defect de proveniență contractuală demonstrat static, nu dovadă de ordine reale sau sumă pierdută istoric. Se poate produce atât estimare exagerată, cât și prea permisivă; verificările ulterioare pot bloca unele cazuri.
+
+### E428 — Contraexemplu numeric fără schimbarea semnalului
+
+CleanSlateFillRevalidator.cs blob 33ec94ba72741ab437dfa8c82c76228ba9425a83 L90–115,122–153,155–179,182–242; NativeContinuousRiskAllocator.cs 21e2b2229f494887fc72063a81befd31bfac2426 L259–270,339–378. Reproducere Decimal locală a predicatelor revalidatorului, nu execuție C# ori simulare broker completă. Țintă sintetică B, LONG, bid 100, ask 100,01, stop 98, 6 unități, gap efectiv 3%, min slip 0,00002 din preț, gross 0,30 EUR, E=peak=300, marjă 20, carte liberă, fără alte costuri, cotare spread decizie identică, fără drift. Plafon factor în revalidator 36 EUR, folosind exact FloorFraction=0,70 acolo (discrepanța cu bufferul este deja documentată în E258-A). Schimbăm exclusiv conversia EUR per unitate per preț:
+
+| Termeni furnizați | Conversie | WCL EUR | NET estimat EUR | Revalidator |
+|---|---:|---:|---:|---|
+| B, proprii | 1 |18,0138012|0,240|PASS|
+| Gazda A | 3 |54,0414036|0,120|REJECT_FACTOR_CAP|
+| Gazda C | 0,1 |1,80138012|0,294|PASS|
+
+Prin substituția singurului câmp, același ordin are risc raportat de 3 ori mai mare sau de 10 ori mai mic. Cazurile sintetice nu reprezintă cotații Pepperstone, nici dovada că întregul traseu nativ ar admite respectivul volum. Ele falsifică invarianta revalidatorului: termenii unui instrument neimplicat nu trebuie să determine verificarea monetară a țintei. Estimarea prea mică propagată în cartea succesivă este un risc distinct de refuzul fals.
+
+### E429 — Eligibilitatea gazdei poate bloca TOATE intențiile
+
+MxmCloud.CleanSlate.cs L872 evaluează eligibilitatea pentru symQuote; L1005 condiționează bucla tuturor intențiilor pe eligibility.IsEligible, inclusiv cele pentru alte simboluri deja admise de adaptor. CleanSlateCloudStatelessAdapter.cs L1547–1566 și DynamicRuntimeCapitalPolicy.cs blob ae56514eda65e302effc7a9582d31ca222d0c988 L74–119: testul folosește marja și costul volumului minim al simbolului primit. Control sintetic: E=300, marjă minimă gazda A 160, altă gazdă C 10, țintă B 20, restul condițiilor comune adevărate, aceeași intenție B furnizată. A depășește 150 EUR, bucla nu este parcursă; C trece și permite evaluarea B. Este o dependență de gazdă diferită de cea calendaristică documentată anterior. Nu rezultă automat că B ar obține receipt sau fill.
+
+### E430 — Ceasul economic etichetat cu timpul barei
+
+MxmCloud.CleanSlate.cs L109,166,321,366 capturează registrul cu Stamp(Server.TimeInUtc), dar OnBar L794 transmite closedBarOpenMs, în timp ce capturează valorile curente Account și toate History/Transactions L433–459,620–631. Pentru H1, chiar și callback fără decalaj, snapshotul de la închiderea barei poartă ora deschiderii ei. L500–509 aceeași etichetă apare pe currentBars. Adaptor L345–358 creează ObservedEquityAnchor folosind ledger.CapturedAtUtcMs, L1166 îl înregistrează la sync; deci nu e doar un nume cosmetic. Dacă un cash-flow apare în interiorul barei sau callbackul vine după un weekend, trebuie verificat că etichetarea nu retrodatează o ancoră post-eveniment în epoch anterior. Diferența de ceas demonstrată static; efectul asupra vârfului ajustat și frecvența NU sunt încă demonstrate. Nu confundați timestampul convențional al semnalului cu timpul capturării efective.
+
+### E431 — Verificare sistemică propusă, fără prescripție executivă
+
+Test metamorfic offline pe aceleași ceasuri, univers, stări și candidați: (1) gazdă A vs C, fără a schimba barele țintei B, contractele sau cartea; (2) B absent vs prezent în mapa de cotații injectate, fără schimbare economică a cărții; (3) două propuneri pe factori diferiți, verificați identitatea fiecărui termen la build/admit/revalidate/receipt și rezerve; (4) captură intrabar la flux extern + callback întârziat cu separarea ceasului observării de ceasul barei/semnalului; (5) reconciliați după restart. Invariante: nicio substituție de contract străin, blocajul unui instrument nu blochează global dacă autoritatea comună rămâne validă, sursa monetară și timestampul trebuie să corespundă evenimentului. Comparați Core–Replay–Cloud, nu numai apelul direct la adaptor cu fixture deja corect. Verificați că remedierea nu relaxează gărzi sau crește expunerea neintenționat. Grok decide independent designul și metoda, iar impactul NET/HARD21/DD trebuie măsurat separat după verificarea corectitudinii. Dry-run numai, fără LIVE/DEMO/Cloud, fără cod ori main modificate.
+
+---
+
 ## Ediția 109 — E422–E426 | 28 decembrie 2026
 
 Continuă ed. 108 blob b0c23f2708c3c5f0c22fdf07ba26389680d5c15c. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. MXM_Ed109_probe.zip include extrase numerotate cu bloburi, audit.py și out. UNDEMONSTRATED. Clarificare OWNER privind prioritatea corectitudinii întregului cBot și a validității măsurării înaintea concluziilor despre profit. Independența Grok din E412 rămâne integrală.
