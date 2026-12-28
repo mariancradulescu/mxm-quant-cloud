@@ -1,3 +1,19 @@
+## Ediția 125 — E497–E498 | 29 decembrie 2026
+
+Diagnostic istoric, fără intervenții în produs. Rularea anuală 49748176630, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Relectură GitHub Search b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, Calibrated 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri Calibrated ac4479dc20cbe76891afcdf9b7863d3f9555863a. Comparație descriptivă, sume binary64 rotunjite. Nu măsoară calitatea semnalelor brute respinse sau efectul cauzal al unui parametru.
+
+### E497 · Semnul economic diferă chiar la caracteristici de intrare comune
+
+Cheie unică în fiecare braț (Symbol,Side,Horizon,OriginAt) → 220 perechi din 374 și 392 cicluri. Adăugând OpenedAt, Units, InitialRiskEur → 133 perechi, risc verificat și prin egalitatea textuală a zecimalelor originale. Fără potrivire aproximativă. Nu garantează același preț de intrare, scor, istoric de cont, expuneri concurente sau tranșe. Pe 133 perechi Search BRUT 12,431002 NET −17,220445, 65 pozitive. Calibrated BRUT 12,121303 NET −17,524959, 60 pozitive. NET identic numeric la 99, mai mare la 17 și mai mic la 17 în Calibrated. Δ=C−S total −0,304514 EUR, suma |Δ|=51,327685 EUR (dispersie a diferențelor, nu profit recuperabil). 33/34 diferențe cu ClosedAt diferit, excepție S-P31680/C-P31748. Toate 7 inversări de semn NET sunt și inversări BRUT și au ClosedAt mai devreme în Calibrated. Șase + spre −, una − spre +. Δ pe cele 7 −15,275003 EUR, restul +14,970489. Semnul rezultatului final nu este etichetă pură pentru direcția semnalului. Pe întregul grup de 22 închideri mai devreme, 12 îmbunătățiri și 10 deteriorări, Δ −2,600426. Nu generalizați din inversări.
+
+### E498 · Sensibilitate la un singur episod în comparația protecției
+
+Join pe PositionId=Id Calibrated, exact un rând CompletesRoundTrip per pereche. Grupați după Reason terminal Calibrated, nu presupuneți că acesta este primul motiv al intervenției. PROJECTED_GLOBAL_HELD_PENDING_PROTECTION: 19 perechi, 8 mai bune, 10 mai slabe, 1 egală, Δ −5,635420. EURJPY LONG S-P33338 și C-P33350, OriginAt 1729645215000, OpenedAt 1729645215171, 3000 unități, R 23,309808 EUR. NET +8,759217 vs −0,662165, diferență −9,421381. Fără această singură pereche suma grupului devine +3,785962. Cel mai favorabil Δ în grup +4,366572. Eliminarea este test de sensibilitate, nu regulă de selecție. Celelalte grupe terminale: CURRENT_MONETARY_SOURCE_UNKNOWN 45 Δ +1,053248, FORECAST_MONETARY_TARGET_REACHED 38 Δ +6,239440, MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE 31 Δ −1,961782. Selecția pe motiv ulterior și stările de portofoliu diferite împiedică atribuirea cauzală. Nicio recomandare de relaxare a protecțiilor.
+
+Test de separare: urmăriți toate originile cu scor disponibil înainte de decizie, inclusiv refuzuri, și estimați separat evoluția direcțională la orizontul inițial cu prețuri executabile și costuri, rezultatul gestionat și contribuția la portofoliu. Pentru perechile divergente comparați prima diferență de stare și tranșele, menținând limitele. Fără a atribui unui ordin ipotetic un fill garantat. Acoperirea celor 133 nu reprezintă universul generatorului.
+
+---
+
 ## Ediția 124 — E495–E496 | 28 decembrie 2026
 
 Diagnostic istoric, fără intervenții în produs, fără praguri propuse. Rularea anuală 49748176630 (E97, E222), trei alternative distincte cu observații suprapuse, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Recitire directă GitHub a bloburilor complete-cycle-feedback Donor/Search/Calibrated în ordine: ef74acd73165914d2d7f0e753d14c434a7a23940, b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, 12d6725dead5caa9aee1235d9c1afd39e7be5eb3. 212/374/392 ID distincte în fiecare braț, fără NET zero. Recalculare binary64, eroare maximă de reconciliere pe ciclu sub 2e−15 EUR. Nu sunt rezultate ale codului actual sau ale intervenției Grok.
