@@ -1,3 +1,40 @@
+## Ediția 122 — E491–E492 | 28 decembrie 2026
+
+### E491 · P1 · Chiar cea mai bună ordine secvențială poate rata combinația fezabilă cu NET estimat maxim
+
+Extindere distinctă de E423–424. Main verificat prin API. NativeExecutiveAuthority e1d5e0cfb2a684190ba1da4e68f0cbecb2ff26f5 L285–355 ordonează simbol, orizont, direcție. CleanSlateReplayRunner 3a05766caf7d5d28bc29a98c29dd6aa6c237f350 L791–797 decide managementul înaintea admiterilor. Reducerile/închiderile planificate nu eliberează imediat buget. L817–834,1498–1515,1615–1619,1787–1826 evaluează succesiv și păstrează volumul admis sau rezervat. CleanSlateCloudStatelessAdapter 09383fd28ac39e0fb5e4bf75e01b9a03f790deee L1792–1812,1844,1948,2134–2155 formează lista și acumulează marja și expunerile intențiilor. NativeContinuousRiskAllocator 21e2b2229f494887fc72063a81befd31bfac2426 L640–675, breaker inactiv, alege pentru fiecare cel mai mare volum legal sub limitele curente. Pe aceste bucle nu se reproiectează volumul primei admiteri după refuzul celei următoare. O decizie viitoare e alt moment economic.
+
+Martor de predicate, două simboluri distincte, același factor, orizont comun, candidaturi presupuse emise și eligibile. E=P=300, floor=216, WCL existent 30 pe alți factori, marjă utilizată 116,40. Disponibil global WCL 54, disponibil factor 33,60, disponibil marjă 33,60. Min=pas=1, max=4, sigma monetară 2, NET liniar estimat 1 EUR/unitate fiecare, frontieră >4, fără costuri suplimentare, tiers constante, fără alte blocaje, fluxuri sau modificări imediate de equity. Marjă/WCL unitare A=10/6, B=6/10. A primul ia 3, rămâne marjă 3,60 <6. B primul ia 3, rămâne factor 3,60 <6. Ambele ordine dau NET estimat 3 EUR. Enumerarea celor 25 perechi inclusiv zero identifică (2,2), marjă nouă 32, WCL nou 32, marjă totală 148,40 și WCL total 62, NET estimat 4 EUR. Maxim demonstrabil deoarece 16(a+b)≤67,20. Simpla sortare după un scor mai bun nu poate obține (2,2) în martor. Este un contraexemplu la optimalitatea pentru NET liniar, fără dovadă că portofoliul alternativ domină și la risc, profit realizat sau utilitate. Nicio încălcare demonstrată a protecțiilor.
+
+### E492 · Sensibilitate și criteriu de infirmare
+
+Pe grila sintetică 16 bugete marjă întregi 25–40 × 9 bugete factor 25–33, diferență strictă față de cea mai bună ordine în 8/144 puncte (marjă 32–35, factor 32–33), egalitate în 136. Nu este o rată istorică. La bugetul de bază pentru estimări unitare pozitive x,y și frontiere încă suficiente, 2(x+y)>3 max(x,y) exact când max(x,y)<2 min(x,y). De pildă x=1,y=0,5 dă egalitate. Pentru intervale independente simetrice în jurul lui 1, avantajul strict rezistă uniform la eroare absolută <1/3, cu aceleași ipoteze. Test Dev recomandat: selectați cauzal ceasuri cu concurență efectivă, comparați control, cea mai bună ordine și enumerarea volumelor legale pe perechi, cu aceleași filtre, costuri integrale, protecții și rezervări. Separați diferența ex ante de NET realizat ulterior, DD și HARD21. Dacă oportunitățile lipsesc, prognozele nu rezistă sau alternativa degradează profilul economic, nu promovați complexitatea. Fără execuție C#, observații broker ori backtest în această ediție. Cod reproductibil al subproblemei cu limite liniare, maximul lexicografic reproduce alegerea secvențială deoarece zero este admis pentru al doilea candidat.
+
+```python
+from itertools import product
+from decimal import Decimal as D
+from collections import Counter
+def solve(m,r):
+    ok=lambda a,b: 10*a+6*b<=m and 6*a+10*b<=r
+    feasible=[p for p in product(range(5),repeat=2) if ok(*p)]
+    ab=max(feasible)
+    ba=max(feasible,key=lambda p:p[::-1])
+    opt=max(feasible,key=sum)
+    return ab,ba,opt
+cases=[]
+for m,r in product(range(25,41),range(25,34)):
+    ab,ba,opt=solve(m,r)
+    if sum(opt)>max(sum(ab),sum(ba)): cases.append((m,r))
+print(cases)
+assert len(cases)==8
+assert D('.8')/(D(20).ln()/168*4)>4
+assert solve(D('33.6'),D('33.6'))==((3,0),(0,3),(2,2))
+for x,y in product(range(1,21),repeat=2):
+    assert (2*(x+y)>3*max(x,y))==(max(x,y)<2*min(x,y))
+```
+
+---
+
 ## Ediția 121 — E489–E490 | 28 decembrie 2026
 
 Continuare E487. Surse main verificate prin API. CrossMarketIntelligenceEngine af1f7eabd15c78e5e082243e2f1f1261ac707439, PortfolioCandidateRanker 05099f48d6ab9ff0ccf6c7b22d5353fb0ef837b3, CleanSlateReplayRunner 3a05766caf7d5d28bc29a98c29dd6aa6c237f350, NativeContinuousRiskAllocator 21e2b2229f494887fc72063a81befd31bfac2426. Martori Python, fără execuție C# ori măsurarea incidenței istorice.
