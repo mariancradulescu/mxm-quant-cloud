@@ -1,3 +1,49 @@
+## Ediția 102 — E387–E391 | 28 decembrie 2026
+
+Continuă ed. 101 blob 0ebae428426adf30e920d95015665cc4f7ef75b9. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed102_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Fără intervenții executive.
+
+### E387 — Ordinea alocării
+
+Wave2 H1 Program istoric dc2200739bb7a03e6d24787a5d519f277cfaedbf L3048–3117,3256,3322. Carte comună înghețată la clasament, urmată de alocări succesive cu rezervări pending. Liniile 3096–3098,3100,3256,3322 corespund pe main blob 922c2c36dd39bf7bd9c6dd472144dac6974a66ac la +1. PortfolioCandidateRanker 05099f48d6ab9ff0ccf6c7b22d5353fb0ef837b3 și NativeContinuousRiskAllocator 21e2b2229f494887fc72063a81befd31bfac2426 identice pe reviziile verificate. Alocatorul scade riscul și marja deja rezervate. Nu reexaminează aici volumul primului candidat pentru a face loc următorului.
+
+### E388 — Contraexemplu distinct de E121
+
+Două propuneri LONG simultane pe simboluri diferite, același factor. Control sintetic Decimal pentru ordonare și dimensionare, fără pretenția unui traseu complet de broker. Peak și equity 300, carte liberă, marjă 4% din noțional, minim=pas, fără breaker, restul filtrelor presupuse trecute. Noțional minim mid 500/800 EUR, ask cu 0,5 bp peste mid, stop 54 bps, rezervă 1 bp, gap efectiv 2%, sigma 40 bps, fără comisioane. NET anticipat pe minim 10/9 bps, identic între etape. WCL clasament 10,05/16,08 EUR, aditiv 12,7505/20,4008 EUR. A este primul chiar dacă folosim WCL aditiv la sortare. Buget pe factor 33,60 EUR.
+
+| Volume în multipli minimi A,B | WCL EUR | Marjă EUR | NET estimat EUR |
+|---|---:|---:|---:|
+|0,0|0|0|0|
+|1,0|12,7505|20|0,50|
+|2,0|25,5010|40|1,00|
+|0,1|20,4008|32|0,72|
+|1,1|33,1513|52|1,22|
+
+A primul consumă două minime și lasă 8,099 EUR insuficienți pentru B. Un minim din fiecare produce +0,22 EUR anticipat, dar angajează suplimentar 7,6503 EUR WCL și 12 EUR marjă. Nu este dominanță ajustată la risc, profit realizat sau randament pe capital de 22%. Ordinea actuală poate fi rațională dacă rezerva neutilizată are valoare economică.
+
+### E389 — De ce inversarea fixă nu rezolvă problema
+
+Cu peak 300, combinația devine posibilă în model când 0,40(E−216)≥33,1513, adică E≥298,87825. La 298 EUR două minime A dau 1,00 EUR estimat, B primul lasă doar 0,72 EUR. La 299 EUR combinația devine fezabilă. Este o frontieră derivată pentru aceste date, nu o cerință OWNER. Chiar cu acord asupra riscului și profitului, grila și capacitatea disponibilă pot face ca alegerea optimă pentru suma NET estimată să se schimbe fără modificarea rangurilor.
+
+### E390 — Limita explicației prin refuzurile directe
+
+Test retrospectiv optimist pe numărul de cicluri, separat de rentabilitate. Mențin toate ieșirile eligibile în săptămânile existente. Fiecărui REJECT_FACTOR_CAP, REJECT_GRANULARITY_WCL, REJECT_MARGIN_CAP și REJECT_OPPOSITE_SYMBOL_DIRECTION îi permit fictiv un ciclu eligibil suplimentar indiferent de restul filtrelor, fără deplasări. Acesta poate fi creditat în săptămâna refuzului sau oricare ulterioară, niciodată anterior. Motivele includ și situații independente de prioritate. Nu există identificare de simultaneitate la H1 pe baza acestor agregate. Pentru fiecare săptămână cu deficit d păstrez costul minim în cicluri pentru a completa k săptămâni, acceptând o tranziție numai în limita refuzurilor acumulate. Verificat și prin enumerarea combinațiilor de săptămâni. Toate brațele au inițial 0/47 săptămâni HARD21.
+
+| Braț | Cicluri în cele 47 săptămâni | Refuzuri incluse | Maxim săptămâni completate în test | Deficit numeric rămas cel puțin |
+|---|---:|---:|---:|---:|
+| B C1off |91|15|1|881|
+| B C1on |140|29|3|818|
+| V2 C1off |86|15|1|886|
+| V2 control |137|29|3|821|
+| V4G |115|25|1|847|
+
+V2 control include 11 factor, 8 WCL, 2 marjă și 8 direcție. Fără cronologie s-ar putea completa patru săptămâni, cu cronologie cel mult trei. Calculul folosește HARD21 ca reper istoric al proiectului. Nu este o limită generală pentru replay dinamic, semnale noi, închideri mutate, schimbarea dimensiunii, a memoriei sau a universului. Nu presupune că OWNER a impus numeric aceste reguli.
+
+### E391 — Experiment propus
+
+În Dev marcați exact momentele cu cel puțin doi candidați și o rezervare care schimbă fezabilitatea sau volumul altuia. Porniți din aceeași stare și comparați controlul, ordinea inversă ca diagnostic, reducerea cu un pas a primului și combinațiile legale inclusiv WAIT. Recotați costurile la volumul fiecărei alternative, păstrați limitele comune și raportați frontiera NET anticipat, WCL, marjă și timp de ocupare. Faceți ulterior replay cu istorii separate și măsurați NET realizat, DD, cicluri și valoarea oportunităților deplasate. Nu sacrificați protecțiile și nu forțați activitatea. Cercetați în paralel sursa avantajului și frecvența oportunităților. Refuzurile directe studiate nu explică singure deficitul. Fără atingere OOS.
+
+---
+
 ## Ediția 101 — E382–E386 | 28 decembrie 2026
 
 Continuă ed. 100 blob 162d743c464c27d4871878448e3b209fb63386c0. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. MXM_Ed101_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
