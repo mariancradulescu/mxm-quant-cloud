@@ -1,3 +1,27 @@
+## Ediția 132 — E511–E512 | 29 decembrie 2026
+
+Revenire la datele istorice, fără modificare produs. Rulare 49748176630, bloburi complete-cycle-feedback Donor/Search/Calibrated ef74acd73165914d2d7f0e753d14c434a7a23940, b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 recitite din GitHub. Alternative distincte, date suprapuse, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Program.cs AnnualMonetaryBook la 970d6477cee09a6c3076ec4e825cb99e7531f753, blob 14ba6771590b4eb8f9561a1bf56ec5e480dd02d3. Acest motor istoric nu este experimentul CompactAlpha E509–510.
+
+### E511 · Localizarea intervalului observabil
+
+L482–485: construcția listei la at%Hour=15000. L621–623 cere cotație ulterioară cererii, L693–701 înregistrează fill modelat și reține ForecastOrigin dacă pozitiv, altfel offer.At, separat de ora deschiderii. Nu echivalați OriginAt cu RequestedAt fără join. Toate 978 înregistrările au Horizon=1, OriginAt%3600000=15000, OpenedAt>OriginAt, ClosedAt>OpenedAt. Intervalul Δ=OpenedAt−OriginAt, în ms, mediană media celor două valori centrale, P95 rang ceil(0,95n).
+
+Braț | n | origini temporale distincte | min | mediană | P95 | max
+---|---:|---:|---:|---:|---:|---:
+Donor | 212 | 171 | 1 | 551,5 | 4947 | 23316
+Search | 374 | 299 | 1 | 636,5 | 7136 | 51125
+Calibrated | 392 | 338 | 2 | 803,5 | 6293 | 23316
+
+Nicio întârziere de ordinul orelor între aceste două câmpuri pentru executate. Nu se măsoară vechimea informației, timpul până la originea orară, intențiile neexecutate, prețul pierdut sau latența brokerului. L211 Panel.State(at−15000,at) în Build nu justifică deducerea unei întârzieri economice fixe de 15s la toate ramurile.
+
+### E512 · Control al explicației prin latență
+
+Prag descriptiv Δ≤1000 vs >1000 ms, fără recomandare operațională. Donor 136/76 NET −15,6342/−5,5591. Search 228/146 NET −30,5118/−33,8909. Calibrated 227/165 NET −79,4058/+14,5060. În ultima variantă la prag 500 ms populația peste prag are NET −1,04. Pe grupuri comune (simbol,sens,zi UTC de origine) cu ambele categorii la 1000 ms, numărați grupuri în care media NET peste prag depășește media NET sub sau la prag: 12/25,22/48,26/52. Cu NET/InitialRiskEur: 11/25,25/48,28/52. Date dependente și selecție pe execuții. Fără concluzie de avantaj cauzal al întârzierii.
+
+Extindere E497: cheie unică (Symbol,Side,Horizon,OriginAt) Search vs Calibrated, 220 perechi, 215 la exact aceeași milisecundă de deschidere (133 volum identic, 82 diferit). Din cele 18 schimbări de semn NET, 17 au același OpenedAt. Suma |ΔNET| 112,657093 din 119,181879 EUR pe aceste 215. Nu este profit recuperabil. Ora de deschidere diferită nu este necesară pentru aceste divergențe. Prețurile, volumele, tranșele, stările de cont și ieșirile trebuie reconciliate înaintea atribuirii. Următorul test Dev: măsurați variația prețului executabil și a avantajului estimat între origine, cerere și fill pe aceleași ID-uri, păstrând separat cererile refuzate. Estimarea mișcării consumate anterior originii necesită observații cauzale anterioare, nu extrema aleasă retrospectiv. Fără extrapolare la produsul curent.
+
+---
+
 ## Ediția 131 — E509–E510 | 29 decembrie 2026
 
 Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0. Extindere E508. Regula de confirmare este experimentală, nu o cerință descoperită în cBot. Reproducere NumPy: pentru fiecare secvență de mai jos porniți independent de la prefixul E503–504 până la return res inclusiv. Nu este rulare C#, nici test al portofoliului. Rezultate la mid cu 5 bps debitați per tranzacție, fără stop, rezervare, cost variabil, execuție sau reinvestire.
