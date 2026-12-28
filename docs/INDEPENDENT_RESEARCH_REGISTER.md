@@ -1,3 +1,40 @@
+## Ediția 123 — E493–E494 | 28 decembrie 2026
+
+### E493 · Diagnostic intertemporal al admiterii și limitele rotației
+
+Continuare E491–492, distinct de competiția simultană. Main verificat prin API. NativeContinuousRiskAllocator 21e2b2229f494887fc72063a81befd31bfac2426 L52–72,575–678: după filtre, breaker inactiv, alege maximul legal sub frontierele curente. Formula nu evaluează explicit valoarea continuării la fiecare volum posibil. Aceasta nu exclude efecte indirecte în predicții sau limite. CleanSlateReplayRunner 3a05766caf7d5d28bc29a98c29dd6aa6c237f350 L594–617,791–797,825–834,1182–1228,1615–1619,1811: BarsHeld pornește la 0, crește pe bara simbolului, managementul precede admiterea și închiderile planificate nu eliberează imediat marja. Replay apelează EvaluatePosition fără override. CleanSlateCausalActiveManagement 894b07ffd834cee732167583ebb261a245045172 L65–77 și fallback config ?? Wave2AntiChurnConfig. CleanSlateActivePositionManager 3890745d3d6f8e7b128f2eaab3b0203aa5a264a4 L204–223 cere minimum 3 bare pentru rotația pe oportunitate. O ofertă valabilă doar la prima bară ulterioară poate expira înaintea rotației. Nu excludem alte ieșiri, nici nu recomandăm eliminarea protecției anti-churn.
+
+### E494 · Costul marginal al ocupării marjei depinde de volumul viitoarelor alternative
+
+Martor sintetic cu două momente, fără date viitoare la decizie. Equity și peak 300, cap marjă 150, deja folosit 124, constant până la a doua admitere. A are min=pas=1, max=2, marjă 10/unitate, NET estimat liniar 0,20 EUR/unitate, sigma 1 (frontieră >2). B apare la prima bară următoare cu probabilitate ipotetică 1/2, exclusiv atunci, volum fix 1 și NET condiționat 1,20. Instrumente distincte, WCL, scor, risc pe factor și alte filtre presupuse permisive, fără alte intrări/ieșiri, efecte de preț sau costuri intermediare. Se compară NET așteptat incremental la același termen final față de cartea comună. Cifrele diferă între lumi ipotetice cunoscute ex ante, nu pe baza realizării ulterioare.
+
+Marjă B | WAIT | A×1 | A×2 (control)
+---|---:|---:|---:
+5 | 0,60 | 0,80 | 1,00
+15 | 0,60 | 0,80 | 0,40
+25 | 0,60 | 0,20 | 0,40
+
+În lumea de mijloc a doua unitate aduce 0,20 dar blochează 0,60 în așteptare. În prima lume reducerea inutilă pierde 0,20. În ultima, doar WAIT conservă capacitatea suficientă. Nu rezultă un tampon universal sau profit istoric. Dacă s,t sunt probabilitățile necondiționate, mutual exclusive, ale unei oferte B de 15 respectiv 25, restul fie fără ofertă, fie cu marjă 5 (contribuție comună), A×1 învinge strict ambele alternative exact când 1,20s > 0,20 și 1,20t < 0,20. Verificare rațională exactă în 5151 puncte. Pragurile aparțin exclusiv martorului.
+
+Test recomandat Dev: din aceeași stare anterioară deciziei comparați WAIT, volume legale mai mici și control. Antrenați orice estimare numai pe ferestre anterioare cu rezultate maturizate. Includeți ferestre fără oferte și oferte pierzătoare, chiar respinse anterior pentru marjă. Izolați primul refuz cauzat exclusiv de resursa ocupată, apoi refaceți traiectoriile integrale cu costuri, ordine, management, equity, DD și HARD21. Nu alegeți retrospectiv ramura câștigătoare. Dacă logurile conțin doar admiteri, frecvența oportunităților blocate nu e identificabilă direct. Fără promovarea unei reguli înaintea validării. Probe Python pe model redus, fără execuție C# ori backtest.
+
+```python
+from fractions import Fraction as F
+def values(m):
+    return [F(q,5)+F(1,2)*F(6,5)*int(124+10*q+m<=150) for q in range(3)]
+for m in (5,15,25):
+    v=values(m)
+    print(m,[float(x) for x in v],v.index(max(v)))
+assert [values(m).index(max(values(m))) for m in (5,15,25)]==[2,1,0]
+for i in range(101):
+    for j in range(101-i):
+        s,t=F(i,100),F(j,100)
+        v=[F(q,5)+F(6,5)*(s*int(124+10*q+15<=150)+t*int(124+10*q+25<=150)) for q in range(3)]
+        assert (v[1]>max(v[0],v[2]))==(s>F(1,6) and t<F(1,6))
+```
+
+---
+
 ## Ediția 122 — E491–E492 | 28 decembrie 2026
 
 ### E491 · P1 · Chiar cea mai bună ordine secvențială poate rata combinația fezabilă cu NET estimat maxim
