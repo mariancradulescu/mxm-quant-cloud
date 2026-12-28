@@ -1,3 +1,37 @@
+## Ediția 103 — E392–E396 | 28 decembrie 2026
+
+Continuă ed. 102 blob 1850fbcb782484fe39e36e032bce972db5caad82. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed103_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Fără intervenții executive.
+
+### E392 — Diversitatea efectivă în ED60 V2 control
+
+| Grup | Emis | Trece partiția de tranzacționare | Ieșiri finale |
+|---|---:|---:|---:|
+| ETH B1 H8 |577|571|27|
+| ETH B2 H24 |148|148|12|
+| BTC B2 |186|0|0|
+| FX4 B2 |952|944|27|
+| XAU B2 |207|137|0|
+
+B1 se aplică numai ETH. B2 ETH admise la pasul de partiție = CROSS_US500 437 minus 56 AAPL, 51 AMD, 182 JPN225 și zero GER40/HK50. Verificare alternativă prin total admis minus toate sursele B2 pentru a reconstrui B1. Cele șase pierderi ETH la acest pas sunt integral B1. În toate cinci brațele, toate cele 148 B2 ETH trec partiția, cu 8–15 ieșiri finale. Scenariile refolosesc datele. BTC rămâne lider informațional pentru B1. Rezultatele nu reprezintă întreaga piață crypto. FX și aur au aici doar B2. Pentru aur, 137 trec prima selecție fără o singură ieșire finală. Numărătorile nu identifică singure motivul.
+
+### E393 — Prioritate implicită la conflict, extensie E327–328
+
+CausalPistaBSignalEngine L251–288 și 336–365, Program Wave2 ED60 L2642–2643 și 2917–2929, PistaBSignals întoarce (tradable, set.Signals). Managementul alege pe simbol scorul maxim pozitiv eligibil fără a cere familia poziției. La conflict ETH pe același ceas H1, breakout-ul B2 trece de toate maximele sau minimele celor 24 de bare anterioare, inclusiv închiderea de acum patru bare. Pentru OHLC valide și prețuri distincte numeric, zF are deci semnul B2, opus direcției d a B1. Atunci gap = |zL| − d × zF ≥ 1 și scor B1 ≥ 1/(4√2) ≈ 0,17678 > 0,125 scor B2. Între aceste două semnale B1 câștigă întotdeauna conflictul, inclusiv când poziția inițială este B2. La acord, B2 câștigă strict dacă gap < 1/√2. Frontiera e o consecință a formulelor interne, fără atribuire OWNER. Această demonstrație privește selecția managementului, fără extrapolare la intrare sau paritate Cloud.
+
+### E394 — Contraexemple reproductibile și limită empirică
+
+Opt cazuri sintetice în Python, cu H1 consecutive, prețuri generate, compresie verificată și US500 sintetic în acord cu ETH. La zL=1,2 și zF=−0,4 B1 câștigă cu încredere 22,05%, sub 55%. La 6,6 și −0,4 ajunge la 55,31%. La acord cu zL=1,2 și zF=0,55 câștigă B2, cu zF=0,4 câștigă B1. Reprodus și simetric. Selecția direcției nu dovedește o inversare executată. Test de formule, fără rulare C# sau P&L. În controlul cu un singur orizont per motor există între 577 și 725 ceasuri ETH cu emisie, cel mult 148 suprapuneri și posibil zero conflicte. Nici cele 39 de poziții, nici respingerile la intrare nu măsoară expunerea la conflict.
+
+### E395 — Verificare transversală a independenței confirmărilor
+
+Pentru SpotBrent și SpotCrude, fiecare breakout B2 include propria închidere t−24 în canal. Cu date valide, flux propriu proaspăt și variație reprezentabilă, semnul randamentului propriu la 24 bare este deja impus de breakout. Dintre cele două verificări de semn doar cea a celuilalt instrument poate aduce informație direcțională nouă. 205 + 213 = 418 emisii per braț. NatGas are două surse externe. Nu rezultă independența statistică a surselor sau necesitatea eliminării verificărilor de integritate.
+
+### E396 — Test pentru Grok la reluarea autorizată
+
+Pe aceleași ceasuri Dev, păstrați toate semnalele înainte de selecție, familia poziției, orizontul rezidual, direcțiile, scorurile, eligibilitatea, pozițiile deschise și acțiunea înainte și după alegerea semnalului. Raportați separat acord, opoziție, semnal unic și absență. Dacă nu există conflicte cu poziții active sau acțiuni schimbate, deprioritizați explicația. Altfel comparați pereche regula curentă cu păstrarea semnalului familiei poziției doar la conflict, protecții intacte, mai întâi pe stări identice, apoi pe portofoliu complet cu costuri, NET, DD și HARD21. Fără calibrare retrospectivă, prag nou sau reducerea universului. Pentru diversificare măsurați ceasurile suplimentare cu oportunitate executabilă pe universul larg crypto, FX neexotic și aur, separat de multiplicarea orizonturilor. Reutilizarea Dev pentru diagnostic nu acordă independență OOS.
+
+---
+
 ## Ediția 102 — E387–E391 | 28 decembrie 2026
 
 Continuă ed. 101 blob 0ebae428426adf30e920d95015665cc4f7ef75b9. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed102_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Fără intervenții executive.
