@@ -1,3 +1,39 @@
+## Ediția 126 — E499–E500 | 29 decembrie 2026
+
+Audit de model, fără intervenții în produs. Main verificat prin API: NativeExecutiveAuthority e1d5e0cfb2a684190ba1da4e68f0cbecb2ff26f5 L186–227,285–305 și CausalCompactAlphaSignalEngine 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0. CompactAlpha cu valorile implicite, nu toate motoarele sau campaniile istorice. Teste de formulă, fără rulare nativă, fără date de piață și fără atribuire de pierdere.
+
+### E499 · Transferul între orizonturi poate lăsa eligibil exclusiv orizontul fără observații proprii
+
+Pooling intenționat, nu defect demonstrat. CompactAlpha L300–364,560–605,718–769,778–843,899–916. Aceeași clasă și același scor curent folosesc aceeași pantă, eroare standard și greutate cumulată pentru H12/24/48. Predicția brută în bps crește cu sqrt(H) la volatilitate orară fixă. Cu cost constant pozitiv, ponderea costului în volatilitate scade. Telemetria L366–445 calculează EffectiveObsByHorizon numai pentru H, agregat între clase, dar EffectiveObsByClassHorizon via TryGetClassHorizonSlope poate repeta pentru fiecare H totalul comun al clasei. Nu adunați câmpurile și nu interpretați greutatea drept număr independent de exemple H48.
+
+Martor după încălzirea caracteristicilor, primele 12 valuri orare de maturizare H12, înainte de prima maturizare H24. 32 actualizări din aceeași clasă pe val, scor istoric 1, țintă normalizată 0,36. Scor nou 1, volatilitate orară 10 bps, cost 8 bps, swap zero. Greutate comună 31,990224 față de minim 30, local H24 și H48 zero. Predicții brute 6,436 / 9,101 / 12,871 bps. Marje după penalizarea incertitudinii și cost −2,653 / −0,439 / +2,693 bps (H12 respins deja la fricțiune). Doar H48 trece aceste predicate. Control cu 30 actualizări pe val, greutate 29,990835, niciuna nu trece. Nu certificăm generarea acestor trăsături din prețuri, universul disponibil sau o admitere efectivă. Sensibilitatea la numărul de simboluri nu demonstrează independența informației.
+
+```python
+from math import sqrt
+for count in [30,32]:
+ w=v=xy=0.; var=1.
+ for t in range(12):
+  decay=1-1/18000
+  w*=decay;v*=decay;xy*=decay
+  for i in range(count):
+   residual=.36-xy/(v+30)
+   xy+=.36/12;v+=1/12;w+=1/12
+   var=(1-1/18000)*var+residual**2/18000
+ beta=xy/(v+30);se=sqrt(var/(v+30))
+ print(count,w,beta,se)
+ for h in (12,24,48):
+  sig=10*sqrt(h);g=beta*sig;l=g-.25*se*sig-8
+  print(h,g,l,8/sig,w>=30 and 8/sig<=.2 and l>0)
+```
+
+### E500 · Eticheta de antrenare nu identifică atingerea stopului sau probabilitatea de câștig NET
+
+CompactAlpha L580–600,718–736,835–860: ținta este randament relativ la prima închidere disponibilă după sau la scadență, normalizat și limitat. Exemplu LONG, referință 100, sigma orară 0,001, H48. Stop teoretic 1,35×0,001×sqrt(36)=0,0081, nivel 99,19. Două trasee sintetice 100→100,1→100,2 și 100→99→100,2 dau aceeași țintă pentru originea inițială (0,002/(0,001×sqrt(48)) ≈0,288675). Doar al doilea traversează stopul presupus activ, ignorând spread și alte intervenții. Nu rezultă același istoric al tuturor actualizărilor. Scorul conservator nu este probabilitate de câștig, iar predicția medie nu este take-profit. Nu deduceți reward/risk din raportul dintre medie și distanța stopului.
+
+Test recomandat Dev fără filtru nou: separați observațiile maturizate local pe clasă și H de greutatea împrumutată. La fiecare origine și orizont comparați semn, randament terminal executabil după cost, trecere prin stop înainte de scadență, rezultat gestionat și frecvență săptămânală pe aceleași cohorte, inclusiv refuzuri cu date suficiente. Tratați ambiguitățile intrabar și lipsa datelor explicit. Comparați pooling cu martor separat pe H pe aceleași ferestre înainte de vreo schimbare. Dacă transferul aduce valoare robustă, păstrați-l. Nu explicați E495–498 prin acest martor fără legarea versiunilor și a semnalelor.
+
+---
+
 ## Ediția 125 — E497–E498 | 29 decembrie 2026
 
 Diagnostic istoric, fără intervenții în produs. Rularea anuală 49748176630, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Relectură GitHub Search b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, Calibrated 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri Calibrated ac4479dc20cbe76891afcdf9b7863d3f9555863a. Comparație descriptivă, sume binary64 rotunjite. Nu măsoară calitatea semnalelor brute respinse sau efectul cauzal al unui parametru.
