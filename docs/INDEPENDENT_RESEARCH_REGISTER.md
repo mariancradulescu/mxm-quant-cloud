@@ -1,3 +1,33 @@
+## Ediția 91 — E332–E336 | 28 decembrie 2026
+
+Continuare ed. 90 blob 49addf5fb3341d4d9d9bb0aec76eff73b99b1a86. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed91_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
+
+### E332 — Clarificarea OWNER și sursa pragurilor
+
+Marian precizează că nu a impus pragurile tehnice discutate. O valoare introdusă de un director, agent, audit sau experiment nu devine cerință OWNER prin moștenire. Nu atribuiți autorul fără istoric. docs/OWNER_SPEC.md L10–11,37,45–49,53–57,99,119 separă obiectivele de parametrii testabili, permite reutilizare documentată și recalibrare, interzice impunerea unui prag universal nejustificat. Păstrați mandatul, cerințele de calificare, limitele de risc și refuzul tranzacțiilor forțate. Auditul nu modifică specificația.
+
+PR #1287 merge ae8ca17ba89cb515127c5d1dca2eb786c2d4f871 introduce verificarea parametrilor EXP-AB. În main research/wave2eval/ExpAbFlags.cs L55,94,103–114,313 fixează pentru protocol armare și trailing 1 D0, fracții de timp, progres și reducere 0,5 și verifică motorul B. Mesajul PARAMETERS_NOT_PREREGISTERED protejează reproducerea acelui experiment. O altă ipoteză primește identificator și configurație distincte. Program.cs L525–537 definește separat 55%, 80%, 2/3 bare, 0,15 EUR, 8 bps și multiplicatori. Originea individuală a tuturor acestor valori nu este stabilită. Nu sunt identificate ca ordine OWNER în specificația verificată.
+
+### E333 — Armarea și profitul protejat sunt etape diferite
+
+Pista A standard, la un nou maxim favorabil executabil H1 M, distanța inițială D și costul estimat în preț C inclusiv rezerva de stop. După armare, ținta față de intrare pe sensul poziției este max(C,M−D), doar dacă e mai strânsă și neîncrucișată, din bara următoare. Componenta mobilă depășește acoperirea costurilor numai la M>D+C. Cu cost stabil, volum constant, fără gap sau depășire peste rezervă și fără stop anterior mai strâns, surplusul teoretic este max(0,M−D−C). Pentru B2 fără limitarea distanței și pe aceeași scară de preț, D=5,4×prognoza brută P. Protejarea unui surplus de P prin această componentă cere M≥6,4P+C. Prognoza direcțională nu este maximul favorabil așteptat. Relația nu dovedește singură că distanța este nepotrivită.
+
+24 controale aritmetice LONG/SHORT în Python, fără rulare nativă. D=100, C=10 inclusiv rezervă 3, preț inițial 10000. La M=120 rămân 10 unități de preț după costuri dacă se consumă doar rezerva, dar −7 dacă extrema adversă depășește stopul cu 20. Program.cs L158–166 aplică extremul M5 mai advers. Scenariu simplificat, nu frecvență empirică.
+
+### E334 — Reconciliere în cele cinci brațe ED60
+
+În V2 control 31 poziții cu armare +128,54460 EUR și celelalte 110 −84,77322 EUR, în total +43,77138. Din cele 31, 18 fără reducere închise HORIZON +96,76863. Alte cinci cu reducere și STOP +8,87633, din care +8,63626 pe tranșele reduse și +0,24008 pe rest. HAD_PARTIAL poate include și alte mecanisme de reducere. În V2 C1off și V4G există câte un caz armat cu reducere și STOP_GAP, rest −0,03301 și −0,10963 EUR, ciclu integral pozitiv. Datele disting armarea de execuție. Selecția pe câștigul deja atins este retrospectivă. Nu transformați diferența între grupuri în beneficiu al unei mutări anticipate a stopului.
+
+### E335 — Registrul pragurilor pentru reluarea autorizată
+
+Directorul să inventarieze configurația efectivă, inclusiv valori implicite, cod, workflow, controale de audit și diferențe Core–Replay–Cloud. Pentru fiecare regulă consemnați sursa exactă, unitatea, etapa, domeniul și rolul, dependențele, valoarea activă, dovada, frecvența aplicării, efectul marginal și condiția de invalidare. Separați cerințe OWNER, reguli broker/platformă, protecții tehnice și de risc, parametri ai ipotezelor și reguli istorice de reproducere. O protecție internă poate fi necesară fără ca formula ei exactă să fie cerută de OWNER. Proveniența lipsă cere investigare, fără eliminare automată. Mențineți siguranța și comparați formulele numai în Dev. Nu modificați retroactiv controalele sau rezultatele vechi.
+
+### E336 — Ordinea propusă
+
+Întâi confirmați paritatea și costurile de execuție și separați armarea de fill. Apoi măsurați pe aceleași ID-uri prognoza brută și calibrată, D cerut/aplicat, prima trecere de costuri, M5 vs H1, armarea, prima depășire a costurilor prin trailing, stopul în vigoare, revenirea și NET integral. Testați separat condiția de activare și distanța mobilă, apoi interacțiunea lor, inclusiv păstrarea câștigătorilor mari. Comparați martorul înghețat cu alternative motivate de costuri, excursii cauzale și orizont rezidual. Evitați să înlocuiți o constantă cu alta aleasă după rezultatul maxim. Păstrați toate încercările, validați cronologic pe portofoliu unic, costuri adverse, NET, DD, luni și HARD21. Fără modificări de producție, ordine sau reactivare Grok.
+
+---
+
 ## Ediția 90 — E327–E331 | 28 decembrie 2026
 
 Continuare ed. 89 blob ac8709ba7c191c50612ea91ebce57a1dfc3c7e99. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, V5 51993046785, aceleași zece brațe Dev ca E322. Zece rezumate SHA256 verificate, probe MXM_Ed90_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
