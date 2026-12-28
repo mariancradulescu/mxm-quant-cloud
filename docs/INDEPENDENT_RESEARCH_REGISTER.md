@@ -1,3 +1,38 @@
+## Ediția 106 — E407–E411 | 28 decembrie 2026
+
+Continuă ed. 105 blob 9c7363dccffa9a323a0351dc4b7abbc53883ddf8. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Două rezumate SHA256 verificate față de manifest. Probe MXM_Ed106_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
+
+### E407 — Selecția pe clase nu explică singură diferența H12
+
+expAb.shadowByClass, observații acceptate de adaptor înainte de limitare. Medii NET în bps pe episod, fără ponderare după capital. Real în raport înseamnă cicluri închise în simulare. Reponderat = mediile shadow pe clase în proporțiile ciclurilor simulate. Diferența internă este media simulată minus această referință.
+
+| B2 | Episoade shadow | Cicluri simulate | Shadow | Reponderat | Simulat | Diferență internă |
+|---|---:|---:|---:|---:|---:|---:|
+| V3B H8 |2150|36|−4,09|−7,52|−27,08|−19,57|
+| V3B H12 |2150|53|−7,08|−14,38|−46,19|−31,80|
+| V3B H24 |2146|71|−10,99|−19,52|−26,73|−7,21|
+| V3AB H12 |2150|54|−7,08|−14,37|−45,29|−30,92|
+
+V3B H12, diferență totală −39,10 bps. Structura pe clase contribuie aritmetic −7,30 și restul −31,80. Cu ordinea inversă −7,49 și −31,62. Diferențele minore provin din rotunjire. Nu transformați bps direct în EUR. H24 are media shadow cea mai slabă dintre cele trei, dar diferența internă cea mai mică.
+
+### E408 — Verificare fără dependență de o singură clasă
+
+În V3B H12, shadow → simulat pe clase în bps, crypto −31,00 → −61,01, energie −15,30 → −48,42, acțiuni −1,64 → −79,21, FX +1,52 → −35,50, indici Asia −13,46 → −22,93, indici EU/US −6,44 → −14,53. Cicluri pozitive 12/53, FX doar trei cicluri. Chiar și cea mai mică medie shadow este cu 15,19 bps peste media simulată. Nicio ponderare convexă a acestor șase medii fixe nu reproduce −46,19. Omițând succesiv fiecare clasă și renormalizând, diferența internă rămâne între −35,41 și −25,96 bps. V3AB între −34,64 și −25,11 bps, 13/54 pozitive. Verificare descriptivă pe date comune, fără independență statistică sau test OOS. Compoziția pe simboluri și regimuri în interiorul claselor poate diferi.
+
+### E409 — Ce putea schimba prețul mediu în regula de ieșire
+
+rule4MidCounterfactual și rule4TimeStopState. V3B H12, 30 evaluări APPLIED după 6,37 bare în medie, progres maxim favorabil mediu 10,88% din distanța inițială a stopului. 28 aveau și mid nefavorabil. Doar două aveau mid favorabil, câte una SpotBrent și SpotCrude. În V3AB 3/31, inclusiv JPN225-F. Nu rezultă că 28 ar fi pierdut la termen. Schimbarea semnului la decizie nu măsoară toate costurile spreadului.
+
+### E410 — Reconciliere cu E405
+
+V3B, 30 aplicări versus 28 poziții raportate la PISTAA_NO_PROGRESS_TIME_STOP. AAPL.US 3 versus 2 și JPN225-F 6 versus 5. V3AB 31 versus 29, diferențe pe aceleași simboluri. Nu presupuneți două ordine pierdute. În V3B, −9,8164 EUR din −12,9833 EUR pe acest motiv provin de pe simboluri fără nicio inversare de semn mid/executabil raportată la aplicare H12. Nu reprezintă o economie posibilă. Numărătorile pe motive includ reduceri parțiale, nu însumați ca poziții independente.
+
+### E411 — Prioritate pentru Grok la reluarea autorizată
+
+Identificați mai întâi diferențele AAPL și JPN225-F prin ID poziție, ora deciziei, pending, prima cotație executabilă, evenimente concurente, motiv final. Pentru întregul H12, reconciliați semnalele executate cu propriul shadow la același ceas, inclusiv acoperirea și lipsurile. Separați pe aceleași ID-uri media shadow selectată față de toate oportunitățile, efectul trecerii de la prețul de referință la execuție cu cost real la termen și diferența dintre ieșirea la termen și cea gestionată. Evaluați traiectoriile după stop exclusiv contrafactual, fără dezactivarea protecțiilor. Refaceți apoi rezultatul pe portofoliu unic cu capital rezervat, NET, DD și HARD21. Fără potrivire, cele −31,80 bps nu se atribuie exclusiv selecției, stopului sau managerului. Niciun prag nou, nicio eliminare de piață.
+
+---
+
 ## Ediția 105 — E402–E406 | 28 decembrie 2026
 
 Continuă ed. 104 blob 1849e4d58f737e53731440ff69824f9e1ccc9ab5. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Patru native_summary verificate SHA256 față de manifest. Probe MXM_Ed105_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
