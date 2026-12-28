@@ -1,3 +1,95 @@
+## Ediția 130 — E507–E508 | 29 decembrie 2026
+
+Diagnostic sintetic, fără intervenții în produs. Main CausalCompactAlphaSignalEngine.cs 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0 L334–364,544–605,710–843,899–916. Distingeți memoria statistică, semnul beta, scorul pieței și eligibilitatea finală. Nicio propunere de schimbare a parametrilor.
+
+### E507 · Memoria coeficientului nu măsoară latența semnalului
+
+Pentru o contribuție existentă la SumWSY/SumWSS/SumW, factor la fiecare nou ceas acceptat cu clasa activă = 1−1/(1500H). Timpul teoretic de înjumătățire log(0,5)/log(factor) este 12476,3 / 24953,0 / 49906,3 pași pentru H12/24/48. Nu ore calendaristice garantate. Contribuțiile noi pot schimba mult mai rapid panta. Varianța reziduală se actualizează per etichetă, nu prin același ceas.
+
+Test de izolare: scor +1 și volatilitate 0,001 impuse constant, un simbol, 2000 pași de istoric urmat de schimbarea derivei +0,5 la −0,5 bps/oră, cu oscilație alternantă ±10 bps. La cost 5 bps, t=523 prima neeligibilitate LONG, 1832 prima pantă negativă, 5231 primul SHORT H24. La cost 2 / 8 bps același beta trece negativ la 1832, primul SHORT la 2892 / 11266. Scor blocat artificial pentru a izola panta. Nu extrapolați aceste intervale la reacția completă. Reproducere, inclusiv sensibilități sintetice fără recomandare:
+```python
+from math import sqrt,log
+H=[12,24,48]
+for h in H: print(h,log(.5)/log(1-1/(1500*h)))
+def test(n,tau=1500,pulse=100000,cost=5):
+ w=[0.]*3;u=[0.]*3;v=[1.]*3
+ p={-n:100.}
+ d=[]
+ for t in range(1-n,20001):
+  p[t]=p[t-1]*(1+(-1 if 1<=t<=pulse else 1)*.00005+(-1)**t*.001)
+  for i,h in enumerate(H):
+   if t-h < -n:continue
+   a=1/(tau*h)
+   w[i]*=1-a;u[i]*=1-a
+   y=max(-4,min(4,(p[t]/p[t-h]-1)/(.001*sqrt(h))))
+   e=y-u[i]/(w[i]+30)
+   u[i]+=y/h;w[i]+=1/h
+   v[i]=max(.0001,min(16,(1-a)*v[i]+a*e*e))
+  if t<0:continue
+  b=sum(u)/(sum(w)+30)
+  se=sqrt(sum(k*j for k,j in zip(w,v))/sum(w)/(sum(w)+30))
+  s=.001*sqrt(24)*10000
+  ok=sum(w)>=30 and cost/s<=.2 and (abs(b)-.25*se)*s>cost
+  d.append((b, (1 if b>0 else -1) if ok else 0))
+ first=lambda f:next((t for t,(b,z) in enumerate(d) if f(t,b,z)),None)
+ print(n,tau,pulse,cost,round(d[0][0],5),d[0][1],first(lambda t,b,z:z!=1),first(lambda t,b,z:b<0),first(lambda t,b,z:z==-1),first(lambda t,b,z:t>pulse and z==1),sum(z==-1 for b,z in d[pulse+1:]))
+for n in [500,1000,2000,4000]:test(n)
+for c in [2,8,10]:test(2000,cost=c)
+for tau in [1500,100,50]:
+ test(2000,tau)
+ test(2000,tau,1500)
+```
+
+### E508 · Scor adaptiv, aceeași scădere inițială, două continuări
+
+Reutilizare prefix E503–504 până la return res inclusiv, NumPy 2.3.5. Prețuri orare sintetice, 512 istorii cu drift +3 bps/oră în ultimele 120 randamente, zgomot sigma 10 bps. La t=0 încă un preț egal, 289 LONG H24 eligibile selectate fără informație viitoare. Aceleași inovații în trei brațe: continuare pozitivă, scădere −3 bps/oră doar 24 h apoi revenire la drift pozitiv, sau scădere persistentă 264 h. Primele 24 h în cele două brațe descendente sunt identice. Primul SHORT eligibil până la t=240 se evaluează separat la +24 h la mid minus 5 bps. Fără stop, fill, poziție anterioară efectivă sau rezervări. Nicio inferență de profitabilitate reală.
+
+Braț | primul SHORT până la 240 / 289 | mediană ore condiționată | pozitive | medie bps
+---|---:|---:|---:|---:
+Continuare | 21 | 181 | 1 | −74,20
+Scădere temporară | 48 | 29 | 6 | −59,92
+Scădere persistentă | 289 | 46 | 257 | +67,78
+
+În toate cele 289 prime SHORT din scăderea persistentă, scor negativ și beta pozitiv. Până la t=48 apăruse primul SHORT pe 156 istorii, dar exact la t=48 rămâneau 131 SHORT, 153 fără semnal, 5 LONG. Nu confundați o inversare cu dispariția LONG. La t≤24, exact aceleași 20 istorii cu aceleași momente de prim SHORT în ambele brațe descendente. Pozitive 4/20 temporar, 18/20 persistent, medii −44,56 vs +75,55 bps. 14 trec de la minus la plus. Aceste rezultate depind prin construcție de persistența impusă după bifurcație. Nu există informație în prefixul identic care să distingă viitorul ales extern. Nicio concluzie de accelerare universală, inversare sau temporizare fixă. Verificare Dev sugerată: măsurați ceasul pierderii eligibilității, al schimbării scorului și pantei, al primei emiteri opuse și al execuției, inclusiv lipsa execuției. Clasificați persistența viitoare doar pentru evaluare, fără a o furniza modelului. Comparați la același buget costurile, extrema adversă, NET gestionat, DD și HARD21. Nu atribuiți latența integrală lui beta.
+
+```python
+rng=np.random.default_rng(508)
+r=rng.normal(0,.001,(T,N))
+r[-120:]+=.0003
+p0=100*np.cumprod(1+r,axis=0)
+eps=rng.normal(0,.001,(264,N))
+for pulse in [0,24,264]:
+ drift=np.full((264,1),.0003)
+ drift[:pulse]=-.0003
+ noise=np.vstack([np.ones(N),np.cumprod(1+eps+drift,axis=0)])
+ b=calc(0,0)
+ def side(k):
+  x,g,e,s=b[k]
+  return np.sign(g*x)*((abs(x)>=.45)&(5/s<=.2)&((abs(g*x)-.25*e)*s>5))
+ m=side(0)==1
+ ss=np.stack([side(k) for k in range(241)])[:,m]
+ assert (b[0][0][m]>0).all()
+ print('pulse',pulse,m.sum())
+ for k in [0,12,24,48,72,120,240]:
+  x,g,e,s=b[k]; z=ss[k]
+  print(k,sum(x[m]<0),sum(g[m]<0),sum(z==1),sum(z==0),sum(z==-1))
+ t=np.where((ss==-1).any(0),(ss==-1).argmax(0),241)
+ print('first short by 240',sum(t<241),'median conditional',np.median(t[t<241]) if (t<241).any() else 'NA')
+ print('first short x neg',sum(b[int(k)][0][i]<0 for i,k in zip(np.flatnonzero(m),t) if k<241))
+ q=np.array([10000*(1-noise[k+24,i]/noise[k,i])-5 for i,k in zip(np.flatnonzero(m),t) if k<241])
+ print('net',len(q),sum(q>0),q.mean(),q[q>0].mean()/-q[q<0].mean(),sum(t<=24),sum(t<=48),sum(t<=72))
+ if pulse:
+  early=t[t<241]<=24
+  print(q[early].mean(),sum(q[early]>0))
+  if pulse==24: ids=t<=24;first=t[ids];before=q[early]
+  else:
+   assert np.array_equal(ids,t<=24) and np.array_equal(first,t[ids])
+   print(sum((before<0)&(q[early]>0)))
+
+```
+
+---
+
 ## Ediția 129 — E505–E506 | 29 decembrie 2026
 
 Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0, L710–713,760–795,821–860. Continuarea E503–504 cu aceeași funcție calc. La AllowBidirectionalSign direcția depinde de semnul produsului beta × scor, deci o pantă negativă poate inversa un semnal de tendință. O astfel de inversare poate fi legitimă în regim de revenire la medie.
