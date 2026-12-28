@@ -1,3 +1,31 @@
+## Ediția 92 — E337–E341 | 28 decembrie 2026
+
+Continuare ed. 91 blob fbd1812fbc83f193824304cf4d8d24c3ce65cf51. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22, OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020. ED60 Dev 51965779554. Probe MXM_Ed92_probe.zip, inclusiv inventar.csv cu surse, linii și setări, script și rezultate. UNDEMONSTRATED.
+
+### E337 — Prima hartă a configurației moștenite
+
+122 declarații extrase din șapte fișiere Core, plus trasee Wave2 Program, ExpAbFlags, ExpC1Flags și OWNER_SPEC. 35 alocator inclusiv breaker, 24 guvernanță economică, 23 motor B, 17 manager, 9 calibrator, 9 adaptor și 5 ieșire A. Sunt declarații, inclusiv aliasuri, valori de siguranță și identificatori de simbol, nu 122 restricții independente. Legăturile CSV sunt apariții textuale, inclusiv omonime. Câmp gol în coloana Wave2 înseamnă că nu s-a găsit setare în cele două inițializări inspectate, fără concluzie de activare. Inventarul nu acoperă încă întregul repo, workflow-urile, toate testele externe și paritatea Cloud–Replay.
+
+### E338 — Valorile efective diferă de Core
+
+Program.cs L519–537 stabilește explicit 12 câmpuri pentru manager și calibrator. 9 diferă de valorile Core. Inversare 45% → 55%, inversare puternică 75% → 80%, minim bare pentru închidere prin degradare 0 → 2, reziduu negativ obligatoriu false → true, multiplicator degradare 0 → 1,50, rotație 0,10 → 0,15 EUR și 5 → 8 bps. Calibrator lambda 59/60 → 0,96 și Z 0,50 → 0,25. Trei valori repetă Core (3 bare de rotație, 0 EUR degradare, multiplu rotație 2). Șapte câmpuri din manager rămân implicite, inclusiv captura 65%, 0,25 EUR profit nerealizat și fracțiile de reducere 50%. Modificarea exclusivă a valorii Core nu schimbă un câmp suprascris. Chiar și 45% depășește 1/9 B2. Nu reveniți mecanic la valorile anterioare.
+
+### E339 — Controale care au roluri distincte
+
+Program.cs L961–966 selftest W13 verifică explicit 14%, 24%, 0,70, lambda 0,96 și Z 0,25. ExpC1Flags L93–99 nu transmite multiplicatorul progresiv către plafoanele unificate când C1 este activ, fără a rezulta că toate efectele drawdown-ului sunt dezactivate. ExpAbFlags L103–114 fixează identitatea experimentului A/B. Tratați separat un test de reproducere, o configurație de cercetare și o invariantă. Nu atribuiți OWNER niciuna dintre aceste alegeri interne fără sursă. Nu dezactivați selftest-urile pentru a obține un rezultat favorabil.
+
+### E340 — O interacțiune între prag și reducerile repetate
+
+CleanSlateActivePositionManager L282–295,486–502 și Program L569–575. Cu avantaj inițial pozitiv E actualizat proporțional cu volumul rămas, ramura de captură cere profit nerealizat U ≥ max(0,25 EUR, 0,65E). Sub E=0,384615… EUR domină pragul fix. Pentru E sub 0,25 EUR se cere chiar mai mult decât prognoza rămasă la intrare, fără ca aceasta să fie o limită a mișcării realizabile. Exemplu izolat cu profit și avantaj proporționale, E=1 → 0,50 → 0,25 EUR și U=0,70 → 0,35 → 0,175. Același raport de 70% trece de două ori, apoi e oprit. La E=0 formula este diferită. Volatilitatea poate declanșa separat reducerea, iar grila limitează ambele ramuri.
+
+ED60 V2 control 18 poziții reduse, 56 tranșe de reducere APM și 3 Pista A. Cel puțin 38 dintre cele 56 APM sunt repetări APM pe poziții deja reduse de APM. În V4G, AAPL.US iulie 2025 are 5 tranșe PARTIAL_ACTIVE_REDUCE pentru un singur ID în rândul respectiv. În cele cinci brațe, 250 reduceri pe 82 poziții cu reduceri, 168 peste prima pe poziție, dintre care minimum 149 repetări APM (231−82). Brațe suprapuse. Nu confundați tranșele cu cicluri HARD21. Nu este identificată din agregate cauza captură versus volatilitate sau valoarea unei reduceri omise.
+
+### E341 — Prioritate pentru Grok
+
+La reluare generați pentru fiecare experiment o fotografie a configurației efective după inițializare și după selecția ramurii, cu proveniență și consumator. Comparați Core, Wave2, Replay și Cloud. Pentru fiecare intenție de reducere separați motivele captură, volatilitate și ambele, U, E, costuri, volum legal, rest, ordini neexecutate și NET complet. Măsurați întâi câte decizii ar fi diferite dacă numai pragul monetar nu ar domina. Comparați apoi pe Dev alternativa justificată cu martorul înghețat, inclusiv costuri suplimentare, câștigători scurtați, capital eliberat și realocare. Nu promovați o modificare doar pentru că produce mai multe reduceri. Fără modificări executive, OOS, ordine sau reactivare Grok.
+
+---
+
 ## Ediția 91 — E332–E336 | 28 decembrie 2026
 
 Continuare ed. 90 blob 49addf5fb3341d4d9d9bb0aec76eff73b99b1a86. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed91_probe.zip. UNDEMONSTRATED. Fără intervenții executive.
