@@ -243,6 +243,9 @@ public sealed class CleanSlateCloudStatelessAdapter
     private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
     // Causal management (HOLD/REDUCE/CLOSE) reconstruction state, rebuilt from fed closed bars (AUTO-01, ZERO LocalStorage).
     private readonly List<(long TimestampUtcMs, IReadOnlyList<CloudBarQuote> Bars)> _managementBarHistory = new();
+    // Wave 1A-2 (E452): in-memory memo of σ_cycle per unit at entry by order label, a pure function of the retained causal
+    // closed-bar history (recomputed after every restart; never persisted; ZERO LocalStorage).
+    private readonly Dictionary<string, decimal?> _breakerSigmaPerUnitByLabel = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _ewmaRangeFracBySymbol = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<long>> _closedBarTimesBySymbol = new(StringComparer.Ordinal);
     private readonly List<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> _activeManagementDecisions = new();
@@ -700,6 +703,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         _lastBarBySymbol.Clear();
         _observedBarCountBySymbol.Clear();
         _managementBarHistory.Clear();
+        _breakerSigmaPerUnitByLabel.Clear();
+        LastReconstructedBreaker = null;
+        BreakerUnpriceableCycleCount = 0;
         // PR #1279 AUTO-01: the causal rotation gap history is derived state; a restart reconstruction must rebuild it
         // only from the closed-bar history replayed after reconstruction, never leak gaps observed before the restart.
         _causalGapBySymbol.Clear();
@@ -1355,6 +1361,129 @@ public sealed class CleanSlateCloudStatelessAdapter
         return null;
     }
 
+    /// <summary>Wave 1A-2: last family breaker state rebuilt from the broker History (null before the first native evaluation).</summary>
+    public CleanSlateBreakerState? LastReconstructedBreaker { get; private set; }
+
+    /// <summary>Wave 1A-2: MXM-labelled cycles inside the breaker window whose σ at entry could not be rebuilt (→ fail-closed trip).</summary>
+    public int BreakerUnpriceableCycleCount { get; private set; }
+
+    /// <summary>Wave 1A-2 (checks): memoized σ_cycle per unit at entry rebuilt for an order label (null = not reconstructable / not yet resolved).</summary>
+    internal decimal? BreakerSigmaPerUnitForLabel(string label) =>
+        _breakerSigmaPerUnitByLabel.TryGetValue(label, out var v) ? v : null;
+
+    /// <summary>
+    /// Wave 1A-2 (E452) stateless family circuit breaker. For the closed bar whose open is <paramref name="stepTimestampUtcMs"/> the
+    /// evaluation instant is its close (open + BarPeriodMs, IA-1285-M2 broker stamping), so the trailing window is
+    /// (close − WindowMs, close] on broker close times — exactly Replay's (ts − WindowMs, ts] on bar-open stamps.
+    /// Every MXM-labelled closed deal (MXM/CS/H{h}/{sym}/{dir}/{signalTs}) is one cycle; realized NET IR =
+    /// CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(broker NetProfit, σ_cycle per unit at entry, closed volume). σ per unit at entry is
+    /// rebuilt by a SHADOW executive replayed over the retained causal closed bars up to the label signal timestamp and priced with the
+    /// same candidate builder as the live entry (identical to Replay's CleanSlateCandidate.SigmaCyclePerUnitEur). Deals without an MXM
+    /// label are not family cycles. If an in-window MXM cycle cannot be priced (history starts after its signal, signal absent),
+    /// the breaker fails CLOSED (tripped). No new parameter; ZERO LocalStorage.
+    /// </summary>
+    public CleanSlateBreakerState ReconstructFamilyBreaker(long stepTimestampUtcMs, CloudBrokerLedgerSnapshot ledger)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        var period = _config.BarPeriodMs > 0L ? _config.BarPeriodMs : 3_600_000L;
+        var nowMs = stepTimestampUtcMs + period;
+        var windowStartExclusive = nowMs - CleanSlateFamilyCircuitBreaker.WindowMs;
+        var inWindow = new List<(long Ts, long DealId, CloudBrokerDealRaw Deal, CleanSlateParsedOrderLabel Label)>();
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null || d.TimestampUtcMs > nowMs || d.TimestampUtcMs <= windowStartExclusive) continue;
+                if (!CleanSlateOrderLabel.TryParse(d.Label, out var label) || label is null) continue;
+                inWindow.Add((d.TimestampUtcMs, d.DealId, d, label));
+            }
+        }
+        inWindow.Sort(static (x, y) => x.Ts != y.Ts ? x.Ts.CompareTo(y.Ts) : x.DealId.CompareTo(y.DealId));
+        ResolveBreakerSigmaPerUnit(inWindow.ConvertAll(static x => x.Label), ledger.EquityEur);
+
+        var cycles = new List<(long CloseUnixMs, double NetIr)>(inWindow.Count);
+        var unpriceable = 0;
+        foreach (var (ts, _, deal, label) in inWindow)
+        {
+            var units = deal.VolumeUnits ?? 0m;
+            if (!_breakerSigmaPerUnitByLabel.TryGetValue(label.RawLabel, out var sigmaPerUnit) || sigmaPerUnit is not { } spu || spu <= 0m ||
+                units <= 0m || !string.Equals(deal.Symbol, label.Symbol, StringComparison.Ordinal))
+            {
+                unpriceable++;
+                continue;
+            }
+            cycles.Add((ts, CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(deal.NetProfitEur, spu, units)));
+        }
+        var state = unpriceable > 0
+            ? CleanSlateFamilyCircuitBreaker.FailClosedUnpriceable(inWindow.Count)
+            : CleanSlateFamilyCircuitBreaker.Evaluate(nowMs, cycles);
+        LastReconstructedBreaker = state;
+        BreakerUnpriceableCycleCount = unpriceable;
+        return state;
+    }
+
+    /// <summary>
+    /// Wave 1A-2: one SHADOW executive pass over the retained causal closed bars resolves σ_cycle per unit at entry for every
+    /// not-yet-memoized label (same shadow construction as ReconstructInitialExpectedEdgeEurCore). The shadow's engine state is a
+    /// function of the bars only, so σ_H of the (symbol, horizon, direction) signal equals the live entry's; the candidate is priced
+    /// on the signal bar by the same builder. A label whose signal precedes the retained history, or whose signal is absent, maps to null.
+    /// </summary>
+    private void ResolveBreakerSigmaPerUnit(List<CleanSlateParsedOrderLabel> labels, decimal equityEur)
+    {
+        if (_managementBarHistory.Count == 0) return;
+        var lastHistoryTs = _managementBarHistory[^1].TimestampUtcMs;
+        var firstHistoryTs = _managementBarHistory[0].TimestampUtcMs;
+        var wanted = new Dictionary<long, List<CleanSlateParsedOrderLabel>>();
+        var maxTs = long.MinValue;
+        foreach (var l in labels)
+        {
+            if (_breakerSigmaPerUnitByLabel.ContainsKey(l.RawLabel) || l.SignalTimestampUtcMs > lastHistoryTs) continue;
+            if (l.SignalTimestampUtcMs < firstHistoryTs) { _breakerSigmaPerUnitByLabel[l.RawLabel] = null; continue; }
+            if (!wanted.TryGetValue(l.SignalTimestampUtcMs, out var list)) { list = new List<CleanSlateParsedOrderLabel>(); wanted[l.SignalTimestampUtcMs] = list; }
+            if (!list.Exists(x => string.Equals(x.RawLabel, l.RawLabel, StringComparison.Ordinal))) list.Add(l);
+            if (l.SignalTimestampUtcMs > maxTs) maxTs = l.SignalTimestampUtcMs;
+        }
+        if (wanted.Count == 0) return;
+        var shadow = new NativeExecutiveAuthority(_config.ExecutiveSignalConfig, _config.UniversePartitionConfig, _config.MacroMicroConfig, _config.IntradayConfig,
+            _config.ExpC1CausalConstraintCleanup);
+        var shadowGaps = _config.ExpC1CausalConstraintCleanup ? new ExpC1GapLayer() : null;
+        foreach (var (ts, bars) in _managementBarHistory)
+        {
+            if (ts > maxTs) break;
+            if (shadowGaps is not null) foreach (var gb in bars) shadowGaps.Observe(gb.Symbol, gb.AssetClass, gb.TimestampUtcMs, gb.Open, gb.Bid);
+            var slice = BuildExecutiveSlice(bars);
+            if (!wanted.TryGetValue(ts, out var targets))
+            {
+                shadow.WarmupTimestamp(ts, slice.Bars);
+                continue;
+            }
+            var snapshot = new ExecutiveSnapshot(ts, slice.Bars, equityEur, slice.Economics);
+            if (shadowGaps is not null)
+                snapshot = WithExpC1Inputs(snapshot, bars, ts, shadowGaps, Math.Max(_peakEngine?.EffectivePeakEquityEur ?? equityEur, equityEur), 0m);
+            var set = shadow.Decide(snapshot);
+            foreach (var l in targets)
+            {
+                decimal? sigmaPerUnit = null;
+                foreach (var sig in set.ManagementSignals)
+                {
+                    if (!string.Equals(sig.Symbol, l.Symbol, StringComparison.Ordinal) || sig.Direction != l.Direction || sig.HorizonHours != l.HorizonBars)
+                        continue;
+                    CloudBarQuote? bar = null;
+                    foreach (var b in bars) if (string.Equals(b.Symbol, l.Symbol, StringComparison.Ordinal)) { bar = b; break; }
+                    var cand = bar is null ? null : CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(bar, sig);
+                    sigmaPerUnit = cand?.SigmaCyclePerUnitEur;
+                    break;
+                }
+                _breakerSigmaPerUnitByLabel[l.RawLabel] = sigmaPerUnit;
+            }
+        }
+        // A wanted signal timestamp with no retained bar (gap in history) is not reconstructable: fail-closed via null.
+        foreach (var list in wanted.Values)
+            foreach (var l in list)
+                _breakerSigmaPerUnitByLabel.TryAdd(l.RawLabel, null);
+    }
+
     private List<CloudActiveManagementIntent> EvaluateActivePositionManagement(
         long timestampUtcMs,
         IReadOnlyDictionary<string, CloudBarQuote> barBySymbol,
@@ -1612,6 +1741,11 @@ public sealed class CleanSlateCloudStatelessAdapter
             _lastBarBySymbol[b.Symbol] = b;
         }
         RecordManagementBarHistory(timestampUtcMs, barsAtTimestamp);
+        // Wave 1A-2 (E452): production Cloud now feeds the family circuit breaker. Same Core breaker, same NET/σ unit and same σ
+        // (the allocator's SigmaCyclePerUnitEur at entry) as Replay, rebuilt statelessly from the broker History + retained causal
+        // bars. Only the native executive path (the cBot path) can rebuild the entry signal; an explicit breaker (tests) wins.
+        if (breaker is null && candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority)
+            breaker = ReconstructFamilyBreaker(timestampUtcMs, currentLedger);
         // IA-CP-m2: Wave2Eval Phase B2 — pending entries decided on the previous close are abandoned
         // (SKIP_UNEXECUTED_ACTIVE_CLOSE) when a planned full active CLOSE of that close is unexecuted at this open.
         _cloudReleaseThisBar.Clear();
