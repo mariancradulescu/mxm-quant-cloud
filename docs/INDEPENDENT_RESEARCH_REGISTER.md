@@ -1,3 +1,38 @@
+## Ediția 104 — E397–E401 | 28 decembrie 2026
+
+Continuă ed. 103 blob 18f472edea21c749863783f853bcd637bc16fbce. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. SHA256 arhivă integrală conform E259, patru rezumate verificate față de manifest. Probe MXM_Ed104_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
+
+### E397 — Închiderea întrebării privind frecvența coliziunilor de la intrare din ed. 71
+
+Program.cs istoric c5d0a144b856285a78d0296d2ddcda9488e4dadb L2637,2675–2701,3449–3450. Motor istoric 5716faae152910be3a4c1a9cbfcf5a079b747f45. În fiecare braț subHourCadenceSteps=0. TotalRawSignals numără propunerile active. Sumele pe familii și orizonturi după filtrul de validitate coincid cu totalul. AdmittedNetPositiveSignals numără aici cheile unice înainte de evaluarea costurilor. Denumirea câmpului poate induce în eroare.
+
+| Braț | Propuneri | Chei păstrate | Diferență | H24 propuse | H24 executate |
+|---|---:|---:|---:|---:|---:|
+| V2 control |2808|2808|0|2278|114|
+| V3A |2808|2808|0|2278|114|
+| V3B |6992|6991|1|2153|71|
+| V3AB |6992|6991|1|2153|71|
+
+B1 emite doar ETHUSD H8. B2 emite cel mult o propunere pe simbol și orizont la un pas, H8/H12/H24 cu factorul B. Rezultă exact o coliziune ETHUSD H8 în aceeași direcție în fiecare braț cu B, posibil același eveniment. Nu știm ora, familia câștigătoare sau efectul. Conflictele de direcții opuse din management E393 au chei diferite, rămân necuantificate.
+
+### E398 — Frontiera matematică a selecției
+
+La acord H8, g = |zL| − d × zF. B1 câștigă strict după scor dacă g > 1/√2. Prognoza brută B1 depășește B2 dacă g > (σS/σF)/√2. σS măsoară 24 de randamente înainte de breakout, σF măsoară 120 înainte de deplasarea pe patru bare. Când g este strict între frontiere, familia reținută are prognoza brută mai mică. La același cost preliminar pe unitate, noțional și orizont, ordinea NET estimată este și ea inversată față de scor. Nu este dovada superiorității economice a prognozei mai mari. Volatilitatea și riscul pot justifica alegerea.
+
+### E399 — Două probe sintetice
+
+Port Python al formulelor, bare H1 continue cu deschidere la închiderea precedentă, fără fitile, US500 sintetic identic cu ETH, compresie și breakout verificate. zL=1,2. La zF=0,55 B2 câștigă cu 2,889 bps față de 23,739 B1. Un cost comun ipotetic de 10 bps ar lăsa numai alternativa eliminată cu NET preliminar pozitiv. La zF=0,30 B1 câștigă cu 7,038 față de 7,223 B2. Nicio simulare de broker sau execuție C#. Niciun cost presupus nu devine prag.
+
+### E400 — Unde merită concentrată investigația
+
+O coliziune H8 nu elimină direct chei H24. Efectele ulterioare prin starea portofoliului nu sunt excluse. Cu factorul B, H24 scade cu 125 propuneri și 43 intrări în ambele comparații factoriale. Conversia scade de la 5,0044% la 3,2977%. La rata inițială, reducerea volumului explică aritmetic 6,26 intrări, schimbarea ratei 36,74. În ordine inversă 4,12 și 38,88. Componenta ratei domină în ambele descompuneri. Populațiile diferă, ratele includ compoziția, deciziile și execuția. Nu sunt 37 de tranzacții recuperabile. Cele două contraste refolosesc datele.
+
+### E401 — Predare pentru reluarea autorizată
+
+Prioritate față de rescrierea scorului. Aliniați V2 cu V3B și V3A cu V3AB pe ora UTC, simbol, familie, orizont și direcție. Separați propunerile H24 comune, dispărute și noi. Reconciliați prima divergență pe rol monetar, scor, cost, rang, direcție, capital rezervat, filtre, decizie și fill. La intrările H24 deplasate măsurați și NET al înlocuitorului, capitalul ocupat și traiectoria ulterioară. Folosiți mai întâi fișierele protejate existente dacă au câmpurile necesare. Dev reutilizat pentru diagnostic, fără pretenție OOS, prag nou, reducerea universului sau schimbare executivă.
+
+---
+
 ## Ediția 103 — E392–E396 | 28 decembrie 2026
 
 Continuă ed. 102 blob 1850fbcb782484fe39e36e032bce972db5caad82. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed103_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Fără intervenții executive.
