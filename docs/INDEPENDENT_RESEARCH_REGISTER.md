@@ -1,3 +1,29 @@
+## Ediția 109 — E422–E426 | 28 decembrie 2026
+
+Continuă ed. 108 blob b0c23f2708c3c5f0c22fdf07ba26389680d5c15c. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. MXM_Ed109_probe.zip include extrase numerotate cu bloburi, audit.py și out. UNDEMONSTRATED. Clarificare OWNER privind prioritatea corectitudinii întregului cBot și a validității măsurării înaintea concluziilor despre profit. Independența Grok din E412 rămâne integrală.
+
+### E422 — Originea prognozei
+
+Wave2 Program L2631–2644 și ExpAbFlags L185–211 pot înlocui semnalele executive cu Pista B pentru intrare și management. În NativeExecutiveAuthority L186–227 motoarele identificate sunt CompactAlpha, MacroMicro și IntradayStructure. Replay L791,821–834 și Cloud L1705,1795–1811 consumă semnalele autorității native în ramurile analizate. Nu am identificat în acestea substituția experimentală B1/B2. Este compatibil cu un experiment izolat deliberat. Rezultatele sale nu certifică performanța produsului. Analiza privește traseele menționate, fără generalizare la orice configurație.
+
+### E423 — Ordinea ajunge să conteze la consumul resurselor
+
+NativeExecutiveAuthority L316–355 sortează ordinal pe simbol, apoi orizont și direcție. Replay L96,107,339–340,817–834 permite UsePortfolioCandidateRanking doar în LegacyMhTsr, incompatibil explicit cu NativeExecutiveAuthority. În ramura nativă parcurge semnalele în ordinea livrată. Cloud L1795–1845 păstrează ordinea în work, L1948 evaluează față de cartea curentă și L2134–2155 adaugă imediat marja și expunerea intenției admise. Wave2 L3084–3101 ordonează după NET preliminar / risc marginal, cu corelații. Chiar cu aceleași semnale inițiale, consumul succesiv poate produce portofolii diferite. O ordine deterministă nu implică neutralitate față de numele instrumentului.
+
+### E424 — Contraexemplu cu risc egal, distinct de E388
+
+Control local Python Decimal pentru ordonare și limitele de volum L640–661 din NativeContinuousRiskAllocator. Propuneri simultane deja eligibile, fără alte blocaje, min=max=pas=1, sigma 2 EUR, WCL aditiv 5 EUR fiecare, același risc marginal pozitiv, factor fără consum anterior, marjă 20 EUR fiecare. Equity și peak 300, rezervă peste podea 84, WCL existent 30, marjă folosită 120 din 150. NET estimat AAA 0,50 EUR, ZZZ 1 EUR. Primul încape, al doilea nu. Ordinal selectează 0,50, clasamentul economic 1. Inversarea listei de intrare nu schimbă nimic. Inversarea exclusiv a etichetelor economice schimbă rezultatul ordinal. Cu marjă folosită 100 ambele ordini admit 1,50 EUR cumulat. Instrumente sintetice, metadate fixe, fără rulare C# sau broker. Nu este dovada unei pierderi istorice și nu validează prognozele ori optimalitatea clasamentului Wave2.
+
+### E425 — Identitatea semnalului
+
+Wave2 L2699,3245 păstrează familia semnalului. CleanSlateSignalCandidateBuilder L115–120,186–218 preia predicția din semnal dar familia din market.Family. Replay L1830–1841 și Cloud prin CleanSlateBrokerLedgerBridge L1300–1308 o furnizează din bară. MxmCloud.CleanSlate L684 folosește CLEAN_SLATE. Această etichetă poate avea alt rol decât familia predictivă. Nu este suficientă singură pentru a reconcilia motoarele și nu dovedește o eroare în P&L.
+
+### E426 — Criteriu de infirmare propus de auditor
+
+Două întrebări distincte. Generează strategiile intenționat identice aceleași semnale din aceleași bare? Cu aceiași candidați injectați înainte de ordonare, aceleași poziții, costuri, cursuri, equity și limite, coincid apoi rangul, volumul, rezervarea, motivul refuzului, intenția și contabilitatea? Pentru izolarea ordinii, comparație la marjă suficientă și insuficientă, cu permutarea listei și separat cu redenumire sintetică fără modificarea contractului. Dacă nu există competiție relevantă sau selecția rămâne identică, mecanismul nu explică diferența respectivă. Un experiment diferit prin proiectare trebuie identificat ca atare. Nicio cerință de promovare Pista B, schimbare a pragurilor sau activare operațională. Grok decide independent metoda și soluția.
+
+---
+
 ## Ediția 108 — E417–E421 | 28 decembrie 2026
 
 Continuă ed. 107 blob 80678309f3b9a679288bda043120f81fb971c2fd. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Trei rezumate SHA256 verificate, extrase de cod și test în MXM_Ed108_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED. Observații independente, fără directive executive.
