@@ -178,7 +178,8 @@ class MarketSummaryTest(unittest.TestCase):
                 z.writestr("chunk-000/sealed/bars__SOLUSD-H1.csv.sealed", blob)
                 z.writestr("chunk-000/manifest.json", json.dumps(man))
             with mock.patch.dict(os.environ, {"R3_CUSTODY_PRIVATE_KEY_PEM": key.decode()}):
-                dst = pct.market_summary([("17922364931", zp)], tmp / "out", ref, start, expected_recipient=fp)
+                dst = pct.market_summary([("17922364931", zp)], tmp / "out", ref, start, expected_recipient=fp,
+                                         emit_dev_bars=True)
                 with self.assertRaises(pct.PublicTermsLeak):
                     pct.market_summary([("17922364931", zp)], tmp / "o2", 1_760_000_000_000, start, expected_recipient=fp)
             doc = json.loads(dst.read_text())
@@ -193,7 +194,17 @@ class MarketSummaryTest(unittest.TestCase):
             self.assertEqual({r["symbolName"]: r for r in doc["symbols"]}["EURUSD"]["coverage"],
                              "NO_BARS_BEFORE_REF_IN_INPUT_ARTIFACTS")
             self.assertNotIn("bid_o", dst.read_text())
+            bars_csv = tmp / "out" / "public" / "public_dev_bars__SOLUSD-H1.csv"
+            self.assertTrue(bars_csv.is_file())
+            self.assertGreater(pct.validate_dev_bars_csv(bars_csv.read_text(), "SOLUSD"), 700)
+            self.assertFalse((tmp / "out" / "public" / "public_dev_bars__EURUSD-H1.csv").exists())
             self.assertEqual(pct.check_tree(tmp / "out"), 0)
+            hdr = ",".join(pct.DEV_BARS_HEADER)
+            for badcsv in (hdr + ",accountId\n",
+                           hdr + "\nSOLUSD,2083,%d,1,1,1,1,1,1,1,1,1,1\n" % pct.DEV_END_MS,
+                           hdr + "\nEURUSD,1,1727740800000,1,1,1,1,1,1,1,1,1,1\n"):
+                with self.assertRaises(pct.PublicTermsLeak):
+                    pct.validate_dev_bars_csv(badcsv, "SOLUSD")
             bad = dict(doc, rawBars=[1])
             with self.assertRaises(pct.PublicTermsLeak):
                 pct.validate_market_summary(bad)

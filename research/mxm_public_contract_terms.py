@@ -207,13 +207,18 @@ def build_public_terms(specs: dict) -> dict:
 def check_tree(root: Path) -> int:
     """CLI/workflow guard: validate every public terms file under root; on ANY failure delete them all."""
     names = ("public_contract_terms.json", "public_market_summary.json")
-    files = sorted(p for p in root.rglob("*") if p.is_file() and p.name in names)
+    ok = lambda n: n in names or bool(_DEV_BARS_FILE.fullmatch(n))
+    files = sorted(p for p in root.rglob("*") if p.is_file() and ok(p.name))
     stray = sorted(p for p in root.rglob("*") if p.is_file() and "public" in p.relative_to(root).parts
-                   and p.name not in names)
+                   and not ok(p.name))
     try:
         if stray:
             _fail("UNEXPECTED_PUBLIC_FILE")
         for p in files:
+            m = _DEV_BARS_FILE.fullmatch(p.name)
+            if m:
+                validate_dev_bars_csv(p.read_text(encoding="utf-8"), m.group(1))
+                continue
             d = json.loads(p.read_text(encoding="utf-8"))
             (validate_market_summary if p.name == "public_market_summary.json" else validate_public_terms)(d)
     except (PublicTermsLeak, ValueError) as exc:
@@ -307,6 +312,34 @@ MARKET_SUMMARY_SYMBOLS = ("SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD", "EURUSD")
 DEV_END_MS = 1_759_276_800_000          # 2025-10-01T00:00:00Z: nothing at/after this instant is ever read (no OOS)
 HOUR_MS = 3_600_000
 _SEALED_BARS = re.compile(r"^((?:chunk-[0-9]{3}/)?)sealed/bars__([A-Za-z0-9._-]{1,24})-H1\.csv\.sealed$")
+DEV_BARS_SYMBOLS = ("SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD")
+DEV_BARS_HEADER = ["symbolName", "symbolId", "openTimeMs", "bid_o", "bid_h", "bid_l", "bid_c",
+                   "ask_o", "ask_h", "ask_l", "ask_c", "bid_ticks", "ask_ticks"]
+_DEV_BARS_FILE = re.compile(r"^public_dev_bars__(SOLUSD|XRPUSD|ADAUSD|DOGEUSD)-H1\.csv$")
+_SYMBOL_NAME = re.compile(r"^[A-Za-z0-9._-]{1,24}$")
+
+
+def validate_dev_bars_csv(text: str, expected_symbol: str) -> int:
+    """Allowlist lint for clear Dev bars: exact header, typed cells, allowed symbol, Dev window only."""
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows or rows[0] != DEV_BARS_HEADER:
+        _fail("DEV_BARS_HEADER_NOT_ALLOWLISTED")
+    for r in rows[1:]:
+        if len(r) != len(DEV_BARS_HEADER):
+            _fail("DEV_BARS_ROW_SHAPE")
+        if r[0] != expected_symbol or r[0] not in DEV_BARS_SYMBOLS:
+            _fail("DEV_BARS_SYMBOL_NOT_ALLOWED")
+        if not (r[1].isdigit() and r[2].isdigit() and r[11].isdigit() and r[12].isdigit()):
+            _fail("DEV_BARS_INT_FIELD")
+        if int(r[2]) >= DEV_END_MS:
+            _fail("DEV_BARS_OOS_TIMESTAMP")
+        for x in r[3:11]:
+            v = float(x)
+            if not math.isfinite(v) or v <= 0:
+                _fail("DEV_BARS_PRICE_FIELD")
+    return len(rows) - 1
+
+
 SUMMARY_TOP = {"schema": STR, "refDateUtc": STR, "refDateMs": INT, "window30dStartUtc": STR, "readOnly": BOOL,
                "orders": INT, "rawBarsPublished": BOOL, "closeRule": STR, "sigmaRule": STR, "priceRule": STR,
                "sourceArtifactIds": "ints", "symbols": "summary"}
@@ -358,7 +391,8 @@ def validate_market_summary(doc) -> None:
                 _check_scalar(kind, v, k, set(), set())
 
 
-def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_recipient: str = EXPECTED_RECIPIENT):
+def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_recipient: str = EXPECTED_RECIPIENT,
+                   emit_dev_bars: bool = False):
     """Decrypt Dev H1 bars in memory and publish ONLY per-symbol aggregates (never raw bars, never >= 2025-10-01)."""
     from research.custody import unseal_new
     from research.custody_new import derive_recipient
@@ -368,6 +402,8 @@ def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_
     if not key:
         _fail("CUSTODY_KEY_MISSING")
     bars = {s: {} for s in MARKET_SUMMARY_SYMBOLS}
+    raw = {s: {} for s in DEV_BARS_SYMBOLS}
+    sym_ids = {}
     try:
         if derive_recipient(key)[1] != expected_recipient:
             _fail("INSTALLED_KEY_RECIPIENT_MISMATCH")
@@ -391,10 +427,19 @@ def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_
                     plain = unseal_new(blob, key, run_id)
                     if hashlib.sha256(plain).hexdigest() != meta.get("plainSha256"):
                         _fail("PLAIN_SHA256_MISMATCH")
+                    sid = ((manifest.get("status") or {}).get("symbolIds") or {}).get(sym)
+                    if sid is not None:
+                        sym_ids[sym] = int(sid)
                     for r in csv.DictReader(io.StringIO(plain.decode("utf-8"))):
                         o = int(r["open_ms"])
-                        if o + HOUR_MS > DEV_END_MS:
-                            continue  # never OOS
+                        if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:
+                            _fail("OOS_BAR_IN_SOURCE")  # hard OOS guard: nothing at/after 2025-10-01T00:00:00Z
+                        if emit_dev_bars and sym in raw:
+                            vals = tuple(r[k] for k in DEV_BARS_HEADER[3:])
+                            prev_raw = raw[sym].get(o)
+                            if prev_raw is not None and prev_raw != vals:
+                                _fail("CONFLICTING_DUPLICATE_BAR")
+                            raw[sym][o] = vals
                         if o + HOUR_MS < ref_ms:  # closed strictly before ref_date
                             bc, ac = float(r["bid_c"]), float(r["ask_c"])
                             prev = bars[sym].get(o)
@@ -440,6 +485,18 @@ def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_
         validate_market_summary(doc)
         dst = out / MARKET_SUMMARY_FILE
         dst.parent.mkdir(parents=True, exist_ok=True)
+        if emit_dev_bars:
+            for sym in DEV_BARS_SYMBOLS:
+                if not raw[sym]:
+                    continue
+                buf = io.StringIO()
+                wr = csv.writer(buf, lineterminator="\n")
+                wr.writerow(DEV_BARS_HEADER)
+                for o in sorted(raw[sym]):
+                    wr.writerow([sym, sym_ids.get(sym, 0), o, *raw[sym][o]])
+                text = buf.getvalue()
+                validate_dev_bars_csv(text, sym)
+                (dst.parent / ("public_dev_bars__%s-H1.csv" % sym)).write_text(text, encoding="utf-8")
         dst.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return dst
     except PublicTermsLeak:
@@ -466,6 +523,7 @@ def main(argv=None) -> int:
     ms.add_argument("--out", required=True)
     ms.add_argument("--ref-date", default="2024-10-31T00:00:00Z")
     ms.add_argument("--window-start", default="2024-10-01T00:00:00Z")
+    ms.add_argument("--emit-dev-bars", action="store_true")
     args = ap.parse_args(argv)
     if args.cmd == "check-tree":
         return check_tree(Path(args.root))
@@ -482,7 +540,8 @@ def main(argv=None) -> int:
                 raise SystemExit("MXM_MARKET_SUMMARY_ARTIFACT_ID_INVALID")
             zips.append((aid, Path(path)))
         try:
-            dst = market_summary(zips, Path(args.out), ts(args.ref_date), ts(args.window_start))
+            dst = market_summary(zips, Path(args.out), ts(args.ref_date), ts(args.window_start),
+                                 emit_dev_bars=args.emit_dev_bars)
         except PublicTermsLeak as exc:
             print("MXM_MARKET_SUMMARY_FAILED " + str(exc), file=sys.stderr)
             return 1
