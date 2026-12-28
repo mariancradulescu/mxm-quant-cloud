@@ -1,3 +1,51 @@
+## Ediția 129 — E505–E506 | 29 decembrie 2026
+
+Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0, L710–713,760–795,821–860. Continuarea E503–504 cu aceeași funcție calc. La AllowBidirectionalSign direcția depinde de semnul produsului beta × scor, deci o pantă negativă poate inversa un semnal de tendință. O astfel de inversare poate fi legitimă în regim de revenire la medie.
+
+### E505 · Direcția tendinței observate vs direcția tranzacției
+
+512 istorii sintetice comune, impuls +1%, apoi aceleași inovații orare cu drift adăugat +2, 0 sau −2 bps/oră timp de 72 ore. H24, cost fix 5 bps. La impuls aceleași 190 semnale (75 LONG, 115 SHORT) în toate brațele, verificare de cauzalitate. La +48h, scor pozitiv pe 211/213 semnale de continuare, dar numai 112 LONG. La inversare scor negativ pe 179/196, dar numai 81 SHORT. La drift nul 115 semnale, 56 LONG. Evaluare la termen fix pe 24 h, direcție × randament simplu în bps minus 5, fără management sau execuții. În ordinea continuare / nul / inversare: 102/213, 60/115, 86/196 rezultate pozitive, raport mediu câștig/pierdere absolută 0,98 / 1,06 / 0,93, medie −2,79 / +2,93 / −9,63 bps. Valoarea pozitivă singulară la drift nul nu demonstrează avantaj. Ieșirile de la ceasuri diferite se suprapun. Scenariile nu măsoară win rate nativ sau frecvență săptămânală.
+
+### E506 · Perechi de control cu impulsuri în ambele sensuri
+
+Patru istorii de lot × 512 trasee, două semne ale impulsului pe aceleași istorii. La +48h, 804 din 4096 perechi istorie–semn trec la ambele ramuri. În 702/804 perechi scorul distinge ambele sensuri ale derivei impuse. După înmulțirea cu beta, 265/804 perechi au ambele direcții aliniate, 437 ambele opuse și 102 aceeași direcție finală în ambele ramuri. Numărul ambelor opuse îl depășește pe cel al ambelor aliniate în toate cele opt grupuri. Nu confundați alinierea cu deriva cu semnul randamentului efectiv, iar grupurile nu sunt independente. Preistoria este zgomot fără avantaj, urmat de o schimbare artificială spre tendință persistentă. Concluzia privește această schimbare de regim și selecția condiționată. Fără concluzie de inversare a strategiei sau eliminare a revenirii la medie.
+
+Control istoric separat: în evidența V2 ED60 deja consemnată, 44/47 săptămâni cu ≥21 candidați bruți, 0/47 cu ≥21 închideri eligibile, 137/987 necesare. Nu identificați V2 cu simularea CompactAlpha. Test Dev următor: comparați pe aceleași origini separate după semnul pantei, inclusiv refuzuri, utilitatea inversării prin rezultatul ambelor direcții cu costurile specifice, apoi capacitatea economică simultană pe portofoliu și ieșirile pe săptămâni. Fără selecție retrospectivă a direcției sau slăbirea protecțiilor.
+
+Reproducere NumPy: executați prefixul E503–504 de la import până la return res inclusiv, apoi următoarele două secvențe în ordine. Coloane prima: drift, ceas, total, scor pozitiv, LONG, NET pozitiv, medie, raport. A doua: seed, sens, ambele eligibile, scoruri aliniate, direcții aliniate, direcții opuse, direcții egale, ambele pante negative.
+```python
+eps=np.random.default_rng(505).normal(0,.001,(72,N))
+for drift in [.0002,0,-.0002]:
+ noise=np.vstack([np.ones(N),np.cumprod(1+eps+drift,axis=0)])
+ b=calc(.01,drift)
+ for k in (0,6,12,24,48):
+  x,beta,se,s=b[k]
+  ok=(abs(x)>=.45)&(5/s<=.2)&((abs(beta*x)-.25*se*abs(x))*s>5)
+  side=np.sign(x*beta)
+  fwd=10000*(noise[k+24]/noise[k]-1)
+  net=(side*fwd-5)[ok]
+  print(drift,k,ok.sum(),sum(x[ok]>0),sum(side[ok]>0),sum(net>0),round(net.mean(),2),round(net[net>0].mean()/-net[net<0].mean(),2))
+  if k==0 and drift==.0002:ref=side*ok
+  if k==0:assert np.array_equal(ref,side*ok)
+
+for seed in range(503,507):
+ p0=100*np.cumprod(1+np.random.default_rng(seed).normal(0,.001,(T,N)),axis=0)
+ eps=np.random.default_rng(9000+seed).normal(0,.001,(72,N))
+ for sign in [1,-1]:
+  both=[]
+  for trend in [1,-1]:
+   noise=np.vstack([np.ones(N),np.cumprod(1+eps+sign*trend*.0002,axis=0)])
+   x,beta,se,s=calc(.01*sign,0)[48]
+   ok=(abs(x)>=.45)&(5/s<=.2)&((abs(beta*x)-.25*se*abs(x))*s>5)
+   side=np.sign(x*beta)
+   both.append((x,side,ok,beta))
+  x,u,a,g=both[0];y,v,b,h=both[1]
+  m=a&b
+  print(seed,sign,m.sum(),sum(m&(x*sign>0)&(y*sign<0)),sum(m&(u==sign)&(v==-sign)),sum(m&(u==-sign)&(v==sign)),sum(m&(u==v)),sum(m&(g<0)&(h<0)),flush=True)
+```
+
+---
+
 ## Ediția 128 — E503–E504 | 29 decembrie 2026
 
 Diagnostic sintetic, fără intervenții în produs. CausalCompactAlphaSignalEngine.cs main 02f7cfed5fb2512555ae00e9f9b154dafc2b4bb0 L560–605,606–740,760–863,899–974. Transcriere Python/NumPy a caracteristicilor, maturizării, regresiei și predicatelor H24, câte un simbol per istorie, orizonturi comune 12/24/48. Bare orare continue, high/low între deschiderea și închiderea barei, 1600 prețuri de istoric, 512 istorii independente în fiecare braț, aceleași istorii între brațe. Cost total sintetic în bps, swap zero. Numărări la un ceas fix, nu ordine, tranzacții, win rate, HARD21 sau estimare de profit. În ferestrele testate pragul de greutate 30 este satisfăcut după încălzire. Nu s-au rulat C# sau date broker.
