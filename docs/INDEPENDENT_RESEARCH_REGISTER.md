@@ -1,3 +1,37 @@
+## Ediția 105 — E402–E406 | 28 decembrie 2026
+
+Continuă ed. 104 blob 1849e4d58f737e53731440ff69824f9e1ccc9ab5. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. Patru native_summary verificate SHA256 față de manifest. Probe MXM_Ed105_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
+
+### E402 — Unde se schimbă portofoliul
+
+V2 control → V3B, expAb.b2ConfirmationAtEntry pentru număr și symbolMonthExitReasonFamilyHorizon pentru NET, toate tranșele incluse. NET reconciliază la 1e−6 EUR.
+
+| Grup | H24 înainte → după | Poziții B2 H8/H12 atribuite | Δ NET H24 EUR | NET B2 H8/H12 EUR |
+|---|---:|---:|---:|---:|
+| EURJPY, EURUSD, GBPUSD, USDJPY |27 → 11|5|−42,1300|−10,3927|
+| Restul |87 → 60|83|+7,7149|−27,7415|
+| Total |114 → 71|88|−34,4151|−38,1341|
+
+B1 și UNKNOWN împreună −1,5270 suplimentar, total +43,7714 → −30,3049. ETH H8 UNKNOWN −0,8092 rămâne neatribuit unei familii. Contrastul V3A → V3AB reproduce identic agregatele FX pe date comune. Nu se însumează brațele.
+
+### E403 — Limita explicației prin substituție
+
+La potrivire pe simbol, cel puțin 44 intrări H24 din control lipsesc și cel puțin una este nouă (SpotCrude 13 → 14). Diferența netă 43 nu identifică tranzacții. În FX, chiar dacă fiecare dintre cele cinci poziții scurte ca orizont ar înlocui câte o H24, rămân minimum 11 dispariții fără pereche locală unu-la-unu. GBPUSD și EURJPY pierd împreună 8,6783 EUR H24 fără intrări proprii B2 H8/H12. Efectele inter-simbol, semnalele respinse și consecințele ulterioare ale unei singure poziții rămân posibile. Fără cronologia rezervărilor nu estimăm costul cauzal al capitalului.
+
+### E404 — Concentrare USDJPY
+
+Δ H24 −26,1440 EUR. În control, două poziții raportate la HORIZON în decembrie 2024 au împreună +29,19449 EUR. În V3B toate ieșirile USDJPY H24 sunt în noiembrie 2024. Eliminarea contabilă doar a celor două rezultate din control ar schimba semnul diferenței USDJPY H24 la +3,05 EUR. Sensibilitate descriptivă post hoc, fără modificarea istoricului, recomputarea equity sau presupunerea că aceste câștiguri erau previzibile. Luna este a ieșirii UTC.
+
+### E405 — H12 are o problemă distinctă de costul de oportunitate
+
+B2 H12 în V3B are BRUT mid −30,1962, costuri ex-swap 3,5271, swap +0,6204, NET −33,1029 EUR. BRUT și NET negative agregat pe fiecare din cele nouă instrumente. NET negativ în toate cele nouă luni cu ieșiri, dintre care noiembrie 2024 −16,1915. V3AB −33,3908 NET, aceleași nouă simboluri negative, nouă din zece luni cu ieșiri negative. H8 B2 −5,0313 și −4,0077. Nu sunt observații independente. V3B H12 pe motive de ieșire în EUR NET, STOP −27,4336, STOP_GAP −0,5593, NO_PROGRESS −12,9833, HORIZON +7,1045, reducere parțială +0,7688. Nu adunați tranșele ca poziții. Selecția după motivul ieșirii nu dovedește că stopurile ar trebui eliminate.
+
+### E406 — Test de separare la reluarea autorizată
+
+Pe Dev, folosiți întâi arhivele protejate existente. Urmăriți prima divergență anterioară intrărilor USDJPY din control și toate celelalte evenimente, inclusiv pierzătoarele. Pentru fiecare eveniment comun calculați H12 vs H24 la același preț executabil, volum fezabil comun, costuri specifice și management comparabil. Separați prognoza la termen de rezultatul gestionat. Pentru capital, comparați pe portofoliu unic V2, semnale suplimentare doar observate, apoi suplimentare executabile. La prima divergență testați pe copie de diagnostic dacă scoaterea exclusiv a rezervării H8/H12 schimbă fezabilitatea H24, păstrând equity, prețuri și filtre fixe. Nicio tranzacție fără acoperire. Raportați separat traiectoria integrală, costurile, NET, DD și HARD21. Fără optimizare pe USDJPY, praguri noi, eliminare de piețe sau revendicare OOS.
+
+---
+
 ## Ediția 104 — E397–E401 | 28 decembrie 2026
 
 Continuă ed. 103 blob 18f472edea21c749863783f853bcd637bc16fbce. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. V3 Dev 51841546755 rev 908b30c3d53fd85ed3a440a924971a13d028cf9c. SHA256 arhivă integrală conform E259, patru rezumate verificate față de manifest. Probe MXM_Ed104_probe.zip, python audit.py, rezultat out. UNDEMONSTRATED.
