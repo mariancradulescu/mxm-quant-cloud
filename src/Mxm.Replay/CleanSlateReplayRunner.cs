@@ -1128,6 +1128,9 @@ public sealed class CleanSlateCoreSession
         _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
         RecordMaxDrawdown();
         _realizedDeals.Add(deal);
+        // Wave 1A KNOWN DIVERGENCE (deliberately not switched in this PR, see report): NET / equity here, while Wave2Eval and the
+        // Core TripLevel use NET / σ (CleanSlateFamilyCircuitBreaker.RealizedNetIr). Switching activates the Replay breaker that
+        // Cloud does not have (E452) and invalidates witness fixtures built on the inert breaker: one atomic follow-up change.
         if (equityBefore > 0m)
             _cycleReturns.Add((exitTimeUtcMs, (double)(netPnl / equityBefore)));
         _closedCycles.Add(new CleanSlateReplayClosedCycle(
@@ -1162,22 +1165,23 @@ public sealed class CleanSlateCoreSession
         // candidates before the entry-admission filters). Entries and rotation candidates stay on ExecutableSignals.
         IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ManagementSignals;
 
+        // Wave 1A (E258 / D1 / E461): the APM budget is the allocator's own budget, from the single Core authority:
+        // usedRisk = Σ effective Core WCL over the same Held + Pending book the allocator sums, free risk above the
+        // pre-trade floor F_t = 0.72 × causal peak, free margin under the 50% margin cap (never E − usedMargin).
         decimal usedMargin = 0m;
         decimal usedRisk = 0m;
-        foreach (var p in _openPositions)
+        var riskBookById = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var p in _openPositions) usedMargin += p.MarginEur;
+        foreach (var ex in BuildOpenExposures(barBySymbol, pendingOrders))
         {
-            usedMargin += p.MarginEur;
-            var b = barBySymbol.TryGetValue(p.Symbol, out var pb) ? pb : _lastBarBySymbol[p.Symbol];
-            var fx = b.EurPerUnitPerPrice > 0m ? b.EurPerUnitPerPrice : p.EurPerUnitPerPrice;
-            var stopDist = Math.Abs(p.EntryPrice - p.StopPrice);
-            usedRisk += (Math.Max(stopDist, p.EntryPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * fx;
+            var w = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, ex);
+            usedRisk += w;
+            riskBookById[ex.Id] = w;
         }
         if (pendingOrders is not null)
             foreach (var po in pendingOrders) usedMargin += po.MarginEur;
-        var freeMargin = Math.Max(0m, currentEquity - usedMargin);
-        var peak = Math.Max(_peakEngine.EffectivePeakEquityEur, currentEquity);
-        var ddHeadroom = Math.Max(0m, currentEquity - 0.70m * peak);
-        var freeRisk = Math.Max(0m, ddHeadroom - usedRisk);
+        var freeMargin = NativeContinuousRiskAllocator.OperationalFreeMarginEur(currentEquity, usedMargin);
+        var freeRisk = Math.Max(0m, NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(currentEquity, _peakEngine.EffectivePeakEquityEur) - usedRisk);
 
         var competing = BuildCompetingSnapshots(execSet, barBySymbol);
 
@@ -1191,12 +1195,11 @@ public sealed class CleanSlateCoreSession
             var fx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
             var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
             var gross = pos.Direction * (curPx - pos.EntryPrice) * pos.VolumeUnits * fx;
-            var exitComm = Math.Max(pos.CloseCostEur, _config.MinimumCommissionPerSide ? pos.MinimumCommissionEur : 0m);
+            var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, _config.MinimumCommissionPerSide ? pos.MinimumCommissionEur : 0m);
             var exitSlip = pos.AdverseSlippagePrice * pos.VolumeUnits * fx;
             var unreal = gross - exitComm - exitSlip;
             if (unreal > pos.BestUnrealizedNetEur) pos.BestUnrealizedNetEur = unreal;
-            var stopDist = Math.Abs(pos.EntryPrice - pos.StopPrice);
-            var riskUsed = (Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * fx;
+            var riskUsed = riskBookById.TryGetValue(pos.Id, out var rw) ? rw : 0m;
             var curVol = _ewmaRangeFracBySymbol.TryGetValue(pos.Symbol, out var rngF) && rngF > 0d
                 ? rngF * 10_000d
                 : Math.Max(1d, pos.EntryVolatilityBps);
@@ -1266,7 +1269,7 @@ public sealed class CleanSlateCoreSession
                 bar.EntryCostPerUnitEur, bar.CloseCostPerUnitEur, _config.MinimumCommissionPerSide ? bar.MinimumCommissionEur : 0m,
                 CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((bar.Bid + bar.Ask) / 2m), RotationGapFractionQ99(bar.Symbol, bar.GapFractionQ99), bar.SwapPerDayPerUnitEur, bar.RolloverUtcMinute,
                 bar.TripleSwapWeekday, bar.ChargeSwapAtWeekends, bar.TimestampUtcMs + DecisionBarPeriodMs,
-                bar.DirectionalSwapLongPerUnitEur, bar.DirectionalSwapShortPerUnitEur), es);
+                bar.DirectionalSwapLongPerUnitEur, bar.DirectionalSwapShortPerUnitEur, bar.Factor), es);
             if (snap is not null) list.Add(snap);
         }
         return list;
@@ -1323,6 +1326,12 @@ public sealed class CleanSlateCoreSession
             chargeWeekends: bar.ChargeSwapAtWeekends);
     }
 
+    /// <summary>Wave 1A (E258): candidate WCL at the minimum lot = the allocator's effective per-unit Core WCL × minimum lot.</summary>
+    private decimal CandidateMinLotWclEur(CleanSlateCandidate cand) =>
+        NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, cand.Factor, cand.Symbol, cand.MinVolumeUnits,
+            cand.StopDistancePrice, cand.AdverseSlippagePrice, cand.ReferencePrice, cand.EurPerUnitPerPrice, cand.GapFractionQ99,
+            cand.CanCrossClose, cand.CloseCostPerUnitEur * cand.MinVolumeUnits, cand.EntryCostPerUnitEur * cand.MinVolumeUnits);
+
     private void EvaluateCandidatesWithPortfolioRanking(
         long timestampUtcMs,
         decimal currentEquity,
@@ -1331,12 +1340,15 @@ public sealed class CleanSlateCoreSession
         IReadOnlyList<MhTsrSignal> signals,
         CleanSlateBreakerState breaker)
     {
+        // Wave 1A (E258): ranker risk book = the allocator's effective Core WCL of the same Held + Pending exposures.
         var openRiskBook = new List<PortfolioRiskExposure>(_openPositions.Count + (pendingOrders?.Count ?? 0));
+        var rankWclById = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        foreach (var ex in BuildOpenExposures(barBySymbol, pendingOrders))
+            rankWclById[ex.Id] = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, ex);
         for (var i = 0; i < _openPositions.Count; i++)
         {
             var pos = _openPositions[i];
-            var stopDist = Math.Abs(pos.EntryPrice - pos.StopPrice);
-            var wcl = (double)((Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * pos.EurPerUnitPerPrice);
+            var wcl = (double)rankWclById.GetValueOrDefault(pos.Id);
             openRiskBook.Add(new PortfolioRiskExposure(pos.Symbol, pos.Direction, wcl));
         }
         if (pendingOrders is not null)
@@ -1344,8 +1356,7 @@ public sealed class CleanSlateCoreSession
             for (var i = 0; i < pendingOrders.Count; i++)
             {
                 var p = pendingOrders[i];
-                var stopDist = Math.Abs(p.TargetPrice - p.StopPrice);
-                var wcl = (double)((Math.Max(stopDist, p.TargetPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * p.EurPerUnitPerPrice);
+                var wcl = (double)rankWclById.GetValueOrDefault(p.OrderId);
                 openRiskBook.Add(new PortfolioRiskExposure(p.Symbol, p.Direction, wcl));
             }
         }
@@ -1368,7 +1379,7 @@ public sealed class CleanSlateCoreSession
                 if (cand is null) continue;
                 var h = 4;
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * cand.MinVolumeUnits);
-                var wcl = (double)((Math.Max(cand.StopDistancePrice, cand.ReferencePrice * cand.GapFractionQ99) + cand.AdverseSlippagePrice) * cand.MinVolumeUnits * cand.EurPerUnitPerPrice);
+                var wcl = (double)CandidateMinLotWclEur(cand);
                 var key = (cand.Symbol, h, cand.Direction);
                 if (candidateMap.TryAdd(key, (bar, null, cand)))
                     rankInputs.Add(new PortfolioCandidateInput(cand.Symbol, h, cand.Direction, expNet, wcl, cand.ScoreLowerBound));
@@ -1395,7 +1406,7 @@ public sealed class CleanSlateCoreSession
                     bar.TripleSwapWeekday,
                     bar.ChargeSwapAtWeekends);
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur - estSwap) * cand.MinVolumeUnits);
-                var wcl = (double)((Math.Max(cand.StopDistancePrice, cand.ReferencePrice * cand.GapFractionQ99) + cand.AdverseSlippagePrice) * cand.MinVolumeUnits * cand.EurPerUnitPerPrice);
+                var wcl = (double)CandidateMinLotWclEur(cand);
                 var key = (sig.Symbol, sig.Horizon, sig.Direction);
                 if (candidateMap.TryAdd(key, (bar, sig, cand)))
                     rankInputs.Add(new PortfolioCandidateInput(sig.Symbol, sig.Horizon, sig.Direction, expNet, wcl, sig.ScoreLowerBound));
@@ -1890,6 +1901,7 @@ public sealed class CleanSlateCoreSession
         RecordMaxDrawdown();
 
         _realizedDeals.Add(deal);
+        // Wave 1A KNOWN DIVERGENCE (see ReducePositionPartial): NET / equity here vs NET / σ in Wave2Eval / Core; Cloud: none (E452).
         if (equityBefore > 0m)
             _cycleReturns.Add((exitTimeUtcMs, (double)(netPnl / equityBefore)));
 
@@ -1914,9 +1926,8 @@ public sealed class CleanSlateCoreSession
     {
         if (_config.MinimumCommissionPerSide)
         {
-            // P0.2 strict broker parity: MinimumCommissionEur enforced per side (entry and exit separately).
-            return Math.Max(pos.EntryCostEur, pos.MinimumCommissionEur) +
-                   Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur);
+            // P0.2 strict broker parity: MinimumCommissionEur enforced per side (Wave 1A: the single Core rule).
+            return TrackACostAccounting.EffectiveRoundTripCommissionEur(pos.EntryCostEur, pos.CloseCostEur, pos.MinimumCommissionEur);
         }
         var linear = pos.EntryCostEur + pos.CloseCostEur;
         return pos.MinimumCommissionEur > linear ? pos.MinimumCommissionEur : linear;
@@ -2050,7 +2061,7 @@ public sealed class CleanSlateCoreSession
                 EurPerUnitPerPrice: pos.EurPerUnitPerPrice,
                 GapFractionQ99: pos.GapFractionQ99,
                 CanCrossClose: pos.CanCrossClose,
-                CloseCostEur: Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur),
+                CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: bar.ObservedMarketPrice));
@@ -2072,7 +2083,7 @@ public sealed class CleanSlateCoreSession
                 EurPerUnitPerPrice: hp.EurPerUnitPerPrice,
                 GapFractionQ99: hp.GapFractionQ99,
                 CanCrossClose: hp.CanCrossClose,
-                CloseCostEur: Math.Max(hp.CloseCostEur, hp.MinimumCommissionEur),
+                CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(hp.CloseCostEur, hp.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: hp.MarginEur,
                 ObservedMarketPrice: pb.ObservedMarketPrice));

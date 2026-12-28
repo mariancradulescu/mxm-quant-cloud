@@ -549,7 +549,7 @@ public partial class MxmCloud
             var vol = double.IsFinite(p.VolumeInUnits) && p.VolumeInUnits > 0d ? (decimal)p.VolumeInUnits : 0m;
             var entryComm = double.IsFinite(p.Commissions) ? Math.Abs((decimal)p.Commissions) : -1m;
             var closeComm = terms is not null && vol > 0m
-                ? Math.Max(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                ? TrackACostAccounting.EffectiveSideCommissionEur(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : -1m;
 
             var posClass = PepperstoneSymbolTaxonomy.Classify(p.SymbolName, terms?.QuoteAsset);
@@ -593,7 +593,7 @@ public partial class MxmCloud
             var dir = o.TradeType == TradeType.Buy ? 1 : -1;
             var estMargin = CloudContractTermsResolver.TryEstimateMarginEur(sym, dir, vol) ?? -1m;
             var oneSideComm = terms is not null && vol > 0m
-                ? Math.Max(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                ? TrackACostAccounting.EffectiveSideCommissionEur(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : 0m;
 
             var ordClass = PepperstoneSymbolTaxonomy.Classify(o.SymbolName, terms?.QuoteAsset);

@@ -556,9 +556,7 @@ public static class DynamicUniverseEligibilityEngine
                 return Reject(sym, spec.AssetClass, factor, "REJECT_INVALID_MIN_LOT_NOTIONAL", spreadBps: spreadBps);
 
             var proportionalSideComm = checked(spec.MinVolumeUnits * spec.CommissionPerSidePerUnitEur);
-            var effectiveSideComm = proportionalSideComm >= spec.MinimumCommissionPerSideEur
-                ? proportionalSideComm
-                : spec.MinimumCommissionPerSideEur;
+            var effectiveSideComm = TrackACostAccounting.EffectiveSideCommissionEur(proportionalSideComm, spec.MinimumCommissionPerSideEur);
             roundTripCommissionEur = checked(effectiveSideComm * 2m);
             roundTripCommissionBps = (double)(roundTripCommissionEur / minLotNotionalEur * 10_000m);
         }

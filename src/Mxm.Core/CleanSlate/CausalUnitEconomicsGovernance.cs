@@ -288,9 +288,9 @@ public static class CausalUnitEconomicsGovernance
         {
             checked
             {
-                var effGap = riskConfig.EffectiveGapFraction(factor, symbol, gapFractionQ99, canCrossClose);
-                var gap = effGap > 0m ? referencePrice * eurPerUnitPerPrice * effGap : 0m;
-                var perUnit = (stopDistancePrice + adverseSlippagePrice) * eurPerUnitPerPrice + gap + closeCostPerUnitEur + entryCostPerUnitEur;
+                // Wave 1A (E258): the single Core WCL kernel (no private copy of the allocator formula).
+                var perUnit = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(riskConfig, factor, symbol, 1m, stopDistancePrice,
+                    adverseSlippagePrice, referencePrice, eurPerUnitPerPrice, gapFractionQ99, canCrossClose, closeCostPerUnitEur, entryCostPerUnitEur);
                 return perUnit > 0m ? perUnit : 0m;
             }
         }

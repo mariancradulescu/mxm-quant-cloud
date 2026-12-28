@@ -1368,6 +1368,9 @@ public sealed class CleanSlateCloudStatelessAdapter
         // candidates before the entry-admission filters). Entries and rotation candidates stay on ExecutableSignals.
         IReadOnlyList<CausalRlsSignalCandidate> managementSignals = execSet.ManagementSignals;
 
+        // Wave 1A (E258 / D1 / E461): APM budget from the single Core authority (same as Replay / Wave2Eval):
+        // Σ effective Core WCL of the held book at the live reference price, free risk above F_t = 0.72 × causal peak,
+        // free margin under the 50% margin cap (never the broker free margin E − usedMargin).
         var equity = ledger.EquityEur;
         decimal usedMargin = 0m;
         decimal usedRisk = 0m;
@@ -1375,15 +1378,12 @@ public sealed class CleanSlateCloudStatelessAdapter
         {
             usedMargin += Math.Max(0m, p.MarginEur);
             if (!TryManagementBar(p.Symbol, barBySymbol, out var pb)) continue;
-            var stopDist = p.StopPrice > 0m ? Math.Abs(p.EntryPrice - p.StopPrice) : 0m;
-            usedRisk += (Math.Max(stopDist, p.EntryPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * pb.EurPerUnitPerPrice;
+            usedRisk += ManagementWorstCaseLossEur(p, pb);
         }
         if (ledger.PendingOrders is not null)
             foreach (var po in ledger.PendingOrders) usedMargin += Math.Max(0m, po.MarginEur);
-        var freeMargin = Math.Max(0m, ledger.FreeMarginEur);
-        var peak = Math.Max(_peakEngine?.EffectivePeakEquityEur ?? equity, equity);
-        var ddHeadroom = Math.Max(0m, equity - 0.70m * peak);
-        var freeRisk = Math.Max(0m, ddHeadroom - usedRisk);
+        var freeMargin = NativeContinuousRiskAllocator.OperationalFreeMarginEur(equity, usedMargin);
+        var freeRisk = Math.Max(0m, NativeContinuousRiskAllocator.AdmissionRiskHeadroomEur(equity, _peakEngine?.EffectivePeakEquityEur ?? equity) - usedRisk);
 
         var competing = new List<CompetingCandidateSnapshot>();
         foreach (var es in execSet.ExecutableSignals)
@@ -1395,7 +1395,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 cb.EntryCostPerUnitEur, cb.CloseCostPerUnitEur, cb.MinimumCommissionEur,
                 CleanSlateCompetingCandidatePricing.Wave2EvalSlippagePrice((cb.Bid + cb.Ask) / 2m), RotationGapFractionQ99(cb.Symbol, cb.GapFractionQ99), cb.SwapPerDayPerUnitEur, cb.RolloverUtcMinute,
                 cb.TripleSwapWeekday, cb.ChargeSwapAtWeekends, timestampUtcMs + 3_600_000L,
-                cb.DirectionalSwapLongPerUnitEur, cb.DirectionalSwapShortPerUnitEur), es);
+                cb.DirectionalSwapLongPerUnitEur, cb.DirectionalSwapShortPerUnitEur, cb.Factor), es);
             if (snap is not null) competing.Add(snap);
         }
 
@@ -1432,11 +1432,10 @@ public sealed class CleanSlateCloudStatelessAdapter
             var fx = bar.EurPerUnitPerPrice;
             var curPx = pos.Direction > 0 ? bar.Bid : bar.Ask;
             var gross = pos.Direction * (curPx - pos.EntryPrice) * pos.VolumeUnits * fx;
-            var exitComm = Math.Max(pos.VolumeUnits * bar.CloseCostPerUnitEur, bar.MinimumCommissionEur);
+            var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(pos.VolumeUnits * bar.CloseCostPerUnitEur, bar.MinimumCommissionEur);
             var exitSlip = bar.AdverseSlippagePrice * pos.VolumeUnits * fx;
             var unreal = gross - exitComm - exitSlip;
-            var stopDist = pos.StopPrice > 0m ? Math.Abs(pos.EntryPrice - pos.StopPrice) : 0m;
-            var riskUsed = (Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * fx;
+            var riskUsed = ManagementWorstCaseLossEur(pos, bar);
             var curVol = _ewmaRangeFracBySymbol.TryGetValue(pos.Symbol, out var rf) && rf > 0d ? rf * 10_000d : 1d;
             var input = new CausalManagedPositionInput(
                 PositionId: pos.PositionId,
@@ -1470,6 +1469,19 @@ public sealed class CleanSlateCloudStatelessAdapter
         }
         _ = usedMargin;
         return intents;
+    }
+
+    /// <summary>
+    /// Wave 1A: effective Core WCL of one broker position for the APM budget, identical to the exposure the allocator sums
+    /// (CleanSlateBrokerLedgerBridge.TryBuildOpenExposures: live Bid/Ask reference, per-side minimum close commission).
+    /// </summary>
+    private decimal ManagementWorstCaseLossEur(CloudBrokerOpenPositionRaw p, CloudBarQuote bar)
+    {
+        var refPrice = p.Direction > 0 ? bar.Bid : bar.Ask;
+        var stopDist = p.StopPrice > 0m ? Math.Abs(refPrice - p.StopPrice) : 0m;
+        return NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(_config.RiskConfig, p.Factor, p.Symbol, p.VolumeUnits, stopDist,
+            p.AdverseSlippagePrice, refPrice, p.EurPerUnitPerPrice,
+            p.GapFractionQ99, p.CanCrossClose, TrackACostAccounting.EffectiveSideCommissionEur(p.CloseCostEur, p.MinimumCommissionEur), 0m);
     }
 
     private bool TryManagementBar(string symbol, IReadOnlyDictionary<string, CloudBarQuote> barBySymbol, out CloudBarQuote bar)
@@ -2149,7 +2161,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                     EurPerUnitPerPrice: effectiveBar.EurPerUnitPerPrice,
                     GapFractionQ99: effectiveBar.GapFractionQ99,
                     CanCrossClose: effectiveBar.CanCrossClose,
-                    CloseCostEur: Math.Max(decision.VolumeUnits * effectiveBar.CloseCostPerUnitEur, effectiveBar.MinimumCommissionEur),
+                    CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(decision.VolumeUnits * effectiveBar.CloseCostPerUnitEur, effectiveBar.MinimumCommissionEur),
                     EntryCostEur: 0m,
                     MarginEur: addedMargin,
                     ObservedMarketPrice: effectiveBar.ObservedMarketPrice));

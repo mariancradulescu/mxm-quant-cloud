@@ -1472,6 +1472,10 @@ internal static class CleanSlateMhTsrChecks
             {
                 "get_Config", "get_PeakKnown", "get_PeakProvenance", "get_PeakEquityEur", "get_FloorEur",
                 "ObserveEquity", "WorstCaseLoss", "WorstCaseLossPerUnit", "ToPendingExposure", "Evaluate", "FloorGuard",
+                // Wave 1A (E258 / D1 / E461): pure static single-authority functions (no state, no setter) that every
+                // other component must call instead of re-deriving floor / WCL / margin budget locally.
+                "HardDrawdownFloorEur", "AdmissionFloorEur", "AdmissionRiskHeadroomEur", "OperationalFreeMarginEur",
+                "WorstCaseLossEur", "EffectiveWorstCaseLossEur",
             };
             var peakAllowed = new HashSet<string>(StringComparer.Ordinal)
             {

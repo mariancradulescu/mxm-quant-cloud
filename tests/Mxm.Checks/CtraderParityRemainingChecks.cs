@@ -38,8 +38,8 @@ internal static class CtraderParityRemainingChecks
         var slip = Math.Max(spread, Math.Max(slippageBps / 10_000m * mid, Math.Max(0.001m * stop, 0.00001m)));
         var gap = b.GapFractionQ99;
         var gross = (decimal)Math.Abs(sig.PredictedGrossEdgeBps) / 10_000m * mid * cv;
-        var entryComm = Math.Max(b.EntryCostPerUnitEur * minU, b.MinimumCommissionEur) / minU;
-        var exitComm = Math.Max(b.CloseCostPerUnitEur * minU, b.MinimumCommissionEur) / minU;
+        var entryComm = TrackACostAccounting.EffectiveSideCommissionEur(b.EntryCostPerUnitEur * minU, b.MinimumCommissionEur) / minU;
+        var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(b.CloseCostPerUnitEur * minU, b.MinimumCommissionEur) / minU;
         var swapDays = CausalFinancingCostEstimator.CountRolloverSwapDays(b.DecisionCloseUtcMs, b.DecisionCloseUtcMs + sig.HorizonHours * HourMs,
             b.RolloverUtcMinute, b.TripleSwapWeekday, b.ChargeSwapAtWeekends);
         var swapCost = Math.Max(0m, b.SwapPerDayPerUnitEur) * swapDays;
@@ -50,7 +50,9 @@ internal static class CtraderParityRemainingChecks
         var expNetBps = notional > 0m ? (double)(expNet / notional * 10_000m) : 0d;
         var entryBps = notional > 0m ? (double)((spread * cv / 2m + entryComm + slippageBps / 10_000m * mid * cv) * minU / notional * 10_000m) : 0d;
         var reqMargin = b.MarginPerUnitEur * minU;
-        var reqRisk = (Math.Max(stop, mid * gap) + slip) * cv * minU + (entryComm + exitComm) * minU;
+        // Wave 1A (E258): Wave2Eval now prices the required risk with the allocator's effective Core WCL (additive stop + gap).
+        var reqRisk = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(ContinuousRiskConfig.Canonical, b.Factor ?? string.Empty, b.Symbol, minU,
+            stop, slip, mid, cv, gap, true, exitComm * minU, entryComm * minU);
         return new CompetingCandidateSnapshot(b.Symbol, sig.FamilyId, sig.Timeframe, sig.Direction,
             expNetBps, expNet, reqMargin, reqRisk, Math.Max(0m, expCost * minU), Math.Max(0d, entryBps));
     }
