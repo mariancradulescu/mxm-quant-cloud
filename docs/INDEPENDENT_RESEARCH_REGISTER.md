@@ -1,3 +1,17 @@
+## Ediția 134 — E515–E516 | 29 decembrie 2026
+
+Continuarea cohortei E513–514, 41 execuții modelate în Calibrated, 14–15 octombrie 2024. Aceleași surse și limitări. Join pe Id cu JOINT_PATH_FILL_REVALIDATION.Operands și ROBUST_FILL_DISTRIBUTION_REVALIDATION, feedback pe Id și Reason terminal prin PositionId. Cod înghețat 970d6477cee09a6c3076ec4e825cb99e7531f753, research/AnnualMonetaryBook/JointPathOpportunity.cs blob a601508224ae637a53a8337bbd7008d80cc3f49c L107–185 și Program.cs 14ba6771590b4eb8f9561a1bf56ec5e480dd02d3 L489–530,706–714. Fără intervenții în produs.
+
+### E515 · Separarea estimării inițiale, a timpului rămas și a calibrării
+
+4191 apariții de scenarii, 111 origini temporale distincte reutilizate. Numărări brute, nu probabilități: 1483 TARGET, 2705 TERMINAL, 3 STOP, zero Ambiguous. Nu deduceți de aici rata stopurilor pe piață. OrderedRemainingShadow.RemainingMatchedMass=1 pe fiecare ciclu. Sume EUR pe cicluri, LegacyMeanEur 56,191007, OrderedLowerMeanEur 56,191007, RemainingLowerMeanEur 55,703788. Efectul agregat al proiecției pe timpul rămas față de Legacy este −0,487219, estimare mai mică pe 27/41. Modelul conservă anvelopa primei bare parțiale. Nu este traseul ulterior efectiv. Pentru fiecare poziție MeanEur la revalidare = LegacyMeanEur + CalibrationCorrectionEur cu eroare binary64 sub 2e−15. Suma corecțiilor +4,800233, rezultat prognozat 60,991239. Durata reală modelată diferă: 21 ClosedAt > AuthorityEnd de la revalidare, inclusiv 2 depășiri sub o secundă, 12 depășiri peste o oră. Nu atribuiți automat depășirile unui defect, pot exista reînnoiri, tranșe sau latență. Reproducerea ieșirii ipotetice pe ținta și stopul inițial cere secvența executabilă, termenii și ordinea atingerilor, inclusiv după ieșirea efectivă. Nicio sumă de mai sus nu reprezintă profit recuperabil.
+
+### E516 · Raport câștig/pierdere pe cohorta cu ajustare nenulă
+
+8 din 41 cu CalibrationCorrectionEur nenul. În grup, suma estimată înainte −0,692925, după +4,107308 EUR. Pondere medie scenarii NET pozitive 62,67%→76,21% calculată prin suma ponderilor unde ScenarioNetEur−correction>0 respectiv ScenarioNetEur>0. Rezultat gestionat 6/8 pozitive (+2,926883), 2 pierderi P21144 −8,494456 și P21479 −3,739756, total −9,307330. Patru schimbări de semn ale mediei din negativ în pozitiv P20807/P20876/P21479/P21672, 3/4 pozitive realizate dar NET −2,317877. P21144 avea deja medie pozitivă. Celelalte 33 fără ajustare: prognozat +56,883932, realizat +16,574378, 16/33 pozitive. Discrepanța persistă în lipsa corecției. Grupări post-selecție, două zile dependente, fără inferență cauzală despre dezactivarea calibrării sau îmbunătățirea anticipată a rezultatelor. Test Dev: reconciliați prima divergență pe P21144/P21479 și perechile pozitive, tot universul disponibil, cu separarea predicției terminale de efectul gestiunii.
+
+---
+
 ## Ediția 133 — E513–E514 | 29 decembrie 2026
 
 Diagnostic istoric exploratoriu, AnnualMonetaryBook Calibrated 49748176630, separat de CompactAlpha. GitHub 030ae7d002fbcce72d7acf1923bf9ec065624903, evidence/annual-donor-consolidation/ANNUAL_PATH_CALIBRATED-admissions-00000.json până la 00063 inclusiv (8192 rânduri), index a5955650676808c5f05bb16e7b3e6b88e42c5255, feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri ac4479dc20cbe76891afcdf9b7863d3f9555863a. Primele două date UTC cu cereri (14–15 octombrie 2024), fereastră extinsă după inspecția primelor 32 fragmente. Nu e OOS. Termeni proiectați, fără execuții broker sau modificări în produs.
