@@ -1,3 +1,13 @@
+## Clarificare permanentă OWNER — 28 decembrie 2026 | continuitate după E431
+
+OWNER precizează explicit: propriile sugestii, opinii și supoziții sunt ipoteze de investigat, nu directive tehnice obligatorii. Auditorul și echipa executivă nu trebuie să renunțe la concluzii demonstrate ori să urmeze o soluție doar pentru că OWNER o sugerează sau contrazice o concluzie. Constrângerile, obiectivele și autorizările explicit impuse rămân obligatorii. Se impun independența intelectuală, gândirea critică, verificarea permanentă a ipotezelor tuturor participanților (inclusiv propriile ipoteze), corectarea erorilor după dovezi, nu după autoritate, și inițiativa pentru convergența produsului. Nici inteligența artificială, nici OWNER nu sunt infailibili. TRUTH MODE continuu.
+
+Obiectiv OWNER: ecosistem complet funcțional, robust și cu performanță economică foarte bună, urmat de dezvoltare continuă, nu abandon după obținerea performanței. Nu echivalează cu un prag numeric nou sau cu o promisiune de profit. Directivele E412 privind independența lui Grok rămân active. Nu reprezintă reactivare Grok, o schimbare a codului/main, autorizare operațională sau prescripție asupra soluției executive.
+
+Checkpoint comun al auditorului: ediția 110, E427–E431, blob anterior 5efdb9ff67cad76277c98e8aa34d14e55d978b32; UNDEMONSTRATED. Ultimele probe disting defectele confirmate static de impactul monetar istoric nedemonstrat. Autoritatea de integrare și remediere executivă rămâne separată de auditor. În caz de conversații multiple, reconcilierea se face cu registrul și reviziile efective GitHub, fără restart sau substituirea probelor cu presupuneri.
+
+---
+
 ## Ediția 110 — E427–E431 | 28 decembrie 2026
 
 Continuă ed.109, blob 0b33060df04ccc2db5ced84ad8efee665df2e6a3. Revizie inspectată c2fdf9ff99a96d11a3547022d03de2dcfe82bc22; cele cinci bloburi de cod au fost reverificate identice pe main în această intervenție. Proba MXM_Ed110_probe.zip: extrase numerotate cu bloburi, port Python Decimal, rezultat out. UNDEMONSTRATED, numai audit independent. OWNER atrage atenția asupra stagnării și solicită investigarea transversală a defectelor, nu limitarea la optimizarea semnalelor. Independența echipei executive E412 rămâne activă.
