@@ -1,3 +1,55 @@
+## Ediția 117 — E467–E473 | 28 decembrie 2026
+
+Continuitate Ed116/E466. Registru anterior e54846d04741dcf5e85790a4c4596702e9acd9b9. Prioritatea permanentă: contradicții sistemice, autoritate economică unică, nu dezvoltare mecanică. Întrebarea OWNER: ce este Shadow, dacă este necesar și dacă un contrafactual care nu reproduce tranzacția ar putea face mai mult rău decât bine. Nu echivalăm toate contrafactualele cu tranzacții și nu presupunem că Shadow trebuie activat monetar. Verificarea este pe cod main și martori matematici izolați, nu backtest autentic / execuție C# / broker. Cele două surse Shadow/observability au fost descărcate base64 și Git SHA-1 recalculat exact; blob Replay reconfirmat. Nicio modificare cod/main, risc, LIVE/DEMO/Cloud/ordine reale, nici acțiuni asupra Grok.
+
+### E467 · P1 · Capacitatea experienței virtuale introduce cenzurare structurală a orizonturilor
+
+ShadowCounterfactualReplay.cs L19–20,227–269: MaxPendingEpisodes implicit 512; când coada este plină, se elimină cel mai vechi episod înaintea maturizării. L277–315: maturizarea cere indexul scadent și cotație disponibilă. Integratoarele din E464 maturizează înainte de enqueue la pasul comun. Așadar, creșterea universului informațional sau a numărului de familii/orizonturi poate reduce numărul de experiențe utilizabile, selectând orizonturi/piețe după ritm și ordinea de sosire, fără legătură directă cu valoarea economică.
+
+Probă exactă a regulii FIFO Python, 12 pași de intrări, apoi flush maturizări, quote-uri valide la fiecare pas; H4 = patru pași, nu validare economică a H4:
+* 100 de episoade H4/pas: 1.200 înscrise, toate 1.200 maturizează.
+* 200 H4/pas: 2.400 înscrise, numai 512 maturizează (21,33%), 1.888 evacuate. Mai multe oportunități înscrise, mai puține rezultate.
+* 100 H1 + 200 H4/pas: toate cele 1.200 H1 maturizează, doar 412/2.400 H4 maturizează (17,17%), 1.988 evacuate. Nu se pretinde că această încărcare a existat în rulările native. Nici că fiecare ordin de enqueue produce exact aceleași valori; sunt martori valizi ai mecanismului.
+Criteriu: raport pe orizont/familie/asset/reason, reconciliere enqueued = matured + pending + evicted + invalid/censored, fără a interpreta datele lipsă ca zero. Evitarea dominării de fluxul cel mai dens fără a investi orbește în memorie și fără storage local. Selecție limitată și ponderată numai dacă validată; verificare capacitate, restart și cost CPU.
+
+### E468 · P1 · Identitatea experienței și cohorta accepted/rejected nu au integritate completă
+
+CleanSlateObservabilityTelemetry.cs L390,493–541: EpisodeKey=(Symbol,Direction,HorizonBars,CreatedBarIndex), fără ID unic, familie sau timeframe. EnqueueEpisode L232–269 nu deduplică o asemenea cheie. RecordShadowEnqueued suprascrie tag-ul, RecordShadowMatured îl elimină la prima maturizare. Probă a contractului public: două episoade distincte cu aceeași cheie, prima admitted +20 bps și a doua rejected −10 bps -> tag rejected atribuit primei maturizări (+20 bps), a doua nu are tag. Media totală +5 bps corectă, dar cohorta rejected are semn greșit față de populația intenționată. Nu afirmăm că acest colaps s-a produs în vreun run sau este accesibil tuturor configurațiilor native. Test nativ de unicitate și corespondență înainte de exploatarea unui canal multi-family/multi-timeframe.
+
+Separat, Shadow L295–310,339–361: nod scos înainte de validarea quote/cost, unele căi invalid nu măresc nici matured, nici evicted. L572 din telemetrie raportează evicted FIFO, nu invalid removal. BuildShadowSummary L562–578 și contract L27–39 publică mediile accepted/rejected, dar nu numitorii cohortelor maturizate, zero pentru lipsa observațiilor. Nu este dovadă că BuildShadowClosedQuote generează astfel de quote-uri invalide în fluxul normal; demonstrăm lipsa contractului public al terminalelor și ambiguitatea sumarului. Închidere: identificator imuabil, o terminalizare per episod, motive explicite (invalid/no quote/evicted/matured), raportarea potrivirilor și a numitorilor, inclusiv diferența admitted vs fill din E465. Nu extrapolați din media virtuală fără mărimea și compoziția cohortei.
+
+### E469 · P1 · Ordinea arbitrară a experiențelor simultane poate inversa verdictul statistic Shadow
+
+Shadow L289–360 iterează lista FIFO și actualizează RLS separat pentru fiecare episod maturizat. L25–30,440–485: rho=0,998, H update=rho H+(1−rho)lambda0 I+xxᵀ, g=rho g+xy; o depreciere la fiecare episod, nu la fiecare moment economic. Aceasta face ca ultimele episoade dintr-un lot simultan să cântărească mai mult doar prin ordinea de procesare. Nu este același lucru cu adaptabilitatea temporală legitimă.
+
+Martor: 512 rezultate maturizabile la același pas și cu aceeași intrare x=(1,0,…,0); 256 de +100 bps și 256 de −100 bps. Nicio altă informație, media aritmetică 0. Parametrii impliciți, restricția scalară exactă a sistemului diagonal (cele șapte coordonate zero). Dacă întâi se procesează −100 și apoi +100: predicție +24,796609, incertitudine 5,231004, LowerBoundNetBps +16,191608. Dacă invers: predicție −24,796609, incertitudine identică, lower bound −33,401609. Toate 512 actualizările intră la timp, nEff≈320,6063. Nu sunt rezultate native, dar formulele sunt exacte pentru martor. Aprobarea monetară nu se deduce din lower bound. E461 constată că acest context nu este consumat direct pe traseul nativ inspectat: nu atribuim pierderi actuale acestei discrepanțe.
+
+Convergență: permutarea simbolurilor evaluate la același timp nu ar trebui să schimbe estimarea în absența unei justificări economice predefinite pentru ponderi. Testează batch cauzal, cu depreciere pe timp/lot, nu mecanic pe număr de episoade, și ponderi dependență; validează același contract în Core–Replay–Cloud dry-run. Nu impune un estimand nou fără evaluare.
+
+### E470 · P1 · Volumul de experiență nu echivalează cu informația independentă (extinde E03)
+
+Shadow L33–41,406–422,484–485: IsReady pe MaturedCount≥20, nEff=rho*nEff+1. Nu există corecție pentru redundanța realizării, suprapunerea orizonturilor sau dependența seriilor în aceste formule. EffectiveObservations este masă exponențială a numărătorii, nu dimensiune efectivă statistică certificată. L402–413 calculează uncertainty din xᵀP x × var reziduală; este incertitudine a predicției medii modelate, nu limita pierderii de poziție, interval predictiv al unei tranzacții sau WCL.
+
+Martor scalar x=(1,0,…), o singură realizare +30 bps copiată de 1,20,512 ori. Predicțiile 2,7322 / 20,1374 / 29,6621; incertitudini 3,5464 / 2,6621 / 0,22045; lower bounds −3,1016 / +15,7583 / +29,2995; la 20 mature IsReady devine true. nEff 1 / 19,6245 / 320,6063. Nicio informație independentă suplimentară în contraexemplu; modelul se comportă însă ca învățare suplimentară. Nu afirmăm că seriile reale sunt copii exacte sau că semnul istoric rezultă din acest efect. Test de redundanță și overlap, separarea incertitudinii de inferență de cea a payoff-ului, evaluare pe blocuri independente. Nu confunda scorul statistico-matematic cu garda monetară de risc.
+
+### E471 · Observație matematică, nu defect economic demonstrat
+
+RLS cu uitare pe episod și FTRL cu pierderi cumulative au obiective temporale distincte; martorul de schimbare de regim și limitele sunt păstrate în arhiva de probe. Nu atribuim stagnarea acestui fapt fără demonstrarea contribuției în fluxul monetar.
+
+### E472 · P1 · Contrafactualul de preț nu identifică rezultatul monetar al poziției, chiar CU același orizont și costuri comparabile
+
+Răspuns direct la ipoteza OWNER, distinct de diferența de clock E464. ShadowClosedQuote (Shadow L62–70) conține MidClose/costuri, nu low/high, stop, management, mărimea poziției, buget și evenimente de portofoliu. L277–360 etichetează gross = direction*(midFinal−entryMid)/entryMid și NET după costuri; nu aplică stop-loss sau politica economică a poziției. ReplayRunner L618–658 aplică stop LONG pe bidLow≤StopPrice și fill gap-aware; L701–710 închide la bid/ask la orizont în absența unei ieșiri anterioare. L759–783 transmite separat numai cotația de close Shadow. Aceeași traiectorie de închideri nu garantează aceeași traiectorie de execuție.
+
+Martor cu H=2, LONG condiționat de admitere, EntryMid=100, EntryAsk=100,01, stop=98,01, 1 unitate, FX=1 EUR/price/unit, fără comision, swap sau slippage, fără acțiune suplimentară de guard/management, close-uri mid 100 → 100 → 102 cu același spread 0,02. În prima bară după intrare, bid open=99,99 și high=100,49; A bidLow=97,99, B bidLow=99,49. Shadow primește aceleași close-uri și costuri și raportează pentru AMBELE +198,0392157 bps NET (gross +200, spread ≈1,9607843 bps). Regula Replay pe A închide la 98,01, rezultat −2 EUR; B fără atingere stop supraviețuiește și închide la bid=101,99, rezultat +1,98 EUR, în scenariul izolat. Nu presupunem validarea tuturor celorlalte filtre cu exact aceste date. Martorul nu sugerează eliminarea stopului sau H universal, ci dovedește imposibilitatea echivalenței generale a țintei terminale cu payoff-ul politicii.
+
+Un observator de randament la orizont poate fi util ca predictor de context, dacă semnalul este validat separat pentru deciziile ulterioare. Devine potențial nociv atunci când este confundat cu profitul realizabil, valorificat în sizing/admitere sau recalibrare fără demonstrarea relației cu aceeași politică de execuție. Din E461 nu rezultă că este sursa monetară directă a pierderilor actuale. Un contrafactual politic complet ar trebui să respecte aceleași reguli, intrări cauzale, competiție pentru capital, ordine pending, cost/swap/FX, stop/management și evenimente de portofoliu. Nu permitem finanțarea simultană fictivă a tuturor alternativelor cu același capital; comparăm portofolii alternative FEZABILE, fiecare cu capitalul unic și constrângerile OWNER. Un rezultat virtual rămâne ipotetic și nu se contabilizează ca tranzacție reală, profit sau HARD21.
+
+### E473 · Ipoteză metodologică, păstrată separat
+
+Criteriile experimentale de păstrare a Shadow, probele E467–E472, sursele și scriptul sunt în arhiva Library, ID libfile_1f14f45aa8008191898c191b65d214b1. Nu am efectuat calificare monetară și nu am modificat cod/main sau mandatul Grok.
+
+---
+
 ## Ediția 116 — E461–E466 | 28 decembrie 2026
 
 Continuitate Ed115/E460, registru anterior blob 29a682701658248b00200f4305ac56373331e2bc. Investigația urmărește bucla informație → predicție → decizie comună → experiență → decizie următoare, nu inventarea unor noi algoritmi. Surse main verificate prin blob; martori aritmetici și aserțiuni pe contractele sursă, nu execuție C# ori backtest autentic. Separăm neconectarea demonstrată de ipotezele privind cauza economică.
