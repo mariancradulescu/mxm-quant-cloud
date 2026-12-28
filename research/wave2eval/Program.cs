@@ -642,6 +642,7 @@ internal static class Program
     {
         var fails = new List<string>();
         void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) fails.Add(name); }
+        Wave2APassiveObserverFlags.SelfTest(Check); // Wave 2A: decision-neutral observer witnesses (default-OFF identity, known-signal IC, no lookahead, n_eff overlap)
         M5Bar B(decimal bo, decimal bh, decimal bl, decimal bc, decimal sp) => new M5Bar { OpenMs = 0, BidO = bo, BidH = bh, BidL = bl, BidC = bc, AskO = bo + sp, AskH = bh + sp, AskL = bl + sp, AskC = bc + sp };
         // long, stop 100, reserve 0.02
         var gapDown = B(90m, 95m, 85m, 94m, 0.02m);
@@ -1603,6 +1604,7 @@ internal static class Program
         var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
         abFlags.ApplyV5ClassMap(terms); // EXP-AB+C1 V5 Factor U: ex-ante class / factor for the unknown-class Dev supplement symbols (identity unless V5 is on)
         var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)
+        var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs); // Wave 2A (RC-2 A): opt-in passive multi-engine / multi-horizon observer, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -2648,6 +2650,7 @@ internal static class Program
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
                 : Array.Empty<CausalRlsSignalCandidate>();
             factorDiscovery.OnTimestampClosed(closeTime, discoveryBatch, isEvaluationWindow: closeTime >= tradeFromMs);
+            w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms); // Wave 2A: passive private-engine IC observer; identity when off; never read by any decision
             if (isExecutiveSignalMode)
             {
                 foreach (var caVol in compactAlphaSignals)
@@ -3780,6 +3783,7 @@ internal static class Program
         if (c1Flags.Enabled) summary["expC1ConstraintCleanup"] = c1Flags.Telemetry();
         if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
         if (ed60.Enabled) summary["expEd60Forensic"] = ed60.Telemetry(tradeFromMs, endMs, closed, decisions, abFlags, outDir); // ED60: passive forensic telemetry + private per-ID ledgers (opt-in)
+        if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));

@@ -136,6 +136,11 @@ on:
         required: false
         type: string
         default: ''
+      exp_wave2a_passive_observer:
+        description: 'Wave 2A passive multi-engine / multi-horizon IC observer opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = add the decision-neutral arm W2A_observer_C25 (exact clone of C_control_25 + private Mxm.Core engine instances observed at native H1/H4/H8/H24; + W2A_observer_UX clone of UX_V2_C1on when exp_universe_supplement_dev=true), byte-identity witness vs the reference arm, preregistered IC_req (RC-2) / Holm / same-sign 2024Q4+2025 gates. Composable only with exp_universe_supplement_dev (+ exp_ab_c1_v1v2) and the warm-up prefix. Default false = unchanged.'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -184,6 +189,7 @@ jobs:
           IN_EXP_DEV_WARMUP_PREFIX_ENABLED: ${{ inputs.exp_dev_warmup_prefix_enabled }}
           IN_WARMUP_PREFIX_DEV_RUN_IDS: ${{ inputs.warmup_prefix_dev_collection_run_ids }}
           IN_EXP_AB_C1_V5: ${{ inputs.exp_ab_c1_v5 }}
+          IN_EXP_WAVE2A_PASSIVE_OBSERVER: ${{ inputs.exp_wave2a_passive_observer }}
         run: |
           python - <<'PY'
           import json, os, re
@@ -341,6 +347,15 @@ jobs:
           # EXP-AB+C1 V5 and exp_dev_warmup_prefix_enabled are MUTUALLY EXCLUSIVE: the V5 P0 control reference (51958373101) has no warm-up prefix.
           if exp_ab_v5 and wp_on:
               raise SystemExit("MXM_RESEARCH_EXP_AB_C1_V5_EXCLUDES_WARMUP_PREFIX")
+          # Wave 2A passive observer (opt-in, default OFF, decision-neutral): Dev-only; composable only with EXP-UX (+ V1/V2) and the warm-up prefix.
+          w2a_raw = os.environ.get("IN_EXP_WAVE2A_PASSIVE_OBSERVER", "").strip().lower()
+          if w2a_raw not in ("", "false", "true"):
+              raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_INVALID")
+          exp_w2a = w2a_raw == "true"
+          if exp_w2a and (profile != "track_c_dev_exp_q1_attribution" or window != "annual_2024_2025"):
+              raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_DEV_ONLY")
+          if exp_w2a and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1 or exp_ab or exp_ab_c1 or exp_ab_v3 or exp_ab_v4 or exp_ed60 or exp_ab_v5):
+              raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_EXCLUDES_OTHER_OPT_INS")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"
@@ -468,6 +483,8 @@ jobs:
               plan["warmupPrefixDevCollectionRunIds"] = wp_ids
           if exp_ab_v5:
               plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
+          if exp_w2a:
+              plan["expWave2aPassiveObserver"] = True  # Wave 2A opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
@@ -655,7 +672,8 @@ jobs:
                               + (["--exp-ab-c1-v4"] if plan.get("expAbC1V4") is True else [])
                               + (["--exp-ed60-forensic"] if plan.get("expEd60Forensic") is True else [])
                               + (["--exp-universe-supplement-dev"] if plan.get("expUniverseSupplementDev") is True else [])
-                              + (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else []),
+                              + (["--exp-ab-c1-v5"] if plan.get("expAbC1V5") is True else [])
+                              + (["--exp-wave2a-passive-observer"] if plan.get("expWave2aPassiveObserver") is True else []),
                               check=True)
           elif profile == "annual_monetary_book":
               amb_dll = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
