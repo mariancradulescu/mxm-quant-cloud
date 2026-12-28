@@ -18,6 +18,35 @@ public static class Wave1BCausalCalibratorConvergenceChecks
         IdleDecayMode = CalibratorIdleDecayMode.PerCellHorizon,
     };
 
+    // FNV-1a 64 of LegacyFixtureHash on main c2fdf9ff (unmodified Mxm.Core; harness team/w1b-golden-harness).
+    private const ulong GoldenLegacyHashMainC2fdf9ff = 0xBAF7C3CEAEE6A8F1UL;
+
+    // F5 (audit PR #1299): fixture whose legacy-configuration outputs are hashed (FNV-1a 64 over the IEEE-754 bits); the golden
+    // value was produced by the UNMODIFIED calibrator of main c2fdf9ff (tools: team/w1b-golden-harness, baseline git objects).
+    private static ulong LegacyFixtureHash(CausalOnlineEdgeCalibrator cal)
+    {
+        ulong h = 14695981039346656037UL;
+        void Mix(double v) { var bits = (ulong)BitConverter.DoubleToInt64Bits(v); for (var k = 0; k < 8; k++) { h ^= (bits >> (8 * k)) & 0xFFUL; h *= 1099511628211UL; } }
+        const long Hh = 3_600_000L;
+        long t = 1_700_000_000_000L;
+        var cells = new[] { ("fx|PISTAB_B2_VOLREGIME", "H4"), ("index_eu_us|E180", "H24"), ("crypto|PISTAB_B1", "H1") };
+        for (var i = 0; i < 160; i++)
+        {
+            t += (i % 9 + 1) * 7 * Hh;
+            var (fam, tf) = cells[i % 3];
+            var o = new EdgeCalibrationObservation(fam, tf, (CausalVolatilityRegime)(i % 3), 10d + (i % 11) * 1.7d, -20d + (i * 37 % 53) * 1.3d, t);
+            cal.ObserveIfMatured(o, t);
+            foreach (var (f2, tf2) in cells)
+                for (var r = 0; r < 3; r++)
+                {
+                    var e = cal.CalibrateGrossEdgeBps(f2, tf2, (CausalVolatilityRegime)r, 5d + (i % 7) * 4d);
+                    Mix(e.CalibratedGrossEdgeBps); Mix(e.EmpiricalBayesMeanGrossBps); Mix(e.CausalSlopeAlpha); Mix(e.UncertaintyPenaltyBps);
+                    Mix(e.EffectiveObservations); Mix(e.InputValid ? 1d : 0d);
+                }
+        }
+        return h;
+    }
+
     public static void Run(Action<bool, string> check)
     {
         var lam = 0.96d;
@@ -142,6 +171,47 @@ public static class Wave1BCausalCalibratorConvergenceChecks
             check(Math.Abs(sd / kishSe - 1d) < 0.12d && Math.Abs(sd / legacyWSe - 1d) > 0.2d, "WAVE1B_T5_SE_MATCHES_KISH_NEFF_MONTE_CARLO");
         }
 
+        // ---- 2c. F2 (audit PR #1299): the SE penalty COMPUTED BY THE CODE equals an independent closed-form oracle ----
+        //   explicit EWMA weight list w_i = lambda^(N-1-i), W = sum w, V2 = sum w^2, nK = W^2/V2, m = sum w g / W,
+        //   var_b = sum w (g-m)^2 / W, s2 = var_b * nK/(nK-1) (Bessel for reliability weights), c = W/(n0+W),
+        //   postVar = (n0 s0^2 + W s2)/(n0+W), SE^2 = c^2 postVar/nK + (1-c)^2 s0^2/n0, penalty = z * SE.
+        //   Steady state (N = 400: W -> 25, nK -> 49) for 3 dispersions + a short series (N = 3); relative tolerance 1e-9.
+        {
+            const double s0Sq = 25d, z = 0.25d;
+            foreach (var (n, sd, tag) in new[] { (400, 5d, "N400_SD5"), (400, 20d, "N400_SD20"), (400, 40d, "N400_SD40"), (3, 15d, "N3_SD15") })
+            {
+                var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());
+                var gs = new double[n];
+                long t = 1_700_000_000_000L;
+                for (var i = 0; i < n; i++)
+                {
+                    gs[i] = 30d + sd * Math.Sin(0.7d * i + 0.3d) * Math.Sqrt(2d); // deterministic, bounded well inside the clip
+                    t += H;
+                    cal.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H1", CausalVolatilityRegime.Mid, 20d, gs[i], t), t);
+                }
+                var e = cal.CalibrateGrossEdgeBps(Cell, "H1", CausalVolatilityRegime.Mid, 20d);
+                double w = 0d, v2 = 0d, sg = 0d;
+                for (var i = 0; i < n; i++) { var wi = Math.Pow(lam, n - 1 - i); w += wi; v2 += wi * wi; sg += wi * gs[i]; }
+                var m = sg / w;
+                double sdev = 0d;
+                for (var i = 0; i < n; i++) sdev += Math.Pow(lam, n - 1 - i) * (gs[i] - m) * (gs[i] - m);
+                var varB = sdev / w;
+                var nK = w * w / v2;
+                var s2 = varB * nK / (nK - 1d);
+                var c = w / (n0 + w);
+                var postVar = (n0 * s0Sq + w * s2) / (n0 + w);
+                var se2 = c * c * postVar / nK + (1d - c) * (1d - c) * s0Sq / n0;
+                var oracle = z * Math.Sqrt(se2);
+                var noBessel = z * Math.Sqrt(c * c * ((n0 * s0Sq + w * varB) / (n0 + w)) / nK + (1d - c) * (1d - c) * s0Sq / n0);
+                var overW = z * Math.Sqrt(c * c * postVar / w + (1d - c) * (1d - c) * s0Sq / n0);
+                check(Math.Abs(e.UncertaintyPenaltyBps - oracle) <= 1e-9d * oracle && Math.Abs(e.KishEffectiveObservations - nK) <= 1e-9d * nK,
+                    "WAVE1B_F2_SE_PENALTY_EQUALS_CLOSED_FORM_ORACLE_" + tag);
+                // the oracle itself discriminates the two audited mutants by far more than the tolerance
+                check(Math.Abs(noBessel - oracle) > 1e-6d * oracle && Math.Abs(overW - oracle) > 1e-3d * oracle,
+                    "WAVE1B_F2_ORACLE_DISCRIMINATES_NO_BESSEL_AND_OVER_W_" + tag);
+            }
+        }
+
         // ---- 3. regime alignment witness (Core mechanism): crediting a different regime starves the decision cell ----
         {
             var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());
@@ -221,11 +291,22 @@ public static class Wave1BCausalCalibratorConvergenceChecks
             // 4 units at entry mid 100 (EUR per price 1): partial 2 units +3/unit (gross +6, net +5.6); residual 2 units -2/unit (gross -4, net -4.4)
             var full = CompleteCycleCalibrationFeed.CompleteCycle(-4m, -4.4m, 2m, 6m, 5.6m, 4m, 100m, 1m);
             var residual = CompleteCycleCalibrationFeed.Residual(-4m, -4.4m, 2m, 100m, 1m);
-            var before = cal.TotalObserved;
             check(cal.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H1", CausalVolatilityRegime.Mid, 20d, full.GrossBps, 1000L), 1000L),
                 "WAVE1B_T5_COMPLETE_CYCLE_ACCEPTED");
             var e = cal.CalibrateGrossEdgeBps(Cell, "H1", CausalVolatilityRegime.Mid, 20d);
-            check(cal.TotalObserved - before == 1 && Math.Abs(e.EffectiveObservations - 1d) < 1e-12d, "WAVE1B_T5_ONE_OBSERVATION_PER_CYCLE");
+            // F6 (audit PR #1299) rewritten: the complete cycle is ONE EWMA unit with the cycle's notional-weighted gross; the fragmented
+            // feed (partial leg + residual leg observed separately, what M5c / M5d produce) is TWO units with a different mean and Kish.
+            // The end-to-end "one observation per real cycle with partials" witness is the Wave2Eval run in
+            // research/test_wave1b_calibrator_convergence.py (calibratorTotalObserved == R1 closesObserved - vetoes, closesWithPartials > 0).
+            var frag = new CausalOnlineEdgeCalibrator(Wave2Wave1B());
+            var partialLeg = CompleteCycleCalibrationFeed.Residual(6m, 5.6m, 2m, 100m, 1m);
+            frag.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H1", CausalVolatilityRegime.Mid, 20d, partialLeg.GrossBps, 900L), 900L);
+            frag.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H1", CausalVolatilityRegime.Mid, 20d, residual.GrossBps, 1000L), 1000L);
+            var ef = frag.CalibrateGrossEdgeBps(Cell, "H1", CausalVolatilityRegime.Mid, 20d);
+            check(cal.TotalObserved == 1 && Math.Abs(e.EffectiveObservations - 1d) < 1e-12d && Math.Abs(e.KishEffectiveObservations - 1d) < 1e-12d &&
+                  frag.TotalObserved == 2 && Math.Abs(ef.EffectiveObservations - (1d + lam)) < 1e-12d && ef.KishEffectiveObservations > 1.9d &&
+                  Math.Abs(ef.EmpiricalBayesMeanGrossBps - e.EmpiricalBayesMeanGrossBps) > 1d,
+                "WAVE1B_T5_COMPLETE_CYCLE_IS_ONE_EWMA_UNIT_NOT_FRAGMENTED_LEGS");
             check(Math.Abs(full.GrossBps - 50d) < 1e-9d && Math.Abs(residual.GrossBps + 200d) < 1e-9d &&
                   Math.Abs(e.EmpiricalBayesMeanGrossBps - 50d * 1d / 21d) < 1e-9d, "WAVE1B_T5_CYCLE_GROSS_INCLUDES_PARTIAL_LEG");
         }
@@ -238,19 +319,11 @@ public static class Wave1BCausalCalibratorConvergenceChecks
             var vanished = cal.CalibrateGrossEdgeBpsAt(Cell, "H1", CausalVolatilityRegime.Mid, 20d, 1000L + 100_000L * H);
             check(empty.CalibratedGrossEdgeBps == vanished.CalibratedGrossEdgeBps && empty.UncertaintyPenaltyBps == vanished.UncertaintyPenaltyBps,
                 "WAVE1B_T5_FULLY_DECAYED_CELL_EQUALS_EMPTY_PRIOR");
-            var a = new CausalOnlineEdgeCalibrator(Wave2Legacy());
-            var b = new CausalOnlineEdgeCalibrator(Wave2Legacy() with { ShrinkMode = CalibratorShrinkMode.LegacyV8DoubleShrink, IdleDecayMode = CalibratorIdleDecayMode.Off });
-            var same = true;
-            long t = 1_700_000_000_000L;
-            for (var i = 0; i < 120; i++)
-            {
-                t += (i % 9 + 1) * 7 * H;
-                var o = new EdgeCalibrationObservation(Cell, "H4", (CausalVolatilityRegime)(i % 3), 10d + (i % 11), -20d + (i * 37 % 53), t);
-                a.ObserveIfMatured(o, t); b.ObserveIfMatured(o, t);
-                for (var r = 0; r < 3; r++)
-                    if (a.CalibrateGrossEdgeBps(Cell, "H4", (CausalVolatilityRegime)r, 25d) != b.CalibrateGrossEdgeBps(Cell, "H4", (CausalVolatilityRegime)r, 25d)) same = false;
-            }
-            check(same, "WAVE1B_T5_DEFAULT_CONFIG_BIT_IDENTICAL_LEGACY");
+            // F5 (audit PR #1299) rewritten: the default (legacy) configuration must reproduce, bit for bit, the outputs of the
+            // UNMODIFIED calibrator of main c2fdf9ff on a 160-observation, 3-cell, 3-regime fixture (1440 estimates x 6 fields).
+            check(LegacyFixtureHash(new CausalOnlineEdgeCalibrator(Wave2Legacy())) == GoldenLegacyHashMainC2fdf9ff &&
+                  LegacyFixtureHash(new CausalOnlineEdgeCalibrator(Wave2Legacy() with { ShrinkMode = CalibratorShrinkMode.LegacyV8DoubleShrink, IdleDecayMode = CalibratorIdleDecayMode.Off })) == GoldenLegacyHashMainC2fdf9ff,
+                "WAVE1B_T5_DEFAULT_CONFIG_BIT_IDENTICAL_TO_MAIN_C2FDF9FF_GOLDEN");
         }
     }
 }

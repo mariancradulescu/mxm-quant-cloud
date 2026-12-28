@@ -224,6 +224,9 @@ EXACT_ADDED |= {
     "edgeCalibrator = w1bFlags.Calibrator(edgeCalibrator, Wave2EdgeCalibratorConfig); // Wave 1B: single shrink + causal idle decay when on; identity when off",
     "var w1bFlags = Wave1BCalibratorFlags.Parse(cfg); // Wave 1B (RC-1): opt-in causal calibrator convergence, exact identity when absent",
     "Wave1BCalibratorFlags.SelfTest(Check); // Wave 1B (RC-1) T5 wiring witnesses under the real Wave2 configuration (lambda 0.96)",
+    # audit PR #1299 F1 / F4: fail-closed warm-up policy of idle-decayed cells and calibrator-observation veto (identity when off)
+    "warmupBlendW = w1bFlags.WarmupBlendWeight(calEst, warmupBlendW, edgeCalibrator, closeTime); // Wave 1B (F1): an idle-decayed cell never re-admits the raw signal, fail-closed to the prior; identity when off",
+    "if (!w1bFlags.ObservationVetoed(r1Flags)) // Wave 1B (F4): fail-closed, no calibrator observation without entry regime or valid complete cycle; identity when off",
 }
 
 

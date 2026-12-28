@@ -1797,6 +1797,7 @@ internal static class Program
                     volReg = w1bFlags.AlignRegime(p, volReg); // Wave 1B: credit the entry-decision regime, not the close-time regime; identity when off
                     // Track A PR-A1 (A1): train on the SAME uncalibrated gross scale (|MuHatBps|) seen at inference, never NET.
                     var predGrossBps = p.InitialPredictedGrossBps;
+                    if (!w1bFlags.ObservationVetoed(r1Flags)) // Wave 1B (F4): fail-closed, no calibrator observation without entry regime or valid complete cycle; identity when off
                     edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
                         CalibratorFamilyKey(t.AssetClass, p.FamilyId), p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
                     unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
@@ -3229,6 +3230,7 @@ internal static class Program
                 var stopTailPerUnitEurCand = TrackACostAccounting.StopTailPerUnitEur(stopTailBpsCand, bar.MidC, cv);
                 var calEst = edgeCalibrator.CalibrateGrossEdgeBps(CalibratorFamilyKey(terms[s.Symbol].AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps);
                 var warmupBlendW = Math.Min(10.0d, calEst.EffectiveObservations) / 10.0d;
+                warmupBlendW = w1bFlags.WarmupBlendWeight(calEst, warmupBlendW, edgeCalibrator, closeTime); // Wave 1B (F1): an idle-decayed cell never re-admits the raw signal, fail-closed to the prior; identity when off
                 var calibratedGrossBps = (warmupBlendW * calEst.CalibratedGrossEdgeBps + (1.0d - warmupBlendW) * rawGrossBps) * adapterEval.TrustMultiplier;
                 var grossPerUnit = (decimal)calibratedGrossBps / 10_000m * bar.MidC * cv;
 

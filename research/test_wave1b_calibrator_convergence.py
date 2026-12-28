@@ -7,7 +7,8 @@ Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
   cycles.csv and equity_daily.csv are byte-identical to the baseline (historical arms cannot change silently).
 - With the flag on: run succeeds, telemetry declares decisionChanging=true / riskLimitsChanged=false / UNDEMONSTRATED,
   the calibrator runs SingleShrinkKish + PerCellHorizon with the unchanged Wave2 numbers (lambda 0.96, z 0.25, n0 20),
-  every closed cycle credits its entry regime, and the complete-cycle feed (R1) is active.
+  and the end-to-end wiring witnesses hold (audit PR #1299 F3/F6): closesAligned > 0 and == R1 closes, one calibrator
+  observation per HARD21 close (incl. cycles with partial legs), clock advanced at every decision, real idle decay.
 - Invalid flag values and "flag on + R1 explicitly false" fail closed (non-zero exit).
 - Never touches Dev/OOS data, sealed collections, GitHub or any network resource. Economic status stays UNDEMONSTRATED.
 """
@@ -127,10 +128,41 @@ class Wave1BCalibratorConvergence(unittest.TestCase):
             self.assertEqual(tel["decayLambda"], 0.96)
             self.assertEqual(tel["uncertaintyZ"], 0.25)
             self.assertEqual(tel["priorPseudoCount"], 20.0)
-            self.assertEqual(tel["closesWithoutEntryRegime"], 0, mode)
-            self.assertGreaterEqual(tel["entryRegimesBound"], tel["closesAligned"])
             self.assertEqual(tel["idleDecayUnparsedTimeframe"], 0, mode)
             self.assertTrue(s["remediationR1"]["enabled"], mode)  # complete-cycle feed implied
+
+    def test_flag_on_end_to_end_wiring(self):
+        """F3 / F6 (audit PR #1299): non-trivial end-to-end witnesses of every Program.cs hook on the synthetic ON runs
+        (replaces the trivially-true "0 >= 0" assertions). Kills M2b (AlignRegime hook removed), M3d (AdvanceClock hook removed),
+        M5c (extra calibrator update in ReducePartial) and M5d (r1Flags.Apply bypassed)."""
+        partials = 0
+        for mode in MODES:
+            s = self._summary(self.runs[(mode, "on")])
+            tel, r1 = s["remediationWave1bCalibrator"], s["remediationR1"]
+            closes = int(r1["closesObserved"])  # HARD21-eligible final closes that reached the calibrator feed (R1 Apply)
+            vetoed = int(tel["observationsVetoedMissingEntryRegime"]) + int(tel["observationsVetoedInvalidCompleteCycle"])
+            # regime alignment (M2b): every HARD21 close is aligned to its entry regime
+            self.assertGreater(tel["closesAligned"], 0, mode)
+            self.assertEqual(tel["closesAligned"] + tel["closesWithoutEntryRegime"], closes, mode)
+            self.assertEqual(tel["closesWithoutEntryRegime"], 0, mode)
+            self.assertGreater(tel["entryRegimesFromDecision"], 0, mode)
+            self.assertGreaterEqual(tel["entryRegimesBound"], tel["closesAligned"], mode)
+            # complete cycle = exactly ONE calibrator observation per HARD21 close (M5c, M5d), fail-closed vetoes accounted (F4)
+            self.assertGreater(closes, 0, mode)
+            self.assertEqual(int(tel["calibratorTotalObserved"]), closes - vetoed, mode)
+            self.assertEqual(int(r1["invalidObservationsKeptLegacy"]), 0, mode)
+            self.assertEqual(vetoed, 0, mode)
+            partials += int(r1["closesWithPartials"])
+            # causal decision clock (M3d): advanced at every calibrated decision, never behind it
+            self.assertGreater(tel["decisionsCalibrated"], 0, mode)
+            self.assertEqual(tel["clockAdvances"], tel["decisionsCalibrated"], mode)
+            self.assertEqual(tel["decisionsClockBehindDecision"], 0, mode)
+            # real idle decay happens (at update and at decision) and the F1 policy is declared
+            self.assertGreater(tel["idleDecayApplications"], 0, mode)
+            self.assertGreater(tel["decisionsIdleDecayed"], 0, mode)
+            self.assertEqual(tel["idleDecayedCellWarmupPolicy"], "UNDECAYED_EVIDENCE_WEIGHT_FAIL_CLOSED_TO_PRIOR")
+        self.assertGreater(partials, 0)  # real cycles with partial REDUCE legs are exercised
+        self.assertGreater(int(self._summary(self.runs[("CompactAlpha", "on")])["remediationR1"]["closesWithPartials"]), 0)
 
     def test_flag_on_preserves_risk_certification(self):
         for mode in MODES:

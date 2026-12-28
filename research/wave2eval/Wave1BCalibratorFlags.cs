@@ -24,6 +24,14 @@ internal sealed class Wave1BCalibratorFlags
     internal long ClosesAligned;
     internal long ClosesRegimeDiffersFromCloseTime;
     internal long ClosesWithoutEntryRegime;
+    internal long ClockAdvances;
+    internal long DecisionsCalibrated;
+    internal long DecisionsClockBehindDecision;
+    internal long DecisionsIdleDecayed;
+    internal long WarmupRawBlendSuppressed;
+    internal long ObservationsVetoedMissingEntryRegime;
+    internal long ObservationsVetoedInvalidCompleteCycle;
+    private bool _lastCloseMissingEntryRegime;
     private CausalOnlineEdgeCalibrator? _calibrator;
     private long _pendingDecisionTime = long.MinValue;
     private readonly Dictionary<(string Symbol, int Horizon), CausalVolatilityRegime> _pendingDecisionRegime = new();
@@ -64,7 +72,9 @@ internal sealed class Wave1BCalibratorFlags
     /// <summary>Advances the calibrator causal clock to the H1 decision time (identity when off).</summary>
     internal void AdvanceClock(CausalOnlineEdgeCalibrator calibrator, long decisionTimeMs)
     {
-        if (Enabled) calibrator.AdvanceCausalClock(decisionTimeMs);
+        if (!Enabled) return;
+        calibrator.AdvanceCausalClock(decisionTimeMs);
+        ClockAdvances++;
     }
 
     /// <summary>Records the regime used by CalibrateGrossEdgeBps for an admitted H1 decision (identity when off).</summary>
@@ -110,10 +120,58 @@ internal sealed class Wave1BCalibratorFlags
     internal CausalVolatilityRegime AlignRegime(Position p, CausalVolatilityRegime closeTimeRegime)
     {
         if (!Enabled) return closeTimeRegime;
-        if (!_entryRegimeByPosition.Remove(p.Id, out var entry)) { ClosesWithoutEntryRegime++; return closeTimeRegime; }
+        if (!_entryRegimeByPosition.Remove(p.Id, out var entry))
+        {
+            ClosesWithoutEntryRegime++;
+            _lastCloseMissingEntryRegime = true; // F4 fail-closed: ObservationVetoed() drops this calibrator observation
+            return closeTimeRegime;
+        }
+        _lastCloseMissingEntryRegime = false;
         ClosesAligned++;
         if (entry != closeTimeRegime) ClosesRegimeDiffersFromCloseTime++;
         return entry;
+    }
+
+    /// <summary>
+    /// F4 (audit PR #1299) fail-closed: identity (false) when off. When on, the calibrator observation of the close just processed is
+    /// vetoed (consumed once) when the position had no bound entry regime (no close-time regime is ever credited) or when the R1
+    /// complete-cycle observation was invalid (no fragmented residual is ever credited). Only the calibrator observation is dropped.
+    /// </summary>
+    internal bool ObservationVetoed(RemediationR1Flags r1)
+    {
+        if (!Enabled) return false;
+        var missing = _lastCloseMissingEntryRegime;
+        var invalid = r1.LastApplyInvalid;
+        _lastCloseMissingEntryRegime = false;
+        r1.LastApplyInvalid = false;
+        if (missing) ObservationsVetoedMissingEntryRegime++;
+        if (invalid) ObservationsVetoedInvalidCompleteCycle++;
+        return missing || invalid;
+    }
+
+    /// <summary>
+    /// F1 (audit PR #1299) fail-closed: identity (legacyWeight) when off. The legacy warm-up blend
+    ///   calibratedGross = (w*calibrated + (1-w)*raw)*trust,  w = min(10, W)/10
+    /// must never let idle decay re-admit the raw, uncalibrated signal. When on and the cell's evidence has been idle-decayed
+    /// (IdleDecayFactor d &lt; 1), w is computed on the UNDECAYED evidence W/d (decay ages the calibrated estimate toward the neutral
+    /// prior mu0 = 0 bps, it never moves weight from the calibrated estimate to the raw signal); a fully decayed cell (prior branch,
+    /// W = 0) gets w = 1, i.e. exactly the prior estimate max(0, mu0 - z*sqrt(s0^2/n0)) = 0 bps. Consequence: the raw share of a cell
+    /// can only shrink with evidence, never grow with elapsed time, so a cell with negative evidence cannot become admissible through
+    /// the passage of time alone. Cells never decayed keep the legacy warm-up blend exactly. No new parameter.
+    /// </summary>
+    internal double WarmupBlendWeight(CalibratedEdgeEstimate est, double legacyWeight, CausalOnlineEdgeCalibrator calibrator, long decisionTimeMs)
+    {
+        if (!Enabled) return legacyWeight;
+        DecisionsCalibrated++;
+        if (calibrator.CausalClockUtcMs < decisionTimeMs) DecisionsClockBehindDecision++;
+        var d = est.IdleDecayFactor;
+        if (!(d < 1d)) return legacyWeight;
+        DecisionsIdleDecayed++;
+        var undecayed = d > 0d && est.EffectiveObservations > 0d ? est.EffectiveObservations / d : double.PositiveInfinity;
+        var w = Math.Max(legacyWeight, Math.Min(10.0d, undecayed) / 10.0d);
+        if (!double.IsFinite(w) || w > 1d) w = 1d;
+        if (w > legacyWeight) WarmupRawBlendSuppressed++;
+        return w;
     }
 
     internal Dictionary<string, object?> Telemetry() => new()
@@ -137,6 +195,15 @@ internal sealed class Wave1BCalibratorFlags
         ["closesWithoutEntryRegime"] = ClosesWithoutEntryRegime,
         ["idleDecayApplications"] = _calibrator?.IdleDecayApplications,
         ["idleDecayUnparsedTimeframe"] = _calibrator?.IdleDecayUnparsedTimeframe,
+        ["calibratorTotalObserved"] = _calibrator?.TotalObserved,
+        ["clockAdvances"] = ClockAdvances,
+        ["decisionsCalibrated"] = DecisionsCalibrated,
+        ["decisionsClockBehindDecision"] = DecisionsClockBehindDecision,
+        ["decisionsIdleDecayed"] = DecisionsIdleDecayed,
+        ["warmupRawBlendSuppressed"] = WarmupRawBlendSuppressed,
+        ["observationsVetoedMissingEntryRegime"] = ObservationsVetoedMissingEntryRegime,
+        ["observationsVetoedInvalidCompleteCycle"] = ObservationsVetoedInvalidCompleteCycle,
+        ["idleDecayedCellWarmupPolicy"] = "UNDECAYED_EVIDENCE_WEIGHT_FAIL_CLOSED_TO_PRIOR",
     };
 
     /// <summary>Wave2Eval --selftest witnesses (T5 wiring under the REAL Wave2 configuration, lambda = 0.96).</summary>
@@ -202,8 +269,52 @@ internal sealed class Wave1BCalibratorFlags
         check(frozen.CalibratedGrossEdgeBps == 0d && frozen.EffectiveObservations > 20d &&
               aged.EffectiveObservations < 10d && aged.IdleDecayFactor < 0.25d && aged.IdleDecayFactor > 0d,
             "WAVE1B_T5_IDLE_DECAY_UNFREEZES_EXPLORATION_WEIGHT");
+        // F1 (audit PR #1299): the idle-decayed negative-evidence cell must NOT re-admit the raw signal through the warm-up blend.
+        const double rawGross = 30d;
+        var legacyW = Math.Min(10.0d, aged.EffectiveObservations) / 10.0d;
+        var legacyBlend = legacyW * aged.CalibratedGrossEdgeBps + (1d - legacyW) * rawGross;
+        var w1bW = on.WarmupBlendWeight(aged, legacyW, cal, tLast + 40L * 24 * H);
+        var w1bBlend = w1bW * aged.CalibratedGrossEdgeBps + (1d - w1bW) * rawGross;
+        check(legacyW < 1d && legacyBlend > 0d && w1bW == 1d && w1bBlend == 0d && aged.CalibratedGrossEdgeBps == 0d &&
+              on.WarmupRawBlendSuppressed == 1 && on.DecisionsIdleDecayed == 1 && on.DecisionsClockBehindDecision == 0,
+            "WAVE1B_F1_IDLE_DECAYED_NEGATIVE_CELL_NEVER_READMITS_RAW_SIGNAL");
+        var vanished = cal.CalibrateGrossEdgeBpsAt("fx|PISTAB_B2_VOLREGIME", "H24", CausalVolatilityRegime.Mid, rawGross, tLast + 200_000L * 24 * H);
+        check(on.WarmupBlendWeight(vanished, 0d, cal, tLast + 40L * 24 * H) == 1d && vanished.CalibratedGrossEdgeBps == 0d && vanished.IdleDecayFactor == 0d,
+            "WAVE1B_F1_FULLY_DECAYED_CELL_FAILS_CLOSED_TO_PRIOR");
+        check(on.WarmupBlendWeight(frozen, 0.3d, cal, tLast + 40L * 24 * H) == 0.3d && off.WarmupBlendWeight(aged, legacyW, cal, 0L) == legacyW &&
+              off.DecisionsCalibrated == 0,
+            "WAVE1B_F1_UNDECAYED_CELL_KEEPS_LEGACY_WARMUP_AND_IDENTITY_WHEN_OFF");
+        // F1: low-evidence cell (3 observations, W < 10): the raw share is the pre-decay one and never grows with idle time.
+        var calLow = new CausalOnlineEdgeCalibrator(Wave1BConfig(w2));
+        for (var i = 0; i < 3; i++) calLow.ObserveIfMatured(new EdgeCalibrationObservation("fx|LOW", "H24", CausalVolatilityRegime.Mid, 20d, -10d, t0 + i * 24 * H), t0 + i * 24 * H);
+        var tl = t0 + 2 * 24 * H;
+        var e0 = calLow.CalibrateGrossEdgeBpsAt("fx|LOW", "H24", CausalVolatilityRegime.Mid, rawGross, tl);
+        var e5 = calLow.CalibrateGrossEdgeBpsAt("fx|LOW", "H24", CausalVolatilityRegime.Mid, rawGross, tl + 5L * 24 * H);
+        var e40 = calLow.CalibrateGrossEdgeBpsAt("fx|LOW", "H24", CausalVolatilityRegime.Mid, rawGross, tl + 40L * 24 * H);
+        double Lw(CalibratedEdgeEstimate e) => Math.Min(10.0d, e.EffectiveObservations) / 10.0d;
+        var w0 = on.WarmupBlendWeight(e0, Lw(e0), calLow, 0L);
+        var w5 = on.WarmupBlendWeight(e5, Lw(e5), calLow, 0L);
+        var w40 = on.WarmupBlendWeight(e40, Lw(e40), calLow, 0L);
+        check(e0.IdleDecayFactor == 1d && e5.IdleDecayFactor < 1d && e40.IdleDecayFactor < e5.IdleDecayFactor && w0 < 1d &&
+              Math.Abs(w5 - w0) < 1e-12d && Math.Abs(w40 - w0) < 1e-12d && Lw(e40) < w0 &&
+              w40 * e40.CalibratedGrossEdgeBps + (1d - w40) * rawGross <= w0 * e0.CalibratedGrossEdgeBps + (1d - w0) * rawGross + 1e-12d,
+            "WAVE1B_F1_RAW_SHARE_NEVER_GROWS_WITH_IDLE_TIME");
+        check(on.WarmupBlendWeight(frozen, 0.3d, cal, tLast + 41L * 24 * H) == 0.3d && on.DecisionsClockBehindDecision == 1,
+            "WAVE1B_F3_CLOCK_BEHIND_DECISION_IS_COUNTED");
+        // F4 (audit PR #1299): fail-closed veto of the calibrator observation (missing entry regime / invalid complete cycle).
+        var r1On = RemediationR1Flags.Parse(J("{\"" + ConfigKey + "\":true}"));
+        var unbound = new Position { Id = "C9", Symbol = "EURUSD", Horizon = 24, Timeframe = "H24" };
+        var creditedUnbound = on.AlignRegime(unbound, CausalVolatilityRegime.Mid);
+        var vetoMissing = on.ObservationVetoed(r1On);
+        var consumed = !on.ObservationVetoed(r1On);
+        r1On.LastApplyInvalid = true;
+        var vetoInvalid = on.ObservationVetoed(r1On);
+        r1On.LastApplyInvalid = true;
+        check(creditedUnbound == CausalVolatilityRegime.Mid && vetoMissing && consumed && vetoInvalid && r1On.LastApplyInvalid &&
+              on.ObservationsVetoedMissingEntryRegime == 1 && on.ObservationsVetoedInvalidCompleteCycle == 1 && !off.ObservationVetoed(r1On),
+            "WAVE1B_F4_OBSERVATION_VETO_FAIL_CLOSED_AND_IDENTITY_WHEN_OFF");
         on.AdvanceClock(cal, tLast); // the clock never moves backwards
-        check(cal.CausalClockUtcMs == tLast + 40L * 24 * H, "WAVE1B_T5_CLOCK_MONOTONE");
+        check(cal.CausalClockUtcMs == tLast + 40L * 24 * H && on.ClockAdvances == 3 && off.ClockAdvances == 0, "WAVE1B_T5_CLOCK_MONOTONE");
         var tel = on.Telemetry();
         check((string?)tel["economicVerdict"] == "UNDEMONSTRATED" && (bool?)tel["riskLimitsChanged"] == false && (bool?)tel["decisionChanging"] == true,
             "WAVE1B_T5_TELEMETRY_DECLARES_SCOPE");
