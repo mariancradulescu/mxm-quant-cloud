@@ -3887,8 +3887,6 @@ def evaluate(args) -> int:
         cfg_payload["expQ1ResidualHorizonAblation"] = True  # EXP-Q1 arm D / E180 ablation (decision-changing, opt-in)
     if getattr(args, "remediation_r1_cycle_feed", False):
         cfg_payload["remediationCompleteCycleCalibrationFeed"] = True  # R1 remediation (decision-changing, opt-in, Dev)
-    if getattr(args, "remediation_wave1b_calibrator", False):
-        cfg_payload["remediationWave1bCalibratorConvergence"] = True  # Wave 1B RC-1 (decision-changing, opt-in, Dev; implies R1 natively)
     if getattr(args, "remediation_d2_rejected_feed", False):
         cfg_payload["remediationRealizableRejectedCandidateFeed"] = True  # D2 remediation (decision-changing, opt-in, Dev)
     if getattr(args, "exp_s1_passive_attribution", False):
@@ -4137,9 +4135,6 @@ def main(argv=None) -> int:
                    help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
     e.add_argument("--remediation-r1-cycle-feed", action="store_true", default=False,
                    help="R1 remediation (opt-in, Dev): complete-cycle calibration feed incl. partial legs; decision-changing")
-    e.add_argument("--remediation-wave1b-calibrator", action="store_true", default=False,
-                   help="Wave 1B RC-1 (opt-in, Dev): causal calibrator convergence (single Kish shrink, regime alignment, causal idle decay; "
-                        "implies the R1 complete-cycle feed natively; n0/lambda/z unchanged); decision-changing")
     e.add_argument("--remediation-d2-rejected-feed", action="store_true", default=False,
                    help="D2 remediation (opt-in, Dev): realizable REJECT_NO_NET_EDGE candidate calibration feed; decision-changing")
     e.add_argument("--exp-s1-passive-attribution", action="store_true", default=False,
