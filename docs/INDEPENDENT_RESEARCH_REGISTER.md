@@ -1,3 +1,36 @@
+## Ediția 95 — E352–E356 | 28 decembrie 2026
+
+Continuă ed. 94 blob c0548b54d558dda2fb5094faf3b174a0cd9fae23. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed95_probe.zip. UNDEMONSTRATED.
+
+### E352 — Corecție de interpretare pentru E350
+
+ExpEd60Forensic.cs blob 00bf8dbc246177b0f6c83d8f5c50e422d24615d6 L103–139. Pentru brut R, ieșirea calibratorului C≥0, pondere p, amestec M=pC+(1−p)R, încredere T și cost estimat K în bps, scorul este MT−K. După respingere, ED60 testează M>K, apoi R>K. Eticheta EDGE_CALIBRATOR_SHRINK înseamnă M≤K<R la precizia conversiei, fără a testa RT>K. Este o eliminare succesivă. Corectez interpretarea de eliminare izolată din ed. 94. Cele 329 etichete Crypto rămân numărate corect, fără dovada că toate s-ar inversa prin schimbarea exclusivă a calibrării. Pentru T=1 distincția dispare.
+
+### E353 — Reconstrucție Crypto B2
+
+Program.cs istoric dc2200739bb7a03e6d24787a5d519f277cfaedbf L519–525,1795,2597,3224–3225,3266. CausalOnlineEdgeCalibrator.cs ea5ac9dd08629e7abaa20a23e7fec52028bf7513 L145–161,241–286. În cele cinci brațe, zero episoade shadow acceptate pe canalul direct de calibrare. V2 control 2800 omise pe acel canal, 141 observații în calibrator. Adaptorul are alt circuit. Ponderea p(n)=min(1,(1−0,96^n)/0,4) evoluează la actualizări ale cheii, fără trecere automată prin timp. Enumăr toate multiseturile n=0…12 și 13 reprezentând ≥13 pentru fiecare rând lunar Crypto B2 etichetat astfel. Soluție unică pe sumă la 1e−8 și reziduu sub 1e−12 pentru toate rândurile. V2 control pe întreaga probă, 51 evaluări, 47 la n=8, trei la n=2 și una la n=6. Aceeași distribuție în V2 C1off. B C1on și B C1off ajung și la n=9 și 11. Nu identificăm regimul, simbolul sau identitatea celulei prin aceste medii.
+
+### E354 — Contrafactual fără produsul mediilor
+
+În februarie, aprilie, mai, iulie, august și septembrie 2025, toate cele 37 din rândurile V2 control selectate au n=8 și T<1. În fiecare lună media M coincide cu (1−p) media R la 1e−10 bps, p=0,696526052540416. Cum C≥0 și p constant pozitiv, contribuția calibrată este numeric nulă. Rezultă media RT ≈ media MT/(1−p), fără presupunerea independenței R și T. Exclud lunile mixte din această inferență. Costuri fixate la cotația observată, fără redimensionare.
+
+| Evaluare pe aceleași 37 | Prognoză medie minus cost estimat, bps |
+|---|---:|
+| MT−K observat | −16,2891 |
+| M−K fără ajustarea încrederii | −7,4163 |
+| RT−K fără calibrare, încredere păstrată | +2,2264 |
+| R−K fără ambele | +31,4638 |
+
+### E355 — Limita explicației
+
+RT−K lunar în aceeași ordine +9,91 (3), +8,43 (7), +4,14 (9), −2,24 (7), +6,24 (4), −7,55 (7). Cel puțin patru evaluări ar trece testul de semn și cel puțin două ar rămâne negative, deci între 4 și 35 treceri strict pozitive. Niciuna nu trece exclusiv prin eliminarea ajustării de încredere conform testului ED60. Aceste valori sunt predicții condiționate pe refuzuri, nu profit, medii ale întregii piețe ori ordine recuperabile. Nu generalizați la toate perechile crypto. Nu există aici rezultate realizate legate individual de aceste 37.
+
+### E356 — Cerință de diagnostic propusă la reluare
+
+În Dev, păstrați controlul și măsurați pasiv toate cele patru scoruri simultan pe fiecare ID, inclusiv RT−K lipsă, fără schimbarea politicii. Pentru fiecare cheie înregistrați ultima actualizare, regimul de la semnal și de la închidere, componentele C înainte de limitarea la zero, proveniența și vechimea observațiilor. Legați prognozele de rezultatul brut la orizont comun și separat de rezultatul executabil după costuri. Includeți admise și respinse, maturizare strict cauzală, raportați lipsurile. Verificați dacă T și C depind de aceleași observații. Nu deduceți dublă penalizare nejustificată doar din semn. Nicio recomandare de eliminare automată, prag nou sau restrângere de univers. Fără OOS, ordine sau intervenție executivă.
+
+---
+
 ## Ediția 94 — E347–E351 | 28 decembrie 2026
 
 Continuă ed. 93 blob eca409c57bf5fd9832e59fffdb2519652f07ba5f. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554, rev 34261d40b3d9117d8685253b24943560949aef00. Program.cs istoric blob dc2200739bb7a03e6d24787a5d519f277cfaedbf, alocator 21e2b2229f494887fc72063a81befd31bfac2426. Probe MXM_Ed94_probe.zip. UNDEMONSTRATED.
