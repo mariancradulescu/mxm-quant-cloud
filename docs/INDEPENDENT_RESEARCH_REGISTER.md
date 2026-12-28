@@ -1,3 +1,37 @@
+## Ediția 94 — E347–E351 | 28 decembrie 2026
+
+Continuă ed. 93 blob eca409c57bf5fd9832e59fffdb2519652f07ba5f. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554, rev 34261d40b3d9117d8685253b24943560949aef00. Program.cs istoric blob dc2200739bb7a03e6d24787a5d519f277cfaedbf, alocator 21e2b2229f494887fc72063a81befd31bfac2426. Probe MXM_Ed94_probe.zip. UNDEMONSTRATED.
+
+### E347 — Când se inversează ordinea plafoanelor
+
+NativeContinuousRiskAllocator L604–671. Pentru aceeași carte validă, B=E−0,72P pozitiv, H risc WCL total deja angajat inclusiv pending, F partea aceluiași factor și W riscul candidatului, testele sunt W≤B−H și W≤0,40B−F. Diferența între capacități este 0,60B−(H−F). Plafonul pe factor este mai strict când celelalte expuneri însumează sub 60% din B, egal la limită, iar cel global domină peste. Procentul este o identitate derivată, fără statut de cerință OWNER. Exemplu B=84 F=0 W=25,501. Cu H=50 trece ambele, cu H=60 repartizat pe două alte grupe de 30 trece factorul dar eșuează global. Cu H=F=10 eșuează doar factorul. Deci nu eliminați globalul pe baza testelor cu carte liberă. Verificarea după rotunjire are rol separat.
+
+### E348 — Contabilitatea refuzurilor
+
+Program istoric L3192–3315. Am reconciliat șase motive între decizii, luni și săptămâni, ultimele patru și cu descompunerea alocatorului. Toate lunile din cele cinci brațe au admiteri brute ale alocatorului egale cu admiteri finale plus refuzurile XIXA și fricțiune/volatilitate. Zero rest pentru respingeri suplimentare de stop/stres după alocare. Rezultă că refuzurile respective sunt anterioare alocării în această probă. Nu rezultă că verificarea finală este inutilă. V2 control are 325 admiteri brute, 144 finale, 141 deschideri.
+
+| Braț | Stop | Stres | Frontieră | WCL global | Factor | Marjă |
+|---|---:|---:|---:|---:|---:|---:|
+| B C1off |0|0|146|0|5|1|
+| B C1on |29|171|509|8|11|1|
+| V2 C1off |0|0|83|0|7|1|
+| V2 control |28|169|458|8|11|2|
+| V4G |34|115|524|5|17|1|
+
+### E349 — Localizare în timp
+
+În toate cele cinci brațe zero refuzuri directe WCL global, factor sau marjă în martie–septembrie 2025, interval retrospectiv ales după ultima lună cu asemenea motive. În V2 control rămân 28 stop, 82 stres, 303 frontieră și 1178 fără avantaj NET anticipat. Plafonul individual C1 poate intercepta deja limita de 40% înainte de alocator. Zero direct nu înseamnă zero efect. În V2 pe tot intervalul, cele 8 globale sunt 7 FX și 1 index_asia, cele 11 pe factor sunt 6 FX și 5 energie. Toate B2. Nu însumați brațele drept observații independente. Nu extrapolați la V5U.
+
+### E350 — Predicție versus lot minim
+
+Martie–septembrie V2 control, numai candidați ajunși la alocator. FX 582 = 405 fără NET pozitiv atribuite calibratorului + 164 frontieră + 13 admiteri brute. Crypto 414 = 329 calibrator + 45 încredere + 3 memorie cost stop + 7 frontieră + 30 admiteri brute. În V4G, FX 573 = 259 calibrator + 273 frontieră + 41 admiteri brute, din care 39 în regim breaker. Populații nepereche. Atribuirea ED60 indică prima componentă a cărei eliminare izolată schimbă semnul în ordinea testată. Nu demonstrează eroare predictivă, execuție posibilă sau profit. În V2 C1off zero FX la acest etaj în interval. Comparația brută ON/OFF nu izolează plafonul.
+
+### E351 — Test recomandat la reluare
+
+Păstrați universul și protecțiile. Pentru fiecare ID Dev păstrați într-o singură înregistrare peak-ul fiecărei etape, B,H,F, W minim și recotat, marja, costurile, prognozele înainte și după calibrare, sigma, volumul continuu, lotul minim și toate motivele simultane evaluabile. Marcați necalculabil când lipsesc intrări. Comparați semnalele comune și cele dispărute înainte de alocare. Separați eșecurile unice de cele multiple. Pe observații maturizate cauzal comparați eroarea prognozei brute și calibrate față de aceeași țintă realizată, la același orizont și cost, inclusiv respingerile. Dacă predicția ajustată reduce eroarea și exclude pierderi, păstrați-o. Măsurați apoi efectul de portofoliu prin replay Dev pereche. Fără recalibrare pe rezultatele aceluiași test, fără OOS sau ordine. Nicio modificare executivă.
+
+---
+
 ## Ediția 93 — E342–E346 | 28 decembrie 2026
 
 Continuare ed. 92 blob e78f9cdef7275a6127bd0338212a92f3052f00d6. Main c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00, cinci rezumate SHA256. Probe MXM_Ed93_probe.zip, nouă fișiere GitHub cu bloburi verificate. UNDEMONSTRATED. Fără intervenții executive.
