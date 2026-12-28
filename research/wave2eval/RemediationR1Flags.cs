@@ -28,6 +28,7 @@ internal sealed class RemediationR1Flags
             if (v.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) throw new Wave2Failure("INPUT_REMEDIATION_R1_FLAG_INVALID");
             on = v.GetBoolean();
         }
+        on = on || Wave1BCalibratorFlags.IsRequested(cfg); // Wave 1B (RC-1) requires the complete-cycle feed (requirement 4)
         return new RemediationR1Flags(on);
     }
 

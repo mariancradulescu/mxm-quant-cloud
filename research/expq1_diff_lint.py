@@ -211,6 +211,21 @@ EXACT_REMOVED |= {
     "if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
 }
 
+# Wave 1B (RC-1, 2026-12-28): opt-in causal calibrator convergence ("remediationWave1bCalibratorConvergence": true): single
+# empirical-Bayes shrink + Kish SE, decision/update regime alignment, causal idle decay, complete-cycle feed (implies R1).
+# Exact identity when absent/false (proven by research/test_wave1b_calibrator_convergence.py byte-identity on synthetic data).
+EXACT_ADDED |= {
+    "if (w1bFlags.Enabled) summary[\"remediationWave1bCalibrator\"] = w1bFlags.Telemetry();",
+    "w1bFlags.BindEntryRegime(positions[^1], closeTime, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: entry regime = decision regime; identity when off",
+    "w1bFlags.NoteDecisionRegime(closeTime, s.Symbol, s.Horizon, volRegS); // Wave 1B: regime used by the calibrator for this admitted decision; identity when off",
+    "w1bFlags.AdvanceClock(edgeCalibrator, closeTime); // Wave 1B: causal decision clock for idle decay; identity when off",
+    "w1bFlags.BindEntryRegime(positions[^1], long.MinValue, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: sub-hour entry, fill-time regime; identity when off",
+    "volReg = w1bFlags.AlignRegime(p, volReg); // Wave 1B: credit the entry-decision regime, not the close-time regime; identity when off",
+    "edgeCalibrator = w1bFlags.Calibrator(edgeCalibrator, Wave2EdgeCalibratorConfig); // Wave 1B: single shrink + causal idle decay when on; identity when off",
+    "var w1bFlags = Wave1BCalibratorFlags.Parse(cfg); // Wave 1B (RC-1): opt-in causal calibrator convergence, exact identity when absent",
+    "Wave1BCalibratorFlags.SelfTest(Check); // Wave 1B (RC-1) T5 wiring witnesses under the real Wave2 configuration (lambda 0.96)",
+}
+
 
 def _hunks(diff_text):
     hunks, hunk = [], None
