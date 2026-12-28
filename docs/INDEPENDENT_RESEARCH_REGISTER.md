@@ -1,3 +1,41 @@
+## Ediția 96 — E357–E361 | 28 decembrie 2026
+
+Continuă ed. 95 blob 17774ba637920bca5212b7181ccfadd4739b9f83. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed96_probe.zip. UNDEMONSTRATED.
+
+### E357 — Două memorii diferite
+
+Program istoric L1800,2605, ExpAbV3 L74–95,132–155, CausalClassPooledAdapterDemotion.Observe și CausalUnitEconomicsAdapter L162–240,241–331. Adaptorul pe clasă copiază observația cu simbolul înlocuit de cheie de clasă. În brațele analizate Factor A inactiv, acest adaptor este martor pasiv. Adaptorul pe simbol poate primi rezultate shadow fără execuții. Estimatorul calibrat are canalul shadow direct închis în ED60. Niciunul dintre rezultatele de clasă de mai jos nu este substitut pentru starea simbolului sau pentru predicția calibrată.
+
+### E358 — Reconstrucție inversă pe luni
+
+B2 H24, numai clase FX și crypto prezente, fără retrogradări de clasă în brațul analizat. Din ponderea W, fiecare observație de pondere u actualizează W'=(1−u/40)W+u. Astfel 40−W_final=(40−W_inițial)h, cu h=(39/40)^r (959/960)^s, r ieșiri simulate eligibile, s episoade shadow maturizate. Enumerare r și rezolvare logaritmică pentru s întreg, toleranță 1e−8 pe W. Soluții unice, reconciliate cu totalurile shadowByClass și lunar cu pozițiile terminale din symbolMonthExitReasonFamilyHorizon, excluzând reducerile parțiale. Cinci serii de 11 luni. V2 control FX 27/908, crypto 12/135, V2 C1off crypto 12/135, B C1on FX 28/913, V4G FX 29/909. Brațele împart date.
+
+### E359 — Izolarea informației noi
+
+În lunile r=0, s>0, folosim Y=W·media, Q=W·(media²+W·stderr²) din instantaneele de clasă. Pentru W,Y,Q scădem h ori valoarea anterioară din cea finală. Raportul ΔY/ΔW dă media ponderată m a noilor rezultate NET limitate individual la ±500 bps. V=ΔQ/ΔW−m². Cu a_i ponderile normalizate proporționale cu (959/960)^i, abaterea mediei simple față de m este cel mult sqrt(V Σ(1/s−a_i)²/a_i) prin Cauchy–Schwarz. Limite deterministe, nu intervale statistice. În V2 control rezultă următoarele valori în bps, rotunjite.
+
+| B2 H24 2025 | s | m noi | interval medie simplă limitată | memorie finală |
+|---|---:|---:|---:|---:|
+| FX apr |76|7,99|6,62 … 9,37|13,17|
+| FX mai |95|3,25|1,93 … 4,57|11,83|
+| FX iul |70|2,16|1,20 … 3,13|8,21|
+| FX sep |107|7,61|6,48 … 8,74|6,74|
+| Crypto apr |14|−83,45|−84,71 … −82,19|−33,72|
+| Crypto mai |18|−258,14|−259,21 … −257,07|−47,08|
+| Crypto iun |12|−68,39|−69,21 … −67,57|−47,91|
+| Crypto iul |9|43,16|42,51 … 43,82|−45,31|
+| Crypto sep |12|74,67|73,94 … 75,40|−53,25|
+
+### E360 — Inerție măsurabilă, verdict economic deschis
+
+În septembrie Crypto, W final 14,35452. Cu observații viitoare identice de +74,66622 bps, exclusiv shadow H24, fără resetare, suma ponderată devine nenegativă după 219 episoade. Scenariu artificial pentru măsurarea inerției, fără prag propus. Clasa nu era retrogradată. Cele 348 de episoade FX pot fi suprapuse și neexecutabile. Semnul mediei nu garantează profitabilitate. Cele 21 de episoade crypto din iulie și septembrie nu sunt legate prin ID de cele 37 de refuzuri din ediția 95.
+
+### E361 — Test discriminant la reluare
+
+Reconstruiți pe fiecare simbol, familie, orizont și regim lanțul semnal → decizie → rezultat maturizat, inclusiv blocajele anterioare alocării. Comparați la același orizont brutul prognozat și realizat, costul prognozat și realizat, eligibilitatea lotului minim și efectul la nivel de portofoliu comun. În FX verificați dacă episoadele pozitive se concentrează exact în candidații refuzați, în crypto dacă schimbarea persistă pe aceleași simboluri. Păstrați ferestrele negative, observațiile suprapuse și identificatorii comuni. Nu transferați automat NET shadow în estimatorul BRUT. Fără restrângeri de univers, schimbarea pragurilor, OOS, ordine sau intervenție executivă.
+
+---
+
 ## Ediția 95 — E352–E356 | 28 decembrie 2026
 
 Continuă ed. 94 blob c0548b54d558dda2fb5094faf3b174a0cd9fae23. Main verificat c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. ED60 Dev 51965779554 rev 34261d40b3d9117d8685253b24943560949aef00. Probe MXM_Ed95_probe.zip. UNDEMONSTRATED.
