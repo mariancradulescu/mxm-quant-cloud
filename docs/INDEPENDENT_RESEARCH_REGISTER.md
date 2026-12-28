@@ -1,3 +1,33 @@
+## Ediția 124 — E495–E496 | 28 decembrie 2026
+
+Diagnostic istoric, fără intervenții în produs, fără praguri propuse. Rularea anuală 49748176630 (E97, E222), trei alternative distincte cu observații suprapuse, DECLARED_CURRENT_TERMS_MODEL_REPLAY. Recitire directă GitHub a bloburilor complete-cycle-feedback Donor/Search/Calibrated în ordine: ef74acd73165914d2d7f0e753d14c434a7a23940, b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd, 12d6725dead5caa9aee1235d9c1afd39e7be5eb3. 212/374/392 ID distincte în fiecare braț, fără NET zero. Recalculare binary64, eroare maximă de reconciliere pe ciclu sub 2e−15 EUR. Nu sunt rezultate ale codului actual sau ale intervenției Grok.
+
+### E495 · Separarea costului total de schimbarea semnului
+
+Pe întreaga fereastră, pereche fixă G=GrossEur, N=NetEur, C=G−N. C include numai diferența contabilizată, fără certificarea tarifelor sau a absenței fricțiunilor în G. Pentru F={G>0,N≤0}, însumați N pe F și separat N pe complement. Sensibilitate contabilă N(0,5)=G−0,5C fără resimularea pozițiilor, capitalului sau filtrării.
+
+Variantă | G | C | N | nr F | N pe F | N fără F | N(0,5)
+---|---:|---:|---:|---:|---:|---:|---:
+Donor | 25,861530 | 47,054836 | −21,193306 | 16 | −4,901529 | −16,291777 | 2,334112
+Search | 5,632578 | 70,035314 | −64,402736 | 34 | −5,658384 | −58,744352 | −29,385079
+Calibrated | −2,799063 | 62,100731 | −64,899795 | 38 | −5,128187 | −59,771607 | −33,849429
+
+Chiar eliminarea retrospectivă perfectă doar a ciclurilor F lasă toate sumele negative. Costurile reduc și câștigurile păstrate, respectiv amplifică pierderile deja brute. Raport câștig mediu / pierdere medie absolută pe clase reclasificate G→N: 0,489→0,477 / 0,806→0,890 / 0,775→0,852. Creșterea acestui raport în ultimele două brațe coexistă cu degradarea NET fiindcă apartenența la clase se schimbă. Nici raportul realizat, nici win rate nu identifică separat calitatea semnalului sau raportul țintă/stop la intrare.
+
+### E496 · Frecvență și rezultat economic în aceleași săptămâni
+
+Reproducere: j=floor((ClosedAt−Date.UTC(2024,9,7))/604800000), j=0..50. Săptămâni complete luni–luni UTC până la 29 septembrie 2025 exclusiv. Pentru fiecare j grupați ciclurile, numărați și însumați G,N. Repetați cu OriginAt și OpenedAt: aceleași numere de săptămâni active și aceleași rezultate la 0,001 EUR pentru grupurile ≥21. Nu reprezintă equity marcată săptămânal.
+
+Variantă | săptămâni active | ≥21 | ≥21 și G>0 | ≥21 și N>0 | N pe toate cele 51 săptămâni
+---|---:|---:|---:|---:|---:
+Donor | 3 | 2 | 2 | 0 | −24,045181
+Search | 6 | 4 | 2 | 0 | −65,396571
+Calibrated | 6 | 5 | 2 | 0 | −65,107044
+
+Control important: singurul grup săptămânal cu N pozitiv în fiecare braț pe întreaga arhivă începe 29 septembrie 2025 (38/23/24 cicluri, +2,852/+0,994/+0,207 EUR) și se termină în date la 30 septembrie, săptămână incompletă. Nu combinați brațele. Concentrarea temporală a ciclurilor nu localizează cauza în generator. Verificarea utilă următoare: pe aceleași săptămâni distingeți date/warmup, semnale brute, scor și costuri estimate la momentul deciziei, admiteri, blocaje de portofoliu, execuții și ieșiri. Păstrați săptămânile fără activitate. Nicio concluzie de modificare SL/TP, volum, frecvență sau filtre pe baza acestui diagnostic.
+
+---
+
 ## Ediția 123 — E493–E494 | 28 decembrie 2026
 
 ### E493 · Diagnostic intertemporal al admiterii și limitele rotației
