@@ -1,3 +1,48 @@
+## Ediția 121 — E489–E490 | 28 decembrie 2026
+
+Continuare E487. Surse main verificate prin API. CrossMarketIntelligenceEngine af1f7eabd15c78e5e082243e2f1f1261ac707439, PortfolioCandidateRanker 05099f48d6ab9ff0ccf6c7b22d5353fb0ef837b3, CleanSlateReplayRunner 3a05766caf7d5d28bc29a98c29dd6aa6c237f350, NativeContinuousRiskAllocator 21e2b2229f494887fc72063a81befd31bfac2426. Martori Python, fără execuție C# ori măsurarea incidenței istorice.
+
+**Delimitare.** Replay L96,339–341,817–834 permite clasamentul numai în LegacyMhTsr, opțional. PortfolioCandidateRanker L139–166 refuză direcția opusă aceluiași simbol deschis. Între simboluri diferite L285–310 înmulțește corelația cu semnele direcțiilor, apoi limitează inferior la zero. În schimb NativeContinuousRiskAllocator L603–675 însumează WCL fără credit de diversificare și aplică separat plafonul de factor. Nu deducem absența oricărei alte protecții native sau o încălcare DD. Aceste teste evaluează fiabilitatea clasamentului înaintea oricărei eventuale reutilizări.
+
+### E489 · P1 · Corelațiile pereche pot produce un risc marginal mai mare decât riscul individual în propria formulă
+
+Extindere E95. CrossMarket L175–232,303–321 actualizează perechi simultane și întoarce zero în lipsa observațiilor suficiente. Inițial A,B,C la 100. Urmează 20 randamente alternante ±1% doar AC, apoi 20 doar BC. AB necunoscut devine 0, AC și BC ≈1. Matricea cu diagonala 1 are determinant −0,99999996, deci nu poate fi o matrice comună de corelație. PortfolioCandidateRanker L60–107 pe A și B LONG cu risc 10 fiecare, C LONG cu risc 2 dă creștere 2,710164. Pentru o matrice pozitiv semidefinită și aceeași formulă de normă, inegalitatea triunghiului impune creștere ≤2. C SHORT dă 0,140721 prin trunchierea corelațiilor semnate negative. Diferența nu demonstrează o acoperire reală. Nu apare un radical negativ în acest martor. Problema este incoerența riscului folosit la ordonare. Test nativ recomandat cu observații comune vs disjuncte, separarea necunoscutului de zero măsurat și controlul coerenței matricei efectiv folosite după transformări. Simpla plafonare a rezultatului la 2 nu repară matricea.
+
+### E490 · P1 · Clasamentul poate favoriza lotul minim mic deși randamentul per risc individual este inferior
+
+Replay L1386–1407 evaluează NET estimat și risc la minim, Ranker L180–225 împarte la creșterea riscului. Control independent de E489, matrice identitate validă, carte cu risc agregat R=√200. Pentru risc individual w și NET liniar k·w, scorul este k·(√(R²+w²)+R)/w. Strict descrescător în w când R,k>0. A (k=0,05, minim risc 1) obține 1,416. B (k=0,06, minim risc 2) obține 0,853. A câștigă deși B oferă mai mult NET per risc individual. La risc 10 disponibil ambilor, A obține 0,1573 și B 0,1888. Dacă doar minimul A trece la 10, B devine primul la minime. Volumul minim schimbă setul fezabil, spre deosebire de simpla conversie a unităților E487. Avantajul unui ordin mic poate fi legitim dacă este chiar cel executat. Verificați inversările la volumele efectiv admisibile și valoarea alternativelor în același buget înainte de a concluziona că ordinea afectează NET. Nu este dovada unei pierderi. Control carte goală R=0: scor=k.
+
+Reproducere a predicatelor, cu medii aritmetice echivalente matematic fazei inițiale de 20 observații, nu reproducere bit cu bit:
+```python
+from math import sqrt
+from itertools import combinations
+last=dict.fromkeys("ABC",100.)
+pairs={}
+for t in range(40):
+    ret={}
+    for s in ("AC" if t<20 else "BC"):
+        p=last[s]*(1.01 if t%2==0 else .99)
+        ret[s]=p/last[s]-1
+        last[s]=p
+    for a,b in combinations(ret,2):
+        pairs.setdefault(a+b,[]).append((ret[a],ret[b]))
+def rho(k):
+    z=pairs.get(k,[])
+    if len(z)<20:return 0.
+    n=len(z)
+    return sum(x*y for x,y in z)/n/(sqrt(sum(x*x for x,y in z)*sum(y*y for x,y in z))/n+1e-12)
+a,b,c=map(rho,["AB","AC","BC"])
+det=1+2*a*b*c-a*a-b*b-c*c
+def delta(w,cross):return sqrt(200+w*w+2*w*cross)-sqrt(200)
+d=delta(2,10*(b+c))
+assert det<0 and d>2
+print(a,b,c,det,d,delta(2,0))
+for w in [1,10]:print(w,.05*w/delta(w,0))
+assert .05/delta(1,0)>.12/delta(2,0)>.5/delta(10,0)
+```
+
+---
+
 ## Ediția 120 — E487–E488 | 28 decembrie 2026
 
 Audit independent, după E486. Analiză statică pe main și teste Decimal Python de predicate izolate. Fără execuție C#, ordine sau estimare de profit. Surse verificate (blob GitHub):
