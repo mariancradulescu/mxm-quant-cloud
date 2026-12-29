@@ -311,6 +311,27 @@ public static class Wave1BCausalCalibratorConvergenceChecks
                   Math.Abs(e.EmpiricalBayesMeanGrossBps - 50d * 1d / 21d) < 1e-9d, "WAVE1B_T5_CYCLE_GROSS_INCLUDES_PARTIAL_LEG");
         }
 
+        // ---- 5b. F1-R (audit PR #1299 @329feaae): accumulated undecayed evidence survives the first post-idle update ----
+        {
+            var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());
+            for (var i = 0; i < 60; i++)
+                cal.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H24", CausalVolatilityRegime.Mid, 20d, -15d, 1_000L + i * 24 * H), 1_000L + i * 24 * H);
+            var pre = cal.CalibrateGrossEdgeBpsAt(Cell, "H24", CausalVolatilityRegime.Mid, 30d, 1_000L + 59 * 24 * H);
+            var tc = 1_000L + 99 * 24 * H; // 40 idle days
+            cal.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H24", CausalVolatilityRegime.Mid, 20d, -40d, tc), tc);
+            var post = cal.CalibrateGrossEdgeBpsAt(Cell, "H24", CausalVolatilityRegime.Mid, 30d, tc + H);
+            const double lamU = 0.96d;
+            check(pre.UndecayedEffectiveObservations == pre.EffectiveObservations && post.IdleDecayFactor == 1d &&
+                  Math.Abs(post.UndecayedEffectiveObservations - (lamU * pre.UndecayedEffectiveObservations + 1d)) < 1e-12d &&
+                  post.EffectiveObservations < 10d && post.UndecayedEffectiveObservations > 20d && post.CalibratedGrossEdgeBps == 0d &&
+                  Math.Abs(cal.SumAcceptedRealizedGrossBps - (60 * -15d - 40d)) < 1e-9d,
+                "WAVE1B_F1R_CORE_UNDECAYED_EVIDENCE_SURVIVES_POST_IDLE_UPDATE");
+            var legacy = new CausalOnlineEdgeCalibrator(Wave2Legacy());
+            legacy.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H24", CausalVolatilityRegime.Mid, 20d, 5d, 1_000L), 1_000L);
+            check(legacy.CalibrateGrossEdgeBps(Cell, "H24", CausalVolatilityRegime.Mid, 30d).UndecayedEffectiveObservations == 0d,
+                "WAVE1B_F1R_LEGACY_ESTIMATE_DOES_NOT_REPORT_UNDECAYED_FIELD");
+        }
+
         // ---- 6. continuity at W -> 0 and legacy bit-identity of the default configuration ----
         {
             var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());

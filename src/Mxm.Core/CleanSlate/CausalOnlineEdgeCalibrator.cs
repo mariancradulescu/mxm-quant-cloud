@@ -91,7 +91,8 @@ public readonly record struct CalibratedEdgeEstimate(
     double EffectiveObservations,
     bool InputValid,
     double KishEffectiveObservations = 0d,
-    double IdleDecayFactor = 1d);
+    double IdleDecayFactor = 1d,
+    double UndecayedEffectiveObservations = 0d);
 
 public sealed class CausalOnlineEdgeCalibrator
 {
@@ -105,6 +106,12 @@ public sealed class CausalOnlineEdgeCalibrator
         public double SumPredGross;
         /// <summary>Wave 1B: sum of squared EWMA weights (decays by lambda^2) => Kish n_eff = Weight^2 / SumW2.</summary>
         public double SumW2;
+        /// <summary>
+        /// Wave 1B (F1-R, audit PR #1299): accumulated EWMA weight WITHOUT idle decay (lambda per observation only). Never read by the
+        /// estimator itself; equals Weight bit for bit while the cell has never been idle-decayed. Reported as
+        /// UndecayedEffectiveObservations so the warm-up blend can be computed on undecayed evidence also after an update.
+        /// </summary>
+        public double UndecayedWeight;
         /// <summary>Wave 1B: close time of the last accepted observation (idle-decay anchor).</summary>
         public long LastObservationUtcMs;
         public bool HasObservation;
@@ -120,6 +127,7 @@ public sealed class CausalOnlineEdgeCalibrator
     private readonly Dictionary<(string FamilyId, string Timeframe, CausalVolatilityRegime Regime), BucketState> _buckets = new();
     private readonly Dictionary<string, TailState> _stopTailByKey = new(StringComparer.Ordinal);
     private int _totalObserved;
+    private double _sumAcceptedRealizedGrossBps;
     private int _ignoredFutureCount;
     private long _causalClockUtcMs = long.MinValue;
     private long _idleDecayApplications;
@@ -134,6 +142,8 @@ public sealed class CausalOnlineEdgeCalibrator
     }
 
     public int TotalObserved => _totalObserved;
+    /// <summary>Wave 1B (F3/F6 wiring witness): sum of RealizedGrossBps of every accepted observation (passive, never read).</summary>
+    public double SumAcceptedRealizedGrossBps => _sumAcceptedRealizedGrossBps;
     public int IgnoredFutureObservations => _ignoredFutureCount;
     public CausalEdgeCalibratorConfig Config => _cfg;
     /// <summary>Wave 1B: latest causal decision time seen (monotone max); used only when IdleDecayMode != Off.</summary>
@@ -277,6 +287,7 @@ public sealed class CausalOnlineEdgeCalibrator
         if (!st.HasObservation || obs.CloseTimeUtcMs > st.LastObservationUtcMs) st.LastObservationUtcMs = obs.CloseTimeUtcMs;
         st.HasObservation = true;
         st.Weight = lam * st.Weight + 1.0d;
+        st.UndecayedWeight = lam * st.UndecayedWeight + 1.0d; // Wave 1B F1-R: same recursion, never idle-decayed
         st.SumGross = lam * st.SumGross + gross;
         st.SumGrossSq = lam * st.SumGrossSq + gross * gross;
         st.SumPred = lam * st.SumPred + pred;
@@ -288,6 +299,7 @@ public sealed class CausalOnlineEdgeCalibrator
             ObserveStopTail(obs.StopTailKey!, obs.StopTailBeyondBps);
         }
 
+        _sumAcceptedRealizedGrossBps += obs.RealizedGrossBps;
         _totalObserved++;
         return true;
     }
@@ -453,7 +465,7 @@ public sealed class CausalOnlineEdgeCalibrator
         {
             var priorUnc = _cfg.UncertaintyZ * Math.Sqrt(s0Sq / n0);
             return new CalibratedEdgeEstimate(Math.Max(0d, mu0 - priorUnc), mu0, 0d, priorUnc, 0d, InputValid: true,
-                KishEffectiveObservations: 0d, IdleDecayFactor: d);
+                KishEffectiveObservations: 0d, IdleDecayFactor: d, UndecayedEffectiveObservations: st.UndecayedWeight);
         }
 
         // Means are invariant to the common factor d, so they are taken on the undecayed sums (no cancellation error).
@@ -493,7 +505,7 @@ public sealed class CausalOnlineEdgeCalibrator
         if (!double.IsFinite(calibrated) || !double.IsFinite(uncPenalty))
             return new CalibratedEdgeEstimate(0d, 0d, 0d, 0d, 0d, InputValid: false);
         return new CalibratedEdgeEstimate(calibrated, ebMeanReport, alpha, uncPenalty, w, InputValid: true,
-            KishEffectiveObservations: kish, IdleDecayFactor: d);
+            KishEffectiveObservations: kish, IdleDecayFactor: d, UndecayedEffectiveObservations: st.UndecayedWeight);
     }
 
     private static double Clip(double value, double limit)

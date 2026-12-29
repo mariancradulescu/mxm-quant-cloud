@@ -18,6 +18,7 @@ internal sealed class RemediationR1Flags
     internal long InvalidObservations;
     internal double SumGrossDeltaBps; // complete-cycle minus residual-only gross bps (closes with partials)
     internal bool LastApplyInvalid;   // set by Apply; consumed by Wave 1B ObservationVetoed (F4 fail-closed); unused by R1 alone
+    internal double LastAppliedGrossBps; // gross bps returned by the last enabled Apply; read only by Wave 1B wiring telemetry (F6)
 
     private RemediationR1Flags(bool enabled) => Enabled = enabled;
 
@@ -49,8 +50,9 @@ internal sealed class RemediationR1Flags
         LastApplyInvalid = false;
         var o = CompleteCycleCalibrationFeed.CompleteCycle(residualGrossMidEur, residualNetEur, p.Units,
             p.PartialGrossMidEur, p.RealizedSoFarEur, p.InitialUnits, p.EntryMid, eurPerUnitPerPrice);
-        if (!o.Valid) { InvalidObservations++; LastApplyInvalid = true; return (legacyGrossBps, legacyNetBps, legacyCostBps); }
+        if (!o.Valid) { InvalidObservations++; LastApplyInvalid = true; LastAppliedGrossBps = legacyGrossBps; return (legacyGrossBps, legacyNetBps, legacyCostBps); }
         if (o.IncludesPartials) { ClosesWithPartials++; SumGrossDeltaBps += o.GrossBps - legacyGrossBps; }
+        LastAppliedGrossBps = o.GrossBps;
         return (o.GrossBps, o.NetBps, o.CostBps);
     }
 

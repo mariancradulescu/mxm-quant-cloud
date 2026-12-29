@@ -134,7 +134,8 @@ class Wave1BCalibratorConvergence(unittest.TestCase):
     def test_flag_on_end_to_end_wiring(self):
         """F3 / F6 (audit PR #1299): non-trivial end-to-end witnesses of every Program.cs hook on the synthetic ON runs
         (replaces the trivially-true "0 >= 0" assertions). Kills M2b (AlignRegime hook removed), M3d (AdvanceClock hook removed),
-        M5c (extra calibrator update in ReducePartial) and M5d (r1Flags.Apply bypassed)."""
+        M5c (extra calibrator update in ReducePartial) and M5d (r1Flags.Apply bypassed); audit @329feaae: N6 (F4 veto hook removed)
+        and N8 (r1Flags.Apply called but its result discarded: the calibrator would learn the residual leg)."""
         partials = 0
         for mode in MODES:
             s = self._summary(self.runs[(mode, "on")])
@@ -160,7 +161,16 @@ class Wave1BCalibratorConvergence(unittest.TestCase):
             # real idle decay happens (at update and at decision) and the F1 policy is declared
             self.assertGreater(tel["idleDecayApplications"], 0, mode)
             self.assertGreater(tel["decisionsIdleDecayed"], 0, mode)
-            self.assertEqual(tel["idleDecayedCellWarmupPolicy"], "UNDECAYED_EVIDENCE_WEIGHT_FAIL_CLOSED_TO_PRIOR")
+            self.assertEqual(tel["idleDecayedCellWarmupPolicy"],
+                             "ACCUMULATED_UNDECAYED_EVIDENCE_WEIGHT_PERSISTS_THROUGH_UPDATES_FAIL_CLOSED_TO_PRIOR")
+            # F4-R / N6 (audit @329feaae): the F4 veto hook is reached once per calibrator feed point (deleting it -> 0 checks)
+            self.assertEqual(int(tel["observationVetoChecks"]), closes, mode)
+            self.assertEqual(int(tel["observationsFed"]), closes - vetoed, mode)
+            # F6-R / N8: the calibrator learns the R1 COMPLETE-cycle gross, not the residual leg (Apply result discarded -> mismatch)
+            fed, acc = float(tel["fedR1AppliedGrossBpsSum"]), float(tel["calibratorAcceptedRealizedGrossBpsSum"])
+            self.assertAlmostEqual(acc, fed, delta=1e-6 * max(1.0, abs(fed)), msg=mode)
+            if int(r1["closesWithPartials"]) > 0:
+                self.assertNotEqual(float(r1["meanGrossDeltaBpsOnPartialCycles"]), 0.0, mode)  # complete != residual on these cycles
         self.assertGreater(partials, 0)  # real cycles with partial REDUCE legs are exercised
         self.assertGreater(int(self._summary(self.runs[("CompactAlpha", "on")])["remediationR1"]["closesWithPartials"]), 0)
 
