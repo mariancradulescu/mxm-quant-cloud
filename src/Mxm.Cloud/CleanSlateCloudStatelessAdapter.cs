@@ -1851,12 +1851,8 @@ public sealed class CleanSlateCloudStatelessAdapter
             // using real dynamic capital (Account.Equity / EffectivePeak / FreeMargin — ZERO hardcoded 300m).
             if (_config.EnforceDynamicUniverseGate)
             {
-                decimal existingSymNotionalEur = 0m;
-                for (var ex = 0; ex < openExposures.Count; ex++)
-                {
-                    if (string.Equals(openExposures[ex].Symbol, sym, StringComparison.Ordinal))
-                        existingSymNotionalEur += openExposures[ex].VolumeUnits * openExposures[ex].ReferencePrice * openExposures[ex].EurPerUnitPerPrice;
-                }
+                // Wave 1A (E488): single Core basis of the existing same-symbol notional (identical function in Replay).
+                var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
                 var totalCommittedMarginForGate = usedMargin + pendingMargin;
                 var availFreeMarginForGate = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMarginForGate - currentLedger.MarginEur));
                 var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;

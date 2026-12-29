@@ -399,6 +399,14 @@ public sealed class CleanSlateCoreSession
     private readonly List<(long TimestampUtcMs, ActiveManagementBudget Budget)> _activeManagementBudgets = new();
     /// <summary>Wave 1A (audit M2/m4): the Core APM budget actually fed to the manager at each evaluated close (session-level T2 evidence; never read back).</summary>
     public IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> ActiveManagementBudgets => _activeManagementBudgets;
+    private readonly List<(CleanSlateCandidate Candidate, decimal WclEur)> _candidateRankWclTrace = new();
+    /// <summary>Wave 1A (audit M3c): the minimum-lot candidate WCL actually fed to the portfolio ranker (session-level evidence; never read back).</summary>
+    public IReadOnlyList<(CleanSlateCandidate Candidate, decimal WclEur)> CandidateRankWclTrace => _candidateRankWclTrace;
+    public const string ExistingNotionalPhaseGate = "GATE";
+    public const string ExistingNotionalPhasePostSizing = "POST_SIZING";
+    private readonly List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> _existingSymbolNotionalTrace = new();
+    /// <summary>Wave 1A (E488): the existing same-symbol notional actually fed to the DynamicUniverse gate and to the post-sizing tiered margin (session-level evidence; never read back).</summary>
+    public IReadOnlyList<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> ExistingSymbolNotionalTrace => _existingSymbolNotionalTrace;
     public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
     /// <summary>PendingClose orders cancelled because no executable bar opened within the Wave2Eval latency window, or no Open price.</summary>
     public int ActiveManagementUnexecuted => _activeManagementUnexecuted;
@@ -1376,7 +1384,9 @@ public sealed class CleanSlateCoreSession
                 if (cand is null) continue;
                 var h = 4;
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * cand.MinVolumeUnits);
-                var wcl = (double)CandidateMinLotWclEur(cand);
+                var wclEur = CandidateMinLotWclEur(cand);
+                _candidateRankWclTrace.Add((cand, wclEur));
+                var wcl = (double)wclEur;
                 var key = (cand.Symbol, h, cand.Direction);
                 if (candidateMap.TryAdd(key, (bar, null, cand)))
                     rankInputs.Add(new PortfolioCandidateInput(cand.Symbol, h, cand.Direction, expNet, wcl, cand.ScoreLowerBound));
@@ -1403,7 +1413,9 @@ public sealed class CleanSlateCoreSession
                     bar.TripleSwapWeekday,
                     bar.ChargeSwapAtWeekends);
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur - estSwap) * cand.MinVolumeUnits);
-                var wcl = (double)CandidateMinLotWclEur(cand);
+                var wclEur = CandidateMinLotWclEur(cand);
+                _candidateRankWclTrace.Add((cand, wclEur));
+                var wcl = (double)wclEur;
                 var key = (sig.Symbol, sig.Horizon, sig.Direction);
                 if (candidateMap.TryAdd(key, (bar, sig, cand)))
                     rankInputs.Add(new PortfolioCandidateInput(sig.Symbol, sig.Horizon, sig.Direction, expNet, wcl, sig.ScoreLowerBound));
@@ -1527,23 +1539,14 @@ public sealed class CleanSlateCoreSession
         if (_config.EnforceDynamicUniverseGate)
         {
             decimal pendingMarginForGate = 0m;
-            decimal existingSymNotionalEur = 0m;
-            for (var m = 0; m < _openPositions.Count; m++)
-            {
-                var ep = _openPositions[m];
-                if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
-                    existingSymNotionalEur += ep.VolumeUnits * ep.EntryPrice * ep.EurPerUnitPerPrice;
-            }
             if (pendingOrders is not null)
             {
                 for (var po = 0; po < pendingOrders.Count; po++)
-                {
-                    var p = pendingOrders[po];
-                    pendingMarginForGate += p.MarginEur;
-                    if (string.Equals(p.Symbol, sym, StringComparison.Ordinal))
-                        existingSymNotionalEur += p.VolumeUnits * p.TargetPrice * p.EurPerUnitPerPrice;
-                }
+                    pendingMarginForGate += pendingOrders[po].MarginEur;
             }
+            // Wave 1A (E488): same-symbol notional on the SINGLE Core basis (same book, same function as the post-sizing check).
+            var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
+            _existingSymbolNotionalTrace.Add((timestampUtcMs, sym, ExistingNotionalPhaseGate, existingSymNotionalEur));
             var committedMarginForGate = usedMargin + pendingMarginForGate;
             var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);
             var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
@@ -1640,22 +1643,9 @@ public sealed class CleanSlateCoreSession
             var committedMargin = usedMargin + pendingMargin;
             var freeMargin = Math.Max(0m, currentEquity - committedMargin);
             var refPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
-            decimal existingSymNotionalEur = 0m;
-            for (var op = 0; op < _openPositions.Count; op++)
-            {
-                var ep = _openPositions[op];
-                if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
-                    existingSymNotionalEur += ep.VolumeUnits * refPrice * bar.EurPerUnitPerPrice;
-            }
-            if (pendingOrders is not null)
-            {
-                for (var po = 0; po < pendingOrders.Count; po++)
-                {
-                    var ep = pendingOrders[po];
-                    if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
-                        existingSymNotionalEur += ep.VolumeUnits * ep.TargetPrice * ep.EurPerUnitPerPrice;
-                }
-            }
+            // Wave 1A (E488): the SAME basis as the DynamicUniverse gate of this step (one Core function over the same book).
+            var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
+            _existingSymbolNotionalTrace.Add((timestampUtcMs, sym, ExistingNotionalPhasePostSizing, existingSymNotionalEur));
             var postCheck = CleanSlateSignalCandidateBuilder.VerifyPostSizingMargin(
                 decision,
                 currentEquity,

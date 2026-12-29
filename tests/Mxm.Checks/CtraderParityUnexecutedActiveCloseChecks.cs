@@ -163,6 +163,19 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         return (RunReplay(fx).ActiveManagementBudgets, RunCloud(fx, brokerCommissionsOnLedger: true).Cloud.ActiveManagementBudgets);
     }
 
+    /// <summary>Wave 1A (E488): the shared Replay session (same fixture as T2-28 / T2-32) for the existing-notional basis evidence.</summary>
+    internal static CleanSlateCoreSession Wave1aReplaySession(bool portfolioRanking = false)
+    {
+        // Same stream, with broker tiered DynamicLeverage terms so every admitted candidate reaches the post-sizing margin check;
+        // optionally through the portfolio candidate ranker (audit M3c session evidence).
+        var tiers = new[] { new DynamicLeverageTierSpec(1_000_000m, 30m) };
+        var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
+            RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()) with { UsePortfolioCandidateRanking = portfolioRanking, SignalMode = portfolioRanking ? ExecutiveSignalMode.LegacyMhTsr : ExecutiveSignalMode.NativeExecutiveAuthority });
+        foreach (var row in Fixture())
+            r.StepTimestamp(row[0].TimestampUtcMs, row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = 30m }).ToList());
+        return r;
+    }
+
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
         r.BuildResult().ClosedCycles.Any(c => c.PositionId == id && c.EntryTimeUtcMs == ts) ||
         r.OpenPositionViews.Any(p => p.Id == id && p.EntryTimeUtcMs == ts);

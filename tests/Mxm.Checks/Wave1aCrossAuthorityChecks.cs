@@ -9,6 +9,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Mxm.Core.CleanSlate;
 
+internal static class CleanSlateCoreSessionPhases
+{
+    internal const string Gate = Mxm.Replay.CleanSlate.CleanSlateCoreSession.ExistingNotionalPhaseGate;
+    internal const string PostSizing = Mxm.Replay.CleanSlate.CleanSlateCoreSession.ExistingNotionalPhasePostSizing;
+}
+
 internal static class Wave1aCrossAuthorityChecks
 {
     internal static int DistinctChecks { get; private set; }
@@ -314,6 +320,61 @@ internal static class Wave1aCrossAuthorityChecks
             var mid = (inp.Bid + inp.Ask) / 2m;
             C(canon is not null && strict is not null && strict.RequiredRiskBudgetEur - canon.RequiredRiskBudgetEur == 1000m * mid * 0.9m * 0.010m,
                 $"WAVE1A-T2-31: rotation candidate risk honours the SESSION RiskConfig (3% FX floor adds exactly u p cv 1%), not a hard-wired Canonical (audit m5)");
+        }
+
+        {
+            // ---- (7) E488: ONE basis for the existing same-symbol notional (DynamicUniverse gate == post-sizing tiered margin) ----
+            // T3 literal oracle: Held long 1000 EURUSD marked at the current close-side price 1.1050 (entry was 1.1000) with
+            // cv 0.90 -> 1000 x 1.1050 x 0.90 = 994.50; Pending 2000 at its worst admissible price 1.1060 -> 1990.80; other symbol ignored.
+            var held = Exp("N1", CleanSlateExposureKind.Held, 1000m, 1.1050m, 1.0950m, 0.05m, 0m);
+            var pend = Exp("N2", CleanSlateExposureKind.Pending, 2000m, 1.1060m, 1.0960m, 0.05m, 0.05m);
+            var other = Exp("N3", CleanSlateExposureKind.Held, 1000m, 1.2500m, 1.2400m, 0.05m, 0m) with { Symbol = "GBPUSD" };
+            var n = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(new[] { held, pend, other }, "EURUSD");
+            var entryBasis = 1000m * 1.1000m * 0.90m + 2000m * 1.1060m * 0.90m; // the retired Replay gate basis (entry price)
+            C(n == 994.50m + 1990.80m && n != entryBasis && CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(null, "EURUSD") == 0m,
+                $"WAVE1A-T2-33: E488 existing same-symbol notional = Σ |u| x current book price x cv over the Held + Pending book (2985.30), never the entry-price basis ({entryBasis}) (n={n})");
+
+            // Session level: every candidate that reaches the post-sizing tiered-margin check was gated on the SAME notional (same ts, symbol, value).
+            var s = CtraderParityUnexecutedActiveCloseChecks.Wave1aReplaySession();
+            var tr = s.ExistingSymbolNotionalTrace;
+            // Each post-sizing record must follow its OWN evaluation's gate record (same ts, symbol, value) in trace order.
+            int posts = 0, postsNonZero = 0; var basisOk = true; var basisBad = "";
+            (long Ts, string Sym, decimal N)? lastGate = null;
+            foreach (var t in tr)
+            {
+                if (t.Phase == CleanSlateCoreSessionPhases.Gate) { lastGate = (t.TimestampUtcMs, t.Symbol, t.NotionalEur); continue; }
+                if (t.Phase != CleanSlateCoreSessionPhases.PostSizing) continue;
+                posts++;
+                if (t.NotionalEur > 0m) postsNonZero++;
+                var same = lastGate is { } lg && lg.Ts == t.TimestampUtcMs && lg.Sym == t.Symbol && lg.N == t.NotionalEur;
+                if (!same && basisOk) basisBad = $"ts={t.TimestampUtcMs} {t.Symbol} post={t.NotionalEur} gate={(lastGate is { } g2 ? g2.N : -1m)}";
+                basisOk &= same;
+            }
+            // Audit M3c (session level): every minimum-lot candidate WCL the Replay ranker received = the independent additive
+            // closed form (literal 2% FX flash-gap floor for 6-char ISO FX pairs), never the retired max(stop, gap) form.
+            int rk = 0, rkFx = 0; var rkOk = true; var rkBad = "";
+            var sr = CtraderParityUnexecutedActiveCloseChecks.Wave1aReplaySession(portfolioRanking: true);
+            foreach (var (cand, w) in sr.CandidateRankWclTrace)
+            {
+                rk++;
+                // T3 literal OWNER floors: metals 3%, 6-char ISO FX pairs (G8 currencies) 2%; any other class is not pinned here.
+                var iso = new[] { "EUR", "USD", "GBP", "JPY", "CHF", "AUD", "NZD", "CAD" };
+                decimal floorLit;
+                if (cand.Symbol.StartsWith("XAU", StringComparison.Ordinal) || cand.Symbol.StartsWith("XAG", StringComparison.Ordinal)) floorLit = 0.030m;
+                else if (cand.Symbol.Length == 6 && iso.Contains(cand.Symbol[..3]) && iso.Contains(cand.Symbol[3..])) floorLit = 0.020m;
+                else continue;
+                rkFx++;
+                var g = cand.GapFractionQ99 > floorLit ? cand.GapFractionQ99 : floorLit;
+                var o = OracleWcl(cand.MinVolumeUnits, cand.StopDistancePrice, cand.AdverseSlippagePrice, cand.ReferencePrice, cand.EurPerUnitPerPrice, g,
+                    cand.CloseCostPerUnitEur * cand.MinVolumeUnits, cand.EntryCostPerUnitEur * cand.MinVolumeUnits);
+                var ok = Math.Abs(w - o) <= 0.0000000001m;
+                if (!ok && rkOk) rkBad = $"{cand.Symbol} w={w} oracle={o}";
+                rkOk &= ok;
+            }
+            C(rkOk && rkFx > 0,
+                $"WAVE1A-T2-35: Replay SESSION ranker minimum-lot candidate WCL = independent additive oracle at every ranked FX / metal candidate (kills M3c at the session wrapper) (ranked={rk}, pinned={rkFx} {rkBad})");
+            C(basisOk && posts > 0 && postsNonZero > 0,
+                $"WAVE1A-T2-34: E488 Replay SESSION feeds the DynamicUniverse gate and the post-sizing tiered margin the SAME existing same-symbol notional (posts={posts}, nonZero={postsNonZero} {basisBad})");
         }
 
         DistinctChecks = names.Count;
