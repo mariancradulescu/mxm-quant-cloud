@@ -1,3 +1,83 @@
+## Ediția 141 · E527–E528 · 29 decembrie 2026
+
+**Pentru reluare** — Citiți ramura audit/independent-research la HEAD, strict în citire. Raportați commitul, blobul, ediția, intervalul nou și reconcilierea cu PR-urile. Dacă previzualizarea e trunchiată, citiți fișierul integral din Git sau prin Git Blobs API. Fișa de mai jos este o propunere de audit. Mandatele OWNER rămân autoritatea. Nu este necesar transferul manual al arhivei.
+
+### E527 · Referințe de volum diferite pot inversa ținta și verdictul adaptorului
+
+Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2. Extindere E42, E461 și E525–526. research/wave2eval/Program.cs L2440–2447,2575–2582 folosește la comision minim pozitiv q=min(qMax,10 qMin), cu dublul comisionului BUY. Replay L773–783 și Cloud L1678–1688 folosesc qMin prin CleanSlateObservabilityTelemetry.cs L302–308. Verificați separat ramura catch Wave2Failure care setează comision la zero. Existența ramurii nu stabilește incidența ei.
+
+Reproducere sintetică independentă, fără rulare C#. AMD.US E525, preț inițial 150 USD, spread absolut 0,22516887 USD constant, FX constant, swap și taxă conversie zero. Impuneți aceeași alunecare de 0,002 USD/sens în ambele calcule, echivalentul în bps la prețul final P=150×(1±0,003). Țintă = 30−10000×[0,22516887+0,004+2 max(0,02/q,0,02)]/P. La q=0,1 versus 1, LONG −11,819134 versus +12,109081 bps, SHORT −12,070804 versus +12,001413. Fără minim diferența dispare. Niciunul dintre volume nu este certificat finanțabil aici.
+
+În Wave2Eval L518,2594–2606,3185–3189,3226 canalul Shadow direct spre calibrator este închis, dar NET intră în CausalUnitEconomicsAdapter.cs L189–228,304–330, care poate respinge sau schimba încrederea. Test de izolare pe același adaptor, cheie nouă, fără închideri reale sau pooling. Repetați ținta constantă, W inițial 0, W'=(1−0,025/H)W+1/H. Prima retrogradare pentru ținta negativă după 12/46/277 observații la H=1/4/24, niciuna pentru cea pozitivă. Nu atribuiți adaptorul Wave2Eval produsului. Verificați pe ID eligibilitatea, volumul, transferul, decizia schimbată și efectul incremental în portofoliu. Impactul pe decizii se infirmă în eșantion dacă recotarea nu schimbă nicio acțiune.
+
+### E528 · Ce păstrează și ce pierde calibrarea cu pantă unitară
+
+#1299 HEAD bbd3920d5700bcb74c91625a74a5d4eeda58321b, deschis, opțional în Wave2Eval. Extindere E70–71. CausalOnlineEdgeCalibrator.cs L457–508, Wave1BCalibratorFlags.cs L60–65,170–183, Program.cs L3191–3195,3231–3235. Testul Wave1BCausalCalibratorConvergenceChecks.cs L98–116 acoperă y=x. La panta centrată limitată α=1, formula c[αx+(1−α)media(y)] pierde nivelul mediu realizat. O translație constantă a rezultatelor fără clipping nu schimbă panta, varianța sau penalizarea. La α sub 1 sensibilitatea înainte de limitarea la zero este c(1−α).
+
+Martor sintetic. O celulă H1, 200 observații orare consecutive admise în estimator, x alternativ 10,30 bps, prima 10. y=x−40 (−30,−10) ori y=x (+10,+30). Cereți x=10 imediat după actualizare. λ=0,96, n0=20, prior zero, varianță 25, z=0,25. W=(1−λ^200)/(1−λ), c=W/(20+W)=0,55548527. Kish=W²(1−λ²)/(1−λ^400). Varianta activată dă 5,34958468 bps în ambele cazuri, baza 0,06615757 și 5,55260526. La y=x−20 fixat ca serie, mutați exclusiv predicțiile inclusiv cererea cu +100 bps. Scorul activat crește cu 55,54852710 bps, baza cu 30,85638862. Confirmat recursiv și prin ponderi geometrice directe pe 12 perechi. Martorii nu descriu frecvențe istorice și nu presupun că o serie exclusiv negativă ar fi admisă de sistemul complet.
+
+Test de infirmare. Reproduceți nativ cu configurația indicată, apoi măsurați celulele cu α aproape de 1, eroarea de nivel și deciziile după adaptor, costuri și risc. Comparați prospectiv cu o estimare centrată în jurul mediei predicțiilor, fără promovare automată. Verificați și cazurile de pantă nulă, bias nul și schimbare de regim. Nu deduceți pierderi monetare din scor.
+
+### MXM • Fișă de reluare actualizată E528
+29 decembrie 2026 • propunerea auditorului independent, de folosit la reluarea autorizată de OWNER. Documentul nu activează agenți și nu extinde permisiunile.
+
+#### 1. Recuperați lucrul întrerupt
+
+Utilizarea s-a epuizat în timpul procesului. Verificați separat fiecare agent, procesele, rulările, modificările locale, patch-urile și ultimul rezultat persistent. Nu presupuneți că există un checkpoint final sau că toate joburile s-au oprit. Conservați lucrul nereconciliat înainte de rebase ori relansare. Evitați dublarea rulărilor și accesul neautorizat la date.
+
+Un singur repository https://github.com/mariancradulescu/mxm-quant-cloud
+La verificare, main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, #1303 integrat. Recitiți OWNER_SPEC, mandatele compatibile și registrul independent integral, strict în citire, inclusiv ce s-a adăugat după E516, inclusiv E527 și E528.
+https://github.com/mariancradulescu/mxm-quant-cloud/blob/audit/independent-research/docs/INDEPENDENT_RESEARCH_REGISTER.md
+
+| PR deschis la verificare | HEAD | Ce trebuie verificat înainte de a declara închiderea |
+|---|---|---|
+| #1300 | 51247c3b | Aceleași date de intrare și același volum dau aceeași marjă incrementală, pierdere de stres, rezervă și decizie în Core, Replay și adaptorul Cloud offline. Recontrolați E448, E474–475, E488, E525–527 distinct de obiectivul PR. |
+| #1299 | bbd3920d | Testați E528 inclusiv cu eroare sistematică. După inactivitate urmăriți primul rezultat negativ și revenirea. Măsurați dependența episoadelor simultane și dovediți ce teste rulează în CI. Identificați calea care consumă calibrarea. |
+| #1301 | 46f1a99f | Verificați puterea și pragul minim detectabil pe orizont, motor și familie înainte de interpretare. Un test subdimensionat rămâne neconcludent. |
+| #1304 draft | ab5885bc | Verificați preînregistrarea înainte de orice rulare. Opriți la nereproducerea bazei. Păstrați datele protejate în custodia autorizată. |
+| #1305 | 06bf54a9 | Verificați independent că schimbarea amprentei reflectă exact diferența acceptată. |
+
+Reverificați HEAD, CI, audit și dependențe la reluare. Tabelul este o fotografie GitHub, fără certificarea rezultatelor locale. Pentru #1303 verificați separat ce artefacte au fost efectiv colectate, cu dată, monedă și proveniență.
+
+#### 2. Primul rezultat cerut
+
+Prezentați o decizie admisă și una refuzată, urmărite pe toate etapele în testele offline. Apoi măsurați pe întreaga populație Dev unde se rupe concordanța. Folosiți evidențele existente, cu același identificator și aceeași informație disponibilă la momentul deciziei. Instrumentarea de cercetare rămâne în afara dependențelor cBot-ului.
+
+Pentru fiecare caz păstrați simbol, familie, sens, orizont, timp UTC, BID/ASK și vechime, termenii cu data valabilității, FX, starea unică de portofoliu, semnal și incertitudine, volum minim/pas/propus/final, cost pe sens, swap, marjă incrementală, pierdere de stres, SL/TP/trailing, alternative inclusiv WAIT, motivul refuzului, fill modelat, reduceri, închidere, NET și episodul Shadow. Pentru valori lipsă indicați ce poate fi recuperat, sursa oficială, cine colectează, permisiunea și ce concluzie rămâne deschisă. Nu retrodatați termeni curenți.
+
+Clasificați fiecare prag drept cerință OWNER cu sursă, condiție contractuală, protecție derivată matematic sau ipoteză internă. Documentați unitatea, domeniul, configurația activă și efectul marginal. Păstrați protecțiile. Pentru 25 bps spread și 35 bps cost total arătați distribuții executabile și costuri condiționate de volum. O medie lunară nu decide singură universul.
+
+#### 3. Teste care separă cauzele
+
+1. **E525–526, volum și Shadow.** Reproduceți nativ exemplul AMD.US din research/fixtures/prospective_original_contract_cost_parity_20261108.json folosind intrarea CMA2_AMD_MINIMUM_USD_FLOOR. Înlocuiți numai ieșirea cu mișcări sintetice favorabile de 20, 30 și 50 bps în ambele sensuri, spread absolut constant, fără rollover. La +30 bps LONG, Shadow la 0,1 produce −11,8191 bps. Recotarea exclusiv a comisionului la 0,2 produce +1,4743 bps. Verificați și fără minim. Separați prognoza direcției de rezultatul economic posibil. Dacă Shadow măsoară doar o referință standardizată, declarați explicit acest lucru. Pentru fiecare refuz Dev identificați dacă există volum pe grila legală, fezabil după toate protecțiile și superior alternativei WAIT ex ante. Nu măriți volume ca să treceți pragul.
+2. **Învățare.** Urmăriți episodul admis/refuzat până la maturizare, ținta brută și limitată, actualizarea RLS/FTRL, citirea de către decident și prima acțiune schimbată. Comparați offline pe date identice cu și fără consumul estimării, păstrând protecțiile. Dacă traseul este doar de diagnostic, consemnați-l ca atare. Nu conectați automat estimatori neverificați.
+3. **E517–524, semnal versus ieșire.** În cohorta istorică Calibrated 14–15 octombrie 2024 reproduceți 42 cereri, refuzul, 41 identități, NET +7,267048 EUR în precizia sursei, inclusiv P21144 și P21479 și martori pozitivi. Verificați diferențele individuale chiar dacă suma coincide. Comparați prognoza la revalidare +60,991239 cu marcajul la H1 sau NET deja închis −4,634755 și cu rezultatul final. Marcajul intermediar nu este o ieșire executată. Respectați testul preînregistrat fără modificări după observarea rezultatelor. Separați motivul ieșirii de cauză. Brațul aproximativ din #1304 nu certifică produsul. Pentru efectul de portofoliu rulați separat cronologia comună cu capital blocat, oportunități concurente și costuri complete.
+4. **Validare economică.** Pe aceleași ferestre și aceleași informații comparați baza, fiecare schimbare izolată și combinația. Reconstituiți portofoliul pentru fiecare braț fără a însuma rulări. Urmăriți BRUT, costuri, NET, câștig și pierdere medie, frecvență săptămânală inclusiv zerouri, drawdown global, concentrare, dependență temporală și robustețe în afara datelor de dezvoltare. O îmbunătățire locală fără câștig robust la nivel de portofoliu rămâne necalificată economic. Nu optimizați pe testul rezervat.
+
+#### 4. Raport de închidere
+
+Pentru fiecare constatare indicați proba reproductibilă, responsabilul, traseele afectate, diferențele rămase, testul care ar infirma explicația, rezultatul și efectul economic. Separați rezolvarea tehnică, integrarea transversală și calificarea economică. Păstrați și ipotezele infirmate.
+
+Rămân integral valabile mandatele OWNER. Un cBot nativ C# .NET 10 stateless, Android, fără dependențe operaționale externe, un portofoliu și o autoritate economică. Capital istoric unic 300 EUR fără fluxuri sau resetări, capital dinamic în LiveOperational. Minimum 12 luni consecutive autentice, HARD21 în fiecare săptămână eligibilă, DD global strict sub 30%, fără tranzacții forțate, martingale, time-exit universal sau relaxarea protecțiilor. ZERO LIVE, DEMO, execuție Cloud și ordine reale.
+
+Repere oficiale cTrader pentru verificare
+- https://help.ctrader.com/ctrader-algo/guides/estimated-margin/
+- https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/Symbol/MinCommission/
+- https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/Symbol/NormalizeVolumeInUnits/
+- https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/Symbol/VolumeForFixedRisk/
+
+
+#### Verificarea surselor și a efectului
+
+Pentru fiecare comportament extern relevant, indicați URL, versiune, câmp, unitate, ce garantează sursa, ce depinde de broker, testul offline și rezultatele pe toate căile care folosesc informația. Refolosiți verificările valabile. Recontrolați la schimbarea versiunii, termenilor sau la contradicții. Un rezultat absent din datele colectate rămâne neconfirmat până la verificarea disponibilității. Nu substituiți valori lipsă cu zero.
+
+- https://help.ctrader.com/open-api/model-messages/ — preciseMinCommission, preciseTradingCommissionRate și unități. Distingeți Open API de Algo.
+- https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/SymbolMinCommissionType/ — moneda minimului.
+- https://github.com/spotware/ctrader-algo-samples — exemple pentru controale funcționale, fără garanție de profit.
+- https://community.ctrader.com/forum/ctrader-algo/44158/ — răspuns din 17 iunie 2024 despre comisioane și swap în dimensionare. Verificați versiunea efectivă înainte de generalizare.
+
+---
+
 ## Ediția 140 · E526 · 29.12.2026
 
 Main 1ea8f6b2. Refuz E525 → Shadow (Replay 1604,773–783, Cloud 1931–36,1678–88). CleanSlateObservabilityTelemetry 302–308,369–380 aplică minimul la volumul minim, episod fără volum. ShadowCounterfactualReplay 313–354 actualizează RLS/FTRL. AMD E525 sintetic LONG +30 bps, spread USD constant, slip pe sens, swap zero. Țintă −11,8191 bps la 0,1. Doar recotând comisionul la 0,2 devine +1,4743. Fără minim diferența dispare. Nu probează fezabilitate sau efect decizional (E461). Infirmare prin trasare nativă a volumului și țintei. MXM_Ed140_probe.zip.
