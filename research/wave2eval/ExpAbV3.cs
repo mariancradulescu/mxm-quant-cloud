@@ -73,6 +73,7 @@ internal sealed partial class ExpAbFlags
     /// <summary>Feeds the per-symbol adapter observation (unchanged) into the class x family x horizon pool. No-op when off.</summary>
     internal void ObserveClassEpisode(string? assetClass, UnitEconomicsObservation obs, long decisionMs)
     {
+        ObserveV6ClassEpisode(assetClass, obs, decisionMs); // EXP-AB+C1 V6: same observation into the V6 class pool (no-op unless V6 is on)
         if (_classPool is null) return;
         var key = CausalClassPooledAdapterDemotion.ClassKey(assetClass);
         var before = false;
@@ -99,6 +100,7 @@ internal sealed partial class ExpAbFlags
     /// </summary>
     internal TupleEconomicsAssessment ApplyClassPooling(TupleEconomicsAssessment symbolEval, string? assetClass, string symbol, string familyId, string timeframe, long decisionMs)
     {
+        if (V6Any) return ApplyV6ClassDemotion(symbolEval, assetClass, symbol, familyId, timeframe, decisionMs); // EXP-AB+C1 V6 Factor Q (V6 excludes V3/V4, fail-closed)
         if (V4Tel) ObserveV4AdapterDecision(symbolEval, assetClass, symbol, familyId, timeframe); // V4 passive (observer only)
         if (_classPool is null) return symbolEval;
         var key = CausalClassPooledAdapterDemotion.ClassKey(assetClass);

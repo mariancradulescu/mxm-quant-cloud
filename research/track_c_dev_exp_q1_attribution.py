@@ -678,8 +678,14 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
                     exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
                     exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False,
                     exp_universe_supplement_dev: bool = False, exp_ab_c1_v3: bool = False,
-                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False) -> dict[str, Any]:
+                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False,
+                    exp_ab_c1_v6: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    # EXP-AB+C1 V6: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 / V5 opt-in (checked first, fail-closed)
+    if exp_ab_c1_v6 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic or exp_ab_c1_v5):
+        raise SystemExit("MXM_EXP_AB_C1_V6_EXCLUDES_PRIOR_EXP_AB_ED60_AND_V5_OPT_INS")
+    if exp_ab_c1_v6 and not (exp_universe_supplement_dev and exp_ab_c1_v1v2):
+        raise SystemExit("MXM_EXP_AB_C1_V6_REQUIRES_EXP_UNIVERSE_SUPPLEMENT_DEV")
     # EXP-AB+C1 V5: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 opt-in (checked first, fail-closed)
     if exp_ab_c1_v5 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic):
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_PRIOR_EXP_AB_AND_ED60_OPT_INS")
@@ -708,6 +714,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         raise SystemExit("MXM_WAVE2_WARMUP_PREFIX_DEV_ONLY_VIOLATION")
     if wp_ids is not None and exp_ab_c1_v5:  # the V5 P0 control reference (51958373101) has no warm-up prefix
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_WARMUP_PREFIX")
+    if wp_ids is not None and exp_ab_c1_v6:  # the V6 P0 references (51993046785) have no warm-up prefix
+        raise SystemExit("MXM_EXP_AB_C1_V6_EXCLUDES_WARMUP_PREFIX")
     wp_arms: dict[str, Any] = {}
     if exp_ab_c1_combined and exp_ab_2x2:
         raise SystemExit("MXM_EXP_AB_C1_COMBINED_EXCLUDES_EXP_AB_2X2")
@@ -722,7 +730,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage = work / "exp-q1-arm-ledgers"
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
-    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ()) + (EXP_AB_C1_V5_ARMS if exp_ab_c1_v5 else ())
+    arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ()) + (EXP_AB_C1_V5_ARMS if exp_ab_c1_v5 else ()) + (EXP_AB_C1_V6_ARMS if exp_ab_c1_v6 else ())
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -774,6 +782,12 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--exp-ab-v5-class-map-completion")
         if arm.get("v5r"):
             cmd.append("--exp-ab-v5-remainder-break-even")
+        if arm.get("abv6"):
+            cmd.append("--exp-ab-c1-v6-passive-telemetry")
+        if arm.get("v6q"):
+            cmd.append("--exp-ab-v6-hard-class-demotion")
+        if arm.get("v6p"):
+            cmd.append("--exp-ab-v6-headroom-reservation")
         if arm.get("tsm", "Standard") != "Standard":
             cmd += ["--exp-ab-pista-a-time-stop-mode", arm["tsm"]]
         if arm.get("c1"):
@@ -860,6 +874,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     exp_ab_c1_v4_rep = exp_ab_c1_v4_reading(stage, out, summaries) if exp_ab_c1_v4 else None
     exp_ed60_rep = exp_ed60_forensic_reading(stage, out, summaries) if exp_ed60_forensic else None
     exp_ab_c1_v5_rep = exp_ab_c1_v5_reading(stage, out, summaries, ux_universe) if exp_ab_c1_v5 else None
+    exp_ab_c1_v6_rep = exp_ab_c1_v6_reading(stage, out, summaries, ux_universe) if exp_ab_c1_v6 else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -902,6 +917,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         }
     if exp_ab_c1_v5_rep is not None:
         report["expAbC1V5"] = exp_ab_c1_v5_rep
+    if exp_ab_c1_v6_rep is not None:
+        report["expAbC1V6"] = exp_ab_c1_v6_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -2989,6 +3006,314 @@ def exp_ab_c1_v5_reading(stage: Path, out: Path, summaries: dict[str, Any], ux: 
             "verdict_epistemic": "UNDEMONSTRATED"}
 
 
+# EXP-AB+C1 V6 "V6-EPA" (opt-in, --exp-ab-c1-v6, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2; exclusive with
+# --exp-ab-2x2 / --exp-ab-c1-combined / --exp-ab-c1-v3 / --exp-ab-c1-v4 / --exp-ed60-forensic / --exp-ab-c1-v5 and with the EXP-DEV
+# warm-up prefix). SCOPE: DEV_WAVE2EVAL_ONLY, replayCloudParityClaimed = false, annual_2024_2025 only, OOS guard fail-closed.
+# Preregistered in team/quant-v5-postmortem-and-v6-architecture.md section 6.1 (sha256 391385824cee374d25bf639dfa216f9b4180f9ed17bf6a8c5272903d041c4225).
+# Factorial on the V5U base (Factor U signal-only class, Factor R OFF): Factor Q = hard class x family x horizon demotion (Core
+# CausalClassPooledAdapterDemotion, Core defaults 10 / 1.0 / 0 / 48, ZERO new parameter); Factor P = headroom reservation for the
+# priority tuple (max causal LCB) at its own min-lot WCL. Both only ADD rejections (runtime zero-relaxation witness). Arms: control
+# UX_V2_C1on (P0 = 54.03349046), reference V5U (P0 = 25.33989972, run 51993046785), V6Q / V6P / V6QP (Holm m = 3, Bonferroni 98.33%),
+# V6Q0 = UX_V2_C1on + Q (informational, excluded from Holm).
+EXP_AB_C1_V6_CONTROL = "UX_V2_C1on"
+EXP_AB_C1_V6_BASE = "V5U"
+EXP_AB_C1_V6_ARMS = tuple(
+    dict(base, arm_id=aid, abv6=True, v6q=q, v6p=p, role=role) for aid, base, q, p, role in (
+        ("V5U", EXP_AB_C1_V5_ARMS[0], False, False, "V5U reference (C1): UX_V2_C1on + Factor U signal-only class; V6 passive telemetry only (must reproduce 51993046785 V5U)"),
+        ("V6Q", EXP_AB_C1_V5_ARMS[0], True, False, "V6Q: V5U + Factor Q (hard class x family x horizon demotion, Core defaults, only adds rejections)"),
+        ("V6P", EXP_AB_C1_V5_ARMS[0], False, True, "V6P: V5U + Factor P (headroom reservation for the priority tuple at its min-lot WCL, only adds rejections)"),
+        ("V6QP", EXP_AB_C1_V5_ARMS[0], True, True, "V6QP: V5U + Factor Q + Factor P"),
+        ("V6Q0", EXP_UX_ARMS[0], True, False, "V6Q0 (informational, excluded from Holm): UX_V2_C1on + Factor Q, no Factor U"),
+    ))
+EXP_AB_C1_V6_REFERENCES = {
+    "UX_V2_C1on": {"runId": "51993046785", "arm": "UX_V2_C1on", "netEur": 54.03349045968328,
+                   "maxContinuousDrawdownFraction": 0.0653704954968994, "closedCycles": 151, "positiveMonths": 6},
+    "V5U": {"runId": "51993046785", "arm": "V5U", "netEur": 25.339899724970596,
+            "maxContinuousDrawdownFraction": 0.0897242140102976, "closedCycles": 160, "positiveMonths": 8},
+}
+EXP_AB_C1_V6_REPRO_TOL_EUR = 1e-6
+EXP_AB_C1_V6_REPRO_TOL_DD = 1e-6
+EXP_AB_C1_V6_STOP_KILL_EUR = -100.0
+EXP_AB_C1_V6_DD_LIMIT = 0.30
+EXP_AB_C1_V6_VARIANTS = ("V6Q", "V6P", "V6QP")
+EXP_AB_C1_V6_INFORMATIONAL = ("V6Q0",)
+EXP_AB_C1_V6_ALPHA = 0.05
+EXP_AB_C1_V6_FX4 = ("EURJPY", "EURUSD", "GBPUSD", "USDJPY")
+EXP_AB_C1_V6_FX4_CONTROL_NET_EUR = 62.776014862  # NET FX4 of UX_V2_C1on in 51993046785 (anti-cannibalisation witness, preregistered)
+EXP_AB_C1_V6_NIEU_WCL_REASON = "EXEC:REJECT:REJECT_NOT_IN_EXECUTABLE_UNIVERSE:REJECT_EXPC1_CANDIDATE_MIN_LOT_WCL_OVER_UNIFIED_POSITION_CAP"
+EXP_AB_C1_V6_FX4_NIEU_V5U_REFERENCE = 3434  # 1784 + 810 + 530 + 310 in V5U of 51993046785
+EXP_AB_C1_V6_POOL_CONFIG = {"minObservationsForDemote": 10.0, "demoteZ": 1.0, "readmitMinMeanNetBps": 0.0, "demotedCooldownBarsH1": 48}
+EXP_AB_C1_V6_PREREGISTRATION = ("team/quant-v5-postmortem-and-v6-architecture.md sha256 391385824cee374d25bf639dfa216f9b4180f9ed17bf6a8c5272903d041c4225 "
+                                "section 6.1 (Option 1 V6-EPA); DIRECTOR GO Option 1")
+
+
+def _v6_fail(code: str) -> None:
+    raise SystemExit("MXM_EXP_AB_C1_V6_" + code)
+
+
+def _v6_symbol_class(sym: str) -> str:
+    from research import mxm_wave2_custody_eval as _w2e
+    m = {s: c for s, c, _ in EXP_AB_C1_V5_CLASS_MAP}
+    return m.get(sym) or _w2e.infer_asset_class(sym)
+
+
+def _v6_class_family_segments(t: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """NET by segment for FX x B2 and crypto x B1 from the reconciled passive symbol x month x reason x family rows."""
+    rows = ((t.get("symbolMonthExitReasonFamilyHorizon") or {}).get("rows")) or []
+    out = {"fx|PISTAB_B2_VOLREGIME": {n: 0.0 for n, _, _ in EXP_AB_C1_V5_SEGMENTS},
+           "crypto|PISTAB_B1_LEADLAG": {n: 0.0 for n, _, _ in EXP_AB_C1_V5_SEGMENTS}}
+    for r in rows:
+        key = _v6_symbol_class(str(r.get("symbol"))) + "|" + str(r.get("family"))
+        if key not in out:
+            continue
+        m = str(r.get("month"))
+        for name, lo, hi in EXP_AB_C1_V5_SEGMENTS:
+            if lo <= m <= hi:
+                out[key][name] += float(r.get("netEur_NET") or 0.0)
+    return out
+
+
+def _v6_check_arm(aid: str, arm: dict[str, Any] | None, s: dict[str, Any], owner_spec_changed: bool) -> dict[str, Any]:
+    v5arm = None if arm is None or not arm.get("v5u") else {"v5u": True, "v5r": False}
+    try:
+        t = _v5_check_arm(aid, v5arm, s, owner_spec_changed)
+    except SystemExit as e:  # same per-arm guards as V5, reported with the V6 prefix
+        _v6_fail(str(e.code).replace("MXM_EXP_AB_C1_V5_", ""))
+    if arm is None:  # control: byte-identical UX_V2_C1on, no V6 key at all
+        if "v6" in t:
+            _v6_fail("CONTROL_V6_LEAK:" + aid)
+        return t
+    v6 = t.get("v6")
+    if not isinstance(v6, dict) or not all(isinstance(v6.get(k), dict) for k in ("factorQ", "factorP", "poolConfig", "zeroRelaxationWitness")):
+        _v6_fail("TELEMETRY_MISSING:" + aid + ":v6")
+    if v6.get("scope") != EXP_AB_SCOPE or v6.get("replayCloudParityClaimed") is not False or v6.get("passiveTelemetry") is not True:
+        _v6_fail("SCOPE_NOT_DEV_WAVE2EVAL_ONLY:" + aid)
+    if (v6.get("factorQ_hardClassDemotion") is not arm["v6q"] or v6.get("factorP_headroomReservation") is not arm["v6p"]
+            or v6.get("factorU_signalOnlyClassBase") is not bool(arm.get("v5u")) or v6.get("factorR_remainderBreakEven") is not False):
+        _v6_fail("FACTOR_NOT_ISOLATED:" + aid)
+    pc = v6["poolConfig"]
+    if (pc.get("preregisteredCoreDefaults") is not True or int(pc.get("newNumericParameters", -1)) != 0
+            or any(float(pc.get(k, -1)) != float(v) for k, v in EXP_AB_C1_V6_POOL_CONFIG.items())):
+        _v6_fail("POOL_CONFIG_NOT_PREREGISTERED:" + aid)
+    w = v6["zeroRelaxationWitness"]
+    if int(v6.get("v6ZeroRelaxationViolations", -1)) != 0 or int(w.get("violations", -1)) != 0:
+        _v6_fail("V6_RELAXATION_DETECTED:" + aid)
+    if v6.get("protectionsChanged") is not False:
+        _v6_fail("PROTECTION_CHANGED:" + aid)
+    rows = v6.get("sizingInvariants") or []
+    applied_u = (((t.get("v5") or {}).get("classMap") or {}).get("applied")) or []  # one witness row per Factor U symbol applied in this run
+    if v6.get("sizingLayerRelaxed") is not False or (arm.get("v5u") and (not rows or len(rows) != len(applied_u))):
+        _v6_fail("FACTOR_U_SIZING_RELAXED:" + aid)
+    for x in rows:
+        if (x.get("identicalToControl") is not True or float(x.get("gapFloor", -1)) != 0.030 or float(x.get("gapFloorWave2Eval", -1)) != 0.030
+                or x.get("expC1AlwaysFloor") is not True or not x.get("spreadCapClass") or x.get("spreadCapClass") != x.get("spreadCapClassControl")
+                or str(x.get("sizingAssetClass") or "").strip().lower() not in ("", "unknown")):
+            _v6_fail("FACTOR_U_SIZING_RELAXED:" + aid + ":" + str(x.get("symbol")))
+    q, p = v6["factorQ"], v6["factorP"]
+    if arm["v6q"] != (q.get("mode") == "APPLIED") or (not arm["v6q"] and (int(q.get("rejectApplied") or 0) + int(q.get("unmappedRejectApplied") or 0)) != 0):
+        _v6_fail("FACTOR_Q_LEAK:" + aid)
+    if arm["v6p"] != (p.get("mode") == "APPLIED") or (not arm["v6p"] and int(p.get("rejectApplied") or 0) != 0):
+        _v6_fail("FACTOR_P_LEAK:" + aid)
+    return t
+
+
+def _v6_fx4(per: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    net = {s: float((per.get(s) or {}).get("netEur_NET") or 0.0) for s in EXP_AB_C1_V6_FX4}
+    nieu = {s: int(((per.get(s) or {}).get("rejectionsByFinalReason") or {}).get(EXP_AB_C1_V6_NIEU_WCL_REASON, 0)) for s in EXP_AB_C1_V6_FX4}
+    return {"netEur_NET": sum(net.values()), "perSymbolNetEur": net, "nieuMinLotWclRejects": sum(nieu.values()), "perSymbolNieu": nieu}
+
+
+def _v6_variant_gates(vid: str, arm: dict[str, Any], a: dict[str, Any], c: dict[str, Any], months: dict[str, float], c_seg: dict[str, float],
+                      unc: dict[str, Any], holm_rej: bool, per_symbol: dict[str, Any], t6: dict[str, Any], tel_arm: dict[str, Any],
+                      fx4_v: dict[str, Any], fx4_c: dict[str, Any], fx4_base: dict[str, Any], cls_seg: dict[str, Any],
+                      p0: bool, run_valid: bool, owner_spec_changed: bool, oos_rows: int, unknown_family: int) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Preregistered P0..P8 + mechanism + kill-switches KS1..KS7 of one V6 variant (pure function of the measured aggregates)."""
+    net, gross, costs = a["netEur_NET"], a["grossMidEur_BRUT"], a["costsSpreadCommissionSlippageEur"]
+    pos = sum(1 for x in months.values() if x > 0)
+    ddA, ddB = a["ddExactA"], a["ddEnvelopeB"]
+    best_month = max(months.values()) if months else None
+    ex_best = None if net is None or best_month is None else net - best_month
+    exs = _v4_ex_best_symbol({k: v for k, v in per_symbol.items() if v["cycles"]}, net)
+    stop_net = a["stopPlusStopGapNetEur"]
+    seg = _v5_segments(months)
+    q_rej = int(t6["factorQ"].get("rejectApplied") or 0) + int(t6["factorQ"].get("unmappedRejectApplied") or 0)
+    q_dem = len(t6["factorQ"].get("tuplesEverDemoted") or [])
+    p_rej = int(t6["factorP"].get("rejectApplied") or 0)
+    p8_ok = (not owner_spec_changed and (tel_arm.get("protectionMismatches") or []) == [] and oos_rows == 0 and unknown_family == 0
+             and t6.get("sizingLayerRelaxed") is False and int(t6.get("v6ZeroRelaxationViolations") or 0) == 0)
+    g = {
+        "P0_reproduction": p0,
+        "P1_economic": {"netAboveControl": net is not None and c["netEur_NET"] is not None and net > c["netEur_NET"],
+                        "grossAboveCosts": gross is not None and costs is not None and gross > costs},
+        "P2_risk": {"ddALeDdBBelow30Pct": ddA is not None and ddB is not None and ddA <= ddB + 1e-12 and ddB < EXP_AB_C1_V6_DD_LIMIT,
+                    "breachEvents0": a["ddBreachEventsAtOrAbove30Pct"] == 0,
+                    "ddBNotAboveControl": ddB is not None and c["ddEnvelopeB"] is not None and ddB <= c["ddEnvelopeB"] + 1e-12,
+                    "controlDdEnvelopeB": c["ddEnvelopeB"], "floorGuardEvents": a["floorGuardEvents"],
+                    "controlFloorGuardEvents": c["floorGuardEvents"],
+                    "floorGuardAtMost1": a["floorGuardEvents"] is not None and int(a["floorGuardEvents"]) <= 1},
+        "P3_recurrence": {"positiveMonthsAtLeast9of12": pos >= 9 and len(months) >= 12, "positiveMonths": pos, "months": len(months),
+                          "net2024Q4Above0": seg.get("2024-10..12", 0.0) > 0, "net2025Above0": seg.get("2025-01..09", 0.0) > 0,
+                          "inactiveMonths0": a.get("inactiveMonths") == 0},
+        "P4_uncertainty": _v4_p4(unc, holm_rej),
+        "P5_hard21": dict(a["hard21"], closedCycles=a["closedCycles"], ownerHard21Met=a["hard21"].get("all_eligible_weeks_ge_21") is True,
+                          control=dict(c["hard21"], closedCycles=c["closedCycles"]),
+                          weeksMeeting21NotBelowControl=int(a["hard21"].get("weeksWithAtLeast21ClosedCycles") or 0)
+                          >= int(c["hard21"].get("weeksWithAtLeast21ClosedCycles") or 0)),
+        "P6_robustness": {"exBestMonthNetAbove0": ex_best is not None and ex_best > 0, "netWithoutBestMonthEur": ex_best,
+                          "bestMonthNetEur": best_month, **exs, "stopPlusStopGapNetEur": stop_net,
+                          "stopPlusStopGapAtLeastMinus100Eur": stop_net >= EXP_AB_C1_V6_STOP_KILL_EUR,
+                          "fx4NetEur": fx4_v["netEur_NET"], "fx4ControlPreregisteredNetEur": EXP_AB_C1_V6_FX4_CONTROL_NET_EUR,
+                          "fx4ControlMeasuredNetEur": fx4_c["netEur_NET"],
+                          "antiCannibalisationFx4AtLeastControl": fx4_v["netEur_NET"] >= EXP_AB_C1_V6_FX4_CONTROL_NET_EUR - 1e-9},
+        "P7_generalisation": {"segmentNetEur": seg, "controlSegmentNetEur": c_seg, "netAbove0InEverySegment": all(v > 0 for v in seg.values()),
+                              "classFamilySegmentNetEur": cls_seg,
+                              "fxB2AndCryptoB1Above0InEverySegment": bool(cls_seg) and all(v > 0 for d in cls_seg.values() for v in d.values())},
+        "P8_protections_oos_family": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB,
+                                      "protectionMismatches": tel_arm.get("protectionMismatches"), "oos_rows_seen": oos_rows,
+                                      "legsWithUnknownFamily": unknown_family, "sizingLayerRelaxed": t6.get("sizingLayerRelaxed"),
+                                      "v6ZeroRelaxationViolations": t6.get("v6ZeroRelaxationViolations"), "passed": p8_ok},
+        "mechanism": {"factorQ": {k: t6["factorQ"].get(k) for k in ("mode", "rejectApplied", "unmappedRejectApplied", "wouldRejectCounterfactual",
+                                                                   "tuplesEverDemoted", "demotedTuplesAtEnd", "rejectsByTupleMonth")},
+                      "factorP": {k: t6["factorP"].get(k) for k in ("mode", "rejectApplied", "wouldRejectCounterfactual", "inactiveNoPriorityTuple",
+                                                                   "inactiveNoReserveObserved", "exemptPriorityTuple", "priorityTupleByMonth",
+                                                                   "rejectsByTupleMonth")},
+                      "fx4NieuMinLotWclRejects": fx4_v["nieuMinLotWclRejects"], "fx4NieuV5UInRun": fx4_base["nieuMinLotWclRejects"],
+                      "fx4NieuV5UPreregistered": EXP_AB_C1_V6_FX4_NIEU_V5U_REFERENCE,
+                      "fx4NieuBelowV5U": fx4_v["nieuMinLotWclRejects"] < fx4_base["nieuMinLotWclRejects"]},
+        "informationalOnly": vid in EXP_AB_C1_V6_INFORMATIONAL,
+    }
+    mech_ok = bool((not arm["v6q"] or (q_rej > 0 and q_dem >= 1)) and (not arm["v6p"] or p_rej > 0) and g["mechanism"]["fx4NieuBelowV5U"])
+    g["mechanism"]["present"] = mech_ok
+    p1, p2, p3, p6 = g["P1_economic"], g["P2_risk"], g["P3_recurrence"], g["P6_robustness"]
+    g["allPreregisteredGatesPassed"] = bool(
+        run_valid and all(p1.values()) and p2["ddALeDdBBelow30Pct"] and p2["breachEvents0"] and p2["ddBNotAboveControl"]
+        and p2["floorGuardAtMost1"] and p3["positiveMonthsAtLeast9of12"] and p3["net2024Q4Above0"] and p3["net2025Above0"]
+        and p3["inactiveMonths0"] and g["P4_uncertainty"]["passed"] and g["P5_hard21"]["weeksMeeting21NotBelowControl"]
+        and p6["exBestMonthNetAbove0"] and p6["exBestSymbolNetAbove0"] and p6["stopPlusStopGapAtLeastMinus100Eur"]
+        and p6["antiCannibalisationFx4AtLeastControl"] and g["P7_generalisation"]["netAbove0InEverySegment"]
+        and g["P7_generalisation"]["fxB2AndCryptoB1Above0InEverySegment"] and p8_ok and mech_ok)
+    k = {"variantRejected_KS1_stopPlusStopGapBelowMinus100Eur": stop_net < EXP_AB_C1_V6_STOP_KILL_EUR,
+         "variantRejected_KS2_ddAtOrAbove30PctOrAboveControl": ddB is None or ddB >= EXP_AB_C1_V6_DD_LIMIT
+         or c["ddEnvelopeB"] is None or ddB > c["ddEnvelopeB"] + 1e-12,
+         "variantRejected_KS3_belowControl": net is None or c["netEur_NET"] is None or net < c["netEur_NET"],
+         "variantRejected_KS4_mechanismAbsent": not mech_ok,
+         "variantRejected_KS5_net2025NotAbove0": not seg.get("2025-01..09", 0.0) > 0,
+         "variantRejected_KS6_protectionOrWitness": not p8_ok,
+         "variantRejected_KS7_p0Failed": not p0}
+    k["variantRejected"] = any(v for kk, v in k.items() if kk.startswith("variantRejected_"))
+    return g, k
+
+
+def exp_ab_c1_v6_reading(stage: Path, out: Path, summaries: dict[str, Any], ux: dict[str, Any],
+                         owner_spec_path: Path | None = None) -> dict[str, Any]:
+    """EXP-AB+C1 V6 reading (scope DEV_WAVE2EVAL_ONLY). Fail-closed on flag / factor leaks, scope / parity claim, protection
+    changes, Factor U sizing relaxation, V6 zero-relaxation witness violations, non-preregistered pool configuration, window after
+    the Dev end, OOS rows, unreconciled telemetry; legs with an unknown family invalidate the run; P0 = UX_V2_C1on and V5U both
+    reproduce 51993046785 exactly. Preregistered gates P0..P8 + kill-switches KS1..KS7; Holm m = 3 over V6Q / V6P / V6QP."""
+    ctrl, base = EXP_AB_C1_V6_CONTROL, EXP_AB_C1_V6_BASE
+    arm_by_id = {x["arm_id"]: x for x in EXP_AB_C1_V6_ARMS}
+    ids = [ctrl] + [x["arm_id"] for x in EXP_AB_C1_V6_ARMS]
+    owner_spec_changed = _ab_owner_spec_changed(owner_spec_path)
+    tel = {aid: _v6_check_arm(aid, arm_by_id.get(aid), summaries[aid], owner_spec_changed) for aid in ids}
+    oos_rows = 0
+    for aid in ids:
+        guard = oos_boundary_guard(_rows(stage / aid / "exp_q1_opportunities.csv"), _rows(stage / aid / "cycles.csv"))
+        if guard["offending"]:
+            raise OosRowSeen(guard)
+        oos_rows += sum(int(guard.get(k, 0) or 0) for k in ("decisionsAfterBoundary", "decisionsEqualBoundaryRejectedNonH1", "exitsAfterBoundary",
+                                                            "entriesEqualBoundary", "entriesAfterBoundary", "unparsableRows"))
+    if oos_rows != 0:
+        _v6_fail("OOS_ROWS_SEEN")
+    evals = {aid: json.loads((out / "arms" / aid / "wave2_custody_evaluation.json").read_text()) for aid in ids}
+    for aid, e in evals.items():
+        if tuple(sorted(((e.get("aggregation") or {}).get("symbols")) or [])) != tuple(ux["assembledRoster"]):
+            _v6_fail("EXTENDED_UNIVERSE_NOT_EVALUATED:" + aid)
+    econ = {}
+    for aid, e in evals.items():
+        x = _econ(e)
+        dd = e.get("drawdown") or {}
+        dual = dd.get("dualCertification") or {}
+        x["ddExactA"] = None if dual.get("ddExactSimultaneousMax") is None else float(dual["ddExactSimultaneousMax"])
+        x["ddEnvelopeB"] = None if dd.get("maxContinuousDrawdownFraction") is None else float(dd["maxContinuousDrawdownFraction"])
+        x["ddBreachEventsAtOrAbove30Pct"] = dd.get("breachEventsAtOrAbove30Pct")
+        x["floorGuardEvents"] = (e.get("floorGuard") or {}).get("events")
+        h = e.get("hard21") or {}
+        x["hard21"] = {k: h.get(k) for k in ("weeksWithAtLeast21ClosedCycles", "eligibleWeeks", "maxClosedCyclesPerEligibleWeek",
+                                             "medianClosedCyclesPerEligibleWeek", "minClosedCyclesPerEligibleWeek", "all_eligible_weeks_ge_21")}
+        x["closedCycles"] = (e.get("cycles") or {}).get("closed")
+        rn = _v1v2_ledger_reason_net(stage / aid / "cycles.csv")
+        x["netByExitReason"] = dict(sorted(rn.items()))
+        x["stopPlusStopGapNetEur"] = rn.get("STOP", 0.0) + rn.get("STOP_GAP", 0.0)
+        econ[aid] = x
+    monthly = {aid: _ab_monthly_net(e) for aid, e in evals.items()}
+    unc = {aid: _v3_uncertainty(_v3_cycle_pairs(stage / aid / "cycles.csv")) for aid in ids}
+    recon = {aid: _c1_reconcile_telemetry(tel[aid], stage / aid / "cycles.csv", econ[aid]["netEur_NET"]) for aid in ids}
+    recon_fh = {aid: _v1v2_reconcile_family_horizon(tel[aid], stage / aid / "cycles.csv", econ[aid]["netEur_NET"]) for aid in ids}
+    for aid in ids:
+        if not recon[aid]["reconciled"] or not recon_fh[aid]["reconciled"]:
+            _v6_fail("PASSIVE_TELEMETRY_NOT_RECONCILED:" + aid)
+    unknown_family = {aid: max(_v4_unknown_family_legs(tel[aid]), int(recon_fh[aid].get("legsWithUnknownFamily") or 0)) for aid in ids}
+    run_invalid_unknown = any(v > 0 for v in unknown_family.values())
+    symbols = {aid: _exp_ux_symbol_report(evals[aid], tel[aid], ux["assembledRoster"], stage / aid / "exp_q1_opportunities.csv") for aid in ids}
+    fx4 = {aid: _v6_fx4(symbols[aid]["perSymbol"]) for aid in ids}
+    cls_seg = {aid: _v6_class_family_segments(tel[aid]) for aid in ids}
+    repro = {}
+    for aid in (ctrl, base):
+        ref, a = EXP_AB_C1_V6_REFERENCES[aid], econ[aid]
+        rc = {"reference": ref, "netEur": a["netEur_NET"], "ddEnvelopeB": a["ddEnvelopeB"], "closedCycles": a["closedCycles"],
+              "positiveMonths": sum(1 for v in monthly[aid].values() if v > 0)}
+        rc["netOk"] = rc["netEur"] is not None and abs(rc["netEur"] - ref["netEur"]) <= EXP_AB_C1_V6_REPRO_TOL_EUR
+        rc["ddOk"] = rc["ddEnvelopeB"] is not None and abs(rc["ddEnvelopeB"] - ref["maxContinuousDrawdownFraction"]) <= EXP_AB_C1_V6_REPRO_TOL_DD
+        rc["cyclesOk"] = rc["closedCycles"] == ref["closedCycles"]
+        rc["positiveMonthsOk"] = rc["positiveMonths"] == ref["positiveMonths"]
+        rc["passed"] = bool(rc["netOk"] and rc["ddOk"] and rc["cyclesOk"] and rc["positiveMonthsOk"])
+        repro[aid] = rc
+    p0 = all(r["passed"] for r in repro.values())
+    witness_total = sum(int((tel[aid].get("v6") or {}).get("v6ZeroRelaxationViolations") or 0) for aid in ids)
+    sizing_relaxed = any(bool((tel[aid].get("v6") or {}).get("sizingLayerRelaxed")) for aid in ids)
+    run_valid = bool(p0 and not owner_spec_changed and oos_rows == 0 and not run_invalid_unknown and witness_total == 0 and not sizing_relaxed)
+    holm = _v3_holm({vid: unc[vid]["bootstrapOneSidedPValue"] for vid in EXP_AB_C1_V6_VARIANTS}, EXP_AB_C1_V6_ALPHA)
+    c = econ[ctrl]
+    c_seg = _v5_segments(monthly[ctrl])
+    gates: dict[str, Any] = {}
+    kill: dict[str, Any] = {"KS7_runInvalid_P0Failed": not p0, "KS6_runInvalid_protectionChanged": owner_spec_changed,
+                            "KS6_runInvalid_v6ZeroRelaxationViolations": witness_total, "KS6_runInvalid_sizingLayerRelaxed": sizing_relaxed,
+                            "runInvalid_oosRowsSeen": oos_rows != 0, "runInvalid_legsWithUnknownFamily": run_invalid_unknown,
+                            "legsWithUnknownFamily": unknown_family, "runValid": run_valid}
+    eligible = []
+    for vid in EXP_AB_C1_V6_VARIANTS + EXP_AB_C1_V6_INFORMATIONAL:
+        g, k = _v6_variant_gates(vid, arm_by_id[vid], econ[vid], c, monthly[vid], c_seg, unc[vid], bool(holm["rejected"].get(vid, False)),
+                                 symbols[vid]["perSymbol"], tel[vid]["v6"], tel[vid], fx4[vid], fx4[ctrl], fx4[base], cls_seg[vid],
+                                 p0, run_valid, owner_spec_changed, oos_rows, unknown_family[vid])
+        gates[vid], kill[vid] = g, k
+        if vid in EXP_AB_C1_V6_VARIANTS and g["allPreregisteredGatesPassed"] and not k["variantRejected"]:
+            eligible.append(vid)
+    d = lambda x, y, kk: None if x.get(kk) is None or y.get(kk) is None else x[kk] - y[kk]
+    keys = ("grossMidEur_BRUT", "costsSpreadCommissionSlippageEur", "swapEur", "netEur_NET", "closedCycles", "stopPlusStopGapNetEur")
+    comparisons = {vid + "_minus_" + ref: {kk: d(econ[vid], econ[ref], kk) for kk in keys}
+                   for vid in EXP_AB_C1_V6_VARIANTS + EXP_AB_C1_V6_INFORMATIONAL for ref in (ctrl, base)}
+    inter = None
+    if all(econ[x]["netEur_NET"] is not None for x in ("V6QP", "V6Q", "V6P", base)):
+        inter = econ["V6QP"]["netEur_NET"] - econ["V6Q"]["netEur_NET"] - econ["V6P"]["netEur_NET"] + econ[base]["netEur_NET"]
+    return {"schema": "mxm.expab-c1.v6.reading.v1", "optIn": True, "scope": EXP_AB_SCOPE, "replayCloudParityClaimed": False,
+            "window": DEV_WINDOW, "universe": {"assembledRoster": ux["assembledRoster"], "assembledCount": len(ux["assembledRoster"])},
+            "oos_rows_seen": oos_rows, "control": ctrl, "factorialBase": base,
+            "arms": dict({ctrl: "control C0: UX_V2_C1on (must reproduce 51993046785 exactly)"}, **{x["arm_id"]: x["role"] for x in EXP_AB_C1_V6_ARMS}),
+            "factors": {x["arm_id"]: {"U_signalOnlyClass": bool(x.get("v5u")), "Q_hardClassDemotion": x["v6q"], "P_headroomReservation": x["v6p"],
+                                      "R_remainderBreakEven": False} for x in EXP_AB_C1_V6_ARMS},
+            "preregistration": EXP_AB_C1_V6_PREREGISTRATION,
+            "reproduction": dict(repro, P0_reproductionPassed=p0),
+            "econ": econ, "monthlyNetEur": monthly, "perLegNetUncertainty": unc, "holmBonferroni": holm,
+            "passiveTelemetryReconciliation": recon, "familyHorizonReconciliation": recon_fh,
+            "v6Telemetry": {aid: tel[aid].get("v6") for aid in ids}, "fx4": fx4, "classFamilySegments": cls_seg,
+            "perSymbolDynamicMonetaryRoleNetWinRateCycles": symbols,
+            "comparisons_preregistered": comparisons, "interactionNetEur_QP_minus_Q_minus_P_plus_V5U": inter,
+            "gates": gates, "killSwitch": kill, "variantsPassingAllGatesHolmAndKillSwitches": eligible,
+            "protections": {"ownerSpecChanged": owner_spec_changed, "ownerSpecBlobPreregistered": EXP_AB_OWNER_SPEC_BLOB},
+            "noPostHocTuning": "PREREGISTERED_V6_FACTOR_Q_HARD_CLASS_DEMOTION_FACTOR_P_HEADROOM_RESERVATION; NO NEW NUMERIC PARAMETER; NO SYMBOL SELECTION; NO PROTECTION RELAXED",
+            "verdict_epistemic": "UNDEMONSTRATED"}
+
+
 def _find(d, key):
     if isinstance(d, dict):
         if key in d:
@@ -3423,12 +3748,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (EXP-UX, scope DEV_WAVE2EVAL_ONLY, requires --exp-ab-c1-v1v2): accept validated additional Dev supplements after the 3 preregistered supplemental run ids and add the separate extended-universe arm UX_V2_C1on")
     ap.add_argument("--exp-ab-c1-v5", action="store_true", default=False,
                     help="opt-in (EXP-AB+C1 V5, scope DEV_WAVE2EVAL_ONLY, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2): run the 2x2 arms V5U (class map completion), V5R (remainder break-even), V5UR on the assembled Dev universe with UX_V2_C1on as control (P0 = 51958373101), Holm m=3 and the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4 and --exp-ed60-forensic")
+    ap.add_argument("--exp-ab-c1-v6", action="store_true", default=False,
+                    help="opt-in (EXP-AB+C1 V6, scope DEV_WAVE2EVAL_ONLY, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2): run the reference arm V5U and the arms V6Q (hard class demotion), V6P (headroom reservation), V6QP and the informational V6Q0 on the assembled Dev universe with UX_V2_C1on as control (P0 = 51993046785), Holm m=3 and the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4, --exp-ed60-forensic and --exp-ab-c1-v5")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
                           r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
                           exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2,
                           exp_universe_supplement_dev=a.exp_universe_supplement_dev, exp_ab_c1_v3=a.exp_ab_c1_v3,
-                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5)
+                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5,
+                          exp_ab_c1_v6=a.exp_ab_c1_v6)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0

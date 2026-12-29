@@ -3196,6 +3196,7 @@ internal static class Program
                     allocator.Config, t.Factor, s.Symbol, refExec, stopDistance, slipReserve, cv, gapQ, canCross,
                     entryCommMinU / minU, exitCommMinU / minU);
                 var minLotWclEur = minLotWclPerUnitEur > 0m ? minLotWclPerUnitEur * minU : decimal.MaxValue;
+                abFlags.ObserveV6MinLotWcl(s.Symbol, s.FamilyId, s.Timeframe, t, minLotWclEur, closeTime); // EXP-AB+C1 V6 Factor P: causal min-lot WCL of the candidate tuple (identity unless V6 is on)
                 var (preCapUnits, preCapReject) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
                     twoTierCaps, minLotStopOnlyPerUnitEur, minLotWclPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits);
                 if (preCapUnits < minU)
@@ -3313,6 +3314,7 @@ internal static class Program
                         continue;
                     }
                 }
+                if (abFlags.RejectV6Headroom(decision, s.Symbol, s.FamilyId, s.Timeframe, t, closeTime)) { Count(ExpAbFlags.ReasonV6HeadroomReservation); S1Resolve(ExpAbFlags.ReasonV6HeadroomReservation); continue; } // EXP-AB+C1 V6 Factor P: headroom reservation, only rejects a control admission (identity unless V6 P is on)
                 Count(decision.Reason);
                 S1Resolve(decision.Reason); // EXP-S1 passive final reason
                 if (s1Flags.Enabled && decision.Reason.StartsWith("ADMIT", StringComparison.Ordinal) && (!decision.Admitted || decision.VolumeUnits <= 0m)) s1Flags.Resolve(closeTime, s.Symbol, s.Horizon, s.Direction, decision.Reason); // EXP-S1 passive: admitted reason without volume
