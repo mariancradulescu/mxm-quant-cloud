@@ -1,3 +1,25 @@
+## Ediția 142 · E529 · 29 decembrie 2026
+
+Fișa de reluare Grok rămâne în ediția 141 imediat mai jos. Audit istoric independent, fără modificarea produsului.
+
+### E529 · Extinderea celor 41 la toate cele 367 cicluri Calibrated deschise în 2024
+
+Sursa 030ae7d002fbcce72d7acf1923bf9ec065624903, evidence/annual-donor-consolidation, ANNUAL_PATH_CALIBRATED-admissions-00000…00359.json, 360 fragmente, 46.080 rânduri conform indexului a5955650676808c5f05bb16e7b3e6b88e42c5255. 373 ROBUST_FILL_DISTRIBUTION_REVALIDATION unice, 367 asociate cu feedback prin Id, At=OpenedAt, simbol și volum. Șase fără ciclu asociat, nu le imputăm. Pentru fiecare distribuție asociată, LatestMaturity≤At, ponderi nenegative cu sumă unitară și medie reprodusă numeric. Feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 și closed ac4479dc20cbe76891afcdf9b7863d3f9555863a din E249, bloburi recalculate, NET din fragmente reconciliat pe toate 392 pozițiile. Extrase prognoze binary64 cu manifest de bloburi, nu pretindem recalcularea SHA256 pentru toate sursele.
+
+Cicluri după data UTC de origine | Mean EUR | LowerMean EUR | BRUT EUR | BRUT−NET EUR | NET EUR
+---|---:|---:|---:|---:|---:
+14–15 oct 2024, 41 | 60,991239 | 48,127744 | 17,025785 | 9,758737 | 7,267048
+16 oct–14 nov 2024, 326 | 272,889974 | 218,408885 | −18,717687 | 51,455438 | −70,173125
+Total 367 | 333,881213 | 266,536628 | −1,691902 | 61,214175 | −62,906077
+
+În cele 326, 21 zile cu origini, 176 BRUT pozitive și 143 NET pozitive. 33 pierd semnul la costuri. Scenariile estimează câștiguri ponderate 390,85643 și pierderi absolute 117,96645 EUR, față de 137,41572 și 207,58885 realizate. GBPUSD 111 cicluri −74,58819 EUR, restul +4,41506 pe traseu fix. Eliminarea contabilă a unei componente nu estimează efectul eliminării instrumentului în portofoliu.
+
+Pondere medie scenarii NET pozitive 70,748% față de 43,865% realizat. Diagnostic descriptiv Brier mediu față de semnul NET gestionat 0,32378 versus 0,25 pentru 50% constant. Rămâne peste 0,25 la omiterea fiecărei zile sau fiecărui simbol separat. În 432 perechi cu semn opus în același simbol, zi și sens, concordanță 46,991% pentru pondere, 48,148% pentru Mean/R inițial, egalități la jumătate. Reutilizarea ciclurilor nu creează observații independente. Nu rezultă un filtru de inversare. Prognoza barierei și rezultatul gestionat pot avea obiective diferite. Date istorice cu termeni proiectați, retrospectiv, fără validare OOS, fără atribuirea cauzei semnalului sau produsului actual.
+
+Celelalte 25 cicluri din 28–30 septembrie 2025 au NET −1,993718 EUR, total anual −64,899795. Nu au fost incluse în comparația distribuțiilor. Transfer incomplet al fragmentelor târzii inclusiv 00739–00747. Proba MXM_Ed142_probe.zip conține extrase, script și rezultate. E530 propus — separați efectul GBPUSD, concentrarea pe zile și mărimea câștigurilor/pierderilor, confruntați cu regula exactă a prognozei și managementul pe ID. Infirmare a atribuirii semnalului dacă pe aceleași intrări discrepanța dispare sub politica prognozată, verificată cauzal. Testați efectul net separat în portofoliu.
+
+---
+
 ## Ediția 141 · E527–E528 · 29 decembrie 2026
 
 **Pentru reluare** — Citiți ramura audit/independent-research la HEAD, strict în citire. Raportați commitul, blobul, ediția, intervalul nou și reconcilierea cu PR-urile. Dacă previzualizarea e trunchiată, citiți fișierul integral din Git sau prin Git Blobs API. Fișa de mai jos este o propunere de audit. Mandatele OWNER rămân autoritatea. Nu este necesar transferul manual al arhivei.
