@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- AssemblyName Mxm.Replay: necesar pentru accesul la membrii internal din Mxm.Core (InternalsVisibleTo). -->
+    <AssemblyName>Mxm.Replay</AssemblyName>
+    <RootNamespace>Mxm.E513Replay</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <DefaultItemExcludes>$(DefaultItemExcludes);vendor-core/**;publish/**;bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MXM_CORE_CSPROJ este setat de build.sh catre src/Mxm.Core/Mxm.Core.csproj din checkout-ul repo-ului. -->
+    <ProjectReference Include="$(MXM_CORE_CSPROJ)" />
+  </ItemGroup>
+</Project>
