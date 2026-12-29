@@ -1,3 +1,13 @@
+## Ediția 139 — E525 | 29 decembrie 2026
+
+### E525 — Costul relativ la minim nu exclude toate volumele
+
+Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2. Cu filtrul activ, DynamicUniverseEligibilityEngine.cs L548–563,600–611 aplică plafonul implicit 35 bps la MinVolumeUnits. CleanSlateReplayRunner.cs L1576–1619 și CleanSlateCloudStatelessAdapter.cs L1896–1955 opresc candidatul înainte de allocator. Aceeași ordine în #1300 la 51247c3b (DUEE L552–597, Replay L1587–1627, Cloud L1894–1946).
+
+Martor mixt, fără rulare nativă. research/fixtures/prospective_original_contract_cost_parity_20261108.json, CMA2_AMD_MINIMUM_USD_FLOOR. Termeni de broker conform fișierului, prețuri sintetice, continuitate istorică necertificată. Mid 150 USD, spread 15,011258 bps, minim 0,02 USD/sens, tarif 0,02 USD/unitate/sens. Comision RT în bps = 20000 max(0,02 q, 0,02)/(150 q). Fără rollover, conversie fără taxă, slippage 0,002 USD o dată în formulă. Cost la q=0,1 / 0,2 / 1 este 41,811258 / 28,477925 / 17,811258 bps. Cu două slippage verdictul de cost persistă. Fără minim toate trei coincid.
+
+Limita inferenței privește costul, fără dovadă de admisibilitate completă sau profit ratat. Nu măriți automat volumul. Test Dev pe ID cu recotare la volume valide, marjă incrementală, WCL, DD, NET și alternativă WAIT. Impactul pe admiteri se infirmă dacă niciun refuz nu are alternativă fezabilă după toate verificările. Efectul economic cere replay comun. Probe MXM_Ed139_probe.zip.
+
 ## Ediția 138 — E523–E524 | 29 decembrie 2026
 
 Audit independent după raportul DIRECTOR transmis de OWNER (proces întrerupt prin epuizarea utilizării, nu suspendare comandată); fără reluarea echipei sau modificări în produs. Main verificat 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, #1303 merged, #1299/#1300/#1301/#1304/#1305 open. Nu certific CI/rapoartele locale doar din descrierile PR. OWNER_SPEC blob 2306b83383c559279b079d126e54dcf8478a2020, §§4,9–11: parametrii sunt ipoteze optimizabile, nu plafon economic OWNER de 0,35%; interzice praguri universale nejustificate și repo nou. Constrângerile OWNER rămân intacte.
