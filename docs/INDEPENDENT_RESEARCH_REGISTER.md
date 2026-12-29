@@ -1,3 +1,42 @@
+## Ediția 144 · E533–E534 · 29 decembrie 2026
+
+Continuitate E143, blob 42debecabd4e1cc7347225cc9b1fc6f94bf3c139. Main reverificat 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, OWNER_SPEC blob 2306b83383c559279b079d126e54dcf8478a2020 (§§1,3,8–11). Read-only operațional. Arhiva MXM_Ed143_probe.zip SHA256 f1c69f5c77dcb6107fb5b9dec411057a6a223d216436832a905be66160285b74, feedback blob 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 recalculat, detail.csv E529 (extrase binary64) și management E249. Aceleași 326 cicluri istorice modelate Calibrated H1 deschise după 15 oct 2024, nu produsul curent. E529/E530–532 rămân valabile. Fără evaluare nativă nouă, fără intervenție Grok sau relaxarea protecțiilor.
+
+### E533 · Scorul mai favorabil la fill se asociază cu închiderea protectoare ulterioară
+
+Diagnostic retrospectiv, extinde E529 prin legătura cu politica portofoliului. Ordonați 326 după L/R = LowerMeanEur din ROBUST_FILL_DISTRIBUTION_REVALIDATION împărțit la InitialRiskEur din feedback (nu ordinea exactă a alocatorului, nici probabilitate, nici R:R țintă/stop). Tie-break Id, cvartile prin floor(i*n/4). P = motiv terminal PROJECTED_GLOBAL_HELD_PENDING_PROTECTION.
+
+Grup | n | suma L € | NET € | P n | P NET € | NET rest € | R mediu € | L/R mediu | NET/R mediu
+---|---:|---:|---:|---:|---:|---:|---:|---:|---:
+Q1 |81|7,071471|4,270781|8|−4,617241|8,888022|11,258884|0,007599|0,003408
+Q2 |82|19,780877|−3,311675|15|−9,987515|6,675841|12,379981|0,019363|−0,005148
+Q3 |81|42,868296|−11,182095|21|−27,528604|16,346509|14,519843|0,036110|−0,007696
+Q4 |82|148,688241|−59,950136|23|−66,077773|6,127638|18,470274|0,091602|−0,025640
+
+Bazele de risc și selecția efectivă diferă între poziții; rezultatele rămân invers ordonate descriptiv și pe NET/R mediu, dar nu sunt efect cauzal atribuit scorului. 67 P; celelalte 259 NET +38,038010, nu alternativă executabilă. Baza zero cost nu repară Q4 (BRUT −40,49156, E529). În 80 grupuri simbol/zi UTC origine/sens, 272 perechi cu etichetă P opusă, scorul L/R mai mare în cazul P (egalitate 0,5) în 63,971%; p 61,949%, R 65,441%, L 64,338%. Pe 157 perechi cu același volum, L/R 61,146%; pe 74 cu max(R)/min(R)≤1,1, 63,514%. Omiterea fiecărui simbol separat dă L/R 59,444–67,956%; fiecărei zile 62,598–66,534%. Senioritatea poziției, ceasul, starea de portofoliu, condițiile pieței și durata pot diferi; perechile refolosesc poziții. Nu sunt teste de semnificație, model predictiv pentru P sau recomandare de inversare. Concordanța L/R față de semnul NET în aceleași grupuri este 48,380% (432 perechi); dacă se omit post hoc P devine 53,846% (273). Selecția pe rezultat ulterior nu demonstrează avantaj direcțional și nu permite excluderea viitoare a P.
+
+### E534 · Asocierea cu scorul este mai puternică pentru intervențiile după orizontul inițial
+
+Join cu cererea CLOSE globală unică pe fiecare ID, clock exact (E531). Grupuri cvartile L/R din E533:
+Q | P înainte/la OriginAt+H1: n, NET € | P ulterior: n, NET € | rest n
+---|---:|---:|---:
+Q1 |7; −2,875773|1; −1,741468|73
+Q2 |13; −8,570333|2; −1,417182|67
+Q3 |14; −19,685437|7; −7,843167|60
+Q4 |10; −16,939344|13; −49,138429|59
+
+Între P înainte/la termen și non-P, concordanță L/R 56,627% pe 166 perechi în același simbol/zi/sens, p 53,614%, R 67,470%; P ulterior vs non-P: L/R 75,472% pe 106, p 75%, R 62,264%. Durata necesară pentru a intra în categoria ulterioară introduce selecție. Sensibilitate descriptivă numai pe 154 cicluri cu ClosedAt>OriginAt+H1, dintre care 23 P ulterior și 131 non-P: 65 perechi comparabile, L/R și p 72,308%, R 56,923%. Acesta nu este risk set tick-complete, nu remediază confounding, nu poate fi folosit înainte de intrare și nu dovedește că HOLD a cauzat pierderea.
+
+Recorelare cod: [JointCycleCapital.cs L128–190,224–267](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L128-L190) blob 9b8b3b0383a40f65fadb9d31f05ff1ff0aada94b verificat din bytes E240. Istoric JointChoice aplică bugetul la starea curentă și alege LLog maxim, nu L/R; AllocateJoint reface bugetul după fiecare pending. [Program.cs L476–481,530–531](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L476-L481) poate lichida toate pozițiile la risc global ori peak necunoscut și păstrează max(RiskPerUnit vechi,nou) pentru succesor. E207–233 deja separă ramurile și recidivele; nu afirmăm că sunt erori în fiecare caz. E533–534 leagă scorul inițial de frecvența intervenției și durata. Nu echivalăm avantajul individual cu utilitatea incrementală realizată în politica comună.
+
+### Propunere de reconciliere executivă — nu un mandat nou
+
+OWNER_SPEC §3 cere comparatori și separarea amplitudinii, identificării, selecției, lifecycle și valorii EUR; §11 prioritizează edge NET, nu număr de PR/experimente. La reluare, în cadrul #1304 și al mandatelor compatibile: întâi reproduceți baza, incluzând zerourile și identitățile, apoi comparați prospectiv (1) direcția/amplitudinea și NET sub regula inițială exactă, pe toate originile observabile, inclusiv refuzuri, cu comparatori simpli deja disponibili, CASH separat; (2) pe aceleași intrări, payoff gestionat și traiectorie de risc în cartea comună; (3) comparați politica integrată cu o singură modificare justificată per braț, fără însumarea portofoliilor. Pentru P înainte/la/după H, reconciliați starea inițială, la succesor și înainte de cerere: equity, peak cunoscut/necunoscut, risc Held+Pending, risc rezidual, volume, alternative, prima divergență și fill. Nu înlocuiți guardul, nu optimizați pe eșantionul deja văzut. Infirmare: pe un test cronologic independent, ordonarea avantajului se îmbunătățește sub aceeași politică și relația cu P dispare după verificarea riscului și a datelor; dacă nu apare avantaj în testul barierei/endpointului la aceleași ceasuri, nu se promovează predictorul doar prin management. Dacă există avantaj individual dar nu marginal, investigați alocarea/managementul și starea comună; dacă nu există ofertă suficientă, investigați informație, mecanism și orizont, nu forțați HARD21. Nu este necesar un alt bot/repo. E496 arată deja 5/51 săptămâni complete ≥21 pentru Calibrated și niciuna simultan NET pozitivă; săptămâna incompletă pozitivă nu califică. Toate 392 cicluri: 367 în 2024, 25 în sept 2025, 297 în primele trei săptămâni active, nu 392 observații independente. Nu se dovedește că obiectivul OWNER este imposibil.
+
+Repere externe: [Spotware sample moving average](https://github.com/spotware/ctrader-algo-samples/blob/main/Robots/Moving%20Average%20Sample/Moving%20Average%20Sample/Moving%20Average%20Sample.cs) demonstrează implementarea de exemplu, nu profit; [backtesting oficial](https://help.ctrader.com/ctrader-algo/documentation/cbots/backtest-a-cbot/) separă testarea de tranzacții reale; [Bailey et al., Probability of Backtest Overfitting](https://ssrn.com/abstract=2326253) motivează controlul selecției multiple, nu estimează PBO pentru MXM. Folosiți comparatori în același motor și termeni; nu presupuneți că testul standard single-symbol certifică portofoliul MXM. Nicio promisiune de profit și niciun prag nou. Probe MXM_Ed144_probe.zip.
+
+---
+
 ## Ediția 143 · E530–E532 · 29 decembrie 2026
 
 Continuitate E142/E529: HEAD 4ca4bf349dd5ad4568e20f4afaf2aadb9a624f09, blob 0015a49c48b5d70940d63ce8e83d70b4004d4c45; fetch_file și fetch_blob identice, 5.756 linii. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2; #1299/#1300/#1301/#1305 open, #1304 draft open, #1303 merged, aceleași HEAD-uri ca E528. Nu se presupune checkpoint executiv final; fără activare Grok, cod/PR/main, rulare, ordine sau schimbarea protecțiilor. Arhive E142, E240, E243 și E249 recuperate în Library; reproducerea study.py E142 coincide textual cu result.txt. E243/E249 au SHA256 de arhivă conform registrului. Istoric modelat AnnualMonetaryBook Calibrated 49748176630, termeni proiectați, nu produs curent sau execuții broker. Cohorta principală este restul 326, date UTC de origine 16 oct–14 nov 2024, fără selecție pe semn. Toate H1. Sursa imutabilă 030ae7d002fbcce72d7acf1923bf9ec065624903, admissions index a5955650676808c5f05bb16e7b3e6b88e42c5255, feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri ac4479dc20cbe76891afcdf9b7863d3f9555863a (recalculate E142). Ponderi/scenarii extrase binary64 E529, nu se pretinde reverificarea fiecărui fragment integral în această ediție. Probe MXM_Ed143_probe.zip.
