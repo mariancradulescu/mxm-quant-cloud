@@ -607,6 +607,8 @@ jobs:
       - name: Shared verified read transport and all static dependent contract regression
         run: python -m research.common_source_assurance --contract github_read_transport
       - run: python -m research.owner_stabilization_source_readback check
+      - name: D3b public contract terms leak guard, pinned provenance, sealed Dev bars and OOS guard (network-free)
+        run: python -m unittest research.test_mxm_public_contract_terms -v
       - run: python -m unittest research.test_intermarket_transmission -v
       - run: python -m unittest research.test_integrated_predictive_funded -v
       - run: python -m unittest research.test_rcp1 -v

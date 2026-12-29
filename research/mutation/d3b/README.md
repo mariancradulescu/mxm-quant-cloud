@@ -1,0 +1,19 @@
+# D3b mutation check (PR #1303)
+
+Reproducible mutation testing of the guards in `research/mxm_public_contract_terms.py` against
+`research.test_mxm_public_contract_terms`.
+
+Exact command, run from the repository root (Python 3.12+ with `pip install -r research/requirements.txt`):
+
+```
+python research/mutation/d3b/run_mutants.py --out /tmp/d3b-mutants.json
+```
+
+- `mutants.py` holds the definitions: T7-01..T7-16 (from audit a94fb7b7, section 8), N-01..N-26 (remediation
+  mutants for 61e28e77) and A-06, A-06b, A-22 (reservations of audit 61e28e77). In total that's 45 mutants.
+- Exit code 0 means the baseline is green and every mutant is applied and KILLED. 1 means at least one mutant
+  SURVIVED or was NOT_APPLIED. 2 means the baseline is red. 3 means the restore failed.
+- The target file is restored byte-for-byte after every run, and its sha256 is checked. Nothing is committed.
+- Network-free: only synthetic fixtures and a per-process test RSA key. No custody key and no broker data.
+- T7-16 (rawBarsPublished = emit flag) is a defect under the DIRECTOR decision: clear output never contains raw
+  bars.
