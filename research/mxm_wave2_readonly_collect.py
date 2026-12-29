@@ -39,10 +39,14 @@ Safety:
   * every D1/D2 run also captures the D3 contract terms + account fields
     (ProtoOATraderReq / ProtoOAAssetListReq, both in the read-only allowlist) so one
     collection run is self-contained for the offline evaluation;
-  * D3b public_contract_terms (Dev): identical strict D3 capture into the unchanged sealed envelope, plus
-    ProtoOASymbol distance/rollover fields, ProtoOALightSymbol baseAsset and ProtoOAGetDynamicLeverageByIDReq
-    tiers (already allowlisted), and ONE clear allowlist-only file public/public_contract_terms.json built and
-    leak-guarded by research.mxm_public_contract_terms (fail closed; account identifiers are forbidden values).
+  * D3b public_contract_terms (Dev): the strict D3 capture sealed exactly like D3 (the D3b-only extra captures
+    below land in the sealed contract_specs.json; the sealed collection-status.json carries NO account identifier:
+    forbidden public values are kept out of the status in a process-local list), plus ProtoOASymbol
+    distance/rollover fields, ProtoOALightSymbol baseAsset and ProtoOAGetDynamicLeverageByIDReq tiers (already
+    allowlisted), and ONE clear allowlist-only file public/public_contract_terms.json built and leak-guarded by
+    research.mxm_public_contract_terms (fail closed; account identifiers are forbidden values; their salted hashes
+    go to $RUNNER_TEMP for the check-tree step, never into --out). That clear file is uploaded inside the artifact
+    mxm-broker-readonly-collection.
     The D3/D1/D2 lanes are byte-for-byte unchanged in behaviour;
   * known limits: see research/WAVE2_HOOKS_DISCLOSURES.md (300-minute workflow timeout,
     <= 400-day tick chunks, D1-only OOS evaluation, BTC/ETH swap exclusion).
@@ -536,18 +540,27 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
     }
 
 
+_FORBIDDEN_PUBLIC_VALUES: list = []
+
+
 def write_public_terms(plain: Path, out: Path, forbidden) -> dict:
     """D3b: allowlist-only clear contract terms; leak guard runs BEFORE anything is written (fail closed)."""
     from research.mxm_public_contract_terms import (PUBLIC_TERMS_FILE, PublicTermsLeak, build_public_terms,
-                                                    validate_public_terms)
+                                                    default_forbidden_hashes_path, derive_forbidden_values,
+                                                    record_forbidden_values, validate_public_terms)
     src = plain / "contract_specs.json"
     if not src.is_file():
         raise CollectionFailure("MXM_PUBLIC_TERMS_SOURCE_MISSING")
-    doc = build_public_terms(json.loads(src.read_text()))
+    specs = json.loads(src.read_text())
+    forbidden = sorted({str(x) for x in forbidden} | set(derive_forbidden_values(specs)))
+    doc = build_public_terms(specs)
     try:
         validate_public_terms(doc, forbidden)
     except PublicTermsLeak as exc:
         raise CollectionFailure("MXM_PUBLIC_TERMS_LEAK_GUARD:" + str(exc)) from None
+    hashes = default_forbidden_hashes_path()
+    if hashes is not None:  # salted hashes for the check-tree step; outside --out, never uploaded
+        record_forbidden_values(forbidden, hashes)
     dst = out / PUBLIC_TERMS_FILE
     write_json(dst, doc)
     return {"file": PUBLIC_TERMS_FILE, "sha256": sha256_file(dst), "schema": doc["schema"],
@@ -718,7 +731,8 @@ def run_collection(args, plan, out: Path, plain: Path) -> dict:
                 broker, plan, ids, plain, strict=(plan["mode"] in STRICT_TERMS_MODES)
             )
         if plan["mode"] == "public_contract_terms":
-            status["forbiddenPublicValues"] = list(getattr(broker, "forbidden_public_values", lambda: [])())
+            # INF-1: identifiers never enter the (sealed) status; kept process-local for the public leak guard only
+            _FORBIDDEN_PUBLIC_VALUES[:] = list(getattr(broker, "forbidden_public_values", lambda: [])())
         if plan["mode"] == "h1_m5_bid_ask":
             status["result"] = collect_bars_from_ticks(broker, plan, ids, plain, budget)
         elif plan["mode"] == "full_session_ticks":
@@ -800,9 +814,11 @@ def main(argv=None) -> int:
     _ACTIVE_PLAIN.append(plain)
     install_signal_handlers()
     keep = args.keep_plain or args.no_seal
+    _FORBIDDEN_PUBLIC_VALUES.clear()
     try:
         status = run_collection(args, plan, out, plain)
-        forbidden = status.pop("forbiddenPublicValues", [])
+        status.pop("forbiddenPublicValues", None)
+        forbidden = list(_FORBIDDEN_PUBLIC_VALUES)
         if plan["mode"] == "public_contract_terms":
             status["publicTerms"] = write_public_terms(plain, out, forbidden)
         if args.no_seal:
