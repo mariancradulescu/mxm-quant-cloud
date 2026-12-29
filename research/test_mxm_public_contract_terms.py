@@ -628,5 +628,89 @@ class DevBarsCsvTest(unittest.TestCase):
             pct.validate_dev_bars_csv(self.HDR + ",accountId\n", "SOLUSD")
 
 
+class ReservationsTest(unittest.TestCase):
+    """Re-audit 61e28e77 reservations: A-06 (pin before key), A-22 (SHA256SUMS check), N-4 (no secret in the
+    provenance step)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="d3b-res-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_pin_gate_runs_before_key_is_read(self):  # A-06
+        zp = self.tmp / "forged.zip"
+        with zipfile.ZipFile(zp, "w") as z:
+            z.writestr("chunk-000/manifest.json", "{}")
+        reads = []
+        real_get = os.environ.get
+
+        def spy(k, d=None):
+            if k == "R3_CUSTODY_PRIVATE_KEY_PEM":
+                reads.append(k)
+            return real_get(k, d)
+
+        with mock.patch.dict(os.environ, {"R3_CUSTODY_PRIVATE_KEY_PEM": ""}):
+            for call in (lambda: pct.decrypt_existing(zp, "17000000001", self.tmp / "o1"),
+                         lambda: pct.decrypt_existing(zp, "17854659082", self.tmp / "o2"),
+                         lambda: pct.market_summary([("17000000001", zp)], self.tmp / "o3",
+                                                    1_730_332_800_000, 1_727_740_800_000),
+                         lambda: pct.market_summary([("17922364931", zp)], self.tmp / "o4",
+                                                    1_730_332_800_000, 1_727_740_800_000)):
+                with mock.patch.object(pct.os.environ, "get", side_effect=spy):
+                    with self.assertRaises(pct.PublicTermsLeak) as cm:
+                        call()
+                self.assertIn(_code(cm), ("ARTIFACT_NOT_PINNED", "ARTIFACT_DIGEST_PIN_MISMATCH"))
+                self.assertEqual(reads, [], "custody key was read before the provenance pin")
+        for o in ("o1", "o2", "o3", "o4"):
+            self.assertFalse((self.tmp / o).exists())
+
+    def _upload_tree(self, name):
+        root = self.tmp / name
+        (root / "public").mkdir(parents=True)
+        (root / "revision.txt").write_text("a" * 40 + "\n")
+        doc = {"schema": pct.MARKET_SUMMARY_SCHEMA, "readOnly": True, "orders": 0, "rawBarsPublished": False,
+               "symbols": []}
+        (root / "public" / "public_market_summary.json").write_text(json.dumps(doc))
+        lines = []
+        for rel in ("public/public_market_summary.json", "revision.txt"):
+            lines.append("%s  ./%s" % (_sha((root / rel).read_bytes()), rel))
+        return root, lines
+
+    def _guard(self, root):
+        with redirect_stderr(io.StringIO()):
+            return pct.check_tree(root, "public-upload", None)
+
+    def test_public_upload_sha256sums_is_verified(self):  # A-22
+        root, lines = self._upload_tree("good")
+        (root / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+        self.assertEqual(self._guard(root), 0)
+        bad_cases = {
+            "wrong-hash": ["0" * 64 + lines[0][64:], lines[1]],
+            "missing-file": lines + ["%s  ./public/absent.json" % ("1" * 64)],
+            "malformed": ["not a sha256 line"],
+            "traversal": ["%s  ./../evil" % ("2" * 64)],
+        }
+        for name, body in bad_cases.items():
+            root, _ = self._upload_tree(name)
+            (root / "SHA256SUMS").write_text("\n".join(body) + "\n")
+            self.assertEqual(self._guard(root), 1, name)
+            self.assertEqual([p for p in root.rglob("*") if p.is_file()], [], name)
+
+    def test_custody_provenance_step_has_no_secret(self):  # N-4
+        wf = (ROOT / ".github" / "workflows" / "mxm-broker-readonly-collection.yml").read_text()
+        steps = wf.split("\n      - ")
+        prov = [s for s in steps if "verify-provenance" in s and "decrypt-existing" not in s]
+        self.assertGreaterEqual(len(prov), 2)  # plan self-check + custody job
+        for s in prov:
+            self.assertNotIn("secrets.", s)
+        dec = [s for s in steps if "decrypt-existing" in s]
+        self.assertEqual(len(dec), 1)
+        self.assertNotIn("gh api", dec[0])
+        self.assertIn("verified-ids.txt", dec[0])
+        verify = (ROOT / ".github" / "workflows" / "verify.yml").read_text()
+        self.assertIn("python -m unittest research.test_mxm_public_contract_terms -v", verify)
+
+
 if __name__ == "__main__":
     unittest.main()
