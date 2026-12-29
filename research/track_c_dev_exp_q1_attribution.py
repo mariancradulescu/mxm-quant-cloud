@@ -685,6 +685,9 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     if exp_wave2a_passive_observer and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1_passive or exp_ab_2x2 or exp_ab_c1_combined
                                         or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic or exp_ab_c1_v5):
         raise SystemExit("MXM_WAVE2A_OBSERVER_EXCLUDES_OTHER_OPT_INS")
+    if exp_wave2a_passive_observer and not exp_universe_supplement_dev:
+        # the gated primary arm is FIXED in code to W2A_observer_UX (preregistration P1); no input can select another primary
+        raise SystemExit("MXM_WAVE2A_PRIMARY_ARM_REQUIRES_EXP_UX")
     # EXP-AB+C1 V5: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 opt-in (checked first, fail-closed)
     if exp_ab_c1_v5 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic):
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_PRIOR_EXP_AB_AND_ED60_OPT_INS")
@@ -1031,6 +1034,8 @@ def wave2a_arms(with_ux: bool) -> tuple[dict[str, Any], ...]:
 
 def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dict[str, Any]:
     from research import wave2a_passive_observer_reading as W2A
+    if not with_ux:
+        raise SystemExit("MXM_WAVE2A_PRIMARY_ARM_REQUIRES_EXP_UX")
     sha = lambda aid, n: hashlib.sha256((stage / aid / n).read_bytes()).hexdigest()
     arms_out: dict[str, Any] = {}
     for arm in wave2a_arms(with_ux):
@@ -1059,13 +1064,18 @@ def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dic
                          "engines": t.get("engines"), "registered": t.get("registered"), "matured": t.get("matured"),
                          "pendingAtEnd": t.get("pendingAtEnd"), "staleDropped": t.get("staleDropped"),
                          "maxOutcomeCloseUtcMs": t.get("maxOutcomeCloseUtcMs")}
-    primary = "W2A_observer_UX" if with_ux else "W2A_observer_C25"
+    primary = W2A.PRIMARY_ARM  # fixed in code (P1), never chosen by a dispatch input
+    if primary not in arms_out:
+        raise SystemExit("MXM_WAVE2A_ARM_MISSING:" + primary)
     for aid in arms_out:
         arms_out[aid]["gatedFamily"] = aid == primary  # only the primary (widest-universe) arm is gated; the other is informational
     return {"schema": W2A.SCHEMA, "scope": "DEV_WAVE2EVAL_ONLY", "primaryArm": primary, "arms": arms_out,
             "passingCells": arms_out[primary]["reading"]["passingCells"],
             "rc2Reading": arms_out[primary]["reading"]["rc2Reading"],
             "cryptoBatch3": arms_out[primary]["reading"]["cryptoBatch3"],
+            "outcome": arms_out[primary]["reading"]["outcome"], "preregistrationSha256": W2A.preregistration_sha256(),
+            "rerunPolicy": {"maxReruns": W2A.MAX_RERUNS, "rerunnableTechnicalCodes": list(W2A.RERUNNABLE_TECHNICAL_CODES),
+                            "nonRerunnableCodes": list(W2A.NON_RERUNNABLE_CODES), "forbiddenChanges": list(W2A.FORBIDDEN_CHANGES)},
             "oos_rows_seen": 0, "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED"}
 
 

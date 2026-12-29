@@ -7,15 +7,20 @@ no portfolio simulation, no EUR figure, no decision. Economic status is ALWAYS U
 
 Preregistered gate (fixed BEFORE any Dev observation, no tuning on data):
   a cell (engine, class, H) of the PRIMARY observer arm passes iff
-    1. Holm step-down (alpha = 0.05, family = every connected (engine, observed H) x every asset class present in the
-       observed roster, fixed by roster/classes only) rejects H0: IC <= IC_req(class, H), one-sided Fisher-z test on the
-       NON-OVERLAP sample (n_eff = nEffNonOverlap; p = 1 when n_eff < MIN_NEFF or IC undefined);
+    1. Holm step-down (alpha = 0.05, FIXED family = every connected (engine, observed H) x all 7 preregistered classes = 126;
+       absent cells carry p = 1) rejects H0: IC <= IC_req(class, H), one-sided Fisher-z test on the pooled NON-OVERLAP sample
+       with the CONSERVATIVE cross-symbol n_eff = nTimeBlocksNonOverlap (distinct floor(decision/H) blocks; audit M-1: the
+       per-symbol non-overlap count is anti-conservative under cross-sectional correlation); p = 1 when n_eff < MIN_NEFF or IC undefined;
     2. IC_nonOverlap > IC_req(class, H);
     3. IC_nonOverlap > 0 in BOTH segments 2024Q4 and 2025 (same sign, disjoint segments).
 IC_req(class, H): median over the class's symbols of IC_req = cost_H / (0.8 * sigma_H) in RC-2 section 5
 (team/quant-rc2-signal-magnitude-hard21.md, sha256 05569ee7...), excluding SOLUSD/XRPUSD/ADAUSD/DOGEUSD (broker terms
 PENDING_BROKER_COLLECTION: collected read-only by MXM COORDINATOR, see CRYPTO_BATCH3_COLLECTION; not readable in Dev until the
-artefacts are sealed/released). USDHKD (peg) is kept in FxMinorOrCross. Unknown class => not gateable (p = 1).
+artefacts are sealed/released); natively they are aggregated in their own class PendingBrokerCollection (never gated,
+reported separately). USDHKD (peg) is kept in FxMinorOrCross. Unknown class => not gated, reported in unknownClassSymbols / ungatedCells.
+Primary arm fixed in code (PRIMARY_ARM); outcomes A/B/C/D and the rerun policy are in classify_outcome / rerun_decision; P7.2 and P7.4
+kill-switches are in validate_telemetry / verify_artifact. Differences vs Mxm.Core: none economic (no EUR, no ledger); IC is reconciled
+with the native C# sums (IC_RECONCILE_TOL).
 OWNER permanent rule (2026-12-29): missing broker terms are never "unknown", only "not yet collected/readable":
 PENDING_BROKER_COLLECTION is NOT a final state. While PENDING no cell may be declared fundable for those symbols; the
 statistical gate (family, Holm, IC_req table) is unchanged by the PENDING state. After sealing, fundability at 300 EUR is
@@ -161,9 +166,67 @@ def holm(pvals: list[float], alpha: float = ALPHA) -> list[bool]:
     return rej
 
 
-def preregistered_family(classes: list[str]) -> list[tuple[str, str, int]]:
-    cls = sorted(c for c in set(classes) if c in IC_REQ)
-    return [(e, c, h) for e in sorted(ENGINE_OBSERVED_HORIZONS) for h in ENGINE_OBSERVED_HORIZONS[e] for c in cls]
+PRIMARY_ARM = "W2A_observer_UX"  # fixed in code (P1); the reading fails closed if this arm is absent (never chosen by an input)
+GATE_NEFF_FIELD = "nTimeBlocksNonOverlap"  # M-1: conservative cross-symbol n_eff = distinct floor(decision/H) blocks of the pooled non-overlap sample
+PENDING_CLASS = "PendingBrokerCollection"  # native class of SOL/XRP/ADA/DOGE (never gated, reported separately)
+SEG_2024Q4_START_MS = 1_727_740_800_000  # 2024-10-01T00:00:00Z (= Wave2APassiveObserver.Seg2024Q4StartMs)
+SEG_2025_START_MS = 1_735_689_600_000  # 2025-01-01T00:00:00Z (= Wave2APassiveObserver.Seg2025StartMs)
+FAMILY_SIZE = 126  # 18 (engine, H) pairs x 7 classes, FIXED (absent classes / cells carry p = 1)
+# Outcome B vs C (P8, disjoint by construction): B needs a Holm rejection (same family, alpha) of H0: IC <= 0 on the time-block n_eff plus
+# IC > 0 in both segments. "IC ~ 0" (subtype C0) = every testable cell has |IC| < IC_ZERO_ABS = half of the SMALLEST break-even IC_req of
+# the preregistered table (min IC_REQ = 0.025, EquityCfd H24): such an IC cannot reach break-even even if the round-trip cost were halved.
+IC_ZERO_ABS = 0.0125
+MAX_RERUNS = 1  # outcome D: at most ONE rerun, only for a documented technical cause listed below, with the SAME preregistration sha256
+RERUNNABLE_TECHNICAL_CODES = (
+    "MXM_WAVE2A_RUN_INVALID", "MXM_WAVE2A_RUN_VALIDITY_MISSING", "MXM_WAVE2A_RUN_VALIDITY_NOT_RECONCILED", "MXM_WAVE2A_ARM_MISSING",
+    "MXM_WAVE2A_FLAG_NOT_ISOLATED", "MXM_WAVE2A_ENGINE_SET_MISMATCH", "MXM_WAVE2A_ENGINE_HORIZONS_MISMATCH", "MXM_WAVE2A_NOT_DECISION_NEUTRAL",
+    "MXM_WAVE2A_IC_NOT_RECONCILED_WITH_NATIVE", "MXM_WAVE2A_NEFF_NOT_RECONCILED_WITH_NATIVE", "MXM_WAVE2A_TELEMETRY_SCHEMA",
+    "MXM_WAVE2A_PENDING_SYMBOL_NOT_ISOLATED", "MXM_WAVE2A_ARTIFACT_SHA256SUMS_MISMATCH", "MXM_WAVE2A_ARTIFACT_MEMBER_MISSING",
+    "MXM_WAVE2A_ARTIFACT_REVISION_MISMATCH", "MXM_WAVE2A_ARTIFACT_NATIVE_EXIT_NONZERO", "MXM_WAVE2A_INFRA_FAILURE")
+NON_RERUNNABLE_CODES = ("MXM_EXP_Q1_OOS_ROW_SEEN", "MXM_WAVE2A_OUTCOME_AFTER_DEV_END", "MXM_WAVE2A_OUTCOME_AFTER_WINDOW_END",
+                        "MXM_WAVE2A_ARTIFACT_OOS_ROWS_SEEN", "MXM_WAVE2A_NOT_PASSIVE", "MXM_WAVE2A_SCOPE_OR_VERDICT")
+ALLOWED_REPAIRS = ("fix of the documented technical defect only (engine exception, wiring, artefact/infra failure), in a reviewed PR",)
+FORBIDDEN_CHANGES = ("ALPHA", "MIN_NEFF", "GATE_NEFF_FIELD", "IC_REQ", "family / FAMILY_SIZE", "ENGINE_OBSERVED_HORIZONS", "PRIMARY_ARM",
+                     "workflow inputs / window / segments", "IC_ZERO_ABS / outcome rules", "MAX_RERUNS", "any threshold after seeing Dev data")
+
+
+def preregistration_sha256() -> str:
+    """Fingerprint of every preregistered constant; a rerun (outcome D) must reproduce it exactly."""
+    import hashlib
+    import json
+    doc = {"alpha": ALPHA, "minNeff": MIN_NEFF, "gateNeffField": GATE_NEFF_FIELD, "horizons": list(HORIZONS),
+           "icReq": {c: {str(h): v for h, v in d.items()} for c, d in IC_REQ.items()},
+           "engines": {e: list(h) for e, h in ENGINE_OBSERVED_HORIZONS.items()}, "familySize": FAMILY_SIZE, "primaryArm": PRIMARY_ARM,
+           "segments": [SEG_2024Q4_START_MS, SEG_2025_START_MS], "icZeroAbs": IC_ZERO_ABS, "maxReruns": MAX_RERUNS,
+           "rerunnable": list(RERUNNABLE_TECHNICAL_CODES), "nonRerunnable": list(NON_RERUNNABLE_CODES),
+           "pending": [list(CRYPTO_BATCH3), PENDING_CLASS], "rc2Sha256": RC2_REPORT_SHA256}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def gate_n_eff(seg: dict[str, Any]) -> int:
+    """M-1: the gate's n_eff is the cross-symbol time-block count, NOT the pooled per-symbol non-overlap count."""
+    return int((seg or {}).get(GATE_NEFF_FIELD) or 0)
+
+
+def cell_p_value(seg: dict[str, Any], ic_req: float | None) -> float:
+    return one_sided_p((seg or {}).get("icNonOverlap"), gate_n_eff(seg), ic_req)
+
+
+def preregistered_family() -> list[tuple[str, str, int]]:
+    """FIXED family: every connected (engine, observed H) x all 7 preregistered classes = 126 tests (absent ones carry p = 1)."""
+    return [(e, c, h) for e in sorted(ENGINE_OBSERVED_HORIZONS) for h in ENGINE_OBSERVED_HORIZONS[e] for c in sorted(IC_REQ)]
+
+
+def kill_switch_reasons(t: dict[str, Any]) -> list[str]:
+    """P7.2 recomputed from the raw telemetry (independent of the native runValid flag)."""
+    reasons = []
+    if int(t.get("registered") or 0) <= 0:
+        reasons.append("REGISTERED_ZERO")
+    for e, v in (t.get("engines") or {}).items():
+        v = v or {}
+        if int(v.get("runtimeErrors") or 0) > 0 or v.get("disabledAfterError") is True:
+            reasons.append("ENGINE_RUNTIME_ERROR:%s:%s" % (e, v.get("firstErrorType") or "?"))
+    return reasons
 
 
 def validate_telemetry(t: dict[str, Any], window_end_ms: int | None = None) -> None:
@@ -184,6 +247,17 @@ def validate_telemetry(t: dict[str, Any], window_end_ms: int | None = None) -> N
     for e, hs in ENGINE_OBSERVED_HORIZONS.items():
         if tuple(eng[e].get("observedHorizonsHours") or ()) != hs:
             raise SystemExit("MXM_WAVE2A_ENGINE_HORIZONS_MISMATCH:" + e)
+    # P7.2 kill-switches, in code: registered == 0 or any engine exception => INVALID (native flag must agree with the recomputation)
+    reasons = kill_switch_reasons(t)
+    if "runValid" not in t or "invalidReasons" not in t:
+        raise SystemExit("MXM_WAVE2A_RUN_VALIDITY_MISSING")
+    if t["runValid"] is not (not reasons) or sorted(t["invalidReasons"] or []) != sorted(reasons):
+        raise SystemExit("MXM_WAVE2A_RUN_VALIDITY_NOT_RECONCILED")
+    if reasons:
+        raise SystemExit("MXM_WAVE2A_RUN_INVALID:" + ";".join(reasons))
+    for r in (t.get("symbolsObserved") or []):
+        if r.get("symbol") in CRYPTO_BATCH3 and r.get("assetClass") != PENDING_CLASS:
+            raise SystemExit("MXM_WAVE2A_PENDING_SYMBOL_NOT_ISOLATED:" + str(r.get("symbol")))
     for c in t.get("cells") or []:
         if c.get("horizonHours") not in ENGINE_OBSERVED_HORIZONS.get(c.get("engine"), ()):
             raise SystemExit("MXM_WAVE2A_CELL_HORIZON_NOT_OBSERVED")
@@ -193,14 +267,16 @@ def validate_telemetry(t: dict[str, Any], window_end_ms: int | None = None) -> N
                 raise SystemExit("MXM_WAVE2A_IC_NOT_RECONCILED_WITH_NATIVE")
             if int((s.get("sumsNonOverlap") or {}).get("n") or 0) != int(s.get("nEffNonOverlap") or 0):
                 raise SystemExit("MXM_WAVE2A_NEFF_NOT_RECONCILED_WITH_NATIVE")
+            if int(s.get(GATE_NEFF_FIELD) or 0) > int(s.get("nEffNonOverlap") or 0):
+                raise SystemExit("MXM_WAVE2A_NEFF_NOT_RECONCILED_WITH_NATIVE")
 
 
 def crypto_batch3_status(t: dict[str, Any]) -> dict[str, Any]:
     seen = {r["symbol"]: r.get("assetClass") for r in (t.get("symbolsObserved") or [])}
-    return {s: {"inDevBars": s in seen, "brokerTerms": CRYPTO_BATCH3_TERMS_SOURCE, "funding": CRYPTO_BATCH3_STATUS,
+    return {s: {"inDevBars": s in seen, "observedClass": seen.get(s), "brokerTerms": CRYPTO_BATCH3_TERMS_SOURCE, "funding": CRYPTO_BATCH3_STATUS,
                 "finalState": False, "fundableAt300Eur": None, "fundabilityDeclarable": False,
                 "collection": dict(CRYPTO_BATCH3_COLLECTION), "recalculationAfterSealing": dict(FUNDABILITY_RECALC_RULE),
-                "excludedFromIcReqDerivation": True} for s in CRYPTO_BATCH3}
+                "excludedFromIcReqDerivation": True, "excludedFromGatedFamily": True} for s in CRYPTO_BATCH3}
 
 
 def pending_symbols_by_class(t: dict[str, Any]) -> dict[str, list[str]]:
@@ -211,52 +287,215 @@ def pending_symbols_by_class(t: dict[str, Any]) -> dict[str, list[str]]:
     return {k: sorted(v) for k, v in out.items()}
 
 
-def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[str, Any]:
-    validate_telemetry(t, window_end_ms)
-    classes = [r.get("assetClass") for r in (t.get("symbolsObserved") or [])]
-    family = preregistered_family(classes)
+def _cell_summary(c: dict[str, Any], reason: str) -> dict[str, Any]:
+    a = (c.get("segments") or {}).get("ALL") or {}
+    return {"engine": c.get("engine"), "assetClass": c.get("assetClass"), "horizonHours": c.get("horizonHours"), "gated": False,
+            "reason": reason, "nOverlapping": a.get("nOverlapping"), "nEffNonOverlap": a.get("nEffNonOverlap"),
+            "nTimeBlocks": a.get(GATE_NEFF_FIELD), "icNonOverlap": a.get("icNonOverlap"),
+            "ic2024Q4": ((c.get("segments") or {}).get("2024Q4") or {}).get("icNonOverlap"),
+            "ic2025": ((c.get("segments") or {}).get("2025") or {}).get("icNonOverlap"), "meanSignTradeNetBps": a.get("meanSignTradeNetBps")}
+
+
+def _rows_and_rejections(t: dict[str, Any]) -> tuple[list[dict[str, Any]], list[bool], list[bool]]:
+    family = preregistered_family()
     cells = {(c["engine"], c["assetClass"], int(c["horizonHours"])): c for c in (t.get("cells") or [])}
-    rows, pvals = [], []
+    rows, pvals, p0 = [], [], []
     for key in family:
         e, cls, h = key
         req = IC_REQ[cls][h]
         segs = (cells.get(key) or {}).get("segments") or {}
         a = segs.get("ALL") or {}
-        ic, n = a.get("icNonOverlap"), int(a.get("nEffNonOverlap") or 0)
+        ic, n, tb = a.get("icNonOverlap"), int(a.get("nEffNonOverlap") or 0), gate_n_eff(a)
         ic_q4, ic_25 = (segs.get("2024Q4") or {}).get("icNonOverlap"), (segs.get("2025") or {}).get("icNonOverlap")
-        p = one_sided_p(ic, n, req)
+        p = cell_p_value(a, req)
+        pz = cell_p_value(a, 0.0)
         pvals.append(p)
-        tb = int(a.get("nTimeBlocksNonOverlap") or 0)
+        p0.append(pz)
         rows.append({"engine": e, "assetClass": cls, "horizonHours": h, "icReq": req, "icNonOverlap": ic, "nEffNonOverlap": n,
-                     "icLcb95": ic_lcb95(ic, n), "icOverlapping": a.get("icOverlapping"), "nOverlapping": a.get("nOverlapping"),
-                     "nTimeBlocks": tb, "icLcb95TimeBlocks": ic_lcb95(ic, tb),
+                     "nTimeBlocks": tb, "nEffGate": tb, "icLcb95TimeBlocks": ic_lcb95(ic, tb),
+                     "icLcb95PooledNonOverlapInformative": ic_lcb95(ic, n),
+                     "icOverlapping": a.get("icOverlapping"), "nOverlapping": a.get("nOverlapping"),
                      "calibrationSlope": a.get("calibrationSlopeNonOverlap"), "hitRate": a.get("hitRate"),
                      "meanSignTradeNetBps": a.get("meanSignTradeNetBps"), "meanCostBps": a.get("meanCostBps"),
-                     "quintiles": a.get("quintiles"), "ic2024Q4": ic_q4, "ic2025": ic_25, "pOneSided": p})
-    rej = holm(pvals)  # Holm is computed BEFORE and independently of the PENDING_BROKER_COLLECTION annotation (unchanged family)
+                     "quintiles": a.get("quintiles"), "ic2024Q4": ic_q4, "ic2025": ic_25, "pOneSided": p, "pOneSidedIcAboveZero": pz})
+    return rows, holm(pvals), holm(p0)
+
+
+def _strip_pending(t: dict[str, Any]) -> dict[str, Any]:
+    u = dict(t)
+    u["symbolsObserved"] = [r for r in (t.get("symbolsObserved") or []) if r.get("symbol") not in CRYPTO_BATCH3]
+    u["cells"] = [c for c in (t.get("cells") or []) if c.get("assetClass") != PENDING_CLASS]
+    return u
+
+
+def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[str, Any]:
+    validate_telemetry(t, window_end_ms)
+    family = preregistered_family()
+    if len(family) != FAMILY_SIZE:
+        raise SystemExit("MXM_WAVE2A_FAMILY_SIZE")
+    rows, rej, rej0 = _rows_and_rejections(t)  # Holm over the FIXED family, independent of PENDING / unknown symbols
     pending = pending_symbols_by_class(t)
     passing = []
-    for r, hr in zip(rows, rej):
+    for r, hr, h0 in zip(rows, rej, rej0):
         same = r["ic2024Q4"] is not None and r["ic2025"] is not None and r["ic2024Q4"] > 0 and r["ic2025"] > 0
         r["holmRejected"] = hr
+        r["holmRejectedIcAboveZero"] = h0
         r["sameSignBothSegments"] = same
         r["passes"] = bool(hr and r["icNonOverlap"] is not None and r["icNonOverlap"] > r["icReq"] and same)
-        r["passesConservativeTimeBlockBound"] = bool(r["passes"] and r["icLcb95TimeBlocks"] is not None and r["icLcb95TimeBlocks"] > r["icReq"])
-        # Statistical pass != fundable. Symbols PENDING_BROKER_COLLECTION in this class can never be declared fundable here.
-        r["pendingBrokerCollectionSymbols"] = pending.get(r["assetClass"], [])
+        r["passesConservativeTimeBlockBound"] = r["passes"]  # the time-block bound IS the gate since M-1 (kept for schema continuity)
+        r["pendingBrokerCollectionSymbols"] = pending.get(r["assetClass"], [])  # always [] since PENDING symbols have their own class
         r["fundabilityDeclaredForPendingSymbols"] = False
         if r["passes"]:
             passing.append({k: r[k] for k in ("engine", "assetClass", "horizonHours")})
-    return {"schema": SCHEMA, "gate": {"alpha": ALPHA, "minNeff": MIN_NEFF, "test": "one-sided Fisher z, H0: IC <= IC_req, non-overlap n_eff",
-                                       "multiplicity": "Holm step-down over the whole preregistered family", "familySize": len(family),
+    observed = [(r.get("symbol"), r.get("assetClass")) for r in (t.get("symbolsObserved") or [])]
+    unknown = sorted(s for s, c in observed if c not in IC_REQ and c != PENDING_CLASS)
+    ungated_classes: dict[str, list[str]] = {}
+    for s, c in observed:
+        if c not in IC_REQ:
+            ungated_classes.setdefault(str(c), []).append(s)
+    ungated_cells = [_cell_summary(c, "PENDING_BROKER_COLLECTION" if c.get("assetClass") == PENDING_CLASS else "CLASS_NOT_IN_PREREGISTERED_TABLE")
+                     for c in (t.get("cells") or []) if c.get("assetClass") not in IC_REQ]
+    cb = crypto_batch3_status(t)
+    pend_in_gated = sorted(s for s, c in observed if s in CRYPTO_BATCH3 and c in IC_REQ)
+    no_fundable = (all(r["fundabilityDeclaredForPendingSymbols"] is False for r in rows)
+                   and all(v["fundabilityDeclarable"] is False and v["fundableAt300Eur"] is None for v in cb.values())
+                   and not pend_in_gated and not any(p["assetClass"] == PENDING_CLASS for p in passing))
+    ref = _rows_and_rejections(_strip_pending(t))
+    holm_unchanged = ([(r["engine"], r["assetClass"], r["horizonHours"], r["pOneSided"]) for r in rows] ==
+                      [(r["engine"], r["assetClass"], r["horizonHours"], r["pOneSided"]) for r in ref[0]] and rej == ref[1] and rej0 == ref[2])
+    out = {"schema": SCHEMA, "gate": {"alpha": ALPHA, "minNeff": MIN_NEFF,
+                                       "test": "one-sided Fisher z, H0: IC <= IC_req, n_eff = nTimeBlocksNonOverlap (cross-symbol non-overlap time blocks)",
+                                       "nEffField": GATE_NEFF_FIELD, "multiplicity": "Holm step-down over the whole FIXED preregistered family",
+                                       "familySize": len(family), "familyFixed": True,
                                        "sameSign": "IC > 0 in 2024Q4 AND in 2025", "icReqSource": RC2_REPORT, "icReqSourceSha256": RC2_REPORT_SHA256,
-                                       "icReqDerivation": "median per class of RC-2 section 5 IC_req = cost_H / (0.8 sigma_H); SOL/XRP/ADA/DOGE excluded"},
-            "icReq": {c: {str(h): v for h, v in d.items()} for c, d in IC_REQ.items()},
-            "cells": rows, "passingCells": passing, "anyCellPasses": bool(passing),
-            "rc2Reading": "AT_LEAST_ONE_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV" if passing else "NO_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV",
-            "cryptoBatch3": crypto_batch3_status(t),
-            "pendingBrokerCollection": {"status": CRYPTO_BATCH3_STATUS, "symbols": list(CRYPTO_BATCH3), "finalState": False,
-                                        "noCellDeclaredFundableWhilePending": True, "holmFamilyUnchangedByPending": True,
-                                        "collection": dict(CRYPTO_BATCH3_COLLECTION), "recalculationAfterSealing": dict(FUNDABILITY_RECALC_RULE)},
-            "notConnected": t.get("notConnected"),
-            "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED", "killVerdictEmitted": False}
+                                       "icReqDerivation": "median per class of RC-2 section 5 IC_req = cost_H / (0.8 sigma_H); SOL/XRP/ADA/DOGE excluded",
+                                       "preregistrationSha256": preregistration_sha256()},
+           "icReq": {c: {str(h): v for h, v in d.items()} for c, d in IC_REQ.items()},
+           "cells": rows, "passingCells": passing, "anyCellPasses": bool(passing),
+           "rc2Reading": "AT_LEAST_ONE_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV" if passing else "NO_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV",
+           "unknownClassSymbols": unknown, "ungatedClasses": {k: sorted(v) for k, v in sorted(ungated_classes.items())},
+           "ungatedCells": ungated_cells,
+           "cryptoBatch3": cb,
+           "pendingBrokerCollection": {"status": CRYPTO_BATCH3_STATUS, "symbols": list(CRYPTO_BATCH3), "finalState": False,
+                                       "nativeClass": PENDING_CLASS, "pendingSymbolsInGatedClasses": pend_in_gated,
+                                       "cells": [c for c in ungated_cells if c["reason"] == "PENDING_BROKER_COLLECTION"],
+                                       "noCellDeclaredFundableWhilePending": no_fundable, "holmFamilyUnchangedByPending": holm_unchanged,
+                                       "collection": dict(CRYPTO_BATCH3_COLLECTION), "recalculationAfterSealing": dict(FUNDABILITY_RECALC_RULE)},
+           "notConnected": t.get("notConnected"),
+           "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED", "killVerdictEmitted": False}
+    out["outcome"] = classify_outcome(out)
+    return out
+
+
+def classify_outcome(reading: dict[str, Any]) -> dict[str, Any]:
+    """P8 outcomes A / B / C, disjoint and exhaustive for a VALID run (D = any kill-switch, raised before any reading)."""
+    cells = reading["cells"]
+    b_cells = [c for c in cells if c.get("holmRejectedIcAboveZero") and c.get("sameSignBothSegments")]
+    testable = [c for c in cells if c["icNonOverlap"] is not None and c["nEffGate"] >= MIN_NEFF]
+    if reading["anyCellPasses"]:
+        code, sub = "A", None
+    elif b_cells:
+        code, sub = "B", None
+    else:
+        code = "C"
+        if not testable:
+            sub = "C2_NO_TESTABLE_CELL"
+        elif all(abs(c["icNonOverlap"]) < IC_ZERO_ABS for c in testable):
+            sub = "C0_IC_NULL"
+        else:
+            sub = "C1_IC_NOT_SIGNIFICANTLY_POSITIVE_OR_SIGN_UNSTABLE"
+    return {"code": code, "subtype": sub, "icZeroAbs": IC_ZERO_ABS,
+            "rule": {"A": "anyCellPasses (Holm vs IC_req + IC > IC_req + same sign)",
+                     "B": "not A AND >= 1 cell with Holm rejection of H0: IC <= 0 (same family, alpha, time-block n_eff) AND IC > 0 in 2024Q4 and 2025",
+                     "C": "not A AND not B; C0 if every testable cell has |IC| < icZeroAbs, C2 if no cell has n_eff >= minNeff, else C1",
+                     "D": "any kill-switch (raised, no reading); at most MAX_RERUNS rerun for a listed technical cause"},
+            "bCells": [{"engine": c["engine"], "assetClass": c["assetClass"], "horizonHours": c["horizonHours"], "icNonOverlap": c["icNonOverlap"],
+                        "icReq": c["icReq"], "icOverIcReq": (c["icNonOverlap"] / c["icReq"]) if c["icNonOverlap"] is not None else None}
+                       for c in b_cells] if code == "B" else [],
+            "nTestableCells": len(testable), "maxAbsIcTestable": max((abs(c["icNonOverlap"]) for c in testable), default=None)}
+
+
+def rerun_decision(attempt: int, invalid_code: str, documented_technical_cause: str | None) -> dict[str, Any]:
+    """Outcome D policy: attempt 1 = the preregistered run; at most MAX_RERUNS rerun, only for a listed technical cause, documented."""
+    if not isinstance(attempt, int) or attempt < 1:
+        raise SystemExit("MXM_WAVE2A_RERUN_ATTEMPT_INVALID")
+    base = str(invalid_code or "").split(":", 1)[0]
+    out = {"attempt": attempt, "invalidCode": invalid_code, "maxReruns": MAX_RERUNS, "preregistrationSha256": preregistration_sha256(),
+           "allowedRepairs": list(ALLOWED_REPAIRS), "forbiddenChanges": list(FORBIDDEN_CHANGES), "rerunAllowed": False}
+    if attempt > MAX_RERUNS:
+        out["state"] = "D_FINAL_RERUN_BUDGET_EXHAUSTED"
+    elif base in NON_RERUNNABLE_CODES:
+        out["state"] = "D_FINAL_NON_RERUNNABLE_ESCALATE_OWNER"
+    elif base not in RERUNNABLE_TECHNICAL_CODES:
+        out["state"] = "D_FINAL_CAUSE_NOT_IN_PREREGISTERED_TECHNICAL_LIST"
+    elif not (documented_technical_cause or "").strip():
+        out["state"] = "D_BLOCKED_UNTIL_TECHNICAL_CAUSE_DOCUMENTED"
+    else:
+        out["state"] = "D_ONE_RERUN_ALLOWED_SAME_PREREGISTRATION"
+        out["rerunAllowed"] = True
+        out["documentedTechnicalCause"] = documented_technical_cause.strip()
+    return out
+
+
+ARTIFACT_REQUIRED_ARMS = ("W2A_observer_UX", "UX_V2_C1on", "W2A_observer_C25", "C_control_25")
+
+
+def verify_artifact(root: str, expected_revision: str) -> dict[str, Any]:
+    """P7.4 in code, on a locally downloaded artefact directory: SHA256SUMS (members under sealed/ are NOT opened; they are covered by
+    the Actions artefact digest), revision.txt == merge commit, nativeExitCodes all 0, oos_rows_seen == 0, primary arm fixed."""
+    import hashlib
+    import json
+    from pathlib import Path
+    base = Path(root)
+    sums = base / "SHA256SUMS"
+    if not sums.is_file() or not (base / "revision.txt").is_file():
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:SHA256SUMS_OR_REVISION")
+    checked = skipped_sealed = 0
+    listed = set()
+    for line in sums.read_text().splitlines():
+        if not line.strip():
+            continue
+        digest, name = line.split(None, 1)
+        name = name.strip().lstrip("*")
+        rel = name[2:] if name.startswith("./") else name
+        listed.add(rel)
+        if rel.split("/")[0] == "sealed" or "/sealed/" in "/" + rel:
+            skipped_sealed += 1
+            continue
+        f = base / rel
+        if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != digest.lower():
+            raise SystemExit("MXM_WAVE2A_ARTIFACT_SHA256SUMS_MISMATCH:" + rel)
+        checked += 1
+    if (base / "revision.txt").read_text().strip() != expected_revision.strip():
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_REVISION_MISMATCH")
+    reports = sorted(p for p in base.rglob("exp_q1_report.json") if "sealed" not in p.relative_to(base).parts)
+    if len(reports) != 1 or str(reports[0].relative_to(base)) not in listed:
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:exp_q1_report.json")
+    rep = json.loads(reports[0].read_text())
+    for arm in ARTIFACT_REQUIRED_ARMS:
+        hits = [p for p in base.rglob("native_summary.json") if p.parent.name == arm and "sealed" not in p.relative_to(base).parts]
+        if len(hits) != 1 or str(hits[0].relative_to(base)) not in listed:
+            raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:" + arm)
+    codes = rep.get("nativeExitCodes") or {}
+    if not codes or any(int(v) != 0 for v in codes.values()):
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_NATIVE_EXIT_NONZERO")
+    if rep.get("oos_rows_seen") != 0:
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_OOS_ROWS_SEEN")
+    w = rep.get("expWave2aPassiveObserver") or {}
+    if w.get("primaryArm") != PRIMARY_ARM:
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:primaryArm")
+    if w.get("preregistrationSha256") != preregistration_sha256():
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:preregistrationSha256")
+    return {"sha256sumsChecked": checked, "sealedMembersNotOpened": skipped_sealed, "revision": expected_revision.strip(),
+            "nativeExitCodesAllZero": True, "oos_rows_seen": 0, "primaryArm": PRIMARY_ARM, "outcome": w.get("outcome")}
+
+
+if __name__ == "__main__":
+    import argparse
+    import json as _json
+    ap = argparse.ArgumentParser(description="Wave 2A P7.4 artefact verification (local, read-only; sealed/ never opened)")
+    ap.add_argument("command", choices=["verify-artifact"])
+    ap.add_argument("dir")
+    ap.add_argument("--revision", required=True)
+    a = ap.parse_args()
+    print(_json.dumps(verify_artifact(a.dir, a.revision), indent=1, sort_keys=True))

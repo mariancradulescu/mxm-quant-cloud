@@ -356,6 +356,8 @@ jobs:
               raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_DEV_ONLY")
           if exp_w2a and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1 or exp_ab or exp_ab_c1 or exp_ab_v3 or exp_ab_v4 or exp_ed60 or exp_ab_v5):
               raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_EXCLUDES_OTHER_OPT_INS")
+          if exp_w2a and not exp_ux:
+              raise SystemExit("MXM_RESEARCH_EXP_WAVE2A_PASSIVE_OBSERVER_REQUIRES_EXP_UX")
 
           assert profile in ALLOWED_PROFILES, f"invalid profile: {profile}"
           assert engine in ALLOWED_ENGINES, f"invalid engine: {engine}"

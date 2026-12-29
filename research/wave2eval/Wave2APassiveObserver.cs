@@ -57,6 +57,11 @@ internal sealed class Wave2APassiveMultiEngineObserver
     internal const long Seg2024Q4StartMs = 1_727_740_800_000L; // 2024-10-01T00:00:00Z
     internal const long Seg2025StartMs = 1_735_689_600_000L;   // 2025-01-01T00:00:00Z
     internal static readonly string[] Segments = { "ALL", "2024Q4", "2025", "OTHER" };
+    /// <summary>Broker terms PENDING_BROKER_COLLECTION (OWNER rule 2026-12-29): these symbols are aggregated in their OWN class, never
+    /// in a gated class (CryptoCfd / FxMinorOrCross / Unknown), so no gated cell can pass on their observations.</summary>
+    internal const string PendingBrokerCollectionClass = "PendingBrokerCollection";
+    internal static readonly string[] PendingBrokerCollectionSymbols = { "SOLUSD", "XRPUSD", "ADAUSD", "DOGEUSD" };
+    internal static bool IsPendingBrokerCollection(string symbol) => Array.IndexOf(PendingBrokerCollectionSymbols, symbol) >= 0;
 
     internal const string ECompactAlpha = "COMPACT_ALPHA";
     internal const string EMacroMicroArm1 = "MACROMICRO_ARM1";
@@ -205,7 +210,8 @@ internal sealed class Wave2APassiveMultiEngineObserver
                 if (double.IsFinite(r)) { st.Returns.Enqueue(r); while (st.Returns.Count > SigmaWindowBars) st.Returns.Dequeue(); }
             }
             st.LastMid = mid;
-            if (terms.TryGetValue(kv.Key, out var t)) st.AssetClass = Program.MapPepperstoneAssetClass(kv.Key, t.AssetClass).ToString();
+            if (IsPendingBrokerCollection(kv.Key)) st.AssetClass = PendingBrokerCollectionClass;
+            else if (terms.TryGetValue(kv.Key, out var t)) st.AssetClass = Program.MapPepperstoneAssetClass(kv.Key, t.AssetClass).ToString();
             _symbolsObserved[kv.Key] = st.AssetClass;
         }
         // 3. private engines on the same closed batch (decision-neutral: own state only)
@@ -417,10 +423,25 @@ internal sealed class Wave2APassiveMultiEngineObserver
         };
     }
 
+    /// <summary>Preregistered kill-switches P7.2 (computed, never silent): registered == 0, or ANY exception in ANY connected engine
+    /// (the engine stops observing after its first exception, and the whole run is INVALID; the Python reading recomputes and fails closed).</summary>
+    internal List<string> InvalidReasons()
+    {
+        var r = new List<string>();
+        if (Registered <= 0) r.Add("REGISTERED_ZERO");
+        foreach (var e in Engines)
+        {
+            var s = _engine[e];
+            if (s.Errors > 0 || s.Disabled) r.Add("ENGINE_RUNTIME_ERROR:" + e + ":" + (s.FirstError ?? "?"));
+        }
+        return r;
+    }
+
     internal Dictionary<string, object?> Telemetry(long windowEndMs)
     {
         if (MaxOutcomeCloseMs != long.MinValue && MaxOutcomeCloseMs > windowEndMs) throw new Wave2Failure("WAVE2A_OBSERVER_OUTCOME_AFTER_WINDOW_END");
         long pending = _sym.Values.Sum(s => (long)s.Pending.Count);
+        var invalid = InvalidReasons();
         var cells = new List<Dictionary<string, object?>>();
         foreach (var kv in _cells)
         {
@@ -469,6 +490,11 @@ internal sealed class Wave2APassiveMultiEngineObserver
             ["tradeFromUtcMs"] = _tradeFromMs,
             ["windowEndUtcMs"] = windowEndMs,
             ["maxOutcomeCloseUtcMs"] = MaxOutcomeCloseMs == long.MinValue ? null : MaxOutcomeCloseMs,
+            ["runValid"] = invalid.Count == 0,
+            ["invalidReasons"] = invalid,
+            ["invalidPolicy"] = "P7.2: registered == 0 OR any exception in any connected engine => run INVALID (no reading); an engine is never silently dropped",
+            ["pendingBrokerCollectionClass"] = PendingBrokerCollectionClass,
+            ["pendingBrokerCollectionSymbols"] = PendingBrokerCollectionSymbols,
             ["steps"] = Steps,
             ["registered"] = Registered,
             ["matured"] = Matured,
@@ -561,6 +587,38 @@ internal sealed class Wave2APassiveMultiEngineObserver
         w.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
         w.ResolveAt("SYN", t0 + Hour, 100.5d);
         check(Throws(() => w.Telemetry(t0), "WAVE2A_OBSERVER_OUTCOME_AFTER_WINDOW_END") && !Throws(() => w.Telemetry(t0 + Hour), "WAVE2A_OBSERVER_OUTCOME_AFTER_WINDOW_END"), "WAVE2A_WINDOW_END_FAILS_CLOSED");
+
+        // Segment boundaries pinned to absolute UTC literals at +/- 1 h (not relative to the constants themselves)
+        check(SegmentOf(1_735_689_600_000L - Hour) == "2024Q4" && SegmentOf(1_735_689_600_000L) == "2025" &&
+              SegmentOf(1_727_740_800_000L - Hour) == "OTHER" && SegmentOf(1_727_740_800_000L) == "2024Q4" &&
+              SegmentOf(1_735_689_600_000L - 24L * Hour) == "2024Q4", "WAVE2A_SEGMENT_BOUNDARIES_PINNED_UTC_1H");
+
+        // PENDING_BROKER_COLLECTION symbols are isolated in their own (never gated) class whatever their broker asset class says
+        var pend = new Wave2APassiveMultiEngineObserver(0L);
+        var pterms = new Dictionary<string, SymbolTerms>(StringComparer.Ordinal)
+        {
+            ["SOLUSD"] = new SymbolTerms { Symbol = "SOLUSD", AssetClass = "crypto" }, ["ADAUSD"] = new SymbolTerms { Symbol = "ADAUSD", AssetClass = "fx" },
+            ["BTCUSD"] = new SymbolTerms { Symbol = "BTCUSD", AssetClass = "crypto" },
+        };
+        var pbars = new List<CausalRlsH1Bar>();
+        foreach (var ps in new[] { "SOLUSD", "ADAUSD", "DOGEUSD", "BTCUSD" })
+            pbars.Add(new CausalRlsH1Bar(ps, t0 - Hour, t0, 1m, 1.01m, 0.99m, 1m, 1.0d, 2.0d));
+        pend.OnH1Closed(t0, pbars, Array.Empty<MhTsrSignal>(), new Dictionary<string, List<CausalOhlcvBar>>(), pterms);
+        check(pend._symbolsObserved["SOLUSD"] == PendingBrokerCollectionClass && pend._symbolsObserved["ADAUSD"] == PendingBrokerCollectionClass &&
+              pend._symbolsObserved["DOGEUSD"] == PendingBrokerCollectionClass && pend._symbolsObserved["BTCUSD"] != PendingBrokerCollectionClass,
+              "WAVE2A_PENDING_BROKER_COLLECTION_SYMBOLS_ISOLATED_CLASS");
+
+        // Kill-switches P7.2 computed in code: registered == 0 => INVALID; an engine exception => INVALID (no silent disable)
+        var empty = new Wave2APassiveMultiEngineObserver(0L);
+        var te = empty.Telemetry(t0);
+        check(te["runValid"] is false && te["invalidReasons"] is List<string> le && le.Count == 1 && le[0] == "REGISTERED_ZERO", "WAVE2A_REGISTERED_ZERO_INVALIDATES_RUN");
+        var boom = new Wave2APassiveMultiEngineObserver(0L);
+        boom.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
+        check(boom.Telemetry(t0)["runValid"] is true, "WAVE2A_VALID_RUN_HAS_NO_INVALID_REASON");
+        boom.Run(EMultiFamily, t0, new Dictionary<string, CausalRlsH1Bar>(StringComparer.Ordinal), () => throw new InvalidOperationException("synthetic"));
+        var tb = boom.Telemetry(t0);
+        check(tb["runValid"] is false && tb["invalidReasons"] is List<string> lb && lb.Count == 1 && lb[0] == "ENGINE_RUNTIME_ERROR:MULTIFAMILY:InvalidOperationException",
+              "WAVE2A_ENGINE_EXCEPTION_INVALIDATES_RUN");
 
         var (digA, nA) = HookDigest(perturbAfterStep: 400, perturb: false);
         var (digB, nB) = HookDigest(perturbAfterStep: 400, perturb: true);
