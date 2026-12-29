@@ -1,3 +1,64 @@
+## Ediția 152 · E554–E556 · 30 decembrie 2026
+
+Continuare E529, E530, E496, E317–320 și E548–553, AnnualMonetaryBook 49748176630 (Calibrated istoric, nu produsul curent), [surse 030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Reutilizare feedback 392, detaliu 367 și index admissions E529; în E554 96 fragmente admissions autentificate SHA256 exact (32 nou recuperate, 64 reutilizate; 12.288 rânduri), extracție ordinal/blob/SHA256 și surse. 105/105 JOINT_REQUEST_OPEN și 105/105 ROBUST_FILL_DISTRIBUTION_REVALIDATION (inclusiv fragment 00259 pentru fill P36968), fără ambiguități, join ID/At/OriginAt/OpenedAt/volum/simbol/sens, mase și Mean verificate, LatestMaturity≤At. E555–556 folosesc cele 367 prognoze E529, fără a revendica SHA256 pentru toate cele 360 fragmente originale E529. Probe: MXM_Ed152_probe.zip (Library libfile_92857320a68c819183261fabbfeddfd9, SHA256 3ac99a1cc85e88067bce35a80f2e5e5f4c6bcf06036ced11f434f1b2484059f2; arhivă extrasă, SHA256SUMS verificate, ranking/weekly/stratify rerulate identic; 32 fragmente brute noi și extrageri din toate 96, refetch posibil pentru celelalte 64). Nicio nouă rulare nativă, nicio modificare operațională, ZERO LIVE/DEMO/Cloud, Grok necontactat.
+
+### E554 · Extindere integrală a discriminării contemporane: diferența dintre concordanță și valoare monetară
+
+Toate cele 51 origini multiple din 2024 (48 perechi, 3 triplete), 105 cicluri, 57 perechi, 12 zile UTC. În toate 105 At=OriginalForecastAt=OriginAt, volum request=fill. 48 diferențe R request vs InitialRisk fill >1e-8; R median 13,307384 și 13,332164 EUR. Toate cererile au Reason=NATIVE_RESOURCE_FRONTIER_EXACT_VOLUME_REVALIDATED și GlobalOptimalityCertified=false. Sursa JointCycleCapital.cs L227–265: RequestAllocation jurnalizează alegerea; AllocateJoint separă ramura resource frontier de calea greedy. Nu presupunem că maximul unui scor a fost întreaga autoritate a frontierei, că ponderile celorlalte oferte sunt disponibile înaintea primei rezervări sau că stările celor doi candidați sunt identice. Acesta este test pe selecția deja executată, nu pe toate oportunitățile.
+
+Scor | concordanță cu Y (NET EUR) | cu Y/R | cu G (BRUT EUR) | cu G/R | semn NET (25 perechi cu semn opus)
+---|---:|---:|---:|---:|---:
+Request LowerLog |27/57|30/57|32/57|32/57|16/25
+Request LowerMean |27/57|30/57|32/57|32/57|16/25
+Request LowerMean/R_request |30/57|33/57|33/57|35/57|17/25
+Fill LowerLog |27/57|30/57|32/57|32/57|16/25
+Fill LowerMean |27/57|30/57|32/57|32/57|16/25
+Fill LowerMean/R_fill |27/57|30/57|28/57|30/57|13/25
+Fill p(NET>0) |29/57|32/57|32/57|32/57|15/25
+
+ZERO schimbări ale ordinii perechilor LowerLog între request și fill (57/57); ordinea LowerMean coincide cu LowerLog pentru aceste perechi; aceasta nu certifică toate ofertele sau toate volumele. La FX-only 53 perechi, request log concordă 23/53 cu Y, request L/R 29/53 cu Y/R. Control retrospectiv fără terminal global/unknown 22 perechi, 11/22 și 15/22; selecția folosește informație ulterioară, nu filtru cauzal. Perechile nu sunt IID.
+
+Contraproba indispensabilă: alegerea contabilă a unui singur ciclu cu scor maxim per origine, 51 poziții (nu replay, nu decizie fezabilă certificată):
+
+Scor | NET EUR | BRUT EUR | pozitive | coincide cu oracolul max NET | ΣR inițial EUR
+---|---:|---:|---:|---:|---:|---:
+Request log / LowerMean |22,578045|36,880385|25|23|1148,533454
+Request L/R |20,904909|34,291731|26|26|1070,260477
+Fill log / LowerMean |22,578045|36,880385|25|23|1148,533454
+Fill L/R |14,688107|26,824983|22|23|1019,550139
+Fill p |12,512526|25,030206|24|25|1036,099905
+
+Media alegerii uniforme pe origine (calcul exact) +11,396262 EUR, oracol retrospectiv +50,748942, minim −26,558974, toate 105 împreună +23,079189. Pentru request log avantaj față de această medie +11,181783 EUR, omiterea fiecărei zile lasă [7,303730;12,886397] EUR; request L/R [5,630594;11,626478], fill L/R [−0,168082;5,409675], fill p [−5,392993;4,872772]. Deși log concordă în sub jumătate din perechi în EUR, amplitudinea câștigurilor produce avantaj monetar pe acest subset. Nu declarați scorul inutil și nu inversați clasamentul. ΣR pe cicluri nu este risc simultan/capital. Efectul selectării unui subset asupra traiectoriei capitalului, reofertării și managementului nu este identificat. Falsificare: toate candidatele legale în aceeași stare anterior rezervării, payoff contrafactual la nivel de portofoliu, replay cronologic al alternativelor și OOS. În eșantionul executat, drift-ul ordinii la fill nu explică slaba concordanță a LowerLog.
+
+### E555 · HARD21 și selecția economică: separarea limitării cantitative de calitatea clasamentului
+
+E496: 51 săptămâni calendaristice complete UTC luni–luni 7 oct 2024–29 sept 2025, prin ClosedAt. Reproducere 368 cicluri în 51 săptămâni (367 cu predicții în 2024, un ciclu sept 2025 fără predicție în acest extract); 5 săptămâni cu ≥21, 45 zero și una cu 1; deficit de completări Σmax(0,21−n_s)=965 dacă toate cele 51 sunt eligibile (eligibilitatea trebuie certificată separat, nu presupunem lipsa reală de semnale/date). 24 cicluri în săptămâna incompletă finală, NET +0,207250, excluse din diagnostic. Cele cinci săptămâni cu frecvență satisfăcută au toate NET negativ. Test retrospectiv cu exact 21 din ciclurile efectiv executate, sortare fără utilizarea rezultatului în coloanele de scor; comparăm oracolul ex post și media uniformă exactă 21/n×ΣY. Nu reprezintă decizie cauzală deoarece finalul săptămânii este cunoscut, predicțiile sunt la fill, iar selecția poate schimba întreaga traiectorie. Nicio regulă nouă de admitere sau forțare a HARD21.
+
+Luni UTC | n | NET toate | max 21 Y ex post | top21 Mean | top21 Lower | top21 Mean/R | top21 Lower/R | top21 p
+---|---:|---:|---:|---:|---:|---:|---:|---:
+2024-10-14 |122|−12,240250|+61,172758|−25,690047|−23,975038|−14,359826|−14,810621|−12,946665
+2024-10-21 |99|−43,821404|+39,203209|−24,824873|−24,275983|+6,601840|+6,601840|−21,010787
+2024-10-28 |76|−0,081639|+26,968213|−5,412443|−7,566323|+2,272930|+1,058297|+2,066338
+2024-11-04 |44|−4,680506|+16,338985|−1,997927|−2,986501|−3,555880|−2,986501|−0,429199
+2024-11-11 |26|−2,082278|+1,243714|−1,078919|−1,078919|−1,078919|−1,078919|−1,078919
+Σ |367|−62,906077|+144,926880|−59,004208|−59,882766|−10,119854|−11,215904|−33,399233
+
+105 selectate în fiecare coloană; oracol 94 NET pozitive (4 săptămâni 21 pozitive și ultima 10 pozitive/11 nepozitive), top Lower numai 42 pozitive, top Mean 44, Mean/R 50, Lower/R 49, p 44. Top Lower BRUT −39,678442, chiar costuri zero pe traseu fix nu salvează; Mean/R BRUT +4,808503. Oracolul arată că pe cele cinci săptămâni existau realizări economice pozitive compatibile contabil cu 21 cicluri, nu că exista o politică ex ante capabilă să le selecteze. El nu poate furniza cicluri în săptămânile inactive și nu certifică DD. Normalizarea prin R ajută descriptiv față de scorul monetar absolut, dar ambele variante rămân NET negative și nu demonstrează îmbunătățire cauzală. În consecință, ipoteza OWNER că nu sunt suficiente semnale puternice trebuie despărțită: deficit de ofertă efectivă/activitate în restul anului; capacitate de discriminare/management în săptămânile active; ambele rămân de localizat la generator, gate-uri, date și autoritatea de portofoliu. Test decisiv: de la toate candidatele cronologice valide, nu doar executate, jurnal causal al motivelor, payoff pe aceeași politică și constrângeri, comparatori preînghețați, portofoliu comun, nu selecție retrospectivă.
+
+### E556 · Putere de discriminare după controlul simbolului, zilei, sensului și riscului
+
+367/367, quartile retrospective egale după LowerMean/R inițial (R nu este pierdere stop efectivă):
+Grup | n | Σ Lower EUR | Σ NET EUR | Σ BRUT EUR | NET pozitive
+---|---:|---:|---:|---:|---:
+Q1 |91|8,605307|+2,747647|13,992567|42
+Q2 |92|25,739307|−5,897934|7,287063|42
+Q3 |92|53,266977|−14,295568|0,257781|40
+Q4 |92|178,925037|−45,460222|−23,229313|41
+
+Q4 cuprinde 38 GBPUSD (NET −54,642634), restul 54 NET +9,182412, astfel că nu generalizăm la toate simbolurile. În GBPUSD, quartile separate după L/R: 32/32/32/33, NET −6,189145 / −12,833204 / −19,067006 / −52,290963; estimări Lower +5,517603 /+11,344934 /+22,737020 /+66,464367; ultima 10 pozitive din 33. În EURJPY n=85 Q4 +3,116382, EURUSD n=146 Q4 +2,962473, XAUUSD n=7 Q4 −0,136287 (2 cazuri, nu generalizăm). Nici restrângere de univers, nici inversare de scor.
+
+Extindere E529 de la perechi cu semne opuse la toate perechile cu același simbol, zi UTC de origine și sens: 87 straturi, 63 cu ≥2, 991 perechi (fără egalități Y/R); concordanță cu Y/R (egalități scor 1/2), Mean 47,9314%, Lower 47,4268%, Mean/R 49,3441%, Lower/R 49,4450%, p 49,2432%; cu G/R Mean 48,0323%, Lower 47,3259%, Mean/R 48,4359%, Lower/R 48,5368%, p 48,3350%. Omitere succesivă a unei zile: Lower simplu vs Y/R [46,3362%,48,5459%], Lower/R vs Y/R [48,3836%,50,8949%]. Control alternativ simbol×săptămână de închidere×sens: 3.402 perechi, Lower/R vs Y/R 48,8536%, vs G/R 48,4715%. Nicio inferență IID; rezultatele sunt managed payoff, nu politica barierei inițiale, iar semnalele respinse lipsesc. Gruparea și scorurile nu certifică afirmația că predicția direcției e aleatorie. Împreună cu contraproba E554, rezultatul cere măsurarea utilității monetare și riscului, nu doar concordanță, win rate, câștig mediu sau frecvență. Falsificare a ipotezei semnalului insuficient: pe payoff-ul propriu al politicii predictive și date sincronizate integral, o regulă preînghețată discriminează avantajul marginal, produce suficientă activitate real executabilă și validează NET/DD/HARD21 pe portofoliu unic și perioadă independentă. Dacă predicția proprie este performantă iar rezultatul gestionat nu este, concentrați reconcilierea pe transformarea predicției în decizii și management, nu multiplicarea semnalelor.
+
 ## Ediția 151 · E551–E553 · 30 decembrie 2026
 
 Continuarea E545–550, pe cohorta fixă de 326 cicluri Calibrated H1 deschise după 15 octombrie 2024, AnnualMonetaryBook 49748176630 (istoric, nu produsul curent). Surse imutabile [030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Reutilizare admissions/extrageri autentificate E549 și E545, 11.977 apariții de surse, 318 calibrări cu structură nenulă, 8 null. 262 fragmente money ×128=33.536 rânduri SHA256 verificate (două noi 00171/00172), 8 fragmente management verificate. Sursa [NativeCausalMonetaryCalibration.CompleteCycles.cs L142–154](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeCausalMonetaryCalibration.CompleteCycles.cs#L142-L154), blob fd2ee032bc38b5784309ac4a1c4e892aebbba6ff verificat git SHA. Reprice=Gross_source/R_source×R_current+currentRoundTripCostNet+projectedSignedFunding. Nu scalează NET istoric; acest fapt este esențial pentru interpretarea testelor de mai jos. Probe: MXM_Ed151_probe.zip (Library libfile_ca4d42b091a48191a793258aef699770, SHA256 855f15b6cf313722aa7f2c503c67fa9709ba20ec17c66dfc2c0c49a21dbf233c; arhivă extrasă, SHA256SUMS verificate, reconstruct/sensitivity/attribution rerulate identic). Nicio nouă rulare nativă, nicio modificare operațională, ZERO LIVE/DEMO/Cloud, Grok necontactat.
