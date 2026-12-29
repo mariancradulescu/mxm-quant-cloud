@@ -1,3 +1,60 @@
+## Ediția 148 · E542–E544 · 29 decembrie 2026
+
+Continuare E539–541, cohortă fixă integrală GBPUSD (111/326 cicluri Calibrated H1 deschise după 15 oct 2024, E529, fără selecție pe NET, scor, motiv). AnnualMonetaryBook 49748176630, istoric, nu produs actual. Surse imutabile [030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). 103 fragmente admissions autentificate față de index E529 (92 recuperate suplimentar, 11 reutilizate E147; 102 conțin operanzii necesari = 13.056 rânduri), 111 ROBUST_FILL_DISTRIBUTION_REVALIDATION și 111 JOINT_PATH_FILL_REVALIDATION. Pentru P45780 fill și operanzi sunt la frontiera 00302/00303. 541 cicluri donor [blob 8c0b52fef48d1bd049e1f4babf655b292c60fe23](https://github.com/mariancradulescu/mxm-quant-cloud/blob/db2cdaa123a913c2fe0c3eb892513fb44c245ab1/evidence/complete-cycle-joint-capital/reference-complete-cycles.json), recuperat base64 și SHA256 exact 8e4e6efd10214f0f421de6bdd03dc3889e59e3e9a639dc3579b57459a693acef (varianta text normalizată nu era byte-identică). Feedback 392, management 8 fragmente, Z la H/ieșirea precedentă E537, extrase E539. Cod înghețat [NativeRobustEconomicUtility.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeRobustEconomicUtility.cs) blob 67959ec31d7402f498a68d9d1735bed80273d875 și [NativeJointPathOpportunity.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/src/Mxm.Core/NativeJointPathOpportunity.cs) blob 835518d8b493e58df75625a955ca05670a900c70, ambele verificate git SHA pe bytes base64. Arhivă MXM_Ed148_probe.zip (Library libfile_60c770429288819191214460906f0781, SHA256 770949211a4ad81b6ba223f0f06b1bc9a4f25077be77dc666ce8a002bfa94c43; extrasă, SHA256SUMS verificate și cele trei analize rerulate cu rezultate identice) conține extragerile cu ordinal/blob/SHA256 și indexuri, nu cele 128 MB de fragmente brute; acestea au fost autentificate înaintea extragerii și sunt recuperabile din commitul sursă. Scriptul extract.py reproduce extragerea dacă se recuperează fragmentele originale în admissions/. Cele trei scripturi de analiză sunt reproductibile direct din arhivă. Calcul binary64, toleranță absolută 1e-8 EUR/log pentru reproducere. Nicio modificare operațională, niciun replay nou, ZERO LIVE/DEMO/Cloud, Grok necontactat.
+
+### E542 · Efectul observat al corecției asupra distribuției și admiterii: GBPUSD recensământ complet
+
+Reproducere 111/111 Mean, LowerMean și LowerExpectedLog din distribuție, ponderi, zile, EquityEur, CalendarDistanceHac, grupare de zi, HAC și log. Raw scenarii = ScenarioNetEur−C; aceeași geometrie, volum, clock, ponderi, equity și traiectorie efectivă. Evaluare exactă a celor două gate-uri economice cu distribuția inițială fixă; nu resimulăm căutarea, selecția, alternativele, volumul, marja sau portofoliul. Y=NET terminal, Z=marca gestionată la H sau NET dacă deja închis. Scor Brier (semn NET), CRPS pe R inițial, MAE mediu pe R (R rezervă inițială, nu stop fizic). Scorurile compară payoff-ul gestionat, NU certifică payoff-ul politicii inițiale de barieră. Nu sunt OOS, eșantionul este condiționat de admiterea cu C.
+
+Grup | n | C total EUR | Mean raw | Mean calibrat | Z | Y | Brier raw→cal (Y) | CRPS/R raw→cal (Y)
+---|---:|---:|---:|---:|---:|---:|---:|---:
+Toate | 111 | +24,941535 | +92,301580 | +117,243115 | −59,399813 | −74,588186 | 0,353177→0,363464 | 0,088473→0,091927
+C>0 | 52 | +27,966903 | +21,598475 | +49,565378 | −15,422154 | −17,034397 | 0,285589→0,320212 | 0,064912→0,075419
+C<0 | 12 | −3,025369 | +15,474710 | +12,449341 | −11,895404 | −12,105013 | 0,560653→0,505775 | 0,114898→0,101316
+C=0 | 47 | 0 | +55,228396 | +55,228396 | −32,082255 | −45,448776 | 0,374983→0,374983 | 0,107795→0,107795
+
+MAE/R Y 0,109806→0,114144; pe Z Brier 0,366475→0,381211, CRPS/R 0,081474→0,085180, MAE/R 0,102793→0,107223. Omiterea oricărei zile de origine păstrează deteriorarea pentru toate trei scorurile, atât pe Y cât și pe Z (intervale exacte în probe); nu e test de semnificație, dependență temporală. P modelată NET pozitivă 69,1049% raw→72,5587% calibrat; win rate Y 39,6396%. Diferența semnificativă persistă și fără C (raw Mean +92,301580 față de Y −74,588186). 52 corecții pozitive agravează CRPS în 40, îmbunătățesc în 12; 12 corecții negative îmbunătățesc în 11, agravează în 1. Nu condamnați întreg mecanismul sau instrumentul.
+
+20/111 ar eșua ambele gate-uri la fill pe starea și volumul efective fără C, din acestea 17 Mean raw negative. Sumă Mean raw −4,660309, C +16,890050, Mean calibrat +12,229741; Y −9,451041, Z −9,340160, 7 pozitive/13 negative. P modelată 53,1804%→68,3832%; Brier 0,258870→0,336353 și CRPS/R 0,050581→0,068447. Pe traseul fix celelalte 91 Y −65,137145: eliminarea mecanică a corecției nu demonstrează viabilitate economică. Nu presupuneți că 20 cicluri ar lipsi în replay sau capitalul rezultat ar fi liber pentru aceleași semnale.
+
+### E543 · Proveniența: rezidual pozitiv din experiență negativă, concentrare și diferența cerere–fill
+
+110 calibrări nenule ca structură (una null), 4.032 apariții de surse, 141 ID distincte (127 proprii/14 donor); toate identitățile, simbolul, sensul, H, OriginAt, scenariul pereche OriginAt−15s, maturitatea strict cauzală, LatestAvailableAt și media ponderată, D_eff, corecția reproduceți exact la toleranța declarată. D_eff median 6,894828, 34 sub 5; masa maximă pe o zi mediană 16,9095%, maxim 60,1061%. Aparițiile nu sunt eșantioane independente.
+
+Grup de surse | apariții | masă medie / calibrare | suma contribuțiilor la mediile pereche EUR
+---|---:|---:|---:
+Donor (cerere terminală necunoscută) |344|15,016429%|+50,215651
+Proprii fill terminal <=H |1965|41,671156%|+15,188562
+Proprii cerute până la H, fill după H |612|21,727510%|+106,618411
+Proprii cerere terminală după H |1111|21,584905%|−6,418151
+Total |4032|100%|+165,604473
+
+Clasificarea anterioară după ClosedAt ar atribui +100,200260 surselor proprii închise după H, dar **aceasta nu este echivalentă cu decizia de continuare**. E537. Rezultatul dominant provine de fapt din execuțiile cerute cel târziu la H. În 52 C pozitive, own late după fill = +85,147158 din suma mediilor pereche; această statistică nu este efect cauzal al succesorilor. Nu este contribuție la C post-HAC/shrinkage și nici flux de numerar.
+
+P22648 GBPUSD LONG, OriginAt=1729058415000, OpenedAt=1729058415105, terminal CLOSE cerut=1729062015000 exact la H (ECONOMIC_CONTINUATION), ClosedAt=1729062015387 (387 ms după H); R=18,630881, BRUT −9,956790, NET −10,315286. Apare în 61 calibrări ulterioare, toate cele 61 diferențe pereche pozitive +2,691000…+12,958932 EUR; TOATE 61 payoff-uri scenariu raw și TOATE 61 payoff-uri repriced transferate sunt negative. Reconstrucție din ScenarioOrigin și DifferencesEur: Σ(w normalizat×raw scenario) −215,937587; Σ(w×repriced) −118,638160; diferență +97,299427 EUR = 58,7541% din suma mediilor pereche ale 110 calibrări (nu din corecția netă finală). Un exemplu P26767, pondere 60,1061%, diferență +10,599532, contribuție +6,370969 la media pereche. Corecția nu interpretează direct pierderea ca profit: este rezidual pozitiv față de o prognoză mai rea; riscul este transferul acelui rezidual la toate scenariile, inclusiv câștigătoare, fără demonstrarea comparabilității politicii. Nu este dovadă de eroare de semn aritmetică sau look-ahead. ROBUST_GRAPH-P15073 SHORT (donor) apare 49 ori, contribuție +49,619563, NET propriu +0,420438, durată 1,0925 minute. Împreună aceste două surse contribuie +146,918991 (88,71% din suma algebrică a mediilor pereche). Reutilizarea/concentrarea exige validare leave-source/day-out și separarea obiectului predicției; nu este motiv de ștergere retrospectivă a surselor.
+
+### E544 · Test de sensibilitate exactă al suportului; fără remediere arbitrară
+
+Reproducere C prin NativeJointPathOpportunity.Calibrate: HAC monetar calendarDays, effective days, min(0,Mean)+max(0,Lower) × D_eff/(D_eff+5); prag 2 zile distincte, fallback zero. Recalculăm exclusiv C pe subsetul prespecificat al operanzilor deja aleși, renormalizăm ponderile; nu refacem selecția/contextualizarea, geometria, volume, portofoliu, surse sau istoric. Reproducerea C originală 110/110. Sensibilități retrospective, omiterile P22648/P15073 alese după investigarea concentrării, nu model validat OOS.
+
+Suport | Σ C EUR | trec ambele gate-uri /111 | Y traseu fix celor care trec (NU replay) | Brier Y | CRPS/R Y
+---|---:|---:|---:|---:|---:
+Original |24,941535|111|−74,588186|0,363464|0,091927
+C=0 |0|91|−65,137145|0,353177|0,088473
+Doar surse fill <=H |4,638741|99|−72,590396|0,355871|0,088085
+Doar surse fill >H |22,788921|104|−71,211328|0,356286|0,091457
+Doar proprii |17,183045|110|−74,145028|0,355983|0,089789
+Doar donor |−2,988763|86|−66,491862|0,353201|0,087906
+Omit P22648 |10,079400|104|−74,130251|0,353766|0,089006
+Omit P15073 |16,512495|108|−76,314462|0,356718|0,089555
+Omit ambele |1,650360|101|−75,856527|0,347021|0,086634
+
+Toate scorurile pe aceleași 111 chiar dacă un caz nu ar trece gate-ul alternativ. Nicio ablație nu demonstrează performanță economică; chiar diagnosticul cu Brier/CRPS cele mai bune din tabel are subtotal traseu fix mai negativ decât originalul. Nu substituiți scăderea erorii predictive sau trecerea gate-urilor cu rezultatul economic.
+
+Mandat de reconciliere: (i) reconstrucție payoff propriu al primei politici pe cotații temporale autorizate, etichete separate pentru payoff inițial, gestionat și incremental al succesorului, inclusiv cerere vs fill; (ii) comparație cauzală a rezidualului pe categorii de stare/barieră, fără a converti automat corecția negativă/pozitivă a unui scenariu într-o translație universală, demonstrați suportul și transferul; (iii) validare walk-forward pe perioade disjuncte cu grupare de origine/sursă, evaluare p, amplitudine, proper scores și calibrare conditională la același target; (iv) apoi replay portofoliu unic 300 EUR, protecții intacte, HARD21, DD<30%, valoare marginală comună, paritate. Falsificare: dacă rezidualul comun reduce scorurile pe payoff-ul propriu și validează robust rezultatul marginal out-of-sample, suspiciunea de transfer sistemic se infirmă; dacă rămâne supraoptimist cu cohortă completă și comparatori pe aceeași politică, remediați mecanismul țintei/calibrării, nu eliminați automat donor, surse pierzătoare, instrumente, protecții sau corecția integrală. Cifrele GBPUSD nu se generalizează automat la alte instrumente, produs actual, Shadow sau PR #1299.
+
+---
+
 ## Ediția 147 · E539–E541 · 29 decembrie 2026
 
 Continuitate E537–538, main/cod/PR/agenți nemodificate, ZERO LIVE/DEMO/Cloud. AnnualMonetaryBook Calibrated 49748176630, istoric, nu produs curent. Sursa imutabilă [030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). 54 fragmente money noi peste cele 176 E146: 230×128=29.440 rânduri autentificate SHA256 față de money-index blob 10625295ad580ce7bf3e0eb92517fec08774e950; 8 fragmente management autentificate, feedback și distribuții E529. E541: 28 fragmente admissions originale ×128=3.584 rânduri autentificate față de indexul E529. Arhivă reproductibilă MXM_Ed147_probe.zip (Library libfile_3cea263cde5c8191af92387e0a00a960, SHA256 bf788660c4f7c8efc33a3578a0c1c010dbe653c17db653597868bae6684b0941; extrasă, SHA256SUMS verificate și toate trei scripturile reproduse cu rezultate identice). Calcul standard Python binary64. Nicio nouă rulare nativă sau tranzacție reală; niciun contrafactual prezentat drept execuție.
