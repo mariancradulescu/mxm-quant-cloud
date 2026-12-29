@@ -433,6 +433,7 @@ internal sealed class Wave2APassiveMultiEngineObserver
         {
             var s = _engine[e];
             if (s.Errors > 0 || s.Disabled) r.Add("ENGINE_RUNTIME_ERROR:" + e + ":" + (s.FirstError ?? "?"));
+            else if (Registered > 0 && s.Recorded <= 0) r.Add("ENGINE_ZERO_PREDICTIONS:" + e); // m-N6: a connected engine silent for the whole run is never read as IC = 0
         }
         return r;
     }
@@ -492,7 +493,7 @@ internal sealed class Wave2APassiveMultiEngineObserver
             ["maxOutcomeCloseUtcMs"] = MaxOutcomeCloseMs == long.MinValue ? null : MaxOutcomeCloseMs,
             ["runValid"] = invalid.Count == 0,
             ["invalidReasons"] = invalid,
-            ["invalidPolicy"] = "P7.2: registered == 0 OR any exception in any connected engine => run INVALID (no reading); an engine is never silently dropped",
+            ["invalidPolicy"] = "P7.2: registered == 0 OR any exception in any connected engine OR any connected engine with zero recorded predictions => run INVALID (no reading); an engine is never silently dropped",
             ["pendingBrokerCollectionClass"] = PendingBrokerCollectionClass,
             ["pendingBrokerCollectionSymbols"] = PendingBrokerCollectionSymbols,
             ["steps"] = Steps,
@@ -570,6 +571,17 @@ internal sealed class Wave2APassiveMultiEngineObserver
         for (var i = 1; i <= 48; i++) ov.ResolveAt("SYN", t0 + i * Hour, 100d + 0.5d * i);
         var ovs = ov._cells[(EOnlineRls, "IndexCfd", 4)].Seg["ALL"];
         check(ovs.Full.N == 40 && ovs.NonOverlap.N == 10 && ovs.Blocks.Count == 10, "WAVE2A_NEFF_NON_OVERLAP_H4_40_TO_10");
+        // M-1 / N9: time blocks are CROSS-SYMBOL. Two symbols of one class with simultaneous H4 decisions over 40 h:
+        // pooled non-overlap n = 20 (10 per symbol) but only 10 distinct floor(decision/H) blocks (the gate's n_eff)
+        var xs = new Wave2APassiveMultiEngineObserver(0L);
+        for (var i = 0; i < 40; i++)
+        {
+            xs.Record(EOnlineRls, "SYA", "IndexCfd", 4, t0 + i * Hour, 100d + i, (i % 2 == 0) ? 0.3d : -0.2d, 40d, 1d);
+            xs.Record(EOnlineRls, "SYB", "IndexCfd", 4, t0 + i * Hour, 200d + i, (i % 3 == 0) ? 0.1d : -0.4d, 40d, 1d);
+        }
+        for (var i = 1; i <= 48; i++) { xs.ResolveAt("SYA", t0 + i * Hour, 100d + 0.5d * i); xs.ResolveAt("SYB", t0 + i * Hour, 200d - 0.25d * i); }
+        var xss = xs._cells[(EOnlineRls, "IndexCfd", 4)].Seg["ALL"];
+        check(xss.NonOverlap.N == 20 && xss.Blocks.Count == 10 && xss.Blocks.Count < xss.NonOverlap.N, "WAVE2A_TIME_BLOCKS_CROSS_SYMBOL_2SYM_20_TO_10");
         var ov1 = new Wave2APassiveMultiEngineObserver(0L);
         for (var i = 0; i < 12; i++) ov1.Record(EMultiFamily, "SYN", "IndexCfd", 1, t0 + i * Hour, 100d, 0.3d, 40d, 1d);
         for (var i = 1; i <= 13; i++) ov1.ResolveAt("SYN", t0 + i * Hour, 100d + i);
@@ -614,11 +626,31 @@ internal sealed class Wave2APassiveMultiEngineObserver
         check(te["runValid"] is false && te["invalidReasons"] is List<string> le && le.Count == 1 && le[0] == "REGISTERED_ZERO", "WAVE2A_REGISTERED_ZERO_INVALIDATES_RUN");
         var boom = new Wave2APassiveMultiEngineObserver(0L);
         boom.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
+        foreach (var en in Engines) boom._engine[en].Recorded = 1;
         check(boom.Telemetry(t0)["runValid"] is true, "WAVE2A_VALID_RUN_HAS_NO_INVALID_REASON");
         boom.Run(EMultiFamily, t0, new Dictionary<string, CausalRlsH1Bar>(StringComparer.Ordinal), () => throw new InvalidOperationException("synthetic"));
         var tb = boom.Telemetry(t0);
         check(tb["runValid"] is false && tb["invalidReasons"] is List<string> lb && lb.Count == 1 && lb[0] == "ENGINE_RUNTIME_ERROR:MULTIFAMILY:InvalidOperationException",
               "WAVE2A_ENGINE_EXCEPTION_INVALIDATES_RUN");
+        // I-1 / N8: an exception in ANY connected engine (not only MULTIFAMILY) invalidates the run
+        var allEngines = true;
+        foreach (var en in Engines)
+        {
+            var bx = new Wave2APassiveMultiEngineObserver(0L);
+            bx.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
+            foreach (var e2 in Engines) bx._engine[e2].Recorded = 1;
+            bx.Run(en, t0, new Dictionary<string, CausalRlsH1Bar>(StringComparer.Ordinal), () => throw new InvalidOperationException("synthetic"));
+            var tx = bx.Telemetry(t0);
+            allEngines &= tx["runValid"] is false && tx["invalidReasons"] is List<string> lx && lx.Count == 1 && lx[0] == "ENGINE_RUNTIME_ERROR:" + en + ":InvalidOperationException";
+        }
+        check(allEngines, "WAVE2A_ANY_ENGINE_EXCEPTION_INVALIDATES_RUN");
+        // m-N6: a connected engine with zero recorded predictions (others recorded) => INVALID, never a silent IC = 0
+        var silent = new Wave2APassiveMultiEngineObserver(0L);
+        silent.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
+        foreach (var e2 in Engines) silent._engine[e2].Recorded = e2 == EPistaBB1 ? 0 : 1;
+        var ts = silent.Telemetry(t0);
+        check(ts["runValid"] is false && ts["invalidReasons"] is List<string> lsz && lsz.Count == 1 && lsz[0] == "ENGINE_ZERO_PREDICTIONS:" + EPistaBB1,
+              "WAVE2A_ENGINE_ZERO_PREDICTIONS_INVALIDATES_RUN");
 
         var (digA, nA) = HookDigest(perturbAfterStep: 400, perturb: false);
         var (digB, nB) = HookDigest(perturbAfterStep: 400, perturb: true);

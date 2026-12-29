@@ -187,7 +187,7 @@ def _telemetry(cells, symbols=(("EURUSD", "FxMajor"), ("US500", "IndexCfd")), ma
     return {"schema": "mxm.wave2a.passive-multi-engine-observer.v1", "scope": "DEV_WAVE2EVAL_ONLY", "decisionChanging": False,
             "calibratorFeed": False, "riskLimitsChanged": False, "economicVerdict": "UNDEMONSTRATED",
             "windowEndUtcMs": 2_000, "maxOutcomeCloseUtcMs": max_close, "registered": 1000, "runValid": True, "invalidReasons": [],
-            "engines": {e: {"observedHorizonsHours": list(h), "runtimeErrors": 0, "disabledAfterError": False, "firstErrorType": None}
+            "engines": {e: {"observedHorizonsHours": list(h), "runtimeErrors": 0, "disabledAfterError": False, "firstErrorType": None, "recorded": 1}
                         for e, h in R.ENGINE_OBSERVED_HORIZONS.items()},
             "symbolsObserved": [{"symbol": s, "assetClass": c} for s, c in symbols], "cells": cells}
 
@@ -331,7 +331,7 @@ class Wave2AArmsAndWitness(unittest.TestCase):
         t["windowEndUtcMs"] = Q.OOS_BOUNDARY_MS
         return t
 
-    def _stage(self, td, diverge=False, leak=False, net_on=None, extra_on=None, target="W2A_observer_C25"):
+    def _stage(self, td, diverge=False, leak=False, net_on=None, extra_on=None, target="W2A_observer_C25", c25_tel=None):
         stage = Path(td)
         refs = {"W2A_observer_C25": "C_control_25", "W2A_observer_UX": "UX_V2_C1on"}
         sm = {}
@@ -341,7 +341,7 @@ class Wave2AArmsAndWitness(unittest.TestCase):
                 (stage / aid).mkdir()
                 (stage / aid / "cycles.csv").write_text("a,b\n1,2\n" + ("3,4\n" if hit and diverge and aid == on_id else ""))
                 (stage / aid / "equity_daily.csv").write_text("d,e\n")
-            good = self._telemetry_ok()
+            good = c25_tel if (c25_tel is not None and on_id == "W2A_observer_C25") else self._telemetry_ok()
             ctl = {"executiveAuthority": {"decisionDigestSha256": "d" * 64}, "netEur": 1.25}
             on = {"executiveAuthority": {"decisionDigestSha256": "d" * 64}, SKEY: good, "netEur": 1.25}
             if hit and net_on is not None:
@@ -353,6 +353,37 @@ class Wave2AArmsAndWitness(unittest.TestCase):
             sm[ref_id], sm[on_id] = ctl, on
         return stage, sm
 
+    def test_primary_arm_not_cherry_picked_after_results(self):
+        # N5 / m-N3: the informative C25 arm has a passing cell, the primary UX arm has none => the reading stays on UX
+        t = _telemetry([{"engine": "MHTSR", "assetClass": "FxMajor", "horizonHours": 24,
+                         "segments": {"ALL": _seg(0.5, 3000, 1), "2024Q4": _seg(0.5, 600, 2), "2025": _seg(0.5, 2400, 3)}}])
+        t["windowEndUtcMs"] = Q.OOS_BOUNDARY_MS
+        with tempfile.TemporaryDirectory() as td:
+            stage, sm = self._stage(td, c25_tel=t)
+            rep = Q.wave2a_reading(stage, sm, True)
+            self.assertEqual(len(rep["arms"]["W2A_observer_C25"]["reading"]["passingCells"]), 1)
+            self.assertEqual(rep["arms"]["W2A_observer_UX"]["reading"]["passingCells"], [])
+            self.assertEqual(rep["passingCells"], [])
+            self.assertEqual(rep["outcome"]["code"], "INCONCLUSIVE")
+            self.assertEqual(rep["rc2Reading"], "NO_ENGINE_CELL_PASSED_PREREGISTERED_GATE_ON_DEV_INCONCLUSIVE")
+            self.assertEqual(rep["attempt"]["attempt"], 1)
+            self.assertEqual(rep["preregistrationSha256"], R.PREREGISTRATION_SHA256_PINNED)
+            # condition 3: the Track-C reading consults the ledger (a second rerun fails closed before any reading). Swapping the ledger
+            # loader is itself a logic change (m-N2), so the pin is recomputed inside the patch only.
+            from unittest import mock
+            holder = {}
+            with mock.patch.object(R, "load_attempt_ledger", lambda path=None: holder["led"]):
+                sha = R.preregistration_sha256()
+                with mock.patch.object(R, "PREREGISTRATION_SHA256_PINNED", sha):
+                    d1 = {"attempt": 1, "runId": "111", "preregistrationSha256": sha, "outcomeCode": "D",
+                          "invalidCode": "MXM_WAVE2A_RUN_INVALID:REGISTERED_ZERO", "documentedTechnicalCause": "wiring fixed in PR #N"}
+                    holder["led"] = {"schema": R.ATTEMPT_LEDGER_SCHEMA, "attempts": [d1, dict(d1, attempt=2, runId="222")], "amendments": []}
+                    with self.assertRaises(SystemExit) as e:
+                        Q.wave2a_reading(stage, sm, True)
+                    self.assertEqual(str(e.exception), "MXM_WAVE2A_RERUN_BUDGET_EXHAUSTED")
+                    holder["led"] = {"schema": R.ATTEMPT_LEDGER_SCHEMA, "attempts": [d1], "amendments": []}
+                    self.assertEqual(Q.wave2a_reading(stage, sm, True)["attempt"]["attempt"], 2)
+
     def test_reading_witness(self):
         with tempfile.TemporaryDirectory() as td:
             stage, sm = self._stage(td)
@@ -362,11 +393,11 @@ class Wave2AArmsAndWitness(unittest.TestCase):
             self.assertTrue(rep["arms"]["W2A_observer_UX"]["gatedFamily"])
             self.assertFalse(rep["arms"]["W2A_observer_C25"]["gatedFamily"])
             self.assertEqual(rep["preregistrationSha256"], R.preregistration_sha256())
-            self.assertIn(rep["outcome"]["code"], ("A", "B", "C"))
+            self.assertIn(rep["outcome"]["code"], ("A", "B", "INCONCLUSIVE"))
             with self.assertRaises(SystemExit) as e:
                 Q.wave2a_reading(stage, sm, False)  # the primary arm cannot be switched to C25 by the EXP-UX input
             self.assertEqual(str(e.exception), "MXM_WAVE2A_PRIMARY_ARM_REQUIRES_EXP_UX")
-            self.assertEqual(rep["rc2Reading"], "NO_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV")
+            self.assertEqual(rep["rc2Reading"], "NO_ENGINE_CELL_PASSED_PREREGISTERED_GATE_ON_DEV_INCONCLUSIVE")
             self.assertEqual(rep["verdict_epistemic"], "UNDEMONSTRATED")
         with tempfile.TemporaryDirectory() as td:
             stage, sm = self._stage(td, diverge=True)
@@ -553,8 +584,9 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
         strong = self._cell("MHTSR", "FxMajor", 24, 0.25, 0.25, 0.25)
         def strip_adds(tt):
             u = dict(tt); u["cells"] = list(tt["cells"]) + [strong]; return u
-        with mock.patch.object(R, "_strip_pending", strip_adds):
-            self.assertIs(R.gate_reading(t)["pendingBrokerCollection"]["holmFamilyUnchangedByPending"], False)
+        with mock.patch.object(R, "_strip_pending", strip_adds):  # a logic patch changes the fingerprint (m-N2): re-pin inside the patch only
+            with mock.patch.object(R, "PREREGISTRATION_SHA256_PINNED", R.preregistration_sha256()):
+                self.assertIs(R.gate_reading(t)["pendingBrokerCollection"]["holmFamilyUnchangedByPending"], False)
 
     def test_unknown_symbols_reported_explicitly(self):
         unk = self._cell("ONLINE_RLS", "Unknown", 24, 0.3, 0.3, 0.3)
@@ -573,13 +605,13 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
         c0 = R.gate_reading(_telemetry([self._cell("MHTSR", "FxMajor", 24, 0.0, 0.0, 0.0, n=40000)]))["outcome"]
         c1 = R.gate_reading(_telemetry([self._cell("MHTSR", "FxMajor", 24, 0.03, 0.03, -0.03, n=40000)]))["outcome"]
         c2 = R.gate_reading(_telemetry([]))["outcome"]
-        self.assertEqual((a["code"], b["code"], c0["code"], c1["code"], c2["code"]), ("A", "B", "C", "C", "C"))
-        self.assertEqual((c0["subtype"], c1["subtype"], c2["subtype"]), ("C0_IC_NULL", "C1_IC_NOT_SIGNIFICANTLY_POSITIVE_OR_SIGN_UNSTABLE", "C2_NO_TESTABLE_CELL"))
+        self.assertEqual((a["code"], b["code"], c0["code"], c1["code"], c2["code"]), ("A", "B", "INCONCLUSIVE", "INCONCLUSIVE", "INCONCLUSIVE"))
+        self.assertEqual((c0["subtype"], c1["subtype"], c2["subtype"]), ("INCONCLUSIVE_ABS_IC_BELOW_ZERO_BAND", "INCONCLUSIVE_NOT_SIGNIFICANT_OR_SIGN_UNSTABLE", "INCONCLUSIVE_NO_TESTABLE_CELL"))
         self.assertEqual(len(b["bCells"]), 1)
         self.assertLess(b["bCells"][0]["icOverIcReq"], 1.0)
         # the audit's overlap example: IC = 0.001 in both segments is C (not B): no Holm rejection of IC <= 0
         tiny = R.gate_reading(_telemetry([self._cell("MHTSR", "FxMajor", 24, 0.001, 0.001, 0.001, n=4000)]))["outcome"]
-        self.assertEqual(tiny["code"], "C")
+        self.assertEqual(tiny["code"], "INCONCLUSIVE")
         # exact-IC cell (IC = +0.01 in ALL / 2024Q4 / 2025, n_eff 400): positive and same sign but NOT significant => C0, never B
         ex = lambda ic, n: {"nOverlapping": n, "nEffNonOverlap": n, "nTimeBlocksNonOverlap": n, "icOverlapping": None, "icNonOverlap": ic,
                             "sumsNonOverlap": {"n": n, "sx": 0.0, "sy": 0.0, "sxx": float(n), "syy": float(n), "sxy": ic * n}}
@@ -588,7 +620,7 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
         row = next(c for c in rp["cells"] if c["engine"] == "MHTSR" and c["assetClass"] == "FxMajor" and c["horizonHours"] == 24)
         self.assertTrue(row["sameSignBothSegments"])
         self.assertFalse(row["holmRejectedIcAboveZero"])
-        self.assertEqual((rp["outcome"]["code"], rp["outcome"]["subtype"]), ("C", "C0_IC_NULL"))
+        self.assertEqual((rp["outcome"]["code"], rp["outcome"]["subtype"]), ("INCONCLUSIVE", "INCONCLUSIVE_ABS_IC_BELOW_ZERO_BAND"))
         import random
         rnd = random.Random(99)
         for _ in range(60):  # exactly one code for any valid synthetic reading
@@ -597,7 +629,7 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
             cells = list({(c["engine"]): c for c in cells}.values())
             rd = R.gate_reading(_telemetry(cells))
             o = rd["outcome"]
-            self.assertIn(o["code"], ("A", "B", "C"))
+            self.assertIn(o["code"], ("A", "B", "INCONCLUSIVE"))
             self.assertEqual(o["code"] == "A", rd["anyCellPasses"])
 
     def test_no_cross_horizon_pooling_each_h_needs_own_observations(self):
@@ -623,7 +655,8 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
             R.rerun_decision(0, "MXM_WAVE2A_ARM_MISSING", "doc")
 
     def test_preregistration_fingerprint_pinned(self):
-        self.assertEqual(R.preregistration_sha256(), "d490e579c9fe0a8d6ec956f994b241e266c33cb9c5c6cafe9dac1988160766ec")
+        self.assertEqual(R.preregistration_sha256(), "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d")
+        self.assertEqual(R.PREREGISTRATION_SHA256_PINNED, "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d")
         self.assertEqual(R.PRIMARY_ARM, "W2A_observer_UX")
         self.assertEqual(R.FAMILY_SIZE, 126)
         self.assertEqual(R.GATE_NEFF_FIELD, "nTimeBlocksNonOverlap")
@@ -637,7 +670,7 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
 class Wave2AArtifactP74(unittest.TestCase):
     REV = "a" * 40
 
-    def _make(self, td, exit_rc=0, oos=0, primary="W2A_observer_UX", rev=None, drop_arm=None):
+    def _make(self, td, exit_rc=0, oos=0, primary="W2A_observer_UX", rev=None, drop_arm=None, attempt=1):
         import hashlib
         base = Path(td) / "evidence"
         (base / "arms").mkdir(parents=True)
@@ -649,7 +682,8 @@ class Wave2AArtifactP74(unittest.TestCase):
         (base / "sealed").mkdir()
         (base / "sealed" / "x.envelope.json").write_text("ciphertext")
         rep = {"nativeExitCodes": {"W2A_observer_UX": exit_rc, "UX_V2_C1on": 0}, "oos_rows_seen": oos,
-               "expWave2aPassiveObserver": {"primaryArm": primary, "preregistrationSha256": R.preregistration_sha256(), "outcome": {"code": "C"}}}
+               "expWave2aPassiveObserver": {"primaryArm": primary, "preregistrationSha256": R.PREREGISTRATION_SHA256_PINNED, "outcome": {"code": "INCONCLUSIVE"},
+                                            "attempt": {"attempt": attempt, "preregistrationSha256": R.PREREGISTRATION_SHA256_PINNED}}}
         (base / "exp_q1_report.json").write_text(json.dumps(rep))
         (base / "revision.txt").write_text((rev or self.REV) + "\n")
         lines = []
@@ -659,6 +693,27 @@ class Wave2AArtifactP74(unittest.TestCase):
             lines.append("%s  %s" % (digest, rel))
         (base / "SHA256SUMS").write_text("\n".join(lines) + "\n")
         return base
+
+    def test_sealed_skip_is_exact_path_component(self):
+        # N11: only members UNDER sealed/ are skipped; a non-sealed member whose name merely contains "sealed" is verified
+        with tempfile.TemporaryDirectory() as td:
+            base = self._make(td)
+            (base / "notes").mkdir()
+            (base / "notes" / "unsealed_note.json").write_text("tampered")
+            with open(base / "SHA256SUMS", "a") as f:
+                f.write("%s  ./notes/unsealed_note.json\n" % ("0" * 64))
+            with self.assertRaises(SystemExit) as e:
+                R.verify_artifact(str(base), self.REV)
+            self.assertEqual(str(e.exception), "MXM_WAVE2A_ARTIFACT_SHA256SUMS_MISMATCH:notes/unsealed_note.json")
+
+    def test_artifact_attempt_and_literal_pin(self):
+        for att in (0, 3):
+            with tempfile.TemporaryDirectory() as td:
+                with self.assertRaises(SystemExit) as e:
+                    R.verify_artifact(str(self._make(td, attempt=att)), self.REV)
+                self.assertEqual(str(e.exception), "MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:attempt")
+        with tempfile.TemporaryDirectory() as td:
+            self.assertEqual(R.verify_artifact(str(self._make(td, attempt=2)), self.REV)["attempt"], 2)
 
     def test_verify_artifact(self):
         with tempfile.TemporaryDirectory() as td:
@@ -720,6 +775,159 @@ class Wave2AWorkflow(unittest.TestCase):
         r = subprocess.run([sys.executable, str(ROOT / "research" / "expq1_diff_lint.py"), BASE_REF], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("EXPQ1_DIFF_LINT_OK", r.stdout)
+
+
+def _exact(ic, n):
+    return {"nOverlapping": n, "nEffNonOverlap": n, "nTimeBlocksNonOverlap": n, "icOverlapping": None, "icNonOverlap": ic,
+            "sumsNonOverlap": {"n": n, "sx": 0.0, "sy": 0.0, "sxx": float(n), "syy": float(n), "sxy": ic * n}}
+
+
+class Wave2APreDevConditions(unittest.TestCase):
+    """Internal audit pr1301@dd2edab2, pre-Dev conditions 1-5 (M-3, N4/N5/N9/N10, D <= 1 with state, runtime pin, silent engine)."""
+
+    def test_fisher_z_literal_oracle(self):
+        # N4: literal values (df = n_eff - 3), independent of the module's own formula
+        self.assertAlmostEqual(R.one_sided_p(0.2, 100, 0.05), 0.0663125438303307, places=12)
+        self.assertAlmostEqual(R.one_sided_p(0.1, 40, 0.0), 0.2708262190226942, places=12)
+        self.assertAlmostEqual(R.ic_lcb95(0.2, 100), 0.03570778384644205, places=12)
+        self.assertEqual(R.one_sided_p(0.9, 29, 0.0), 1.0)  # below MIN_NEFF
+        self.assertEqual(R.holm([0.01, 0.04, 0.03, 0.2], 0.05), [True, False, False, False])
+        self.assertEqual(R.holm([0.01, 0.02, 0.012, 0.2], 0.05), [True, True, True, False])
+
+    def test_neff_guard_time_blocks_above_pooled_fails_closed(self):
+        # N10: nTimeBlocksNonOverlap > nEffNonOverlap is impossible natively => fail closed
+        seg = _exact(0.2, 400)
+        seg["nTimeBlocksNonOverlap"] = 401
+        t = _telemetry([{"engine": "MHTSR", "assetClass": "FxMajor", "horizonHours": 24, "segments": {"ALL": seg}}])
+        with self.assertRaises(SystemExit) as e:
+            R.gate_reading(t)
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_NEFF_NOT_RECONCILED_WITH_NATIVE")
+
+    def test_same_sign_requires_strictly_positive_ic(self):
+        # N12: IC exactly 0 in one segment is NOT "same sign"
+        c = {"engine": "MHTSR", "assetClass": "FxMajor", "horizonHours": 24,
+             "segments": {"ALL": _exact(0.5, 3000), "2024Q4": _exact(0.0, 600), "2025": _exact(0.5, 2400)}}
+        rd = R.gate_reading(_telemetry([c]))
+        row = next(r for r in rd["cells"] if (r["engine"], r["assetClass"], r["horizonHours"]) == ("MHTSR", "FxMajor", 24))
+        self.assertTrue(row["holmRejected"])
+        self.assertFalse(row["sameSignBothSegments"])
+        self.assertFalse(row["passes"])
+        self.assertEqual(rd["outcome"]["code"], "INCONCLUSIVE")
+
+    def test_silent_engine_is_invalid_never_ic_zero(self):
+        # condition 5 / m-N6: a connected engine with zero recorded predictions => INVALID (native and Python agree)
+        t = _telemetry([])
+        t["engines"]["PISTAB_B1"]["recorded"] = 0
+        self.assertEqual(R.kill_switch_reasons(t), ["ENGINE_ZERO_PREDICTIONS:PISTAB_B1"])
+        with self.assertRaises(SystemExit) as e:
+            R.gate_reading(t)  # native flag says valid => not reconciled
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_RUN_VALIDITY_NOT_RECONCILED")
+        t["runValid"], t["invalidReasons"] = False, ["ENGINE_ZERO_PREDICTIONS:PISTAB_B1"]
+        with self.assertRaises(SystemExit) as e:
+            R.gate_reading(t)
+        self.assertTrue(str(e.exception).startswith("MXM_WAVE2A_RUN_INVALID"))
+        t2 = _telemetry([])
+        del t2["engines"]["MHTSR"]["recorded"]  # I-3: a missing counter is a schema error, never an implicit 0
+        with self.assertRaises(SystemExit) as e:
+            R.gate_reading(t2)
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_TELEMETRY_SCHEMA:MHTSR.recorded")
+
+    def test_fingerprint_covers_logic_and_is_checked_at_runtime(self):
+        # condition 4 / m-N2: a logic change (not only a constant) changes the fingerprint; the runtime pin then fails closed
+        self.assertEqual(R.preregistration_sha256(), R.PREREGISTRATION_SHA256_PINNED)
+        orig_p, orig_tol = R.one_sided_p, R.IC_RECONCILE_TOL
+
+        def one_sided_p(ic, n_eff, ic_req):  # df n + 30 (audit mutant N4)
+            if ic is None or ic_req is None or n_eff < R.MIN_NEFF:
+                return 1.0
+            return 1.0 - R._phi((math.atanh(ic) - math.atanh(ic_req)) * math.sqrt(n_eff + 30))
+        try:
+            R.one_sided_p = one_sided_p
+            self.assertNotEqual(R.preregistration_sha256(), R.PREREGISTRATION_SHA256_PINNED)
+            for call in (lambda: R.gate_reading(_telemetry([])), lambda: R.assert_preregistration(),
+                         lambda: R.rerun_decision(1, "MXM_WAVE2A_ARM_MISSING", "doc"),
+                         lambda: R.attempt_state(R.load_attempt_ledger(), R.PREREGISTRATION_SHA256_PINNED)):
+                with self.assertRaises(SystemExit) as e:
+                    call()
+                self.assertEqual(str(e.exception), "MXM_WAVE2A_PREREGISTRATION_MISMATCH")
+        finally:
+            R.one_sided_p = orig_p
+        try:
+            R.IC_RECONCILE_TOL = 1e-3
+            self.assertNotEqual(R.preregistration_sha256(), R.PREREGISTRATION_SHA256_PINNED)
+        finally:
+            R.IC_RECONCILE_TOL = orig_tol
+        doc = R._logic_doc()
+        self.assertEqual(doc["trackCOosBoundaryLine"], "OOS_BOUNDARY_MS = int(datetime(2025, 10, 1, tzinfo=timezone.utc).timestamp() * 1000)")
+        self.assertEqual(set(doc["functions"]), set(R.LOGIC_FUNCTIONS))
+        self.assertEqual(R.preregistration_sha256(), R.PREREGISTRATION_SHA256_PINNED)
+
+    def test_single_engine_error_counter_is_enough(self):
+        # N2: ONE runtime error (even without the disabled flag) is a kill-switch, recomputed from the raw counter
+        t = _telemetry([])
+        t["engines"]["ONLINE_RLS"].update({"runtimeErrors": 1, "disabledAfterError": False, "firstErrorType": "X"})
+        self.assertEqual(R.kill_switch_reasons(t), ["ENGINE_RUNTIME_ERROR:ONLINE_RLS:X"])
+        t["runValid"], t["invalidReasons"] = False, ["ENGINE_RUNTIME_ERROR:ONLINE_RLS:X"]
+        with self.assertRaises(SystemExit) as e:
+            R.gate_reading(t)
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_RUN_INVALID:ENGINE_RUNTIME_ERROR:ONLINE_RLS:X")
+
+    def _ledger(self, attempts=(), amendments=()):
+        return {"schema": R.ATTEMPT_LEDGER_SCHEMA, "attempts": list(attempts), "amendments": list(amendments)}
+
+    def test_rerun_budget_enforced_with_state(self):
+        # condition 3 / m-N5: D <= 1 rerun enforced from the committed ledger, tied to the pinned fingerprint
+        sha = R.PREREGISTRATION_SHA256_PINNED
+        repo = R.load_attempt_ledger()
+        self.assertEqual((repo["schema"], repo["attempts"], repo["amendments"]), (R.ATTEMPT_LEDGER_SCHEMA, [], []))
+        self.assertEqual(R.attempt_state(repo, sha)["attempt"], 1)
+        d1 = {"attempt": 1, "runId": "111", "preregistrationSha256": sha, "outcomeCode": "D",
+              "invalidCode": "MXM_WAVE2A_RUN_INVALID:ENGINE_RUNTIME_ERROR:MHTSR:X", "documentedTechnicalCause": "null deref fixed in PR #N"}
+        st = R.attempt_state(self._ledger([d1]), sha)
+        self.assertEqual((st["attempt"], st["priorRunIds"]), (2, ["111"]))
+        d2 = dict(d1, attempt=2, runId="222")
+        cases = [(self._ledger([d1, d2]), "MXM_WAVE2A_RERUN_BUDGET_EXHAUSTED"),
+                 (self._ledger([dict(d1, outcomeCode="INCONCLUSIVE")]), "MXM_WAVE2A_VALID_OUTCOME_ALREADY_RECORDED"),
+                 (self._ledger([dict(d1, invalidCode="MXM_EXP_Q1_OOS_ROW_SEEN")]), "MXM_WAVE2A_RERUN_NOT_AUTHORIZED:D_FINAL_NON_RERUNNABLE_ESCALATE_OWNER"),
+                 (self._ledger([dict(d1, documentedTechnicalCause=" ")]), "MXM_WAVE2A_RERUN_NOT_AUTHORIZED:D_BLOCKED_UNTIL_TECHNICAL_CAUSE_DOCUMENTED"),
+                 (self._ledger([dict(d1, preregistrationSha256="f" * 64)]), "MXM_WAVE2A_UNDECLARED_PREREGISTRATION_CHANGE"),
+                 (self._ledger([dict(d1, attempt=2)]), "MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA"),
+                 (self._ledger([dict(d1, runId="")]), "MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA"),
+                 ({"schema": "x", "attempts": [], "amendments": []}, "MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")]
+        for led, code in cases:
+            with self.assertRaises(SystemExit) as e:
+                R.attempt_state(led, sha)
+            self.assertEqual(str(e.exception), code)
+        amended = self._ledger([dict(d1, preregistrationSha256="f" * 64)],
+                               [{"label": "AMENDMENT", "fromSha256": "f" * 64, "toSha256": sha, "rationale": "explicit, reviewed"}])
+        self.assertEqual(R.attempt_state(amended, sha)["attempt"], 1)
+        with self.assertRaises(SystemExit) as e:
+            R.attempt_state(repo, "e" * 64)
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_PREREGISTRATION_MISMATCH")
+
+    def test_mde_table_reproduces_audit_and_outcome_is_inconclusive(self):
+        # condition 1 / M-3: analytic MDE (80% power, first Holm step alpha/126) reproduces the internal audit's numbers
+        a1 = R.ALPHA / R.FAMILY_SIZE
+        audit = [(0.1675, 6240, 0.219), (0.0840, 1560, 0.188), (0.0595, 780, 0.207), (0.0405, 260, 0.293), (0.0470, 260, 0.299),
+                 (0.0500, 422, 0.250), (0.0370, 211, 0.317), (0.0740, 2190, 0.162), (0.0410, 365, 0.256)]
+        for req, n, mde in audit:
+            self.assertAlmostEqual(R.mde_ic(req, n, a1), mde, delta=0.0015)
+        for req, n, mde in [(0.1675, 6240, 0.198), (0.0840, 1560, 0.146), (0.0595, 780, 0.148), (0.0405, 260, 0.193)]:
+            self.assertAlmostEqual(R.mde_ic(req, n, R.ALPHA), mde, delta=0.0015)
+        self.assertAlmostEqual(R.power_one_sided(R.mde_ic(0.05, 400, a1), 0.05, 400, a1), 0.80, places=9)
+        tab = R.mde_table()
+        self.assertEqual(len(tab), 28)
+        for m in tab:
+            self.assertGreater(m["mde80HolmFirstStep"], m["icReq"])
+            self.assertLess(m["powerAt1xIcReqHolm"], 0.001)
+        rd = R.gate_reading(_telemetry([]))
+        self.assertEqual(rd["mdeTable"], tab)
+        self.assertTrue(any(k.startswith("E501_RESIDUAL") and "0.068" in k and "0.179" in k for k in rd["knownLimitations"]))
+        o = rd["outcome"]
+        self.assertEqual(o["code"], "INCONCLUSIVE")
+        self.assertFalse(o["confirmsRc2"])
+        self.assertIn("does NOT confirm RC-2", o["interpretation"])
+        self.assertNotIn("C", o["rule"])
 
 
 if __name__ == "__main__":

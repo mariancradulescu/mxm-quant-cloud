@@ -1064,6 +1064,8 @@ def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dic
                          "engines": t.get("engines"), "registered": t.get("registered"), "matured": t.get("matured"),
                          "pendingAtEnd": t.get("pendingAtEnd"), "staleDropped": t.get("staleDropped"),
                          "maxOutcomeCloseUtcMs": t.get("maxOutcomeCloseUtcMs")}
+    prereg = W2A.assert_preregistration()  # m-N2: runtime pin (mismatch => INVALID)
+    attempt = W2A.attempt_state(W2A.load_attempt_ledger(), prereg)  # m-N5: D <= 1 enforced from the committed attempt ledger
     primary = W2A.PRIMARY_ARM  # fixed in code (P1), never chosen by a dispatch input
     if primary not in arms_out:
         raise SystemExit("MXM_WAVE2A_ARM_MISSING:" + primary)
@@ -1073,7 +1075,7 @@ def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dic
             "passingCells": arms_out[primary]["reading"]["passingCells"],
             "rc2Reading": arms_out[primary]["reading"]["rc2Reading"],
             "cryptoBatch3": arms_out[primary]["reading"]["cryptoBatch3"],
-            "outcome": arms_out[primary]["reading"]["outcome"], "preregistrationSha256": W2A.preregistration_sha256(),
+            "outcome": arms_out[primary]["reading"]["outcome"], "preregistrationSha256": prereg, "attempt": attempt,
             "rerunPolicy": {"maxReruns": W2A.MAX_RERUNS, "rerunnableTechnicalCodes": list(W2A.RERUNNABLE_TECHNICAL_CODES),
                             "nonRerunnableCodes": list(W2A.NON_RERUNNABLE_CODES), "forbiddenChanges": list(W2A.FORBIDDEN_CHANGES)},
             "oos_rows_seen": 0, "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED"}

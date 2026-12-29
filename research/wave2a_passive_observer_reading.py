@@ -166,6 +166,68 @@ def holm(pvals: list[float], alpha: float = ALPHA) -> list[bool]:
     return rej
 
 
+# ---- M-3 (internal audit pr1301@dd2edab2): preregistered power / minimum detectable effect, per (class, H) cell ----------------------
+MDE_POWER = 0.80
+# Dev window 2024-10-01 .. 2025-10-01 (OOS never read). (trading days, tradable hours/day) per class. UPPER-BOUND n_eff assumption: one
+# non-overlap decision in EVERY floor(decision/H) time block of the session (an engine that emits less has a smaller n_eff and less power).
+DEV_SESSION_ASSUMPTION = {"FxMajor": (260, 24.0), "FxMinorOrCross": (260, 24.0), "IndexCfd": (260, 24.0), "EnergyCfd": (260, 24.0),
+                          "MetalCfd": (260, 24.0), "CryptoCfd": (365, 24.0), "EquityCfd": (252, 6.5)}
+
+
+def _z(q: float) -> float:
+    import statistics
+    return statistics.NormalDist().inv_cdf(q)
+
+
+def expected_n_eff(cls: str, h: int) -> int:
+    """Upper-bound gate n_eff (time blocks) on Dev: days x max(1, session hours / H)."""
+    days, hours = DEV_SESSION_ASSUMPTION[cls]
+    return int(days * max(1.0, hours / h))
+
+
+def mde_ic(ic_req: float, n_eff: int, alpha_eff: float, power: float = MDE_POWER) -> float | None:
+    """Smallest true IC detected with probability >= power by the one-sided Fisher-z test of H0: IC <= IC_req at level alpha_eff."""
+    if n_eff <= 3:
+        return None
+    return math.tanh(math.atanh(ic_req) + (_z(1.0 - alpha_eff) + _z(power)) / math.sqrt(n_eff - 3))
+
+
+def power_one_sided(ic_true: float, ic_req: float, n_eff: int, alpha_eff: float) -> float:
+    """Analytic power of the same test when the true IC is ic_true (Fisher-z normal approximation, independent time blocks)."""
+    if n_eff <= 3:
+        return 0.0
+    ic_true = max(-0.999999, min(0.999999, ic_true))
+    return 1.0 - _phi(_z(1.0 - alpha_eff) - (math.atanh(ic_true) - math.atanh(ic_req)) * math.sqrt(n_eff - 3))
+
+
+def mde_table() -> list[dict[str, Any]]:
+    """Preregistered MDE table: every (class, H) of the fixed family (the same row applies to each engine observing that H)."""
+    a1 = ALPHA / FAMILY_SIZE  # first Holm step = the most favourable Holm threshold for a single true effect
+    out = []
+    for cls in sorted(IC_REQ):
+        for h in HORIZONS:
+            engines = sorted(e for e, hs in ENGINE_OBSERVED_HORIZONS.items() if h in hs)
+            if not engines:
+                continue
+            n, req = expected_n_eff(cls, h), IC_REQ[cls][h]
+            m1, m0 = mde_ic(req, n, a1), mde_ic(req, n, ALPHA)
+            out.append({"assetClass": cls, "horizonHours": h, "engines": engines, "nEffExpectedUpperBound": n, "icReq": req,
+                        "alphaHolmFirstStep": a1, "mde80HolmFirstStep": m1, "mde80OverIcReq": m1 / req, "mde80NominalAlpha": m0,
+                        "powerAt1xIcReqHolm": power_one_sided(req, req, n, a1), "powerAt2xIcReqHolm": power_one_sided(2 * req, req, n, a1),
+                        "powerAt3xIcReqHolm": power_one_sided(3 * req, req, n, a1),
+                        "powerAt3xIcReqNominalAlpha": power_one_sided(3 * req, req, n, ALPHA)})
+    return out
+
+
+KNOWN_LIMITATIONS = (
+    "E501_RESIDUAL (audit m-N1): the Fisher-z gate assumes independent consecutive time blocks. Under common slow persistence in X and Y "
+    "(phiX = 0.999, AR(0.999) drift = 10% of the H24 variance) its size at alpha = 0.05 is 0.068 [0.054-0.085] with 6 symbols and "
+    "0.179 [0.156-0.204] with 1 effective symbol (5% drift: 0.030 / 0.124). Not mitigated (no HAC / block bootstrap): outcome B "
+    "(H0: IC <= 0) and single-symbol cells are the most exposed; a B or A on such a cell needs an independent robustness check.",
+    "UNDERPOWERED_DEV (audit M-3): with ~12 Dev months the 80%-power MDE at the first Holm step (alpha/126) is far above IC_req in "
+    "most cells (mdeTable). A non-A/B result is INCONCLUSIVE: it neither confirms RC-2 nor shows IC = 0.",
+)
+
 PRIMARY_ARM = "W2A_observer_UX"  # fixed in code (P1); the reading fails closed if this arm is absent (never chosen by an input)
 GATE_NEFF_FIELD = "nTimeBlocksNonOverlap"  # M-1: conservative cross-symbol n_eff = distinct floor(decision/H) blocks of the pooled non-overlap sample
 PENDING_CLASS = "PendingBrokerCollection"  # native class of SOL/XRP/ADA/DOGE (never gated, reported separately)
@@ -190,8 +252,53 @@ FORBIDDEN_CHANGES = ("ALPHA", "MIN_NEFF", "GATE_NEFF_FIELD", "IC_REQ", "family /
                      "workflow inputs / window / segments", "IC_ZERO_ABS / outcome rules", "MAX_RERUNS", "any threshold after seeing Dev data")
 
 
+# Literal pin of the preregistration fingerprint, checked AT RUNTIME by gate_reading / rerun_decision / attempt_state / verify_artifact
+# (mismatch => MXM_WAVE2A_PREREGISTRATION_MISMATCH, run INVALID). Changing any preregistered constant OR any gate logic below changes it.
+PREREGISTRATION_SHA256_PINNED = "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d"
+ATTEMPT_LEDGER_PATH = "research/wave2a_dev_attempt_ledger.json"
+ATTEMPT_LEDGER_SCHEMA = "mxm.wave2a.dev-attempt-ledger.v1"
+LOGIC_FUNCTIONS = ("_phi", "ic_from_sums", "one_sided_p", "ic_lcb95", "holm", "_z", "expected_n_eff", "mde_ic", "power_one_sided", "mde_table",
+                   "preregistration_sha256", "_logic_doc", "assert_preregistration", "gate_n_eff", "cell_p_value", "preregistered_family",
+                   "kill_switch_reasons", "validate_telemetry", "pending_symbols_by_class", "_rows_and_rejections", "_strip_pending",
+                   "gate_reading", "classify_outcome", "rerun_decision", "load_attempt_ledger", "attempt_state", "verify_artifact")
+
+
+def _logic_doc() -> dict[str, Any]:
+    """m-N2: sha256 of the SOURCE of every gate function (resolved at call time), of the Track-C wave2a wiring and of the native observer."""
+    import hashlib
+    import inspect
+    import re
+    from pathlib import Path
+    here = Path(__file__).resolve().parent
+    g = globals()
+    funcs = {name: hashlib.sha256(inspect.getsource(g[name]).encode()).hexdigest() for name in LOGIC_FUNCTIONS}
+    try:
+        tc = (here / "track_c_dev_exp_q1_attribution.py").read_text(encoding="utf-8")
+        cs = (here / "wave2eval" / "Wave2APassiveObserver.cs").read_bytes()
+    except OSError:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING")
+    m = re.search(r"^def wave2a_reading\(.*?(?=^def |\Z)", tc, re.S | re.M)
+    oos = re.search(r"^OOS_BOUNDARY_MS = .*$", tc, re.M)
+    if not m or not oos:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING")
+    return {"functions": funcs, "trackCWave2aReading": hashlib.sha256(m.group(0).encode()).hexdigest(), "trackCOosBoundaryLine": oos.group(0),
+            "nativeObserverCs": hashlib.sha256(cs).hexdigest(),
+            "constants": {"icReconcileTol": IC_RECONCILE_TOL, "allowedRepairs": list(ALLOWED_REPAIRS), "forbiddenChanges": list(FORBIDDEN_CHANGES),
+                          "artifactRequiredArms": list(ARTIFACT_REQUIRED_ARMS), "schema": SCHEMA, "summaryKey": SUMMARY_KEY, "configKey": CONFIG_KEY,
+                          "mdePower": MDE_POWER, "devSession": {k: list(v) for k, v in DEV_SESSION_ASSUMPTION.items()},
+                          "knownLimitations": list(KNOWN_LIMITATIONS), "attemptLedger": [ATTEMPT_LEDGER_PATH, ATTEMPT_LEDGER_SCHEMA],
+                          "logicFunctions": list(LOGIC_FUNCTIONS)}}
+
+
+def assert_preregistration() -> str:
+    got = preregistration_sha256()
+    if got != PREREGISTRATION_SHA256_PINNED:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_MISMATCH")
+    return got
+
+
 def preregistration_sha256() -> str:
-    """Fingerprint of every preregistered constant; a rerun (outcome D) must reproduce it exactly."""
+    """Fingerprint of every preregistered constant AND of the gate logic (m-N2); a rerun (outcome D) must reproduce it exactly."""
     import hashlib
     import json
     doc = {"alpha": ALPHA, "minNeff": MIN_NEFF, "gateNeffField": GATE_NEFF_FIELD, "horizons": list(HORIZONS),
@@ -199,7 +306,7 @@ def preregistration_sha256() -> str:
            "engines": {e: list(h) for e, h in ENGINE_OBSERVED_HORIZONS.items()}, "familySize": FAMILY_SIZE, "primaryArm": PRIMARY_ARM,
            "segments": [SEG_2024Q4_START_MS, SEG_2025_START_MS], "icZeroAbs": IC_ZERO_ABS, "maxReruns": MAX_RERUNS,
            "rerunnable": list(RERUNNABLE_TECHNICAL_CODES), "nonRerunnable": list(NON_RERUNNABLE_CODES),
-           "pending": [list(CRYPTO_BATCH3), PENDING_CLASS], "rc2Sha256": RC2_REPORT_SHA256}
+           "pending": [list(CRYPTO_BATCH3), PENDING_CLASS], "rc2Sha256": RC2_REPORT_SHA256, "logic": _logic_doc()}
     return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -220,12 +327,15 @@ def preregistered_family() -> list[tuple[str, str, int]]:
 def kill_switch_reasons(t: dict[str, Any]) -> list[str]:
     """P7.2 recomputed from the raw telemetry (independent of the native runValid flag)."""
     reasons = []
-    if int(t.get("registered") or 0) <= 0:
+    registered = int(t.get("registered") or 0)
+    if registered <= 0:
         reasons.append("REGISTERED_ZERO")
     for e, v in (t.get("engines") or {}).items():
         v = v or {}
         if int(v.get("runtimeErrors") or 0) > 0 or v.get("disabledAfterError") is True:
             reasons.append("ENGINE_RUNTIME_ERROR:%s:%s" % (e, v.get("firstErrorType") or "?"))
+        elif registered > 0 and int(v.get("recorded") or 0) <= 0:
+            reasons.append("ENGINE_ZERO_PREDICTIONS:%s" % e)  # m-N6: a silent connected engine is INVALID, never a silent IC = 0
     return reasons
 
 
@@ -247,6 +357,11 @@ def validate_telemetry(t: dict[str, Any], window_end_ms: int | None = None) -> N
     for e, hs in ENGINE_OBSERVED_HORIZONS.items():
         if tuple(eng[e].get("observedHorizonsHours") or ()) != hs:
             raise SystemExit("MXM_WAVE2A_ENGINE_HORIZONS_MISMATCH:" + e)
+        for k in ("recorded", "runtimeErrors"):
+            if type(eng[e].get(k)) is not int:  # I-3: missing counters are a schema error, never an implicit 0
+                raise SystemExit("MXM_WAVE2A_TELEMETRY_SCHEMA:%s.%s" % (e, k))
+    if type(t.get("registered")) is not int:
+        raise SystemExit("MXM_WAVE2A_TELEMETRY_SCHEMA:registered")
     # P7.2 kill-switches, in code: registered == 0 or any engine exception => INVALID (native flag must agree with the recomputation)
     reasons = kill_switch_reasons(t)
     if "runValid" not in t or "invalidReasons" not in t:
@@ -329,6 +444,7 @@ def _strip_pending(t: dict[str, Any]) -> dict[str, Any]:
 
 
 def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[str, Any]:
+    prereg = assert_preregistration()  # m-N2: runtime pin, mismatch => INVALID before any reading
     validate_telemetry(t, window_end_ms)
     family = preregistered_family()
     if len(family) != FAMILY_SIZE:
@@ -336,7 +452,11 @@ def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[st
     rows, rej, rej0 = _rows_and_rejections(t)  # Holm over the FIXED family, independent of PENDING / unknown symbols
     pending = pending_symbols_by_class(t)
     passing = []
+    mde = {(m["assetClass"], m["horizonHours"]): m for m in mde_table()}
     for r, hr, h0 in zip(rows, rej, rej0):
+        m = mde[(r["assetClass"], r["horizonHours"])]
+        r["mde80HolmFirstStepExpected"], r["powerAt3xIcReqHolmExpected"] = m["mde80HolmFirstStep"], m["powerAt3xIcReqHolm"]
+        r["mde80HolmFirstStepObservedNeff"] = mde_ic(r["icReq"], r["nEffGate"], ALPHA / FAMILY_SIZE)
         same = r["ic2024Q4"] is not None and r["ic2025"] is not None and r["ic2024Q4"] > 0 and r["ic2025"] > 0
         r["holmRejected"] = hr
         r["holmRejectedIcAboveZero"] = h0
@@ -369,10 +489,11 @@ def gate_reading(t: dict[str, Any], window_end_ms: int | None = None) -> dict[st
                                        "familySize": len(family), "familyFixed": True,
                                        "sameSign": "IC > 0 in 2024Q4 AND in 2025", "icReqSource": RC2_REPORT, "icReqSourceSha256": RC2_REPORT_SHA256,
                                        "icReqDerivation": "median per class of RC-2 section 5 IC_req = cost_H / (0.8 sigma_H); SOL/XRP/ADA/DOGE excluded",
-                                       "preregistrationSha256": preregistration_sha256()},
+                                       "preregistrationSha256": prereg, "preregistrationPinned": PREREGISTRATION_SHA256_PINNED},
+           "mdeTable": mde_table(), "knownLimitations": list(KNOWN_LIMITATIONS),
            "icReq": {c: {str(h): v for h, v in d.items()} for c, d in IC_REQ.items()},
            "cells": rows, "passingCells": passing, "anyCellPasses": bool(passing),
-           "rc2Reading": "AT_LEAST_ONE_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV" if passing else "NO_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV",
+           "rc2Reading": "AT_LEAST_ONE_ENGINE_CELL_ABOVE_BREAK_EVEN_ON_DEV" if passing else "NO_ENGINE_CELL_PASSED_PREREGISTERED_GATE_ON_DEV_INCONCLUSIVE",
            "unknownClassSymbols": unknown, "ungatedClasses": {k: sorted(v) for k, v in sorted(ungated_classes.items())},
            "ungatedCells": ungated_cells,
            "cryptoBatch3": cb,
@@ -397,17 +518,20 @@ def classify_outcome(reading: dict[str, Any]) -> dict[str, Any]:
     elif b_cells:
         code, sub = "B", None
     else:
-        code = "C"
+        code = "INCONCLUSIVE"  # M-3: NOT "RC-2 confirmed": the Dev family is underpowered (mdeTable), absence of evidence only
         if not testable:
-            sub = "C2_NO_TESTABLE_CELL"
+            sub = "INCONCLUSIVE_NO_TESTABLE_CELL"
         elif all(abs(c["icNonOverlap"]) < IC_ZERO_ABS for c in testable):
-            sub = "C0_IC_NULL"
+            sub = "INCONCLUSIVE_ABS_IC_BELOW_ZERO_BAND"
         else:
-            sub = "C1_IC_NOT_SIGNIFICANTLY_POSITIVE_OR_SIGN_UNSTABLE"
-    return {"code": code, "subtype": sub, "icZeroAbs": IC_ZERO_ABS,
+            sub = "INCONCLUSIVE_NOT_SIGNIFICANT_OR_SIGN_UNSTABLE"
+    interp = {"A": "AT_LEAST_ONE_CELL_PASSED_THE_PREREGISTERED_GATE_ON_DEV (Dev only, economic UNDEMONSTRATED)",
+              "B": "POSITIVE_IC_BELOW_BREAK_EVEN_ON_DEV (Dev only, economic UNDEMONSTRATED; E501 residual risk applies)",
+              "INCONCLUSIVE": "INCONCLUSIVE_AT_PREREGISTERED_POWER: does NOT confirm RC-2 and does NOT show IC = 0 (see mdeTable)"}[code]
+    return {"code": code, "subtype": sub, "icZeroAbs": IC_ZERO_ABS, "interpretation": interp, "confirmsRc2": False,
             "rule": {"A": "anyCellPasses (Holm vs IC_req + IC > IC_req + same sign)",
                      "B": "not A AND >= 1 cell with Holm rejection of H0: IC <= 0 (same family, alpha, time-block n_eff) AND IC > 0 in 2024Q4 and 2025",
-                     "C": "not A AND not B; C0 if every testable cell has |IC| < icZeroAbs, C2 if no cell has n_eff >= minNeff, else C1",
+                     "INCONCLUSIVE": "not A AND not B (formerly C); subtype ABS_IC_BELOW_ZERO_BAND if every testable cell has |IC| < icZeroAbs, NO_TESTABLE_CELL if no cell has n_eff >= minNeff, else NOT_SIGNIFICANT_OR_SIGN_UNSTABLE; never read as RC-2 confirmation",
                      "D": "any kill-switch (raised, no reading); at most MAX_RERUNS rerun for a listed technical cause"},
             "bCells": [{"engine": c["engine"], "assetClass": c["assetClass"], "horizonHours": c["horizonHours"], "icNonOverlap": c["icNonOverlap"],
                         "icReq": c["icReq"], "icOverIcReq": (c["icNonOverlap"] / c["icReq"]) if c["icNonOverlap"] is not None else None}
@@ -420,7 +544,7 @@ def rerun_decision(attempt: int, invalid_code: str, documented_technical_cause: 
     if not isinstance(attempt, int) or attempt < 1:
         raise SystemExit("MXM_WAVE2A_RERUN_ATTEMPT_INVALID")
     base = str(invalid_code or "").split(":", 1)[0]
-    out = {"attempt": attempt, "invalidCode": invalid_code, "maxReruns": MAX_RERUNS, "preregistrationSha256": preregistration_sha256(),
+    out = {"attempt": attempt, "invalidCode": invalid_code, "maxReruns": MAX_RERUNS, "preregistrationSha256": assert_preregistration(),
            "allowedRepairs": list(ALLOWED_REPAIRS), "forbiddenChanges": list(FORBIDDEN_CHANGES), "rerunAllowed": False}
     if attempt > MAX_RERUNS:
         out["state"] = "D_FINAL_RERUN_BUDGET_EXHAUSTED"
@@ -435,6 +559,55 @@ def rerun_decision(attempt: int, invalid_code: str, documented_technical_cause: 
         out["rerunAllowed"] = True
         out["documentedTechnicalCause"] = documented_technical_cause.strip()
     return out
+
+
+def load_attempt_ledger(path: str | None = None) -> dict[str, Any]:
+    """The committed Dev attempt ledger (one entry appended by a reviewed PR after EVERY Wave 2A Dev run, valid or not)."""
+    import json
+    from pathlib import Path
+    f = Path(path) if path else Path(__file__).resolve().parent.parent / ATTEMPT_LEDGER_PATH
+    try:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_MISSING")
+    return doc
+
+
+def attempt_state(ledger: dict[str, Any], prereg_sha: str) -> dict[str, Any]:
+    """m-N5: D <= 1 enforced in code, with state. attempt = 1 + prior ledger entries under the same preregistration sha256.
+    attempt 2 only after a recorded D whose cause is a documented, listed technical cause; attempt >= 3 (second rerun) => INVALID.
+    A recorded VALID outcome (A / B / INCONCLUSIVE) closes the preregistration. A ledger entry under another sha256 must be covered by an
+    explicit AMENDMENT record (no silent re-preregistration to reset the budget)."""
+    import hashlib
+    import json
+    if prereg_sha != assert_preregistration():
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_MISMATCH")
+    if not isinstance(ledger, dict) or ledger.get("schema") != ATTEMPT_LEDGER_SCHEMA or not isinstance(ledger.get("attempts"), list) \
+            or not isinstance(ledger.get("amendments"), list):
+        raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
+    amended = {(a.get("fromSha256"), a.get("toSha256")) for a in ledger["amendments"] if a.get("label") == "AMENDMENT" and a.get("rationale")}
+    prior = []
+    for a in ledger["attempts"]:
+        if not isinstance(a, dict) or not str(a.get("runId") or "").strip() or a.get("outcomeCode") not in ("A", "B", "INCONCLUSIVE", "D"):
+            raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
+        if a.get("preregistrationSha256") == prereg_sha:
+            prior.append(a)
+        elif not any(f == a.get("preregistrationSha256") for f, _ in amended):
+            raise SystemExit("MXM_WAVE2A_UNDECLARED_PREREGISTRATION_CHANGE")
+    if [a.get("attempt") for a in prior] != list(range(1, len(prior) + 1)):
+        raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
+    attempt = len(prior) + 1
+    if any(a["outcomeCode"] != "D" for a in prior):
+        raise SystemExit("MXM_WAVE2A_VALID_OUTCOME_ALREADY_RECORDED")
+    if attempt > 1 + MAX_RERUNS:
+        raise SystemExit("MXM_WAVE2A_RERUN_BUDGET_EXHAUSTED")
+    if attempt == 2:
+        d = rerun_decision(1, prior[0].get("invalidCode"), prior[0].get("documentedTechnicalCause"))
+        if not d["rerunAllowed"]:
+            raise SystemExit("MXM_WAVE2A_RERUN_NOT_AUTHORIZED:" + d["state"])
+    return {"attempt": attempt, "maxAttempts": 1 + MAX_RERUNS, "priorRunIds": [a["runId"] for a in prior], "preregistrationSha256": prereg_sha,
+            "ledgerPath": ATTEMPT_LEDGER_PATH,
+            "ledgerSha256": hashlib.sha256(json.dumps(ledger, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
 
 
 ARTIFACT_REQUIRED_ARMS = ("W2A_observer_UX", "UX_V2_C1on", "W2A_observer_C25", "C_control_25")
@@ -484,10 +657,15 @@ def verify_artifact(root: str, expected_revision: str) -> dict[str, Any]:
     w = rep.get("expWave2aPassiveObserver") or {}
     if w.get("primaryArm") != PRIMARY_ARM:
         raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:primaryArm")
-    if w.get("preregistrationSha256") != preregistration_sha256():
-        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:preregistrationSha256")
+    if w.get("preregistrationSha256") != PREREGISTRATION_SHA256_PINNED:  # literal pin, not the (possibly edited) current code
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_MISMATCH")
+    assert_preregistration()
+    att = w.get("attempt") or {}
+    if type(att.get("attempt")) is not int or not 1 <= att["attempt"] <= 1 + MAX_RERUNS or att.get("preregistrationSha256") != PREREGISTRATION_SHA256_PINNED:
+        raise SystemExit("MXM_WAVE2A_ARTIFACT_MEMBER_MISSING:attempt")
     return {"sha256sumsChecked": checked, "sealedMembersNotOpened": skipped_sealed, "revision": expected_revision.strip(),
-            "nativeExitCodesAllZero": True, "oos_rows_seen": 0, "primaryArm": PRIMARY_ARM, "outcome": w.get("outcome")}
+            "nativeExitCodesAllZero": True, "oos_rows_seen": 0, "primaryArm": PRIMARY_ARM, "outcome": w.get("outcome"),
+            "attempt": att["attempt"], "preregistrationSha256": PREREGISTRATION_SHA256_PINNED}
 
 
 if __name__ == "__main__":
