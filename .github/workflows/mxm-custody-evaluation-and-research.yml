@@ -482,7 +482,7 @@ jobs:
           PY
       - name: Compile referenced research scripts
         run: |
-          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py research/annual_e513_replay.py
+          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py research/annual_e513_replay.py research/e513_extract.py research/e513_rerun.py research/E513Capture/apply_capture.py
   evaluate:
     needs: technical
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
@@ -507,6 +507,14 @@ jobs:
           dotnet build research/AnnualMonetaryBook/AnnualMonetaryBook.csproj -c Release -p:MxmTargetFramework=net10.0
           dotnet build research/wave2eval/Wave2Eval.csproj -c Release
           dotnet build tests/Mxm.EconomicBenchmark/Mxm.EconomicBenchmark.csproj -c Release
+      - name: Check out run-49748176630 source 970d6477 for the E513 rerun (annual_e513_replay only, no key)
+        if: fromJSON(needs.technical.outputs.plan).profile == 'annual_e513_replay'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 970d6477cee09a6c3076ec4e825cb99e7531f753
+          path: e513-rerun-tree
+          persist-credentials: false
+          fetch-depth: 1
       - name: Build E513 replay harness before network isolation (annual_e513_replay only, no key)
         if: fromJSON(needs.technical.outputs.plan).profile == 'annual_e513_replay'
         run: python -m research.annual_e513_replay build
@@ -785,4 +793,4 @@ jobs:
           path: evidence/unified-custody-evaluation/
           retention-days: 90
       - if: always()
-        run: rm -rf "$RUNNER_TEMP/unified-eval-private"
+        run: rm -rf "$RUNNER_TEMP/unified-eval-private" "$RUNNER_TEMP/e513-rerun-private" "$GITHUB_WORKSPACE/e513-rerun-tree"

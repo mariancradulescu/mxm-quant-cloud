@@ -7,8 +7,8 @@ Writes: <work>/e513-replay-input.json (private, never uploaded) and an aggregate
 (counts, hashes, reason codes; no ticks, no prices, no quotes).
 
 Exit codes: 0 input written; 3 STOP (any hash/binding/cohort/group/reconciliation mismatch);
-4 INVALID (declared rule cannot be applied, e.g. non-uniform swap time); 5 BLOCKED_NOT_CONSERVED
-(a field required by the harness has no conserved custody source: see GATES).
+4 INVALID (declared rule cannot be applied, e.g. non-uniform swap time); 5 BLOCKED (called without the in-custody rerun);
+6 RERUN_NOT_REPRODUCED / FILL mismatch; 7 HOOK_NOT_NEUTRAL; 8 QUOTE_PARITY_FAILED; 9 CAPTURE_INCOMPLETE (research/e513_rerun.py).
 
 Declared rules (TRUTH MODE, mapped in the PR body):
 - Cohort: feedback rows of ANNUAL_PATH_CALIBRATED with OpenedAt < 2024-10-16T00:00:00Z => exactly 41 IDs.
@@ -27,17 +27,13 @@ Declared rules (TRUTH MODE, mapped in the PR body):
 - SwapTimeUtcMinute from terms.json (Captured[].Terms.Contract.SwapTimeUtcMinute) of the cohort symbols; must be uniform.
 - All timestamps must be < 2025-10-01T00:00:00Z (zero OOS) else STOP 3.
 
-GATES (exit 5 until a conserved source is bound; nothing is invented or defaulted):
-- G1 ex-ante offer operands Stop / MonetaryRiskStop / Target / TargetAllowed: computed inside AnnualMonetaryBook
-  (RobustDistribution.cs Offer, PathDistribution targetAllowed) and persisted only for positions still held at the end
-  (continuation.json Held/Pending). Not in admissions, feedback, closed, or the 8 inputs. Needs either a re-execution of the
-  donor-consolidation book to the cutoff with an opt-in operand dump (research/AnnualMonetaryBook change, verified by
-  reproducing the 41 managed fragments exactly) or another conserved source named by QUANT/DIRECTOR.
-- G2 real fill EntryPrice + EntryQuote (EUR credit/debit, fee, slippage): conserved in the SEALED events.json (OPEN_FILL
-  LedgerEvent.ExecutionPrice / Quotes) of run 49748176630 protected-cipher (source sha = binding 4f82585d). Restoring it is
-  not wired in this PR.
-- G3 per-quote EUR operands / FxValid after the managed close: needs the AnnualMonetaryBook env.Quote (currency graph +
-  terms) parity, or MARK LedgerEvent quotes (sealed events.json), which exist only while a position is held.
+GATES G1-G3 (bound in custody, see research/e513_rerun.py and gates()):
+- G1 Stop / MonetaryRiskStop / Target / TargetAllowed: captured by the READ-ONLY hook at the real OPEN_FILL of the rerun of
+  AnnualMonetaryBook@970d6477 (TargetAllowed = PathDistribution value at the same clock and units).
+- G2 EntryQuote / EntryPrice: OPEN_FILL LedgerEvent of the sealed events.json (run 49748176630), cross-checked with the capture.
+- G3 Quotes[] (EUR operands, fee, slippage, FxValid): env.DiagnoseQuote at every clock of each position (capture), parity-checked
+  against LedgerEvent.Quotes. Mapping in to_q().
+- TICK NOTE for QUANT: the source reads 21-byte records; the brief's "22 bytes" is not used.
 """
 from __future__ import annotations
 
@@ -54,7 +50,7 @@ from pathlib import Path
 SCHEMA = "mxm.e513.replay-input.v1"
 # True while any of G1-G3 has no conserved custody source. plan-check refuses the profile while True, so no
 # decryption is spent on a run that must fail closed. Flip only together with the code that binds G1-G3.
-EXTRACTOR_GATES_OPEN = True
+EXTRACTOR_GATES_OPEN = False  # G1-G3 bound to the in-custody rerun (research/e513_rerun.py)
 EVIDENCE_PIN = Path("ops/annual-e513-replay/evidence-blobs.json")
 EVIDENCE_PIN_SHA256 = "806bbc8d7e33819a7ef995e1ac0ef1a668f741224f576f45c2e8c8ca1727ed04"
 FEEDBACK = "ANNUAL_PATH_CALIBRATED-complete-cycle-feedback.json"
@@ -216,6 +212,18 @@ def reconcile_managed(cycles: list[dict]) -> dict:
     return {k: str(v) for k, v in got.items()}
 
 
+def volume_terms(terms_path: Path, symbols: set[str]) -> dict:
+    """MinVolumeUnits / VolumeStepUnits per symbol from terms.json (Captured[].Terms.Contract); missing => INVALID 4."""
+    terms = json.loads(terms_path.read_bytes(), parse_float=Decimal)
+    by = {t.get("Symbol"): t for t in terms if isinstance(t, dict)}
+    out = {}
+    for s in symbols:
+        c = ((by.get(s) or {}).get("Terms") or {}).get("Contract") or {}
+        need(c.get("MinimumUnits") is not None and c.get("VolumeStepUnits") is not None, "VOLUME_TERMS_UNKNOWN:" + s, 4)
+        out[s] = (dec(c["MinimumUnits"]), dec(c["VolumeStepUnits"]))
+    return out
+
+
 def swap_time(terms_path: Path, symbols: set[str]) -> int:
     terms = json.loads(terms_path.read_bytes())
     by = {t.get("Symbol"): t for t in terms if isinstance(t, dict)}
@@ -294,15 +302,112 @@ def build_bars(ticks_path: Path, symbols: list[str], windows: dict) -> tuple[dic
 def gates() -> list[dict]:
     return [
         {"gate": "G1_EX_ANTE_OPERANDS", "fields": ["Stop", "MonetaryRiskStop", "Target", "TargetAllowed"],
-         "status": "NOT_CONSERVED", "detail": "Offer operands are internal to AnnualMonetaryBook; persisted only for positions held at the end (continuation.json)."},
-        {"gate": "G2_REAL_FILL_ENTRY", "fields": ["EntryPrice", "EntryQuote"],
-         "status": "SEALED_NOT_RESTORED", "detail": "OPEN_FILL LedgerEvent in sealed ANNUAL_PATH_CALIBRATED-events.json (run 49748176630)."},
+         "status": "IN_CUSTODY_RERUN_CAPTURE",
+         "source": "research/E513Capture hook in a temporary AnnualMonetaryBook@970d6477 build; offer operands at the real OPEN_FILL, "
+                   "TargetAllowed from PathDistribution at the same clock/units (research/e513_rerun.py)"},
+        {"gate": "G2_REAL_FILL_ENTRY", "fields": ["EntryPrice", "EntryQuote"], "status": "IN_CUSTODY_SEALED_RESTORE",
+         "source": "OPEN_FILL LedgerEvent of the sealed ANNUAL_PATH_CALIBRATED-events.json, run 49748176630 (sha 786e3fe0...)"},
         {"gate": "G3_EUR_QUOTE_OPERANDS", "fields": ["Quotes[].EurCredit/EurDebit/Fee*/Slippage", "Quotes[].FxValid"],
-         "status": "NOT_IMPLEMENTED", "detail": "needs AnnualMonetaryBook env.Quote parity (currency graph + terms) or MARK quotes (held only)."},
+         "status": "IN_CUSTODY_RERUN_CAPTURE",
+         "source": "env.DiagnoseQuote at every clock of each cohort position (capture), parity-checked against LedgerEvent.Quotes"},
     ]
 
 
-def extract(repo: Path, inputs: Path, evdir: Path, out_json: Path, status_path: Path) -> int:
+def to_q(q: dict | None, at: int | None = None, direct: tuple | None = None) -> dict | None:
+    """LedgerQuote (as captured/persisted) -> harness Q. Declared mapping: FeePerUnit=ExitFeePerUnit, FeeFloor=ExitFeeFloor,
+    SlippagePerSide=LiquidationSlippagePerSide or 0; FxValid = quote known and EurCredit>0 and EurDebit>=EurCredit.
+    Unknown monetary quote with a direct bid/ask => same prices, EUR operands 0, FxValid=false. Neither => no row."""
+    if q is not None:
+        cr, db = dec(q["EurCredit"]), dec(q["EurDebit"])
+        return {"At": int(q["At"]), "Bid": dec(q["Bid"]), "Ask": dec(q["Ask"]), "EurCredit": cr, "EurDebit": db,
+                "FeePerUnit": dec(q["ExitFeePerUnit"]), "FeeFloor": dec(q["ExitFeeFloor"]),
+                "SlippagePerSide": dec(q.get("LiquidationSlippagePerSide") or 0), "FxValid": bool(cr > 0 and db >= cr)}
+    if direct is not None and direct[0] is not None and direct[1] is not None:
+        return {"At": int(at), "Bid": dec(direct[0]), "Ask": dec(direct[1]), "EurCredit": Decimal(0), "EurDebit": Decimal(0),
+                "FeePerUnit": Decimal(0), "FeeFloor": Decimal(0), "SlippagePerSide": Decimal(0), "FxValid": False}
+    return None
+
+
+def attach_rerun(cycles: list[dict], rerun: dict, status: dict) -> None:
+    """G1/G2/G3 fields from the in-custody rerun capture + sealed fills. Exit 9 on any missing operand, 6 on a fill mismatch."""
+    cap, sealed = rerun["capture"], rerun["sealed"]
+    opens = {}
+    for o in cap["Opens"]:
+        need(short(o["Id"]) not in opens, "CAPTURE_DUPLICATE_OPEN:" + short(o["Id"]), 9)
+        opens[short(o["Id"])] = o
+    qrows = {}
+    for row in cap["Quotes"]:
+        qrows.setdefault(short(row["Id"]), []).append(row)
+    sell_fee_diff = fx_invalid = 0
+    for c in cycles:
+        sid = short(c["Id"])
+        o, f = opens.get(sid), sealed["fills"].get(sid)
+        need(o is not None, "CAPTURE_OPEN_MISSING:" + sid, 9)
+        need(o.get("TargetAllowed") is not None, "CAPTURE_TARGET_ALLOWED_MISSING:" + sid, 9)
+        need(f is not None, "SEALED_FILL_MISSING:" + sid, 9)
+        need(int(o["At"]) == c["OpenedAt"] == int(f["At"]) and dec(o["Units"]) == c["Units"] == dec(f["Units"])
+             and int(o["Side"]) == c["Side"] == int(f["Side"]) and o["Symbol"] == c["Symbol"] == f["Symbol"],
+             "FILL_IDENTITY:" + sid, 6)
+        need(dec(o["EntryPrice"]) == dec(f["ExecutionPrice"]), "FILL_PRICE_CAPTURE_VS_SEALED:" + sid, 6)
+        need(int(o["AuthorityEnd"]) == c["AuthorityEnd"], "AUTHORITY_END_CAPTURE_VS_ADMISSION:" + sid, 6)
+        c["Stop"] = dec(o["Stop"])
+        c["MonetaryRiskStop"] = dec(o["MonetaryRiskStop"])
+        c["Target"] = dec(o["Target"])
+        c["TargetAllowed"] = bool(o["TargetAllowed"])
+        eq = to_q(f["Quote"])
+        need(eq is not None, "ENTRY_QUOTE_MISSING:" + sid, 9)
+        c["EntryQuote"] = eq
+        nominal = eq["Ask"] if c["Side"] > 0 else eq["Bid"]
+        price = dec(f["ExecutionPrice"])
+        c["EntryPrice"] = None if price == nominal else price
+        rows = []
+        for row in sorted(qrows.get(sid, []), key=lambda r: int(r["At"])):
+            q = to_q(row.get("Quote") if row.get("Known") else None, int(row["At"]), (row.get("DirectBid"), row.get("DirectAsk")))
+            if q is None:
+                continue
+            if row.get("Known") and row["Quote"].get("SellFeePerUnit") is not None and \
+                    dec(row["Quote"]["SellFeePerUnit"]) != dec(row["Quote"]["ExitFeePerUnit"]):
+                sell_fee_diff += 1
+            if not q["FxValid"]:
+                fx_invalid += 1
+            need(int(row["At"]) < OOS_CUT_MS, "OOS_QUOTE:" + sid)
+            rows.append(q)
+        need(rows and rows[0]["At"] >= c["OpenedAt"], "CAPTURE_QUOTES_MISSING:" + sid, 9)
+        last_needed = max(c["AuthorityEnd"], c["ClosedAt"])
+        need(rows[-1]["At"] >= last_needed, "CAPTURE_QUOTES_SHORT:" + sid, 9)
+        c["Quotes"] = rows
+    status["captureMapping"] = {"sellFeeDiffersFromExitFee": sell_fee_diff, "fxInvalidRows": fx_invalid,
+                                "quoteRows": sum(len(c["Quotes"]) for c in cycles),
+                                "entryPriceDiffersFromQuote": sum(1 for c in cycles if c["EntryPrice"] is not None),
+                                "targetAllowedFalse": sum(1 for c in cycles if not c["TargetAllowed"])}
+
+
+def write_replay_input(path: Path, cycles: list[dict], bars: dict, swap_minute: int) -> None:
+    out = []
+    for c in cycles:
+        b = bars.get(c["Symbol"], {M15: [], H1: []})
+        lo, hi = c["OpenedAt"] - BAR_LOOKBACK_MS, max(c["AuthorityEnd"], c["ClosedAt"]) + BAR_LOOKAHEAD_MS
+        sel = lambda rows: [r for r in rows if lo <= r["OpenAt"] and r["CloseAt"] <= hi]
+        row = {k: v for k, v in c.items() if not k.startswith("_")}
+        row.update(M15=sel(b[M15]), H1=sel(b[H1]), UnknownSourceEvents=[], EconomicCloseEvents=[])
+        out.append(row)
+    doc = {"Schema": SCHEMA, "SwapTimeUtcMinute": swap_minute, "SwapTimeSource": "terms.json Captured[].Terms.Contract.SwapTimeUtcMinute",
+           "Cycles": out}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(exact_dumps(doc), encoding="utf-8")
+
+
+_DEC = "@@E513DEC@@"
+
+
+def exact_dumps(doc) -> str:
+    """json.dumps where every Decimal is emitted as its exact decimal text as a JSON number (no float round-trip)."""
+    import re
+    text = json.dumps(doc, default=lambda v: _DEC + format(v, "f") if isinstance(v, Decimal) else str(v), sort_keys=True)
+    return re.sub('"' + _DEC + r'(-?[0-9]+(?:\.[0-9]+)?)"', r"\1", text)
+
+
+def extract(repo: Path, inputs: Path, evdir: Path, out_json: Path, status_path: Path, rerun: dict | None = None) -> int:
     status = {"schema": "mxm.e513.extractor-status.v1", "replayInputSchema": SCHEMA, "tickRecordBytes": TICK.size,
               "reasonMap": REASON_MAP, "barRule": "closed bars [T,T+P), per-side OHLC of price/1e5, both sides required",
               "EconomicQualification": False, "Orders": 0}
@@ -331,14 +436,24 @@ def extract(repo: Path, inputs: Path, evdir: Path, out_json: Path, status_path: 
             need(hi < OOS_CUT_MS, "OOS_WINDOW:" + c["Id"])
             w = windows.get(c["Symbol"])
             windows[c["Symbol"]] = (min(lo, w[0]), max(hi, w[1])) if w else (lo, hi)
+        status["gates"] = gates()
+        if rerun is None:
+            raise Stop(5, "RERUN_CAPTURE_REQUIRED:G1,G2,G3")
+        attach_rerun(cycles, rerun, status)
+        vol = volume_terms(inputs / "terms.json", set(symbols))
+        for c in cycles:
+            c["MinVolumeUnits"], c["VolumeStepUnits"] = vol[c["Symbol"]]
         bars, tstats = build_bars(inputs / "annual-ticks.bin.gz", roster, windows)
         status["ticks"] = tstats
         status["barsPerSymbol"] = {s: {"M15": len(b[M15]), "H1": len(b[H1])} for s, b in bars.items()}
-        status["gates"] = gates()
-        # Fail closed: the harness requires G1-G3 fields; nothing is defaulted or invented.
-        raise Stop(5, "BLOCKED_NOT_CONSERVED:G1,G2,G3")
+        write_replay_input(out_json, cycles, bars, minute)
+        status["replayInputSha256"] = sha256_bytes(out_json.read_bytes())
+        status.update(status="OK", code=0)
+        status_path.parent.mkdir(parents=True, exist_ok=True)
+        status_path.write_text(json.dumps(status, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
+        return 0
     except Stop as s:
-        status.update(status="STOP" if s.code == 3 else "INVALID" if s.code == 4 else "BLOCKED", code=s.code, reason=s.reason)
+        status.update(status={3: "STOP", 4: "INVALID", 5: "BLOCKED"}.get(s.code, "FAILED_CLOSED"), code=s.code, reason=s.reason)
         status_path.parent.mkdir(parents=True, exist_ok=True)
         status_path.write_text(json.dumps(status, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
         print("MXM_E513_EXTRACT %s %d" % (status["status"], s.code), file=sys.stderr, flush=True)

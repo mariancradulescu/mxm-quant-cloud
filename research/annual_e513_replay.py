@@ -23,8 +23,10 @@ Declared deviations (TRUTH MODE):
   (b) reads reference-complete-cycles.json from the plaintext git evidence at ReferenceCommit
   db2cdaa1 (same source as owner_annual_native_joint_allocation.prepare). Both are then held to the pinned
   binding hashes; nothing is trusted without the hash match.
-- The extractor (research/e513_extract.py) builds e513-replay-input.json inside the isolated step; it fails closed
-  (exit 5) on fields with no conserved custody source (G1-G3, see its docstring).
+- The extractor (research/e513_extract.py) builds e513-replay-input.json inside the isolated step from the public evidence,
+  the sealed fills (G2) and the READ-ONLY capture of a deterministic rerun of AnnualMonetaryBook@970d6477 (G1, G3;
+  research/e513_rerun.py + research/E513Capture). Exit codes: 3 STOP, 4 INVALID, 5 BLOCKED, 6 RERUN_NOT_REPRODUCED,
+  7 HOOK_NOT_NEUTRAL, 8 QUOTE_PARITY_FAILED, 9 CAPTURE_INCOMPLETE.
 - QUANT pre-registration section 8.2 says the replay runs locally without GitHub Actions. Running it in this
   custody job is a deviation that QUANT must log; it is not rewritten here.
 
@@ -122,7 +124,8 @@ RESULT_DIR = "e513-results"
 RESULT_FILES = ("e513-replay-result.json",)
 RESULT_MAX_BYTES = 8 * 1024 * 1024
 EXTRACTOR_STATUS = "e513-extractor-status.json"
-UPLOAD_ALLOWLIST = ("e513-status.json", "e513-receipt.json", EXTRACTOR_STATUS, RESULT_DIR + "/e513-replay-result.json")
+RERUN_STATUS = "e513-rerun-status.json"
+UPLOAD_ALLOWLIST = ("e513-status.json", "e513-receipt.json", EXTRACTOR_STATUS, RERUN_STATUS, RESULT_DIR + "/e513-replay-result.json")
 REPLAY_INPUT = "e513-replay-input.json"
 
 PLAIN_SUBDIRS = ("plain", "e513-inputs", "e513-month-coverage", "shared-restored", "prefix-restored", "e513-evidence",
@@ -254,6 +257,22 @@ def assemble_inputs(work: Path, repo: Path) -> dict:
     return receipt
 
 
+def scrub_rerun() -> None:
+    from research import e513_rerun
+    shutil.rmtree(e513_rerun.rerun_dir(), ignore_errors=True)
+
+
+def evidence_cycles(repo: Path, work: Path) -> list:
+    from research import e513_extract
+    try:
+        ev = e513_extract.read_evidence(repo, work / "e513-evidence")
+        cycles, _ = e513_extract.build_cohort(ev)
+    except e513_extract.Stop as exc:
+        print("MXM_E513_FAILED_CLOSED " + exc.reason, file=sys.stderr, flush=True)
+        raise SystemExit(exc.code)
+    return cycles
+
+
 def scrub_plaintext(work: Path) -> None:
     for sub in PLAIN_SUBDIRS:
         p = work / sub
@@ -309,9 +328,18 @@ def evaluate(work: Path, out: Path, repo: Path) -> int:
         if not dll.is_file():
             fail("HARNESS_NOT_BUILT", out)
         # 1. in-custody extractor -> work/e513-replay-input.json (private). 3 STOP / 4 INVALID / 5 BLOCKED.
-        from research import e513_extract
+        from research import e513_extract, e513_rerun
+        # 0. in-custody rerun (OFF pristine / ON capture hook): reproduction 6, neutrality 7, parity 8, capture 9.
+        cycles = evidence_cycles(repo, work)
+        try:
+            rerun = e513_rerun.evaluate(e513_rerun.rerun_dir(), cycles, out / RERUN_STATUS)
+        except e513_extract.Stop as exc:
+            write_json(out / "e513-status.json", {"profile": PROFILE, "status": "FAILED_CLOSED", "stage": "RERUN",
+                                                  "exitCode": exc.code, "reason": exc.reason, "EconomicQualification": False})
+            raise SystemExit(exc.code)
         rc = e513_extract.extract(repo, work / "e513-inputs", work / "e513-evidence", work / REPLAY_INPUT,
-                                  out / EXTRACTOR_STATUS)
+                                  out / EXTRACTOR_STATUS, rerun=rerun)
+        del rerun
         if rc != 0:
             write_json(out / "e513-status.json", {"profile": PROFILE, "status": "FAILED_CLOSED", "stage": "EXTRACT",
                                                   "exitCode": rc, "EconomicQualification": False})
@@ -353,6 +381,7 @@ def evaluate(work: Path, out: Path, repo: Path) -> int:
         return 0
     finally:
         scrub_plaintext(work)
+        scrub_rerun()
 
 
 def build(repo: Path) -> None:
@@ -363,6 +392,16 @@ def build(repo: Path) -> None:
     subprocess.run(["dotnet", str(repo / HARNESS_DLL), "--selftest"], check=True, stdout=subprocess.DEVNULL)
     if not (repo / HARNESS_DLL).is_file():
         fail("HARNESS_BUILD_OUTPUT_MISSING")
+    # Rerun trees (970d6477 OFF pristine + ON capture hook); the checkout exists only in the custody job.
+    from research import e513_extract, e513_rerun
+    ws = Path(os.environ.get("GITHUB_WORKSPACE", str(repo))) / e513_rerun.WORKSPACE_TREE
+    if ws.is_dir() or os.environ.get("GITHUB_ACTIONS") == "true":
+        try:
+            info = e513_rerun.build(repo)
+        except e513_extract.Stop as exc:
+            print("MXM_E513_FAILED_CLOSED " + exc.reason, file=sys.stderr, flush=True)
+            raise SystemExit(exc.code)
+        print("MXM_E513_RERUN_BUILT self-checks neutral: %d" % len(info["selfChecks"]))
 
 
 def plan_check(repo: Path) -> None:
@@ -377,6 +416,10 @@ def plan_check(repo: Path) -> None:
         fail(exc.reason)
     if e513_extract.EXTRACTOR_GATES_OPEN:
         fail("EXTRACTOR_GATES_OPEN:G1_EX_ANTE_OPERANDS,G2_REAL_FILL_ENTRY,G3_EUR_QUOTE_OPERANDS")
+    sys.path.insert(0, str(repo / "research" / "E513Capture"))
+    import apply_capture
+    if apply_capture._sha((repo / "research" / "E513Capture" / "E513Capture.cs.in").read_bytes()) != apply_capture.TEMPLATE_SHA256:
+        fail("CAPTURE_TEMPLATE_SHA_MISMATCH")
 
 
 def main(argv=None) -> int:
@@ -415,8 +458,17 @@ def main(argv=None) -> int:
             except e513_extract.Stop as exc:
                 print("MXM_E513_FAILED_CLOSED " + exc.reason, file=sys.stderr, flush=True)
                 raise SystemExit(3)
+            # G2 (sealed events, selected file) + donor-consolidation inputs for the in-custody rerun.
+            from research import e513_rerun
+            try:
+                info = e513_rerun.prepare(repo, evidence_cycles(repo, work))
+            except e513_extract.Stop as exc:
+                print("MXM_E513_FAILED_CLOSED " + exc.reason, file=sys.stderr, flush=True)
+                raise SystemExit(exc.code)
+            write_json(work / "e513-rerun-prepare-receipt.json", info)
         except BaseException:
             scrub_plaintext(work)
+            scrub_rerun()
             raise
         print("MXM_E513_INPUTS_VERIFIED")  # hashes only in the receipt; no plaintext, no paths of data
         return 0
