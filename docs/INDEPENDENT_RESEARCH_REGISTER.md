@@ -1,3 +1,40 @@
+## Ediția 143 · E530–E532 · 29 decembrie 2026
+
+Continuitate E142/E529: HEAD 4ca4bf349dd5ad4568e20f4afaf2aadb9a624f09, blob 0015a49c48b5d70940d63ce8e83d70b4004d4c45; fetch_file și fetch_blob identice, 5.756 linii. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2; #1299/#1300/#1301/#1305 open, #1304 draft open, #1303 merged, aceleași HEAD-uri ca E528. Nu se presupune checkpoint executiv final; fără activare Grok, cod/PR/main, rulare, ordine sau schimbarea protecțiilor. Arhive E142, E240, E243 și E249 recuperate în Library; reproducerea study.py E142 coincide textual cu result.txt. E243/E249 au SHA256 de arhivă conform registrului. Istoric modelat AnnualMonetaryBook Calibrated 49748176630, termeni proiectați, nu produs curent sau execuții broker. Cohorta principală este restul 326, date UTC de origine 16 oct–14 nov 2024, fără selecție pe semn. Toate H1. Sursa imutabilă 030ae7d002fbcce72d7acf1923bf9ec065624903, admissions index a5955650676808c5f05bb16e7b3e6b88e42c5255, feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3, închideri ac4479dc20cbe76891afcdf9b7863d3f9555863a (recalculate E142). Ponderi/scenarii extrase binary64 E529, nu se pretinde reverificarea fiecărui fragment integral în această ediție. Probe MXM_Ed143_probe.zip.
+
+### E530 · Eroarea de frecvență și cea de amplitudine nu au aceeași natură
+
+Notăm p media masei de scenarii NET pozitive, q fracția ciclurilor NET pozitive, A,B câștigul și pierderea absolută medie condiționate de semn în distribuția agregată (amestec egal pe cicluri, ponderi interne originale; grupa nepozitivă include zero), a,b valorile analog realizate. Identități: M=n[pA−(1−p)B], Y=n[qa−(1−q)b]. Descompunere simetrică exactă a lui Y−M: n(q−p)(A+a+B+b)/2 + n(q+p)(a−A)/2 − n(2−q−p)(b−B)/2. Împarte interacțiunile egal, nu atribuie cauze.
+
+Grup | n | p / q % | A / a EUR | B / b EUR | efect p | efect câștig | efect pierdere
+---|---:|---:|---:|---:|---:|---:|---:
+367 |367|71,984/44,959|1,767865/1,052063|1,295037/1,170775|−262,121996|−153,604059|+18,938764
+326 |326|70,748/43,865|1,694676/0,960949|1,237036/1,134365|−220,278807|−137,074108|+14,289816
+GBPUSD (326) |111|72,559/39,640|2,057340/0,866434|1,590793/1,682258|−113,216408|−74,157808|−4,457086
+Non GBPUSD (326) |215|69,813/46,047|1,500076/1,002956|1,071011/0,817910|−112,209312|−61,915782|+22,893296
+
+În 326 diferența Y−M=−343,063099 EUR. Deși pierderea absolută totală realizată crește, pierderea condiționată medie e mai mică decât prognozată, astfel încât afirmația „pierderile sunt mai mari decât estimarea” necesită precizarea total/condiționat. GBPUSD diferă, având și pierderea condiționată mai mare. Raport câștig/pierdere NET realizat 0,847125 în 326 și 0,515042 GBPUSD, valori de echilibru q la aceleași medii 54,138% și 66,005%; câștigul mediu de echilibru la q real și b real ar fi 1,451670 și 2,561620 EUR. Aceste egalități descriptive nu sunt praguri de intrare și nu presupun ajustarea independentă a p, a sau b. Non-GBP rămâne Brier 0,303290 vs 0,25 constant (diagnostic semn gestionat), NET +4,415061 versus estimat +155,646859. Costuri zero pe traseu fix GBPUSD lasă BRUT −54,679534. Ambele sensuri GBPUSD negative: SHORT 49, M +43,489091, NET −27,456370; LONG 62, M +73,754024, NET −47,131815. 13/17 zile UTC de origine GBPUSD negative NET; chiar omiterea celor 10 cicluri cu cele mai mari pierderi lasă −7,457266, omiterea oricărei zile lasă [−80,338830,−55,846388]. Acesta nu este replay, nici justificare pentru excludere, nici probă independentă. E529: Brier și concordanța măsoară payoff gestionat, iar distribuția prognozată nu are neapărat aceeași politică. Nu interpretați p ca probabilitate de direcție sau rezultat perfect calibrat.
+
+### E531 · Discrepanța se concentrează și în intervenții de portofoliu, nu exclusiv în instrument
+
+Join 326 după ID la unicul fragment terminal, NET complet inclusiv reduceri. Motive terminale (cunoscute după intrare):
+Motiv | n | M EUR | BRUT EUR | Cost EUR | NET EUR
+---|---:|---:|---:|---:|---:
+FORECAST_MONETARY_TARGET_REACHED |93|75,295033|117,860256|13,144456|104,715800
+CURRENT_MONETARY_SOURCE_UNKNOWN |84|50,346617|−10,136307|17,143413|−27,279720
+MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE |82|72,458084|−27,644288|11,753782|−39,398070
+PROJECTED_GLOBAL_HELD_PENDING_PROTECTION |67|74,790240|−98,797347|9,413787|−108,211134
+
+67 terminale de protecție: 4 pozitive, GBPUSD 25 NET −63,557172, EURUSD 20 −20,306516, EURJPY 21 −21,824671, XAUUSD 1 −2,522775. Toate au o unică cerere CLOSE cu motiv identic în management-00000…00007 din arhiva E249. Grupare pe At cerere exact UTC: 51 clustere (39 singleton, 8 duble, 4 triple), 28 cicluri în clustere multiple NET −48,780606. Exemplu 21 oct 15:01 UTC, 3 instrumente −18,581012. 44 cereri cel târziu la OriginAt+H1, NET −48,070888. Celelalte 23 după H1. Suma acestor cicluri nu dovedește pierdere cauzată de protecție; de exemplu nu este cunoscut ce s-ar fi întâmplat fără ea. E207 deja demonstrează două ramuri cu motiv identic. Recitite Program.cs L447–481 blob 14ba6771590b4eb8f9561a1bf56ec5e480dd02d3 și JointPathOpportunity.cs L88–185 blob a601508224ae637a53a8337bbd7008d80cc3f49c la 970d6477cee09a6c3076ec4e825cb99e7531f753: distribuția rezolvă bariere/terminal pe căi individuale, apoi corecție scalară de ciclu; managementul poate întrerupe la risc global (DD/rezervă) sau peak indisponibil, înainte de managementul de succesor. Nu pretindem că această ramură e defect sau că toate 67 au atins pragul DD. Scorurile pozitive la fill nu garantează realizarea sub politica comună.
+
+Test decisiv, extindere E207/E519/E529: pe fiecare cerere globală recuperați equity lichidabilă, RiskPeak/continuitate, ReservedRisk inclusiv pending, DD, fiecare contribuție la risc și prima divergență, separat de momentul fill; separați fail-closed pentru necunoscut de protecția economică. Pe aceleași intrări folosiți prețuri executabile și termenii disponibili cauzal pentru payoff barierei inițiale (inclusiv după ieșirea efectivă), apoi pentru politica gestionată. Măsurați și probabilitatea cenzurării prin portofoliu; nu transformați date lipsă în zero și nu comparați profit estimat individual cu suma unui alt portofoliu. Dacă predicția barierei este bună dar politica integrată nu persistă, cauza exclusiv semnal cade; dacă și payoff-ul barierei nu are avantaj, ipoteza semnalului slab primește sprijin. Testați apoi politica întreagă cu capital comun, DD/HARD21 și perioadă independentă. Nu eliminați GBPUSD și nu relaxați protecții pentru a reproduce profiturile ipotetice.
+
+### E532 · Recuperare parțială a celor 25 distribuții rămase
+
+Ruta fetch_file cu interval de linii și RAW 00739 au eșuat Transport closed; 00749, 00751–54 idem. 00736–38 au răspuns dar fără revalidări. 00748 recuperat în GitHub la blob add00be040902acd5062de0ec08ae6e23fcb56d2 și independent din arhiva E240, SHA256 3b1e3b3c8239fe0caf2b205dab05c0a2b116d1525818a6c3567733b767da4f36 recalculate pe bytes, rânduri conform index. P535502 ETHUSD, join ID/At/volum/simbol, ponderi și medie validate Decimal: M +0,2808937468, L +0,2713383969, p pozitiv 76,111847%, NET +0,1486031137. Era deja parțial cunoscut din E240, acum reintegrat în recensământ E529. 368/392 distribuții, NET asociat −62,757474 EUR, M +334,162107; 24 neasociate NET −2,142321, nu imputăm. Nu este dovadă de lipsă reală a datelor. Recuperare ulterioară prin reader de custodie autorizat a fișierelor imutabile ori extragere în custodie offline, cu SHA/ordinal/ID; fără rulare și fără a publica date protejate. Nu se modifică populația E530–531. Verdict economic UNDEMONSTRATED / NO-GO.
+
+---
+
 ## Ediția 142 · E529 · 29 decembrie 2026
 
 Fișa de reluare Grok rămâne în ediția 141 imediat mai jos. Audit istoric independent, fără modificarea produsului.
