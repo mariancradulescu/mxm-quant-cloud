@@ -1,0 +1,75 @@
+"""Mutant definitions for research/mxm_public_contract_terms.py (PR #1303 audit remediation).
+
+Each mutant: (id, finding, old_text, new_text). old_text must occur at least once in the target; every occurrence
+is replaced. T7-xx follow internal-audit-pr1303-a94fb7b7.md section 8, N-xx are the remediation mutants added for
+61e28e77, A-06 / A-22 are the reservations of internal-audit-pr1303-61e28e77.md.
+"""
+TARGET = "research/mxm_public_contract_terms.py"
+TEST_MODULE = "research.test_mxm_public_contract_terms"
+
+_M = [
+ ("T7-01", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n            _fail("DEV_BARS_OOS_TIMESTAMP")', 'if o > DEV_END_MS:\n            _fail("DEV_BARS_OOS_TIMESTAMP")'),
+ ("T7-02", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")', 'if o > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")'),
+ ("T7-03", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")', 'if False:\n                            _fail("OOS_BAR_IN_SOURCE")'),
+ ("T7-04", '_fail("CONFLICTING_DUPLICATE_BAR")', 'pass'),
+ ("T7-05", 'if env.get("recipient") != expected_recipient:\n                    _fail("ENVELOPE_RECIPIENT_MISMATCH")', 'pass'),
+ ("T7-06", '''        if derive_recipient(key)[1] != expected_recipient:
+            _fail("INSTALLED_KEY_RECIPIENT_MISMATCH")
+        staged''', '''        staged'''),
+ ("T7-07", 'if digest != meta.get("plainSha256"):\n                    _fail("PLAIN_SHA256_MISMATCH")', 'pass'),
+ ("T7-08", 'if pinned_plain and digest != pinned_plain:\n                    _fail("PLAIN_SHA256_HARDCODED_MISMATCH")', 'pass'),
+ ("T7-09", 'if stray:\n            _fail("UNEXPECTED_FILE_IN_UPLOAD_TREE")', 'pass'),
+ ("T7-10", '                p.unlink(missing_ok=True)', '                pass'),
+ ("T7-11", '_fail("KEY_NOT_ALLOWLISTED:symbol")', 'pass'),
+ ("T7-12", 'if v in forbidden_ints:', 'if False:'),
+ ("T7-13", 'if not isinstance(specs, dict) or specs.get("termsStatus") != "TERMS_CAPTURED":', 'if not isinstance(specs, dict):'),
+ ("T7-14", 'if r[0] != expected_symbol or r[0] not in DEV_BARS_SYMBOLS:', 'if False:'),
+ ("T7-15", 'if o + HOUR_MS < ref_ms:  # closed strictly before ref_date', 'if True:'),
+ ("T7-16", '"rawBarsPublished": False,\n               "devBarsSealed"', '"rawBarsPublished": bool(emit_dev_bars),\n               "devBarsSealed"'),
+ ("N-01 zip digest pin removed", 'if not _HEX64.fullmatch(str(pin.get("digest", ""))) or _sha256_file(Path(zip_path)) != pin["digest"]:', 'if False:'),
+ ("N-02 unpinned id accepted", 'if pin is None:\n        _fail("ARTIFACT_NOT_PINNED")', 'if pin is None:\n        return {"runId": 0}'),
+ ("N-03 purpose check removed", 'if pin.get("purpose") != purpose:', 'if False:'),
+ ("N-04 API name check removed", '(art.get("name") == pin["name"], "ARTIFACT_NAME"),', '(True, "ARTIFACT_NAME"),'),
+ ("N-05 API head_branch check removed", '(wr.get("head_branch") == pin["headBranch"] == "main", "ARTIFACT_HEAD_BRANCH"),', '(True, "ARTIFACT_HEAD_BRANCH"),'),
+ ("N-06 run workflow path removed", '(run.get("path") == WORKFLOW_PATH, "RUN_WORKFLOW_PATH"),', '(True, "RUN_WORKFLOW_PATH"),'),
+ ("N-07 fork head_repository removed", '((run.get("head_repository") or {}).get("full_name") == repo, "RUN_HEAD_REPOSITORY"),', '(True, "RUN_HEAD_REPOSITORY"),'),
+ ("N-08 manifest run pin removed (decrypt)", 'if run_id != str(pin["runId"]):\n                    _fail("MANIFEST_RUN_ID_PIN_MISMATCH")\n                blob', 'blob'),
+ ("N-09 check_tree except narrowed (MIN-1)", 'except Exception as exc:  # MIN-1', 'except (PublicTermsLeak, ValueError) as exc:  # MIN-1'),
+ ("N-10 derive_forbidden_values empty (MIN-3)", '    return sorted(out)\n\n\ndef record_forbidden_values', '    return []\n\n\ndef record_forbidden_values'),
+ ("N-11 hash scan disabled (MIN-3 tree)", '    if not hashes:\n        return\n    stack = [doc]', '    return\n    stack = [doc]'),
+ ("N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", 'if hashes is None:\n                    _fail("FORBIDDEN_VALUES_UNAVAILABLE")', 'pass'),
+ ("N-13 bid>ask removed (MIN-4)", 'if any(v[i] > v[i + 4] for i in range(4)):', 'if False:'),
+ ("N-14 strictly-increasing removed (MIN-4)", 'if prev is not None and o <= prev:', 'if False:'),
+ ("N-15 hour alignment removed (MIN-4)", 'if o % HOUR_MS:', 'if False:'),
+ ("N-16 OHLC consistency removed (MIN-4)", 'if sh < max(so, sc, sl) or sl > min(so, sc):', 'if False:'),
+ ("N-17 unicode-digit int check reverted (P1f)", 'if not all(_ASCII_INT.fullmatch(r[i]) for i in (1, 2, 11, 12)):', 'if not all(r[i].isdigit() for i in (1, 2, 11, 12)):'),
+ ("N-18 crossed source quote removed", 'if not (math.isfinite(bc) and math.isfinite(ac) and 0 < bc <= ac):', 'if False:'),
+ ("N-19 sealed envelope head check removed", '    if head != b\'{"ciphertext": "\':\n        _fail("SEALED_FILE_NOT_ENVELOPE")', '    pass'),
+ ("N-20 strict sealed recipient removed", 'or env.get("recipient") != expected_recipient or not _ASCII_INT', 'or not _ASCII_INT'),
+ ("N-21 public-upload allowlist opened", 'r"revision\\.txt", r"SHA256SUMS",', 'r".*", r"SHA256SUMS",'),
+ ("N-22 LONG_RUN removed (MIN-6)", 'or _TOKEN_WORDS.search(v) or _LONG_RUN.search(v):', 'or _TOKEN_WORDS.search(v):'),
+ ("N-23 NaN NUM check removed (INF-4)", 'if type(v) is float and not math.isfinite(v):\n            _fail("NON_FINITE:" + key)', 'pass'),
+ ("N-24 margin decimal finite removed", '    if not d.is_finite():\n        _fail("NON_FINITE:" + key)', '    pass'),
+ ("N-25 RAW_BARS flag validator removed", 'if doc.get("rawBarsPublished") is not False:', 'if False:'),
+ ("N-26 dev bars written in clear instead of sealed", 'blob = seal_new(pb, public, seal_run)', 'blob = pb'),
+ ("A-06 key read before provenance pin (decrypt_existing)", '''    pin = pinned_zip_gate(artifact_id, "contract_specs", zip_path, pins)  # MAJ-1: provenance gate BEFORE any key use
+    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+''', '''    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+    pin = pinned_zip_gate(artifact_id, "contract_specs", zip_path, pins)  # MAJ-1: provenance gate BEFORE any key use
+'''),
+ ("A-06b key read before provenance pin (market_summary)", '''    pinmap = {str(a): pinned_zip_gate(a, "market_summary", zp, pins) for a, zp in zips}  # MAJ-1 gate first
+    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+''', '''    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+    pinmap = {str(a): pinned_zip_gate(a, "market_summary", zp, pins) for a, zp in zips}  # MAJ-1 gate first
+'''),
+ ("A-22 public-upload SHA256SUMS check skipped", '                _check_sha256sums(p, root)', '                pass'),
+]
+MUTANTS = [(m[0].split(" ")[0], m[0], m[1], m[2]) for m in _M]
