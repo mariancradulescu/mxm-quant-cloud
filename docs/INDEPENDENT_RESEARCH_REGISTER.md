@@ -1,3 +1,7 @@
+## Ediția 140 · E526 · 29.12.2026
+
+Main 1ea8f6b2. Refuz E525 → Shadow (Replay 1604,773–783, Cloud 1931–36,1678–88). CleanSlateObservabilityTelemetry 302–308,369–380 aplică minimul la volumul minim, episod fără volum. ShadowCounterfactualReplay 313–354 actualizează RLS/FTRL. AMD E525 sintetic LONG +30 bps, spread USD constant, slip pe sens, swap zero. Țintă −11,8191 bps la 0,1. Doar recotând comisionul la 0,2 devine +1,4743. Fără minim diferența dispare. Nu probează fezabilitate sau efect decizional (E461). Infirmare prin trasare nativă a volumului și țintei. MXM_Ed140_probe.zip.
+
 ## Ediția 139 — E525 | 29 decembrie 2026
 
 ### E525 — Costul relativ la minim nu exclude toate volumele
