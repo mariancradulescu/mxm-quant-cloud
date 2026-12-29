@@ -486,6 +486,12 @@ class OffIdentityVsMain(unittest.TestCase):
         src = (rep.get("provenance") or {}).get("sources") or {}
         for k in ("headCommit", "workingTreeCleanForSources"):
             src.pop(k, None)  # git metadata of the checkout, not evaluation behaviour
+        # provenance.sources also records sha256 of source files (source_provenance). A later, unrelated main commit
+        # (c2fdf9ff, PR #1297 V5) added one opt-in line to research/wave2eval/Program.cs, so its hash differs from the
+        # baseline 34261d40 while OFF behaviour is unchanged. Source-file hashes are provenance metadata, not evaluation
+        # outputs; the behavioural byte identity of every output file is still compared below.
+        for k in [k for k in src if k.startswith(("src/", "research/"))]:
+            src.pop(k, None)
         files["wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
         return files
 
