@@ -240,3 +240,71 @@ H0/H1 (§3), metricile (§4), brațele (SCENARIO primar; PRODUCTION_LIKE secunda
 |---|---|---|
 | v3 (A2) | `684c8af51965daa7bf3aba00bfdcfb9b107a9240f412385b3114229eddc0b42a` | §11: execuție în custodie, hash 4f82585d / 8 fișiere, artefacte. Copie: `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v3-684c8af5.md`. |
 | v4 (A3) | sha256-ul acestui fișier, raportat separat | §12: eticheta PRODUCTION_LIKE, ambiguitate intrabar stop-first/target-first, rollover SWAP_UNRESOLVED, noul manifest. v3 prefix neschimbat. |
+
+
+---
+
+## 13. Amendament A4 — sursa operanzilor: hook read-only de re-rulare AnnualMonetaryBook; dimensiunea înregistrării de tick (2026-12-29 ~10:20 EET)
+
+- Cerere: DIRECTOR (ask-rvknnd), pentru pregătirea review-ului PR #1304 (DRAFT, head `dd8150fd`).
+- Stare: **PREREGISTRAT, NERULAT.** Scris înainte de orice rulare. Regula #0: `/workspace/mxm-work/OWNER_SUSPEND.lock` absent la scriere.
+- v4 este păstrată ca prefix neschimbat al acestui fișier și ca copie la `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v4-a699fcbd.md`.
+- H0/H1, metricile, brațele, criteriul §5, placebo-ul, toleranța 1e−6 EUR, bootstrap-ul (10 000, seed 513), A2 (custodie, binding `4f82585d…`, 8 hash-uri) și A3 (eticheta PRODUCTION_LIKE, stop-first/target-first, SWAP_UNRESOLVED) rămân neschimbate.
+- Harness-ul nu se schimbă: manifestul rămâne `862c0764c6eecfd917aeccc40e4a436cb8295739228a936b28e62b602ada9110`.
+
+### 13.1 De ce este necesar amendamentul
+- §11.5 (A2) spune că `e513-replay-input.json` este construit de un **extractor** COORDINATOR din cele 8 intrări și din evidența rulării 49748176630.
+- #1304 la `dd8150fd` arată că trei grupuri de operanzi nu au sursă conservată accesibilă extractorului: G1 (Stop, MonetaryRiskStop, Target, TargetAllowed ex-ante), G2 (fill real EntryPrice/EntryQuote, în `events.json` sigilat), G3 (operanzii EUR / FxValid după închiderea gestionată). Extractorul se oprește cu exit 5.
+- Varianta aprobată: decriptarea `events.json` și **re-rularea deterministă** AnnualMonetaryBook în job, cu un **hook read-only** care exportă operanzii. Sursa operanzilor se schimbă, deci se consemnează înainte de rulare.
+
+### 13.2 Condiții pentru operanzii produși de hook
+1. **Cod:** re-rularea folosește `research/AnnualMonetaryBook` de la commit-ul rulării 49748176630 (sau un blob identic, dovedit prin blob id). Hook-ul este opt-in și doar citește starea; nu modifică decizii, ledger sau ordine.
+2. **Reproducere exactă înainte de folosire:** cu hook ON, re-rularea reproduce byte-identic evidența publică a rulării pentru cohortă: feedback (blob `12d6725d`), închideri (blob `ac4479dc`), fragmentele gestionate ale celor 41 de ID-uri și evenimentele de management. În plus, `events.json` decriptat trebuie să corespundă hash-ului declarat în manifestul sigilat al rulării. Orice diferență ⇒ STOP, operanzii nu se folosesc.
+3. **Hook ON/OFF byte-identic:** ieșirile re-rulării cu hook ON sunt byte-identice cu cele cu hook OFF (cu excepția fișierului de export al hook-ului). Orice diferență ⇒ STOP.
+4. **Ex-ante:** G1 se capturează la momentul cererii/fill-ului fiecărui ID, din aceeași ofertă folosită de `PathDistribution`/`Resolve`. Nu se reconstruiește din rezultate ulterioare.
+5. **G2:** EntryPrice și EntryQuote vin din evenimentul OPEN_FILL al ID-ului din `events.json` decriptat sau din hook și trebuie să coincidă între cele două surse dacă ambele există.
+6. **G3:** operanzii EUR și FxValid după închiderea gestionată se calculează cu aceeași logică `env.Quote` (currency graph + terms) ca AnnualMonetaryBook. Nu se completează cu valori implicite.
+7. **Proveniență:** raportul jobului declară sursa fiecărui grup (extractor / events.json / hook), commit-ul și blob-urile AnnualMonetaryBook re-rulate, rezultatul verificărilor 2 și 3.
+8. Exportul hook-ului rămâne în directorul privat al jobului și nu intră în artefact.
+
+### 13.3 Dimensiunea înregistrării de tick
+- Înregistrarea de tick are **21 de octeți**, little-endian: `At` int64 (offset 0), `Symbol` int32 (offset 8), `Side` byte (offset 12; 0=bid, 1=ask), `Value` int64 (offset 13; preț × 100000). Dovadă: `research/AnnualMonetaryBook/Program.cs@c2fdf9ff` L853–860 (`stackalloc byte[21]`; la `970d6477` L815–822), `record Tick(long At,int Symbol,byte Side,long Value)` L27; `struct.calcsize('<qiBq') = 21`.
+- Preregistrarea v4 și harness-ul **nu** conțin afirmația „22 B”. Ea a apărut doar în checklist-ul de review trimis anterior de QUANT (punctul 7). Se corectează aici: **21 B**.
+
+## Istoric amendamente (continuare)
+| Versiune | sha256 | Conținut |
+|---|---|---|
+| v4 (A3) | `a699fcbd3c470cbbcb6527f3e77baec062a6497f58d64fbe0df8aa3d3e38b8b1` | §12. Copie: `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v4-a699fcbd.md`. |
+| v5 (A4) | sha256-ul acestui fișier, raportat separat | §13: operanzi din hook-ul de re-rulare, condiții de reproducere și ON/OFF; corecția 21 B. v4 prefix neschimbat. |
+
+
+---
+
+## 14. Amendament A5 — marcajul protecției globale în brațul SCENARIO (m4); regula M1 (2026-12-29 ~11:15 EET)
+
+- Cerere: DIRECTOR, prin COORDINATOR (ask-sdqvag). m4 este remediat de QUANT în harness.
+- Stare: **PREREGISTRAT, NERULAT.** Scris înainte de orice rulare. Regula #0: `/workspace/mxm-work/OWNER_SUSPEND.lock` absent la scriere.
+- v5 (A4, sha256 `21e92af756d6432a77289580385575a7f06577ccac48b37ece24379efcdab05b`) este păstrată ca prefix neschimbat și ca copie la `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v5-21e92af7.md`.
+- H0/H1, metrica primară, criteriul §5, placebo-ul, toleranța, bootstrap-ul, brațele și A2/A3 rămân neschimbate.
+
+### 14.1 Marcajul protecției globale (§2)
+- §2 cere: „Dacă o protecție globală ar închide contrafactualul, ciclul se marchează și se raportează separat.”
+- Input nou, la rădăcina `e513-replay-input.json`: `GlobalProtectionEvents`, listă de `{At: long ms UTC, Reason: string, ThresholdPct: decimal|null, DrawdownPct: decimal|null}`. Conține evenimentele de protecție globală de portofoliu din rularea 49748176630 (FLOOR_GUARD sau protecția DD globală care a închis G_PROT), în fereastra cohortei. Lista goală = niciun eveniment declarat. Câmp absent = informație indisponibilă.
+- Marcaj per ID: `globalProtectionWouldClose`, cu momentul, motivul și pragul. Este true dacă există un eveniment cu `OpenedAt < At <=` ieșirea SCENARIO stop-first.
+- Bloc `globalProtection`: numărul de cicluri marcate, ID-urile, ΣΔ și R pe G_UNK ∪ G_ECO cu și fără ciclurile marcate. **Sensibilitate în afara H0.** Marcajul nu modifică NET-ul SCENARIO și nu intră în criteriul H0.
+- Fail-closed explicit: dacă `GlobalProtectionEvents` lipsește, status `GLOBAL_PROTECTION_MARK_UNAVAILABLE`, `wouldClose = null`. Fără marcaj tăcut și fără deducție din `GlobalProtectionAt`.
+- `GlobalProtectionAt` per ciclu rămâne folosit doar de PRODUCTION_LIKE, pentru G_PROT.
+
+### 14.2 Manifest
+- Noul manifest: `/workspace/mxm-work/mqr75-e513/replay/MANIFEST.sha256`, sha256 `4e6d4193bcf7e156ba336816d3e2f458d613086e49837b926e8bc621a699ea69`. Înlocuiește `862c0764…`.
+
+### 14.3 Regula M1 decisă de DIRECTOR
+- A4 §13.2 pct. 2 cerea reproducere **byte-identică** a evidenței publice.
+- Decizia DIRECTOR: reproducerea este impusă cu **exit 6** pe ID-uri, fill-uri și sume la 1e−6, **fără identitate byte**. Această regulă înlocuiește cerința de identitate byte din A4 §13.2 pct. 2. Comparația byte poate rămâne raportată descriptiv.
+- Celelalte condiții A4 (hook ON/OFF byte-identic, ex-ante, G2, G3, proveniență, export privat) rămân neschimbate.
+
+## Istoric amendamente (continuare)
+| Versiune | sha256 | Conținut |
+|---|---|---|
+| v5 (A4) | `21e92af756d6432a77289580385575a7f06577ccac48b37ece24379efcdab05b` | §13. Copie: `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v5-21e92af7.md`. |
+| v6 (A5) | sha256-ul acestui fișier, raportat separat | §14: marcaj protecție globală, manifest nou, regula M1. v5 prefix neschimbat. |

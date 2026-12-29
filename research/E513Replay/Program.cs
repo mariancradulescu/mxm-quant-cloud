@@ -82,12 +82,23 @@ public sealed class Cycle
     public decimal VolumeStepUnits { get; set; } = 1000m;
 }
 
+public sealed class GlobalProtectionEvent
+{
+    public long At { get; set; }
+    public string Reason { get; set; } = "";
+    public decimal? ThresholdPct { get; set; }
+    public decimal? DrawdownPct { get; set; }
+}
+
 public sealed class Input
 {
     public string Schema { get; set; } = "";
     // Optional: SwapTimeUtcMinute din terms.json (custodie). Daca lipseste, se foloseste 1320 = 22:00 UTC (A3).
     public int? SwapTimeUtcMinute { get; set; }
     public string? SwapTimeSource { get; set; }
+    // m4 / A5: evenimentele de protectie globala de portofoliu. null (absent) => GLOBAL_PROTECTION_MARK_UNAVAILABLE.
+    // Lista goala = extractorul declara ca nu a existat niciun eveniment in fereastra cohortei.
+    public List<GlobalProtectionEvent>? GlobalProtectionEvents { get; set; }
     public List<Cycle> Cycles { get; set; } = new();
 }
 

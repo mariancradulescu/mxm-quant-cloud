@@ -2,7 +2,7 @@
 
 - Autor: MXM QUANT RESEARCHER · 2026-12-29 (ora Europe/Bucharest)
 - Stare: **PREGĂTIT, NERULAT PE DATE REALE.** Testat numai pe date sintetice (--selftest) și pe verificarea de hash cu fișiere sintetice.
-- Preregistrare: team/quant-e513-replay-prereg.md, versiunea v4 (v3 684c8af5… + amendamentul A3).
+- Preregistrare: team/quant-e513-replay-prereg.md, versiunea v6 (v5 21e92af7 + amendamentul A5).
 - Motor monetar: primitivele src/Mxm.Core (NativeExecutableEconomics.ClosedPriceMoney, EstimateNetOrUnknown, NativeFundedLedger.Fee, NativeJointPathOpportunity.Resolve). AssemblyName Mxm.Replay este necesar pentru accesul la membrii internal (InternalsVisibleTo("Mxm.Replay")). Nu se modifică src/Mxm.Replay, src/Mxm.Cloud sau src/Mxm.Core.
 - Deciziile gestionate sunt cele ale AnnualMonetaryBook (research). Rezultatul nu califică produsul. **Niciun verdict KILL.**
 
@@ -127,3 +127,16 @@ Fără tick-uri, fără cotații, fără plaintext de intrare. Evenimentele PROD
 5. PRODUCTION_LIKE este „limită inferioară de fidelitate, nu replică CleanSlate”: nu reproduce SIGNAL_REVERSAL, EDGE_DEGRADATION, OPPORTUNITY_ROTATION, PARTIAL_ACTIVE_REDUCE, EMERGENCY_VOLATILITY_CLOSE și nu le aproximează.
 6. Protecțiile globale de portofoliu nu sunt resimulate; se folosește doar evenimentul înregistrat pentru G_PROT.
 7. Contrafactual per ciclu, nu resimulare de portofoliu.
+
+
+## Protecția globală în brațul SCENARIO (m4, amendament A5, prereg §2)
+- Câmp nou, opțional la nivel de rădăcină în e513-replay-input.json: GlobalProtectionEvents.
+  - Tip: listă de obiecte {At: long (ms UTC), Reason: string, ThresholdPct: decimal sau null, DrawdownPct: decimal sau null}.
+  - Semantică: toate evenimentele de protecție globală de portofoliu din rularea 49748176630 (FLOOR_GUARD sau protecția DD globală care a închis G_PROT, PROJECTED_GLOBAL_HELD_PENDING_PROTECTION), în fereastra cohortei, de la primul OpenedAt până la ultima ieșire contrafactuală.
+  - Lista goală [] înseamnă că extractorul declară că nu a existat niciun eveniment. Câmpul absent (null) înseamnă că informația nu este disponibilă.
+- Marcaj per ID, perId[].globalProtectionWouldClose: status, wouldClose, at, reason, thresholdPct, drawdownPct.
+  - wouldClose = true dacă există un eveniment cu OpenedAt < At <= ieșirea SCENARIO stop-first.
+- Bloc globalProtection: status, numărul de evenimente, numărul de cicluri marcate, ID-urile marcate cu momentul și pragul, ΣΔ și R pe G_UNK ∪ G_ECO cu și fără ciclurile marcate.
+  - Sensibilitate în afara H0. NET-ul SCENARIO nu este modificat, iar criteriul H0 rămâne neschimbat.
+- Fail-closed explicit: dacă GlobalProtectionEvents lipsește, status = GLOBAL_PROTECTION_MARK_UNAVAILABLE, iar wouldClose = null pentru fiecare ID. Nu se face marcaj tăcut și nu se deduce din GlobalProtectionAt per ciclu.
+- GlobalProtectionAt (per ciclu) rămâne folosit doar de PRODUCTION_LIKE, pentru G_PROT.

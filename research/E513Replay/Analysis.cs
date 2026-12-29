@@ -122,6 +122,7 @@ public static class Analysis
                 ["deltaTargetFirst"] = scenTf.Money.Net - managed.Net,
                 ["swapUnresolvedTargetFirst"] = swapUnresTf,
                 ["swapUnresolvedProductionLike"] = swapUnresProd,
+                ["globalProtectionWouldClose"] = GlobalMark(input, c, scen.ExitAt),
                 ["deltaComponents"] = new
                 {
                     brut = scen.Money.Gross - managed.Gross, spread = scen.Money.Spread - managed.Spread,
@@ -240,6 +241,7 @@ public static class Analysis
             },
             ["intrabarAmbiguity"] = AmbiguityBlock(rows, primary, gapPrimary),
             ["rollover"] = RolloverBlock(rows, primary, gapPrimary, input),
+            ["globalProtection"] = GlobalBlock(rows, primary, gapPrimary, input),
             ["productionLikeSecondaryDescriptive"] = new
             {
                 label = ProductionLikeLabel,
@@ -275,6 +277,56 @@ public static class Analysis
             sensitivity = "TARGET_FIRST, in afara H0",
             sumDeltaTargetFirst = tf,
             RTargetFirst = gap != 0m ? tf / gap : 0m,
+        };
+    }
+
+    // m4 / A5: protectia globala ar inchide contrafactualul SCENARIO daca exista un eveniment global
+    // cu OpenedAt < At <= momentul iesirii SCENARIO (stop-first). Marcaj descriptiv; nu schimba NET-ul si nu intra in H0.
+    static object GlobalMark(Input input, Cycle c, long? scenarioExitAt)
+    {
+        if (input.GlobalProtectionEvents is null)
+            return new { status = "GLOBAL_PROTECTION_MARK_UNAVAILABLE", wouldClose = (bool?)null, at = (long?)null, reason = (string?)null, thresholdPct = (decimal?)null, drawdownPct = (decimal?)null };
+        if (scenarioExitAt is not long exitAt)
+            return new { status = "SCENARIO_EXIT_UNKNOWN", wouldClose = (bool?)null, at = (long?)null, reason = (string?)null, thresholdPct = (decimal?)null, drawdownPct = (decimal?)null };
+        var ev = input.GlobalProtectionEvents.Where(e => e.At > c.OpenedAt && e.At <= exitAt).OrderBy(e => e.At).FirstOrDefault();
+        return new { status = "OK", wouldClose = (bool?)(ev is not null), at = ev?.At, reason = ev?.Reason, thresholdPct = ev?.ThresholdPct, drawdownPct = ev?.DrawdownPct };
+    }
+
+    static bool? MarkOf(Dictionary<string, object?> r)
+    {
+        var m = r["globalProtectionWouldClose"]!;
+        return (bool?)m.GetType().GetProperty("wouldClose")!.GetValue(m);
+    }
+
+    static string MarkStatus(Dictionary<string, object?> r)
+    {
+        var m = r["globalProtectionWouldClose"]!;
+        return (string)m.GetType().GetProperty("status")!.GetValue(m)!;
+    }
+
+    static object GlobalBlock(List<Dictionary<string, object?>> rows, List<Dictionary<string, object?>> primary, decimal gap, Input input)
+    {
+        decimal D(Dictionary<string, object?> r, string k) => (decimal)r[k]!;
+        const string rule = "eveniment global cu OpenedAt < At <= iesirea SCENARIO stop-first; sensibilitate in afara H0; NET-ul SCENARIO nu este modificat";
+        if (input.GlobalProtectionEvents is null)
+            return new { status = "GLOBAL_PROTECTION_MARK_UNAVAILABLE", rule,
+                required = "Input.GlobalProtectionEvents: lista (posibil goala) de {At: long ms UTC, Reason: string, ThresholdPct: decimal|null, DrawdownPct: decimal|null}, evenimentele de protectie globala de portofoliu (FLOOR_GUARD / protectia DD globala care a inchis G_PROT) din rularea 49748176630, in fereastra cohortei" };
+        var marked = rows.Where(r => MarkOf(r) == true).ToList();
+        var unknown = rows.Where(r => MarkOf(r) is null).ToList();
+        var kept = primary.Where(r => MarkOf(r) != true).ToList();
+        decimal withAll = primary.Sum(r => D(r, "delta"));
+        decimal without = kept.Sum(r => D(r, "delta"));
+        decimal gapKept = kept.Sum(r => (decimal)r["forecastRevalEur"]! - ManagedNet(r));
+        return new
+        {
+            status = unknown.Count == 0 ? "OK" : "PARTIAL_SCENARIO_EXIT_UNKNOWN",
+            rule,
+            events = input.GlobalProtectionEvents.Count,
+            count = marked.Count,
+            ids = marked.Select(r => new { id = r["id"], mark = r["globalProtectionWouldClose"] }).ToList(),
+            unknownIds = unknown.Select(r => r["id"]).ToList(),
+            withMarked = new { n = primary.Count, sumDelta = withAll, R = gap != 0m ? withAll / gap : 0m },
+            withoutMarked = new { n = kept.Count, sumDelta = without, R = gapKept != 0m ? without / gapKept : 0m, gapDenominator = gapKept },
         };
     }
 

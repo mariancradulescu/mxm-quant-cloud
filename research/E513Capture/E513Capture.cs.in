@@ -1,6 +1,7 @@
 // E513 READ-ONLY CAPTURE HOOK (research side; never part of src/ or of the repository research/AnnualMonetaryBook).
 // research/E513Capture/apply_capture.py copies this file as E513Capture.cs into a TEMPORARY copy of
-// research/AnnualMonetaryBook @970d6477 and inserts five guarded one-line calls (anchors pinned by sha256).
+// research/AnnualMonetaryBook @970d6477 and inserts six guarded calls (anchors pinned by sha256). The global-protection call
+// wraps the existing unbraced if-body in braces so the original foreach stays the only conditional statement.
 // Contract:
 //  - Disabled unless MXM_E513_CAPTURE_OUT is set; every call site is "if(E513Capture.On)...".
 //  - Receives only values the caller already computed; the only extra reads are EnvironmentData.DiagnoseQuote and
@@ -30,6 +31,10 @@ internal static partial class Program
         static readonly List<object> opens=new(),closes=new(),quotes=new();
         static readonly List<Track> tracks=new();
         static readonly SortedDictionary<string,int> errors=new(StringComparer.Ordinal);
+        static readonly List<object> globals=new();
+        static long clockFirst=-1,clockLast=-1;
+        // Recording window: from the first cohort OPEN_FILL until every cohort track is finished (same window as the quotes).
+        static bool Active(long at)=>tracks.Count>0&&(at<CohortCutMs||tracks.Any(t=>!t.Done));
         static void Error(string where,Exception e)
         {
             try{string k=where+":"+e.GetType().Name;errors[k]=errors.GetValueOrDefault(k)+1;}catch{}
@@ -50,6 +55,7 @@ internal static partial class Program
                     Stop=stop,MonetaryRiskStop=monetaryRiskStop,ReserveStopPresent=reserveStop,Target=target,TargetAllowed=allowed,
                     PathMode=env.PathMode,Quote=q});
                 tracks.Add(new Track{Id=id,Symbol=symbol,Env=env,OpenedAt=at,End=end});
+                if(clockFirst<0)clockFirst=at;   // global protection is evaluated only at clocks; coverage starts at the first cohort fill
             }
             catch(Exception e){Error("OpenFill",e);}
         }
@@ -69,6 +75,7 @@ internal static partial class Program
         {
             try
             {
+                if(Active(at)){if(clockFirst<0)clockFirst=at;clockLast=at;}
                 foreach(var t in tracks)
                 {
                     if(t.Done||at<t.OpenedAt||t.Env is null)continue;
@@ -86,14 +93,33 @@ internal static partial class Program
             }
             catch(Exception e){Error("OnClock",e);}
         }
+        // Portfolio-level global protection of the book (AnnualMonetaryBook Program.cs Clock: sampled DD >= 30%, or
+        // projected DD incl. reserved risk >= 30% of the guarded peak, or joint opening with an unknown guarded peak).
+        // Called only when that condition is TRUE, with the values the caller already computed (+ the pure ReservedRisk()).
+        public static void Global(string book,long at,LedgerSummary s,decimal? guardedPeak,decimal reserved,int held)
+        {
+            try
+            {
+                if(book!=BookName||!Active(at))return;
+                string trigger;decimal? dd;
+                if(guardedPeak is null){trigger="GUARDED_PEAK_UNKNOWN";dd=null;}
+                else if(s.MaximumSampledDrawdown>=.30m){trigger="SAMPLED_DRAWDOWN_GE_30";dd=100m*s.MaximumSampledDrawdown;}
+                else if(s.LiquidationEquityEur is decimal g&&guardedPeak is decimal pk&&pk>0m)
+                    {trigger="PROJECTED_DRAWDOWN_WITH_RESERVED_RISK_GE_30";dd=100m*(pk-g+reserved)/pk;}
+                else{trigger="UNCLASSIFIED";dd=null;}
+                globals.Add(new{At=at,Reason="PROJECTED_GLOBAL_HELD_PENDING_PROTECTION",ThresholdPct=(decimal?)30m,DrawdownPct=dd,
+                    Trigger=trigger,HeldPositions=held});
+            }
+            catch(Exception e){Error("Global",e);}
+        }
         public static void Flush()
         {
             if(!On)return;
             try
             {
-                var doc=new{Schema="mxm.e513.capture.v1",Book=BookName,CohortCutMs,TailMs,CapMs,Opens=opens,Closes=closes,
+                var doc=new{Schema="mxm.e513.capture.v2",Book=BookName,CohortCutMs,TailMs,CapMs,Opens=opens,Closes=closes,
                     Quotes=quotes,Tracks=tracks.Count,Unfinished=tracks.Count(t=>!t.Done),TargetAllowedKeys=targetAllowed.Count,
-                    Errors=errors};
+                    GlobalProtection=new{Recorded=true,ClockFirst=clockFirst,ClockLast=clockLast,Events=globals},Errors=errors};
                 File.WriteAllText(OutPath!,JsonSerializer.Serialize(doc));
             }
             catch(Exception e)

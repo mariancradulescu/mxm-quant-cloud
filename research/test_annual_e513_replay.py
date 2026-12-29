@@ -6,6 +6,7 @@ Run from repo root:
 from __future__ import annotations
 
 import hashlib
+from decimal import Decimal
 import io
 import contextlib
 import re
@@ -56,10 +57,11 @@ class PinnedBindingTests(unittest.TestCase):
         self.assertEqual(e513.BINDING_SHA256, "4f82585d554ee137f1cbd81853470e13fd367bf0da26442254e2c7af6d4a1d89")
         self.assertEqual(e513.EXPECTED_FILES["annual-ticks.bin.gz"],
                          "58be284042a78db9e50692d40fce862b8616b45532b7cb76550b5e6c9d40d306")
-        self.assertEqual(e513.PREREG_SHA256[:8], "a699fcbd")
+        self.assertEqual(e513.PREREG_SHA256, "8686c3556fccb090197aa51f030ab6975863859fcc7b7c0c6cd5793cbae98365")  # v6 (A5)
+        self.assertEqual(e513.PREREG_HISTORY["v5"][:8], "21e92af7")
         e513.verify_prereg(ROOT)
         e513.verify_harness(ROOT)
-        self.assertEqual(e513.HARNESS_MANIFEST_SHA256[:8], "862c0764")
+        self.assertEqual(e513.HARNESS_MANIFEST_SHA256, "4e6d4193bcf7e156ba336816d3e2f458d613086e49837b926e8bc621a699ea69")
 
     def test_binding_copy_tamper_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
@@ -403,15 +405,28 @@ class CaptureHookPatchTests(unittest.TestCase):
     def test_template_pinned_and_every_call_site_guarded(self):
         t = (ROOT / "research" / "E513Capture" / "E513Capture.cs.in").read_bytes()
         self.assertEqual(_sha(t), self.ac.TEMPLATE_SHA256)
-        for _, _, line, _ in self.ac.INSERTIONS:
+        for _, anchor, line, where in self.ac.INSERTIONS:
+            if where == "replace":
+                # global protection: braces around [guarded call + the ORIGINAL unbraced if-body], nothing else
+                guarded = "if(E513Capture.On)E513Capture.Global("
+                self.assertTrue(line.strip().startswith("{" + guarded), line)
+                self.assertTrue(line.strip().endswith(anchor.strip() + "}"), line)
+                head = line.strip()[1:-1 - len(anchor.strip())]
+                self.assertEqual(head.count(";"), 1)
+                self.assertEqual(line.strip()[1:-1], head + anchor.strip())
+                continue
+            self.assertEqual(where in ("before", "after"), True)
             self.assertTrue(line.strip().startswith("if(E513Capture.On)E513Capture."), line)
             self.assertEqual(line.count(";"), 1)
+        self.assertEqual(sum(1 for i in self.ac.INSERTIONS if i[3] == "replace"), 1)
         text = t.decode()
         self.assertIn('Environment.GetEnvironmentVariable("MXM_E513_CAPTURE_OUT")', text)
         self.assertEqual(text.count("File.WriteAllText("), 2)  # capture file + its .error marker only
         for forbidden in ("ledger.", "held[", "pending.", "admissions.", "Event(", "Apply(", "Directory.Delete", "File.Delete"):
             self.assertNotIn(forbidden, text)
-        self.assertEqual(text.count("catch(Exception e)"), 5)  # TargetAllowed, OpenFill, Close, OnClock, Flush
+        self.assertEqual(text.count("catch(Exception e)"), 6)  # TargetAllowed, OpenFill, Close, OnClock, Global, Flush
+        self.assertIn('Schema="mxm.e513.capture.v2"', text)
+        self.assertIn("GlobalProtection=new{Recorded=true", text)
 
     def test_not_compiled_by_any_repository_project(self):
         self.assertFalse(list((ROOT / "research" / "E513Capture").glob("*.cs")))
@@ -564,7 +579,8 @@ class RerunParityTests(unittest.TestCase):
 
 
 class RerunReproductionTests(unittest.TestCase):
-    """(1) the OFF rerun must reproduce the conserved 41 IDs, fills and BRUT/costs/NET before any capture is used."""
+    """(1) DIRECTOR semantic M1 rule (ask-rrlh36; prereg v6 A5 §14.3): exit 6 on IDs / fills / per-ID or total money > 1e-6;
+    byte or serialization differences are reported, never fatal."""
 
     def _setup(self, td):
         import subprocess
@@ -585,38 +601,69 @@ class RerunReproductionTests(unittest.TestCase):
         pub.mkdir()
         (pub / "DURABLE_SHA256SUMS").write_text("")
         (pub / "protected-cipher__checkpoint-receipt.json").write_text('{"Files": []}')
-        fills = {x.short(c["Id"]): {"At": c["OpenedAt"], "ExecutionPrice": "1.1"} for c in cycles}
-        return r, out, cycles, fills
+        return r, out, cycles, _synthetic_events(cycles)
 
     def test_reproduced(self):
         from research import e513_rerun as rr
         with tempfile.TemporaryDirectory() as td:
-            r, out, cycles, fills = self._setup(td)
-            res = rr.reproduction({}, {}, {"fills": dict(fills)}, {"fills": fills}, cycles, r, out)
+            r, out, cycles, evs = self._setup(td)
+            res = rr.reproduction({}, {}, _copy(evs), evs, cycles, r, out)
             self.assertEqual(res["ids"], 41)
-            self.assertEqual(res["fillsEqual"], 41)
+            self.assertEqual(res["openFillsEqual"], 41)
+            self.assertGreaterEqual(res["closeFillsEqual"], 41)
             self.assertTrue(res["managed"]["net"].startswith("7.26704"))
+            self.assertFalse(res["byteDifferences"]["failsRun"])
 
-    def test_fill_difference_fails_6(self):
+    def test_one_fill_price_change_fails_6(self):
         from research import e513_rerun as rr
         from research.e513_extract import Stop
         with tempfile.TemporaryDirectory() as td:
-            r, out, cycles, fills = self._setup(td)
-            other = dict(fills)
-            k = sorted(other)[0]
-            other[k] = dict(other[k], ExecutionPrice="1.2")
+            r, out, cycles, evs = self._setup(td)
+            other = _copy(evs)
+            k = sorted(other["fills"])[0]
+            other["fills"][k]["ExecutionPrice"] = "1.10001"
             with self.assertRaises(Stop) as cm:
-                rr.reproduction({}, {}, {"fills": other}, {"fills": fills}, cycles, r, out)
+                rr.reproduction({}, {}, other, evs, cycles, r, out)
             self.assertEqual(cm.exception.code, 6)
+            self.assertIn("RERUN_FILL_DIFFERS", cm.exception.reason)
 
-    def test_net_difference_fails_6(self):
+    def test_close_fill_time_or_volume_change_fails_6(self):
+        from research import e513_rerun as rr
+        from research.e513_extract import Stop
+        with tempfile.TemporaryDirectory() as td:
+            r, out, cycles, evs = self._setup(td)
+            for field, val in (("At", 1), ("Units", "1")):
+                other = _copy(evs)
+                k = sorted(other["closes"])[0]
+                row = other["closes"][k][0]
+                row[field] = int(row[field]) + val if field == "At" else str(Decimal(row[field]) + Decimal(val))
+                with self.assertRaises(Stop) as cm:
+                    rr.reproduction({}, {}, other, evs, cycles, r, out)
+                self.assertEqual(cm.exception.code, 6)
+
+    def test_one_id_net_off_by_2e_6_fails_6(self):
+        import copy
+        from research import e513_rerun as rr
+        from research.e513_extract import Stop
+        with tempfile.TemporaryDirectory() as td:
+            r, out, cycles, evs = self._setup(td)
+            rc = copy.deepcopy(cycles)
+            rc[0]["ManagedFragments"][-1]["NetEur"] += Decimal("0.000002")
+            with self.assertRaises(Stop) as cm:
+                rr.semantic_reproduction(rc, cycles, _copy(evs), evs)
+            self.assertEqual(cm.exception.code, 6)
+            self.assertIn(":net", cm.exception.reason)
+            rc = copy.deepcopy(cycles)
+            rc[0]["ManagedFragments"][-1]["NetEur"] += Decimal("0.0000005")   # within 1e-6: passes
+            self.assertEqual(rr.semantic_reproduction(rc, cycles, _copy(evs), evs)["ids"], 41)
+
+    def test_closed_file_money_change_fails_6(self):
         import json
-        from decimal import Decimal
         from research import e513_rerun as rr
         from research import e513_extract as x
         from research.e513_extract import Stop
         with tempfile.TemporaryDirectory() as td:
-            r, out, cycles, fills = self._setup(td)
+            r, out, cycles, evs = self._setup(td)
             rows = json.loads((out / x.CLOSED).read_bytes(), parse_float=Decimal)
             ids = {c["Id"] for c in cycles}
             row = next(c for c in rows if c["PositionId"] in ids)
@@ -624,8 +671,209 @@ class RerunReproductionTests(unittest.TestCase):
             row["NetEur"] = row["NetEur"] + Decimal("0.001")
             (out / x.CLOSED).write_text(json.dumps(rows, default=str))
             with self.assertRaises(Stop) as cm:
-                rr.reproduction({}, {}, {"fills": dict(fills)}, {"fills": fills}, cycles, r, out)
+                rr.reproduction({}, {}, _copy(evs), evs, cycles, r, out)
             self.assertEqual(cm.exception.code, 6)
+
+    def test_serialization_only_difference_passes_and_is_reported(self):
+        import json
+        from research import e513_rerun as rr
+        with tempfile.TemporaryDirectory() as td:
+            r, out, cycles, evs = self._setup(td)
+            other = _copy(evs)
+            for row in list(other["fills"].values()) + [c for v in other["closes"].values() for c in v]:
+                for k in ("ExecutionPrice", "Units", "FeeEur"):         # 1.1 -> 1.10, 1000 -> 1000.0 (same numbers)
+                    v = str(row[k])
+                    row[k] = v + ("0" if "." in v else ".0")
+            # a public output file whose bytes differ from the conserved digest only by formatting
+            doc = {"A": 1, "B": [1, 2], "ReplayElapsedMilliseconds": 5}
+            cons = json.dumps(doc, indent=1).encode()
+            (r / "conserved-public" / "summary.json").write_bytes(cons)
+            (r / "conserved-public" / "plain.json").write_bytes(b'{"A": 1}')
+            (r / "conserved-public" / "DURABLE_SHA256SUMS").write_text(
+                "%s  summary.json\n%s  plain.json\n" % (_sha(cons), _sha(b'{"A": 1}')))
+            (out / "summary.json").write_text(json.dumps(dict(doc, ReplayElapsedMilliseconds=999)))
+            (out / "plain.json").write_bytes(b'{ "A" : 1 }')
+            pub = {k: v for k, v in rr.hash_tree(out).items() if k in ("summary.json", "plain.json")}
+            res = rr.reproduction(pub, {}, other, evs, cycles, r, out)
+            self.assertEqual(res["ids"], 41)
+            bd = res["byteDifferences"]
+            self.assertFalse(bd["failsRun"])
+            self.assertEqual(bd["public"]["equalModuloWallClock"], 1)        # declared wall-clock key only
+            self.assertEqual(bd["count"], 1)
+            self.assertEqual(bd["paths"], ["plain.json"])
+            self.assertEqual(bd["public"]["keyPaths"]["plain.json"], [])     # same content, different bytes
+            self.assertEqual(res["reportedNonDecisiveFillFieldDiffs"]["FeeEur"], 0)
+
+    def test_wall_clock_exclusion_list_is_pinned(self):
+        from research import e513_rerun as rr
+        self.assertEqual(rr.WALLCLOCK_KEYS, frozenset({"ElapsedMilliseconds", "ReplayElapsedMilliseconds"}))
+        self.assertEqual(rr.json_key_diff({"a": 1, "ElapsedMilliseconds": 1}, {"a": 2, "ElapsedMilliseconds": 9}), ["/a"])
+
+
+def _synthetic_events(cycles):
+    """Compact OPEN_FILL / CLOSE_FILL rows (as e513_rerun.compact_events) consistent with the conserved cycles."""
+    fills, closes = {}, {}
+    from research.e513_extract import short
+    for c in cycles:
+        sid = short(c["Id"])
+        fills[sid] = {"At": c["OpenedAt"], "Kind": "OPEN_FILL", "PositionId": c["Id"], "Symbol": c["Symbol"], "Side": c["Side"],
+                      "Units": str(c["Units"]), "ExecutionPrice": "1.1", "FeeEur": "0.5", "Reason": "", "Quote": {"Bid": "1"}}
+        closes[sid] = [{"At": f["ClosedAt"], "Kind": "CLOSE_FILL", "PositionId": c["Id"], "Symbol": c["Symbol"],
+                        "Side": -c["Side"], "Units": str(f["Units"]), "ExecutionPrice": "1.2", "FeeEur": "0.5",
+                        "Reason": f["Reason"], "Quote": {"Bid": "1"}} for f in c["ManagedFragments"]]
+    return {"fills": fills, "closes": closes, "quotes": {}}
+
+
+def _copy(evs):
+    import copy
+    return copy.deepcopy(evs)
+
+
+class GlobalProtectionEventsTests(unittest.TestCase):
+    """A5 §14.1: GlobalProtectionEvents passed through / omitted when not established / [] only when established empty."""
+
+    def _cycles(self):
+        return [{"Id": "ANNUAL_PATH_CALIBRATED-P00100", "OpenedAt": 100, "Quotes": [{"At": 100}, {"At": 900}],
+                 "ManagedFragments": [{"Reason": "FORECAST_MONETARY_TARGET_REACHED", "ClosedAt": 500}]}]
+
+    def _cap(self, events, first=100, last=900, recorded=True):
+        return {"GlobalProtection": {"Recorded": recorded, "ClockFirst": first, "ClockLast": last, "Events": events}}
+
+    def _written(self, ev):
+        import json
+        from research import e513_extract as x
+        with tempfile.TemporaryDirectory() as td:
+            pth = Path(td) / "in.json"
+            x.write_replay_input(pth, [], {}, 1320, ev)
+            return json.loads(pth.read_text(), parse_float=Decimal)
+
+    def test_events_present_are_passed_through(self):
+        from research import e513_extract as x
+        evs = [{"At": 50, "Reason": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION", "ThresholdPct": 30, "DrawdownPct": Decimal("31.5"), "Trigger": "SAMPLED_DRAWDOWN_GE_30"},
+               {"At": 300, "Reason": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION", "ThresholdPct": 30, "DrawdownPct": Decimal("30.25"), "Trigger": "SAMPLED_DRAWDOWN_GE_30"},
+               {"At": 700, "Reason": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION", "ThresholdPct": 30, "DrawdownPct": None, "Trigger": "GUARDED_PEAK_UNKNOWN"}]
+        got, info = x.global_protection_events(self._cap(evs), self._cycles())
+        self.assertEqual(info["status"], "ESTABLISHED")
+        self.assertEqual([e["At"] for e in got], [300, 700])            # window [first OpenedAt, last possible exit]
+        self.assertEqual(set(got[0]), {"At", "Reason", "ThresholdPct", "DrawdownPct"})
+        doc = self._written(got)
+        self.assertEqual(doc["GlobalProtectionEvents"][0], {"At": 300, "Reason": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION",
+                                                            "ThresholdPct": 30, "DrawdownPct": Decimal("30.25")})
+        self.assertIsNone(doc["GlobalProtectionEvents"][1]["DrawdownPct"])
+
+    def test_absent_or_uncovered_source_omits_the_field(self):
+        from research import e513_extract as x
+        for cap in ({}, self._cap([], recorded=False), self._cap([], first=200), self._cap([], last=800), self._cap([], first=-1)):
+            got, info = x.global_protection_events(cap, self._cycles())
+            self.assertIsNone(got)
+            self.assertTrue(info["status"].startswith("UNAVAILABLE"))
+            self.assertNotIn("GlobalProtectionEvents", self._written(got))
+
+    def test_zero_events_established_writes_empty_list(self):
+        from research import e513_extract as x
+        got, info = x.global_protection_events(self._cap([]), self._cycles())
+        self.assertEqual(got, [])
+        self.assertEqual(info["events"], 0)
+        self.assertEqual(self._written(got)["GlobalProtectionEvents"], [])
+
+    def test_global_protection_close_without_event_fails_9(self):
+        from research import e513_extract as x
+        cyc = self._cycles()
+        cyc[0]["ManagedFragments"][0].update(Reason="PROJECTED_GLOBAL_HELD_PENDING_PROTECTION", ClosedAt=500)
+        with self.assertRaises(x.Stop) as cm:
+            x.global_protection_events(self._cap([]), cyc)
+        self.assertEqual(cm.exception.code, 9)
+        ok, _ = x.global_protection_events(self._cap([{"At": 500, "Reason": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION",
+                                                        "ThresholdPct": 30, "DrawdownPct": 30}]), cyc)
+        self.assertEqual(len(ok), 1)
+
+
+class StopTickAndSellFeeTests(unittest.TestCase):
+    """m3: first tick stop crossing for PRODUCTION_LIKE; m5: SellFeePerUnit vs the vendored harness input."""
+
+    def _ticks(self, td, rows):
+        import gzip
+        from research import e513_extract as x
+        pth = Path(td) / "t.bin.gz"
+        with gzip.open(pth, "wb") as g:
+            for at, sym, side, val in rows:
+                g.write(x.TICK.pack(at, sym, side, val))
+        return pth
+
+    def test_first_crossing_tick_with_both_sides_known(self):
+        from research import e513_extract as x
+        with tempfile.TemporaryDirectory() as td:
+            # symbol 0; long stop 1.09000 => first bid <= 109000 with a known ask >= bid
+            rows = [(5, 0, 0, 110000), (6, 0, 1, 110010), (20, 0, 0, 109500), (30, 0, 0, 108990), (31, 0, 1, 109000),
+                    (40, 0, 0, 108000)]
+            watch = [{"sid": "P1", "symbol": "EURUSD", "side": 1, "stop": Decimal("1.09"), "lo": 10, "hi": 100},
+                     {"sid": "P2", "symbol": "EURUSD", "side": -1, "stop": Decimal("1.1"), "lo": 10, "hi": 100}]
+            _, st = x.build_bars(self._ticks(td, rows), ["EURUSD"], {"EURUSD": (0, 50)}, watch=watch)
+            self.assertEqual(st["stopTicks"]["P1"], {"At": 30, "Bid": Decimal("1.0899"), "Ask": Decimal("1.1001")})
+            self.assertNotIn("P2", st["stopTicks"])   # short: ask never >= 1.1 inside [10, 100]
+
+    def test_one_sided_or_crossed_book_is_skipped_until_valid(self):
+        from research import e513_extract as x
+        with tempfile.TemporaryDirectory() as td:
+            rows = [(20, 0, 0, 108000), (25, 0, 1, 107000), (26, 0, 1, 109000), (30, 0, 0, 108500)]
+            watch = [{"sid": "P1", "symbol": "EURUSD", "side": 1, "stop": Decimal("1.09"), "lo": 10, "hi": 100}]
+            _, st = x.build_bars(self._ticks(td, rows), ["EURUSD"], {"EURUSD": (0, 50)}, watch=watch)
+            self.assertEqual(st["stopTicks"]["P1"]["At"], 30)
+            self.assertEqual(st["stopTickCrossingsSkippedOneSidedOrCrossed"], 1)
+
+    def test_stop_tick_row_is_direct_unvalued_and_sorted(self):
+        from research import e513_extract as x
+        c = {"Id": "ANNUAL_PATH_CALIBRATED-P1", "Quotes": [{"At": 10}, {"At": 40}]}
+        info = x.add_stop_tick_rows([c], {"P1": {"At": 30, "Bid": Decimal("1.0899"), "Ask": Decimal("1.1001")}})
+        self.assertEqual([q["At"] for q in c["Quotes"]], [10, 30, 40])
+        row = c["Quotes"][1]
+        self.assertFalse(row["FxValid"])
+        self.assertEqual((row["EurCredit"], row["EurDebit"]), (0, 0))
+        self.assertTrue(row["Bid"] > 0 and row["Ask"] >= row["Bid"])
+        self.assertEqual(info["rowsAdded"], 1)
+
+    def test_vendored_harness_has_no_sell_fee_input_so_it_is_declared_not_passed(self):
+        from research import e513_extract as x
+        self.assertFalse(x.harness_accepts_sell_fee(ROOT))
+        q = _q(at=10)
+        q["SellFeePerUnit"] = "0.00009"
+        self.assertNotIn("SellFeePerUnit", x.to_q(q))
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td) / "research" / "E513Replay"
+            d.mkdir(parents=True)
+            src = (ROOT / "research" / "E513Replay" / "Program.cs").read_text()
+            d.joinpath("Program.cs").write_text(src.replace("public decimal FeePerUnit { get; set; }",
+                                                            "public decimal FeePerUnit { get; set; }\n    public decimal? SellFeePerUnit { get; set; }", 1))
+            self.assertTrue(x.harness_accepts_sell_fee(Path(td)))
+        self.assertEqual(x.to_q(q, sell_fee=True)["SellFeePerUnit"], Decimal("0.00009"))
+
+    def test_sell_side_fee_differences_are_counted_per_side(self):
+        from research import e513_extract as x
+        t = ReplayInputAssemblyTests()
+        rr = t._rerun()
+        for row in rr["capture"]["Quotes"]:
+            if row["Known"]:
+                row["Quote"] = dict(row["Quote"], SellFeePerUnit="0.00009")
+        c, st = t._cycle(), {}
+        x.attach_rerun([c], rr, st)
+        self.assertEqual(st["_sellFeeIds"], {"P00100"})          # long: exit = sell execution
+        self.assertEqual(st["captureMapping"]["sellFeeDiffersFromExitFee"], 3)
+
+
+class ResultUploadGuardTests(unittest.TestCase):
+    def _body(self):
+        return {"intrabarAmbiguity": {}, "rollover": {}, "provenance": {}, "globalProtection": {"status": "OK", "count": 0},
+                "perId": [{"id": "P1", "globalProtectionWouldClose": {"status": "OK", "wouldClose": False}}]}
+
+    def test_a5_blocks_pass_and_input_structures_are_blocked(self):
+        self.assertIsNone(e513.check_result_body(self._body()))
+        b = self._body(); del b["globalProtection"]
+        self.assertEqual(e513.check_result_body(b), "RESULT_BLOCK_MISSING:globalProtection")
+        b = self._body(); del b["perId"][0]["globalProtectionWouldClose"]
+        self.assertEqual(e513.check_result_body(b), "RESULT_PER_ID_FIELD_MISSING")
+        for k in ("Quotes", "M15", "EntryQuote", "GlobalProtectionEvents", "Bid"):
+            b = self._body(); b["perId"][0]["x"] = [{k: 1}]
+            self.assertEqual(e513.check_result_body(b), "RESULT_FORBIDDEN_KEY:" + k)
 
 
 class ReplayInputAssemblyTests(unittest.TestCase):

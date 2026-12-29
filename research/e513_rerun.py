@@ -11,8 +11,12 @@ Purpose (DIRECTOR extension of profile annual_e513_replay):
   every clock of each cohort position until max(AuthorityEnd, managed close)+6h with a valid quote, FxValid causes).
 
 Hard fail-closed conditions (distinct exit codes, raised as e513_extract.Stop):
-  6 RERUN_NOT_REPRODUCED  OFF rerun != conserved evidence: 41 IDs, real fills (OPEN_FILL At/Units/ExecutionPrice/FeeEur/quote)
-                          and managed BRUT/costs/swap/NET (17.025785 / 9.758737 / 0 / 7.267048, 1e-6).
+  6 RERUN_NOT_REPRODUCED  OFF rerun != conserved evidence, SEMANTICALLY (DIRECTOR decision ask-rrlh36, prereg v6 A5 §14.3,
+                          replacing the byte-identity wording of A4 §13.2 pt. 2): the set of 41 IDs; per-ID cycle identity;
+                          every OPEN_FILL / CLOSE_FILL of each ID (time, side, symbol, volume, execution price: identical);
+                          BRUT / costs / swap / NET per ID and in total within 1e-6 EUR (and the managed reference
+                          17.025785 / 9.758737 / 0 / 7.267048). Byte / serialization differences of the evidence files are
+                          REPORTED (count + paths + JSON key paths) and never fail the run.
   7 HOOK_NOT_NEUTRAL      any output file (public output dir + protected ledgers + every new file under the work root) of the
                           ON run differs from OFF (sha256), modulo ONLY the declared wall-clock keys WALLCLOCK_KEYS; or the
                           run mutated a pre-existing input file; or the run exit codes differ.
@@ -47,7 +51,7 @@ RECEIPT_SHA256 = "d65acfbb63dc00d647d3af264c6e051b73c19e1b71afd2e974564a855f9de0
 DURABLE_SUMS_SHA256 = "986051b873ff818f3a6dc23bcca5be8dce5662684d7073e98a5b2c48d830717a"
 EVENTS = "ANNUAL_PATH_CALIBRATED-events.json"
 EVENTS_SHA256 = "786e3fe05417c2546bf5b4ba8917272294f421609c129b724d74513d1d7e9352"
-CAPTURE_SCHEMA = "mxm.e513.capture.v1"
+CAPTURE_SCHEMA = "mxm.e513.capture.v2"
 AMB_DLL = "research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll"
 SDK_VERSION = "10.0.404"
 WALLCLOCK_KEYS = frozenset({"ElapsedMilliseconds", "ReplayElapsedMilliseconds"})
@@ -346,25 +350,123 @@ def neutrality(off: tuple, on: tuple) -> dict:
     return res
 
 
-def reproduction(pub_off: dict, prot_off: dict, off_comp: dict, sealed: dict, cycles: list, r: Path,
-                 out: Path | None = None) -> dict:
-    """Hard: 41 IDs, real fills, managed totals (via e513_extract on the rerun's own files). Reported: byte matches."""
-    from research import e513_extract as ex
+MONEY_KEYS = ("gross", "costs", "swap", "net")
+FILL_IDENTITY = ("At", "Kind", "Side", "Symbol")       # must be identical
+FILL_DECIMALS = ("Units", "ExecutionPrice")             # must be identical as decimal numbers (formatting ignored)
+FILL_REPORTED = ("FeeEur", "Reason", "Quote")           # differences reported only (money is checked per ID below)
+
+
+def id_money(c: dict) -> dict:
+    m = {k: Decimal(0) for k in MONEY_KEYS}
+    for f in c["ManagedFragments"]:
+        m["gross"] += Decimal(f["GrossEur"])
+        m["costs"] += Decimal(f["SpreadEur"]) + Decimal(f["CommissionsEur"]) + Decimal(f["SlippageEur"]) + Decimal(f["ConversionEur"])
+        m["swap"] += Decimal(f["FinancingEur"])
+        m["net"] += Decimal(f["NetEur"])
+    return m
+
+
+def _fill_core(row: dict) -> tuple:
+    import decimal
+    try:
+        return tuple(int(row[k]) if k in ("At", "Side") else row[k] for k in FILL_IDENTITY) + \
+            tuple(Decimal(str(row[k])) for k in FILL_DECIMALS)
+    except (KeyError, ValueError, TypeError, decimal.InvalidOperation):
+        raise Stop(6, "RERUN_FILL_UNREADABLE")
+
+
+def semantic_reproduction(rcycles: list, cycles: list, rerun_events: dict, sealed: dict) -> dict:
+    """DIRECTOR M1 rule: exit 6 on any difference in IDs, fills (time/volume/price) or per-ID / total money beyond 1e-6."""
+    from research.e513_extract import TOL
+    rid, cid = sorted(c["Id"] for c in rcycles), sorted(c["Id"] for c in cycles)
+    need(rid == cid and len(cid) == 41, "RERUN_IDS_DIFFER:%d/%d" % (len(set(rid) ^ set(cid)), len(cid)), 6)
+    want = {c["Id"]: c for c in cycles}
+    tot_r = {k: Decimal(0) for k in MONEY_KEYS}
+    tot_c = {k: Decimal(0) for k in MONEY_KEYS}
+    worst = Decimal(0)
+    for c in rcycles:
+        w = want[c["Id"]]
+        need((c["Symbol"], int(c["Side"]), Decimal(c["Units"]), int(c["OpenedAt"]), int(c["ClosedAt"])) ==
+             (w["Symbol"], int(w["Side"]), Decimal(w["Units"]), int(w["OpenedAt"]), int(w["ClosedAt"])),
+             "RERUN_CYCLE_DIFFERS:" + short(c["Id"]), 6)
+        mr, mc = id_money(c), id_money(w)
+        for k in MONEY_KEYS:
+            d = abs(mr[k] - mc[k])
+            worst = max(worst, d)
+            need(d <= TOL, "RERUN_MONEY_DIFFERS:%s:%s" % (short(c["Id"]), k), 6)
+            tot_r[k] += mr[k]
+            tot_c[k] += mc[k]
+    for k in MONEY_KEYS:
+        need(abs(tot_r[k] - tot_c[k]) <= TOL, "RERUN_TOTAL_DIFFERS:" + k, 6)
+    reported = {k: 0 for k in FILL_REPORTED}
+    fills = closes = 0
+    for sid in sorted(short(i) for i in cid):
+        f, g = sealed["fills"].get(sid), rerun_events["fills"].get(sid)
+        need(f is not None and g is not None, "RERUN_FILL_MISSING:" + sid, 6)
+        need(_fill_core(f) == _fill_core(g), "RERUN_FILL_DIFFERS:" + sid, 6)
+        fills += 1
+        a, b = sealed["closes"].get(sid) or [], rerun_events["closes"].get(sid) or []
+        need(len(a) == len(b) and len(a) > 0, "RERUN_CLOSE_FILLS_DIFFER:" + sid, 6)
+        for x, y in zip(a, b):
+            need(_fill_core(x) == _fill_core(y), "RERUN_CLOSE_FILL_DIFFERS:" + sid, 6)
+            closes += 1
+        for x, y in [(f, g)] + list(zip(a, b)):
+            for k in FILL_REPORTED:
+                if x.get(k) != y.get(k) and not (k == "FeeEur" and Decimal(str(x[k])) == Decimal(str(y[k]))):
+                    reported[k] += 1
+    return {"rule": "SEMANTIC_DIRECTOR_ask-rrlh36_prereg_v6_A5_14.3", "ids": len(cid), "openFillsEqual": fills,
+            "closeFillsEqual": closes, "perIdMoneyMaxAbsDiff": str(worst), "tolerance": str(TOL),
+            "totalsRerun": {k: str(v) for k, v in tot_r.items()}, "totalsConserved": {k: str(v) for k, v in tot_c.items()},
+            "reportedNonDecisiveFillFieldDiffs": reported}
+
+
+def json_key_diff(a, b, path: str = "", out: list | None = None, limit: int = 50) -> list:
+    """Key paths where two parsed JSON documents differ (declared wall-clock keys skipped)."""
+    out = [] if out is None else out
+    if len(out) >= limit:
+        return out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b)):
+            if k in WALLCLOCK_KEYS:
+                continue
+            if k not in a or k not in b:
+                out.append(path + "/" + k)
+            else:
+                json_key_diff(a[k], b[k], path + "/" + k, out, limit)
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            out.append(path + "[len]")
+        for i, (x, y) in enumerate(zip(a, b)):
+            json_key_diff(x, y, "%s[%d]" % (path, i), out, limit)
+    elif a != b:
+        out.append(path or "/")
+    return out[:limit]
+
+
+def byte_report(pub_off: dict, prot_off: dict, r: Path, out: Path) -> dict:
+    """Descriptive only (DIRECTOR M1): byte/serialization differences vs the conserved digests. Never raises."""
     sums = parse_sums((r / "conserved-public" / "DURABLE_SHA256SUMS").read_text())
     receipt = json.loads((r / "conserved-public" / "protected-cipher__checkpoint-receipt.json").read_bytes())
     sealed_sha = {f["Path"]: f["Sha256"] for f in receipt["Files"]}
-    pubcmp = {"equal": 0, "equalModuloWallClock": 0, "differ": [], "notConserved": 0}
-    for k, v in pub_off.items():
+    pubcmp = {"equal": 0, "equalModuloWallClock": 0, "differ": [], "notConserved": 0, "keyPaths": {}}
+    for k, v in sorted(pub_off.items()):
+        cons = r / "conserved-public" / k
         if k not in sums:
             pubcmp["notConserved"] += 1
         elif v == sums[k]:
             pubcmp["equal"] += 1
-        elif v.startswith("wc:") and (r / "conserved-public" / k).is_file() and v == normalized_sha(r / "conserved-public" / k):
+        elif v.startswith("wc:") and cons.is_file() and v == normalized_sha(cons):
             pubcmp["equalModuloWallClock"] += 1
         else:
             pubcmp["differ"].append(k)
+            if cons.is_file() and (out / k).is_file() and k.endswith(".json"):
+                try:
+                    pubcmp["keyPaths"][k] = json_key_diff(json.loads(cons.read_bytes(), parse_float=Decimal),
+                                                          json.loads((out / k).read_bytes(), parse_float=Decimal))
+                except ValueError:
+                    pubcmp["keyPaths"][k] = ["UNPARSEABLE"]
     protcmp = {"equal": 0, "differ": [], "notSealed": 0}
-    for k, v in prot_off.items():
+    for k, v in sorted(prot_off.items()):
         n = k.rsplit("/", 1)[-1]
         if n not in sealed_sha:
             protcmp["notSealed"] += 1
@@ -372,6 +474,15 @@ def reproduction(pub_off: dict, prot_off: dict, off_comp: dict, sealed: dict, cy
             protcmp["equal"] += 1
         else:
             protcmp["differ"].append(n)
+    return {"failsRun": False, "count": len(pubcmp["differ"]) + len(protcmp["differ"]),
+            "paths": (pubcmp["differ"] + ["protected/" + n for n in protcmp["differ"]])[:100],
+            "public": pubcmp, "protected": protcmp, "eventsByteEqual": EVENTS not in protcmp["differ"] and protcmp["equal"] > 0}
+
+
+def reproduction(pub_off: dict, prot_off: dict, off_comp: dict, sealed: dict, cycles: list, r: Path,
+                 out: Path | None = None) -> dict:
+    """Hard (exit 6, semantic): cohort rebuilt from the rerun's own files + semantic_reproduction. Bytes: reported only."""
+    from research import e513_extract as ex
     out = out or (r / "out-off")
     ev = {ex.FEEDBACK: json.loads((out / ex.FEEDBACK).read_bytes(), parse_float=Decimal),
           ex.CLOSED: json.loads((out / ex.CLOSED).read_bytes(), parse_float=Decimal)}
@@ -382,20 +493,10 @@ def reproduction(pub_off: dict, prot_off: dict, off_comp: dict, sealed: dict, cy
         managed = ex.reconcile_managed(rcycles)
     except Stop as s:
         raise Stop(6, "RERUN_COHORT:" + s.reason)
-    need(sorted(c["Id"] for c in rcycles) == sorted(c["Id"] for c in cycles), "RERUN_IDS_DIFFER", 6)
-    want = {c["Id"]: c for c in cycles}
-    for c in rcycles:
-        w = want[c["Id"]]
-        need((c["OpenedAt"], c["ClosedAt"], c["Units"], c["Side"]) == (w["OpenedAt"], w["ClosedAt"], w["Units"], w["Side"]),
-             "RERUN_CYCLE_DIFFERS:" + short(c["Id"]), 6)
-    fills_equal = 0
-    for sid, f in sealed["fills"].items():
-        g = off_comp["fills"].get(sid)
-        need(g is not None and g == f, "RERUN_FILL_DIFFERS:" + sid, 6)
-        fills_equal += 1
-    need(fills_equal == 41, "RERUN_FILLS_NOT_41:%d" % fills_equal, 6)
-    return {"ids": 41, "fillsEqual": fills_equal, "managed": managed, "publicBytes": pubcmp,
-            "protectedBytes": protcmp, "eventsByteEqual": EVENTS not in protcmp["differ"] and protcmp["equal"] > 0}
+    res = semantic_reproduction(rcycles, cycles, off_comp, sealed)
+    res["managed"] = managed
+    res["byteDifferences"] = byte_report(pub_off, prot_off, r, out)
+    return res
 
 
 def parity(capture: dict, off_comp: dict, sealed: dict, n_ids: int = 41) -> dict:

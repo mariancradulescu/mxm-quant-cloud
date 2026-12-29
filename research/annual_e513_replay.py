@@ -70,13 +70,17 @@ ANNUAL_FROM_MS = 1_727_740_800_000   # 2024-10-01T00:00:00Z
 ANNUAL_UNTIL_MS = 1_759_276_800_000  # 2025-10-01T00:00:00Z (exclusive) -> zero OOS by registration
 
 # ---------------------------------------------------------------- QUANT pre-registration v2 (copied, not reinterpreted)
-# v4 (A3) is the version in force at vendoring time (v1 b59848f2 -> v2 f8281a2d -> v3 684c8af5 -> v4 a699fcbd; prefixes unchanged).
+# v6 (A5) is the version in force (v1 b59848f2 -> v2 f8281a2d -> v3 684c8af5 -> v4 a699fcbd -> v5 21e92af7 (A4: rerun-hook
+# operand source, 21-byte ticks) -> v6 8686c355 (A5: global-protection mark, manifest 4e6d4193, DIRECTOR semantic M1 rule);
+# every earlier version is an unchanged prefix).
 PREREG_PATH = Path("ops/annual-e513-replay/quant-e513-replay-prereg.md")
-PREREG_SHA256 = "a699fcbd3c470cbbcb6527f3e77baec062a6497f58d64fbe0df8aa3d3e38b8b1"
+PREREG_SHA256 = "8686c3556fccb090197aa51f030ab6975863859fcc7b7c0c6cd5793cbae98365"
 PREREG_HISTORY = {"v1": "b59848f2bb30700ad21b29001968a7ab283bae4a99d55c7fb8bd7700333d3f4e",
                   "v2": "f8281a2d038e599c809368085b84ac254afc6f06f744eac090468ddbf8581ff4",
                   "v3": "684c8af51965daa7bf3aba00bfdcfb9b107a9240f412385b3114229eddc0b42a",
-                  "v4": PREREG_SHA256}
+                  "v4": "a699fcbd3c470cbbcb6527f3e77baec062a6497f58d64fbe0df8aa3d3e38b8b1",
+                  "v5": "21e92af756d6432a77289580385575a7f06577ccac48b37ece24379efcdab05b",
+                  "v6": PREREG_SHA256}
 POPULATION = {
     "arm": "ANNUAL_PATH_CALIBRATED",
     "sourceRun": "49748176630",
@@ -111,17 +115,45 @@ DECISION = {
 }
 
 # ---------------------------------------------------------------- vendored QUANT harness (unchanged files)
-# Source: /workspace/mxm-work/mqr75-e513/replay/ (MANIFEST.sha256 below; 7 files; --selftest 36/36).
+# Source: /workspace/mxm-work/mqr75-e513/replay/ (MANIFEST.sha256 below; 7 files; --selftest 45/45).
 # Outside research/AnnualMonetaryBook on purpose: AnnualMonetaryBook.csproj uses default **/*.cs globbing.
 HARNESS_DIR = Path("research/E513Replay")
 HARNESS_CSPROJ = HARNESS_DIR / "E513Replay.csproj"
 HARNESS_MANIFEST = HARNESS_DIR / "MANIFEST.sha256"
-HARNESS_MANIFEST_SHA256 = "862c0764c6eecfd917aeccc40e4a436cb8295739228a936b28e62b602ada9110"
+HARNESS_MANIFEST_SHA256 = "4e6d4193bcf7e156ba336816d3e2f458d613086e49837b926e8bc621a699ea69"
 HARNESS_FILES = ("E513Replay.csproj", "build.sh", "Program.cs", "Engine.cs", "Analysis.cs", "SelfTest.cs", "README.md")
 HARNESS_PUBLISH = HARNESS_DIR / "publish"
 HARNESS_DLL = HARNESS_PUBLISH / "Mxm.Replay.dll"
 RESULT_DIR = "e513-results"
 RESULT_FILES = ("e513-replay-result.json",)
+# Result content guard: required harness blocks (A3 + A5) and input-structure keys that must never appear in an upload.
+RESULT_REQUIRED_BLOCKS = ("intrabarAmbiguity", "rollover", "provenance", "globalProtection", "perId")
+RESULT_PER_ID_REQUIRED = ("globalProtectionWouldClose",)
+RESULT_FORBIDDEN_KEYS = frozenset({"Quotes", "EntryQuote", "M15", "H1", "Cycles", "ManagedFragments", "Ticks",
+                                   "GlobalProtectionEvents", "Bid", "Ask", "EurCredit", "EurDebit"})
+
+
+def check_result_body(body) -> str | None:
+    """None if the harness result may be uploaded; otherwise the rejection reason."""
+    if not isinstance(body, dict):
+        return "RESULT_NOT_OBJECT"
+    for block in RESULT_REQUIRED_BLOCKS:
+        if block not in body:
+            return "RESULT_BLOCK_MISSING:" + block
+    if not isinstance(body["perId"], list) or any(not isinstance(r, dict) or any(k not in r for k in RESULT_PER_ID_REQUIRED)
+                                                  for r in body["perId"]):
+        return "RESULT_PER_ID_FIELD_MISSING"
+    stack = [body]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, dict):
+            bad = RESULT_FORBIDDEN_KEYS.intersection(v)
+            if bad:
+                return "RESULT_FORBIDDEN_KEY:" + sorted(bad)[0]
+            stack.extend(v.values())
+        elif isinstance(v, list):
+            stack.extend(v)
+    return None
 RESULT_MAX_BYTES = 8 * 1024 * 1024
 EXTRACTOR_STATUS = "e513-extractor-status.json"
 RERUN_STATUS = "e513-rerun-status.json"
@@ -367,10 +399,9 @@ def evaluate(work: Path, out: Path, repo: Path) -> int:
             p = results / n
             if p.stat().st_size > RESULT_MAX_BYTES or sha256_file(p) in input_hashes:
                 fail("RESULT_FILE_REJECTED:" + n, out)
-            body = json.loads(p.read_bytes())
-            for block in ("intrabarAmbiguity", "rollover", "provenance"):
-                if block not in body:
-                    fail("RESULT_BLOCK_MISSING:" + block, out)
+            why = check_result_body(json.loads(p.read_bytes()))
+            if why:
+                fail(why, out)
         write_json(out / "e513-receipt.json", {
             "profile": PROFILE, "ExecutionMode": "CUSTODY_EVAL", "CustodyDecrypted": True,
             "EconomicQualification": False, "Orders": 0, "BrokerRequests": 0, "network": "NONE",

@@ -2,7 +2,9 @@
 
 Input: a TEMPORARY copy of research/AnnualMonetaryBook at commit 970d6477 (the commit of run 49748176630, the source of the
 conserved 41-cycle evidence). The repository copy of research/AnnualMonetaryBook and everything under src/ are never touched.
-Each insertion is a single guarded line "if(E513Capture.On)E513Capture.X(...);" placed at a unique pinned anchor.
+Each insertion is a single guarded call "if(E513Capture.On)E513Capture.X(...);" placed at a unique pinned anchor. The
+global-protection insertion ("replace") wraps the existing unbraced if-body line in braces and puts the guarded call first, so
+the original foreach remains the only statement executed under the book's own condition.
 The three target files must hash to their pristine 970d6477 sha256 before patching and to the pinned patched sha256
 after patching; E513Capture.cs.in is pinned too. Any drift => exit 3 (fail closed).
 """
@@ -15,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "E513Capture.cs.in"
-TEMPLATE_SHA256 = "bb9d25856893cd15cbd03afa94ac90d524748eb61c62a45ec42f976ea09bd365"
+TEMPLATE_SHA256 = "6d5e0b0d0ce92cda5c974d32b68106defbc69bcef019d502bd044106e8749ca3"
 SOURCE_COMMIT = "970d6477cee09a6c3076ec4e825cb99e7531f753"
 SOURCE_TREE = "34e61bae7a1587283e0d846b23da2c77e72e7691"
 
@@ -34,6 +36,11 @@ INSERTIONS = (
      "                    if(intent.Units==p.Units){RememberCompleteCycle(p,at);held.Remove(p.Id);currentlyUnknown.Remove(p.Symbol);}else partialFills++;\n",
      "                    if(E513Capture.On)E513Capture.Close(name,p.Id,at,intent.Units,intent.Units==p.Units,intent.Reason,q);\n",
      "before"),
+    ("Program.cs",
+     '                foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");\n',
+     '                {if(E513Capture.On)E513Capture.Global(name,at,summary,guardedPeak,ReservedRisk(),ledger.PositionSnapshot().Length);'
+     'foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");}\n',
+     "replace"),
     ("NativeComplementaryEconomic.cs",
      "            foreach(var book in books)book.Clock(at);\n",
      "            if(E513Capture.On)E513Capture.OnClock(at);\n",
@@ -50,7 +57,7 @@ PRISTINE = {
 }
 PATCHED = {
     "JointPathOpportunity.cs": "3fe7fbe9f818f4960afbea96a77e2c33303ed4cc25215bc8c5976f671f8ff55e",
-    "Program.cs": "ba3f760a22f48ebac92ee46eea5534b0a6c94f9d7796716a45ed1a2ae33971d3",
+    "Program.cs": "5cb553a14bc1f4bbfa5a1bc593af6e43785b78a66320b843a5c04dfe2bde6557",
     "NativeComplementaryEconomic.cs": "5a092edf1f88642764253607dbd818c8ca741d2e98dfb2832bb001e0a6667ed4",
 }
 
@@ -69,7 +76,10 @@ def patched_text(name: str, text: str) -> str:
             continue
         if text.count(anchor) != 1:
             raise PatchError("E513_CAPTURE_ANCHOR_NOT_UNIQUE:%s:%d" % (f, text.count(anchor)))
-        text = text.replace(anchor, anchor + line if where == "after" else line + anchor)
+        if where == "replace":
+            text = text.replace(anchor, line)
+        else:
+            text = text.replace(anchor, anchor + line if where == "after" else line + anchor)
     return text
 
 

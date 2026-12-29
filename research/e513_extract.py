@@ -237,11 +237,22 @@ def swap_time(terms_path: Path, symbols: set[str]) -> int:
     return vals.pop()
 
 
-def build_bars(ticks_path: Path, symbols: list[str], windows: dict) -> tuple[dict, dict]:
-    """Closed bid/ask bars for (symbol, [lo, hi)) windows from the 21-byte tick stream. Stops after the last window."""
+def build_bars(ticks_path: Path, symbols: list[str], windows: dict, watch: list | None = None) -> tuple[dict, dict]:
+    """Closed bid/ask bars for (symbol, [lo, hi)) windows from the 21-byte tick stream. Stops after the last window.
+    m3 (PRODUCTION_LIKE stop on ticks): each watcher {sid, symbol, side, stop, lo, hi} records the FIRST tick in [lo, hi] at
+    which the executable side crosses the stop (long: bid <= stop; short: ask >= stop) while both sides are known and
+    ask >= bid (the harness's own direct-quote condition), with the then-current bid/ask. Result in stats["stopTicks"]."""
     ordinal = {s: i for i, s in enumerate(symbols)}
     want = {ordinal[s]: w for s, w in windows.items()}
     stop_at = max(hi for _, hi in windows.values())
+    watchers = {}
+    for w in watch or ():
+        need(w["symbol"] in ordinal, "WATCH_SYMBOL_NOT_IN_ROSTER")
+        watchers.setdefault(ordinal[w["symbol"]], []).append(
+            {**w, "scaled": Decimal(w["stop"]) * PRICE_SCALE, "execSide": 0 if w["side"] > 0 else 1, "hit": None})
+        stop_at = max(stop_at, int(w["hi"]) + 1)
+    lastq = {o: [None, None] for o in watchers}
+    skipped = 0
     bars = {s: {M15: {}, H1: {}} for s in windows}
     stats = {"records": 0, "used": 0, "zeroValue": 0, "nonMonotoneBlocks": 0, "recordBytes": TICK.size}
     last = None
@@ -264,6 +275,20 @@ def build_bars(ticks_path: Path, symbols: list[str], windows: dict) -> tuple[dic
                 if at >= stop_at and stats["nonMonotoneBlocks"] == 0:
                     done = True
                     break
+                ws = watchers.get(sym)
+                if ws is not None and val != 0:
+                    lq = lastq[sym]
+                    lq[side] = val
+                    for wt in ws:
+                        if wt["hit"] is not None or side != wt["execSide"] or not (wt["lo"] <= at <= wt["hi"]):
+                            continue
+                        crossed = Decimal(val) <= wt["scaled"] if side == 0 else Decimal(val) >= wt["scaled"]
+                        if not crossed:
+                            continue
+                        if lq[0] is None or lq[1] is None or lq[1] < lq[0]:
+                            skipped += 1
+                            continue
+                        wt["hit"] = (at, lq[0], lq[1])
                 w = want.get(sym)
                 if w is None or not (w[0] <= at < w[1]):
                     continue
@@ -296,7 +321,72 @@ def build_bars(ticks_path: Path, symbols: list[str], windows: dict) -> tuple[dic
                 rows.append({"OpenAt": t0, "CloseAt": t0 + p, "BidOpen": f(b[0]), "BidHigh": f(b[1]), "BidLow": f(b[2]),
                              "BidClose": f(b[3]), "AskOpen": f(a[0]), "AskHigh": f(a[1]), "AskLow": f(a[2]), "AskClose": f(a[3])})
             out[s][p] = rows
+    stats["stopTicks"] = {wt["sid"]: {"At": wt["hit"][0], "Bid": Decimal(wt["hit"][1]) / PRICE_SCALE,
+                                      "Ask": Decimal(wt["hit"][2]) / PRICE_SCALE}
+                          for ws in watchers.values() for wt in ws if wt["hit"] is not None}
+    stats["stopTickCrossingsSkippedOneSidedOrCrossed"] = skipped
     return out, stats
+
+
+def add_stop_tick_rows(cycles: list[dict], stop_ticks: dict) -> dict:
+    """m3: insert one direct (FxValid=false, EUR operands 0) quote row per cycle at its first tick stop crossing.
+    Such a row can only trigger the PRODUCTION_LIKE stop check (Engine.ProductionLike 'direct' test); it is never valued
+    (Engine.Valid is false), so SCENARIO / valuation keep using env.Quote rows only. Settlement stays at the first valid
+    env.Quote row at or after the tick, exactly as the harness already does for HOLD rows."""
+    import bisect
+    ids = []
+    for c in cycles:
+        t = stop_ticks.get(short(c["Id"]))
+        if t is None:
+            continue
+        row = to_q(None, int(t["At"]), (t["Bid"], t["Ask"]))
+        keys = [q["At"] for q in c["Quotes"]]
+        c["Quotes"].insert(bisect.bisect_right(keys, row["At"]), row)
+        ids.append(short(c["Id"]))
+    return {"mode": "PER_TICK_FIRST_STOP_CROSSING", "rowsAdded": len(ids), "ids": sorted(ids),
+            "rowKind": "direct bid/ask from annual-ticks.bin.gz, FxValid=false, never valued",
+            "sideEffect": "the harness logs HOLD_SOURCE_UNKNOWN@At for each added row in productionLikeEvents"}
+
+
+def global_protection_events(cap: dict, cycles: list[dict]) -> tuple[list | None, dict]:
+    """A5 GlobalProtectionEvents from the read-only capture (book ANNUAL_PATH_CALIBRATED, Clock global protection).
+    Returns (None, info) when the source cannot establish the list (field then OMITTED => harness
+    GLOBAL_PROTECTION_MARK_UNAVAILABLE); [] only when zero events is positively established for the whole window."""
+    gp = cap.get("GlobalProtection")
+    if not isinstance(gp, dict) or gp.get("Recorded") is not True or not isinstance(gp.get("Events"), list):
+        return None, {"status": "UNAVAILABLE_NOT_RECORDED"}
+    lo = min(c["OpenedAt"] for c in cycles)
+    hi = max(c["Quotes"][-1]["At"] for c in cycles)      # last possible counterfactual exit (no quote after it)
+    first, last = int(gp.get("ClockFirst", -1)), int(gp.get("ClockLast", -1))
+    if first < 0 or first > lo or last < hi:
+        return None, {"status": "UNAVAILABLE_WINDOW_NOT_COVERED", "windowFrom": lo, "windowTo": hi, "clockFirst": first,
+                      "clockLast": last}
+    events = []
+    for e in sorted(gp["Events"], key=lambda x: int(x["At"])):
+        at = int(e["At"])
+        if lo <= at <= hi:
+            th, dd = e.get("ThresholdPct"), e.get("DrawdownPct")
+            events.append({"At": at, "Reason": str(e["Reason"]), "ThresholdPct": None if th is None else dec(th),
+                           "DrawdownPct": None if dd is None else dec(dd)})
+    at_set = {e["At"] for e in events}
+    for c in cycles:
+        for f in c["ManagedFragments"]:
+            if f["Reason"] == "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION":
+                need(f["ClosedAt"] in at_set, "GLOBAL_PROTECTION_CLOSE_WITHOUT_EVENT:" + short(c["Id"]), 9)
+    triggers = {}
+    for e in gp["Events"]:
+        if lo <= int(e["At"]) <= hi:
+            triggers[str(e.get("Trigger"))] = triggers.get(str(e.get("Trigger")), 0) + 1
+    return events, {"status": "ESTABLISHED", "events": len(events), "windowFrom": lo, "windowTo": hi, "triggers": triggers,
+                    "source": "E513Capture.Global at AnnualMonetaryBook Book.Clock global protection (book ANNUAL_PATH_CALIBRATED)"}
+
+
+def harness_accepts_sell_fee(repo: Path) -> bool:
+    """m5: True only if the vendored harness input class Q declares SellFeePerUnit (it does not at manifest 4e6d4193)."""
+    import re
+    src = (repo / "research" / "E513Replay" / "Program.cs").read_text(encoding="utf-8")
+    m = re.search(r"public sealed class Q\s*\{(.*?)\n\}", src, re.S)
+    return bool(m and re.search(r"\bSellFeePerUnit\b", m.group(1)))
 
 
 def gates() -> list[dict]:
@@ -313,7 +403,7 @@ def gates() -> list[dict]:
     ]
 
 
-def to_q(q: dict | None, at: int | None = None, direct: tuple | None = None) -> dict | None:
+def to_q(q: dict | None, at: int | None = None, direct: tuple | None = None, sell_fee: bool = False) -> dict | None:
     """LedgerQuote (as captured/persisted) -> harness Q. Declared mapping: FeePerUnit=ExitFeePerUnit, FeeFloor=ExitFeeFloor,
     SlippagePerSide=LiquidationSlippagePerSide or 0; FxValid = quote known and EurCredit>0 and EurDebit>=EurCredit.
     Unknown monetary quote with a direct bid/ask => same prices, EUR operands 0, FxValid=false. Neither => no row."""
@@ -321,14 +411,15 @@ def to_q(q: dict | None, at: int | None = None, direct: tuple | None = None) -> 
         cr, db = dec(q["EurCredit"]), dec(q["EurDebit"])
         return {"At": int(q["At"]), "Bid": dec(q["Bid"]), "Ask": dec(q["Ask"]), "EurCredit": cr, "EurDebit": db,
                 "FeePerUnit": dec(q["ExitFeePerUnit"]), "FeeFloor": dec(q["ExitFeeFloor"]),
-                "SlippagePerSide": dec(q.get("LiquidationSlippagePerSide") or 0), "FxValid": bool(cr > 0 and db >= cr)}
+                "SlippagePerSide": dec(q.get("LiquidationSlippagePerSide") or 0), "FxValid": bool(cr > 0 and db >= cr),
+                **({"SellFeePerUnit": dec(q["SellFeePerUnit"])} if sell_fee and q.get("SellFeePerUnit") is not None else {})}
     if direct is not None and direct[0] is not None and direct[1] is not None:
         return {"At": int(at), "Bid": dec(direct[0]), "Ask": dec(direct[1]), "EurCredit": Decimal(0), "EurDebit": Decimal(0),
                 "FeePerUnit": Decimal(0), "FeeFloor": Decimal(0), "SlippagePerSide": Decimal(0), "FxValid": False}
     return None
 
 
-def attach_rerun(cycles: list[dict], rerun: dict, status: dict) -> None:
+def attach_rerun(cycles: list[dict], rerun: dict, status: dict, sell_fee: bool = False) -> None:
     """G1/G2/G3 fields from the in-custody rerun capture + sealed fills. Exit 9 on any missing operand, 6 on a fill mismatch."""
     cap, sealed = rerun["capture"], rerun["sealed"]
     opens = {}
@@ -354,7 +445,11 @@ def attach_rerun(cycles: list[dict], rerun: dict, status: dict) -> None:
         c["MonetaryRiskStop"] = dec(o["MonetaryRiskStop"])
         c["Target"] = dec(o["Target"])
         c["TargetAllowed"] = bool(o["TargetAllowed"])
-        eq = to_q(f["Quote"])
+        eq = to_q(f["Quote"], sell_fee=sell_fee)
+        sell_ids = status.setdefault("_sellFeeIds", set())
+        if c["Side"] < 0 and f["Quote"] and f["Quote"].get("SellFeePerUnit") is not None and \
+                dec(f["Quote"]["SellFeePerUnit"]) != dec(f["Quote"]["ExitFeePerUnit"]):
+            sell_ids.add(sid)                      # short entry = sell execution
         need(eq is not None, "ENTRY_QUOTE_MISSING:" + sid, 9)
         c["EntryQuote"] = eq
         nominal = eq["Ask"] if c["Side"] > 0 else eq["Bid"]
@@ -362,12 +457,15 @@ def attach_rerun(cycles: list[dict], rerun: dict, status: dict) -> None:
         c["EntryPrice"] = None if price == nominal else price
         rows = []
         for row in sorted(qrows.get(sid, []), key=lambda r: int(r["At"])):
-            q = to_q(row.get("Quote") if row.get("Known") else None, int(row["At"]), (row.get("DirectBid"), row.get("DirectAsk")))
+            q = to_q(row.get("Quote") if row.get("Known") else None, int(row["At"]), (row.get("DirectBid"), row.get("DirectAsk")),
+                     sell_fee=sell_fee)
             if q is None:
                 continue
             if row.get("Known") and row["Quote"].get("SellFeePerUnit") is not None and \
                     dec(row["Quote"]["SellFeePerUnit"]) != dec(row["Quote"]["ExitFeePerUnit"]):
                 sell_fee_diff += 1
+                if c["Side"] > 0:
+                    sell_ids.add(sid)              # long exit = sell execution
             if not q["FxValid"]:
                 fx_invalid += 1
             need(int(row["At"]) < OOS_CUT_MS, "OOS_QUOTE:" + sid)
@@ -382,7 +480,8 @@ def attach_rerun(cycles: list[dict], rerun: dict, status: dict) -> None:
                                 "targetAllowedFalse": sum(1 for c in cycles if not c["TargetAllowed"])}
 
 
-def write_replay_input(path: Path, cycles: list[dict], bars: dict, swap_minute: int) -> None:
+def write_replay_input(path: Path, cycles: list[dict], bars: dict, swap_minute: int,
+                       global_events: list | None = None) -> None:
     out = []
     for c in cycles:
         b = bars.get(c["Symbol"], {M15: [], H1: []})
@@ -393,6 +492,8 @@ def write_replay_input(path: Path, cycles: list[dict], bars: dict, swap_minute: 
         out.append(row)
     doc = {"Schema": SCHEMA, "SwapTimeUtcMinute": swap_minute, "SwapTimeSource": "terms.json Captured[].Terms.Contract.SwapTimeUtcMinute",
            "Cycles": out}
+    if global_events is not None:             # omitted (not []) when the source cannot establish it (A5 §14.1)
+        doc["GlobalProtectionEvents"] = global_events
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(exact_dumps(doc), encoding="utf-8")
 
@@ -439,14 +540,28 @@ def extract(repo: Path, inputs: Path, evdir: Path, out_json: Path, status_path: 
         status["gates"] = gates()
         if rerun is None:
             raise Stop(5, "RERUN_CAPTURE_REQUIRED:G1,G2,G3")
-        attach_rerun(cycles, rerun, status)
+        sell_fee = harness_accepts_sell_fee(repo)
+        attach_rerun(cycles, rerun, status, sell_fee=sell_fee)
+        sell_ids = sorted(status.pop("_sellFeeIds", set()))
+        status["sellFee"] = {"harnessAcceptsSellFeePerUnit": sell_fee, "passedToHarness": sell_fee,
+                             "idsWhereSellSideFeeDiffersFromExitFee": sell_ids, "count": len(sell_ids),
+                             "note": "Mxm.Core NativeFundedLedger.Fee uses SellFeePerUnit ?? ExitFeePerUnit on sell executions; "
+                                     "the vendored harness Q has no SellFeePerUnit (Engine.ToLedger sets none), so for these IDs "
+                                     "its commissions use ExitFeePerUnit on the sell side (declared fidelity limitation, m5)"
+                                     if not sell_fee else "SellFeePerUnit emitted on every captured quote row"}
         vol = volume_terms(inputs / "terms.json", set(symbols))
         for c in cycles:
             c["MinVolumeUnits"], c["VolumeStepUnits"] = vol[c["Symbol"]]
-        bars, tstats = build_bars(inputs / "annual-ticks.bin.gz", roster, windows)
+        watch = [{"sid": short(c["Id"]), "symbol": c["Symbol"], "side": c["Side"], "stop": c["Stop"],
+                  "lo": c["OpenedAt"], "hi": c["Quotes"][-1]["At"]} for c in cycles]
+        bars, tstats = build_bars(inputs / "annual-ticks.bin.gz", roster, windows, watch=watch)
+        stop_ticks = tstats.pop("stopTicks")
         status["ticks"] = tstats
+        status["productionLikeStopTicks"] = add_stop_tick_rows(cycles, stop_ticks)
         status["barsPerSymbol"] = {s: {"M15": len(b[M15]), "H1": len(b[H1])} for s, b in bars.items()}
-        write_replay_input(out_json, cycles, bars, minute)
+        gevents, ginfo = global_protection_events(rerun["capture"], cycles)
+        status["globalProtectionEvents"] = ginfo
+        write_replay_input(out_json, cycles, bars, minute, gevents)
         status["replayInputSha256"] = sha256_bytes(out_json.read_bytes())
         status.update(status="OK", code=0)
         status_path.parent.mkdir(parents=True, exist_ok=True)

@@ -260,6 +260,53 @@ public static class SelfTest
             Check(!(bool)row2["swapUnresolved"]!, "SWAP_RESOLVED_WHEN_NO_ROLLOVER");
         }
 
+        // 14. m4/A5: marcajul protectiei globale in bratul SCENARIO.
+        {
+            Cycle Mk(string id)
+            {
+                var c = Base(id, "CURRENT_MONETARY_SOURCE_UNKNOWN");
+                var early = Quote(T0 + 600000, 1.0990m, 1.0992m);
+                AddManaged(c, early, "CURRENT_MONETARY_SOURCE_UNKNOWN");
+                c.M15 = new() { B15(T0, 1.1000m, 1.1005m, 1.0985m, 1.0990m) };
+                c.Quotes = new() { Quote(T0, 1.1000m, 1.1002m), early, Quote(T0 + 3600000, 1.1020m, 1.1022m) };
+                c.H1 = new() { BH1(T0, 1.1000m, 1.1025m, 1.0985m, 1.1020m) };
+                return c;
+            }
+            object? Prop(object o, string n) => o.GetType().GetProperty(n)!.GetValue(o);
+
+            // (a) camp absent => GLOBAL_PROTECTION_MARK_UNAVAILABLE, fara marcaj tacit
+            var r0 = Analysis.Run(new Input { Schema = "mxm.e513.replay-input.v1", Cycles = { Mk("GP0") } }, expectRealCohort: false);
+            Check((string)Prop(r0["globalProtection"]!, "status")! == "GLOBAL_PROTECTION_MARK_UNAVAILABLE", "GP_UNAVAILABLE_WHEN_ABSENT");
+            var row0 = ((List<Dictionary<string, object?>>)r0["perId"]!)[0];
+            Check(Prop(row0["globalProtectionWouldClose"]!, "wouldClose") is null, "GP_NO_SILENT_MARK");
+
+            // (b) eveniment intre fill si iesirea SCENARIO (TERMINAL la T0+1h) => marcat
+            var inB = new Input { Schema = "mxm.e513.replay-input.v1", Cycles = { Mk("GP1") },
+                GlobalProtectionEvents = new() { new GlobalProtectionEvent { At = T0 + 1800000, Reason = "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION", ThresholdPct = 30m, DrawdownPct = 30.5m } } };
+            var r1 = Analysis.Run(inB, expectRealCohort: false);
+            var row1 = ((List<Dictionary<string, object?>>)r1["perId"]!)[0];
+            Check(Prop(row1["globalProtectionWouldClose"]!, "wouldClose") is true, "GP_MARKED_INSIDE_WINDOW");
+            Check((long?)Prop(row1["globalProtectionWouldClose"]!, "at") == T0 + 1800000, "GP_MARK_TIME");
+            Check((int)Prop(r1["globalProtection"]!, "count")! == 1, "GP_COUNT");
+            var wm = Prop(r1["globalProtection"]!, "withoutMarked")!;
+            Check((int)Prop(wm, "n")! == 0, "GP_WITHOUT_MARKED_EXCLUDES");
+
+            // (c) eveniment dupa iesirea SCENARIO => nemarcat
+            var inC = new Input { Schema = "mxm.e513.replay-input.v1", Cycles = { Mk("GP2") },
+                GlobalProtectionEvents = new() { new GlobalProtectionEvent { At = T0 + 7200000, Reason = "FLOOR_GUARD" } } };
+            var r2 = Analysis.Run(inC, expectRealCohort: false);
+            var row2 = ((List<Dictionary<string, object?>>)r2["perId"]!)[0];
+            Check(Prop(row2["globalProtectionWouldClose"]!, "wouldClose") is false, "GP_NOT_MARKED_AFTER_EXIT");
+
+            // (d) lista goala declarata => disponibil, zero marcate
+            var inD = new Input { Schema = "mxm.e513.replay-input.v1", Cycles = { Mk("GP3") }, GlobalProtectionEvents = new() };
+            var r3 = Analysis.Run(inD, expectRealCohort: false);
+            Check((string)Prop(r3["globalProtection"]!, "status")! == "OK" && (int)Prop(r3["globalProtection"]!, "count")! == 0, "GP_EMPTY_LIST_AVAILABLE");
+
+            // (e) marcajul nu schimba delta / verdictul primar
+            Check((decimal)row1["delta"]! == (decimal)row2["delta"]! && (string)r1["verdictPrimary"]! == (string)r2["verdictPrimary"]!, "GP_MARK_DOES_NOT_CHANGE_PRIMARY");
+        }
+
         Console.WriteLine($"SELFTEST passes={passes} fails={fails}");
         return fails == 0 ? 0 : 1;
     }
