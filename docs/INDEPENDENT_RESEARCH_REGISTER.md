@@ -1,3 +1,41 @@
+## Ediția 145 · E535–E536 · 29 decembrie 2026
+
+Continuitate E144 blob 73fb10dc00cae2d7dd8683121e7d54da0b3ba722, main verificat 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2. Arhiva E144 SHA256 22515c5440e085ed9fe72018443fb9c5bbb0c804ad23c3c18422bc4cf8695b0b. Sursa istorică imutabilă 030ae7d002fbcce72d7acf1923bf9ec065624903, evidence/annual-donor-consolidation, feedback 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 (Git blob recalculat), closed2 ac4479dc20cbe76891afcdf9b7863d3f9555863a (E142), 367 distribuții E529 revalidate la fill (Binary64, ID/At/volum/simbol/maturity/ponderi/mean reverificate) și management E249. Cohorta de comparație 326 după 15 oct 2024, aceleași cvartile E533 pe L/R, R=InitialRiskEur rezervat, nu risc rezidual, capital, pierdere garantată sau DD. Istoric modelat, termeni proiectați, nu produsul curent. Probe MXM_Ed145_probe.zip. Fără intervenții executive, ordine, rulări native sau relaxarea protecțiilor.
+
+### E535 · Distribuția prezice insuficient incidența pierderilor moderate și supraestimează realizarea părții superioare
+
+Pe ID, z=ScenarioNetEur/R, y=NetEur/R. Pentru prag descriptiv k calculăm masa Σw*I(z<−k) și indicatorul I(y<−k). Suma maselor este număr așteptat de evenimente *sub distribuțiile individuale*, nu observații independente. Nu se pretinde comparabilitatea completă a politicilor. 
+
+k (% R inițial) | 326 prevăzut / observat | Q1 n81 | Q4 n82
+---|---:|---:|---:
+0 |95,362 /183|27,734 /44|17,872 /48
+2,5 |70,517 /123|18,389 /20|14,548 /35
+5 |51,864 /73|11,865 /9|11,778 /29
+10 |27,813 /43|5,160 /3|7,331 /22
+20 |9,398 /14|1,251 /1|2,943 /7
+30 |3,470 /3|0,369 /0|1,317 /2
+50 |0,885 /2|0,077 /0|0,377 /2
+
+Pentru k=2,5/5/10% R, diferența medie observat−prevăzut rămâne pozitivă după omiterea oricărei zile sau simbol separat; la k=20% nu rămâne pozitivă la toate omisiunile. Nu generalizăm pentru coada extremă. La k=10%, 67 P (motiv terminal protecție) au 6,753 estimate/22 observate, 259 non-P 21,060/21. Q4 P 2,308/12, Q4 non-P 5,023/10: diferența nu este exclusiv P, dar selecția non-P este ulterioară și nu reprezintă replay. Concordanță a probabilității pierderii de peste 10% R cu indicatorul realizat în același simbol/zi/sens 55,525% pe 181 perechi; pentru peste 20% R 48,630% pe 73. Perechile refolosesc poziții; fără test de semnificație. Rezultatele se referă la severitatea pe ciclu, nu frecvențele stopului sau riscul de ruină.
+
+Verificare suplimentară a cuantilelor: Qp=minimul suportului unde CDF≥p. Pentru distrib. discretă, comparația corectă cu I(y<Qp) este F(Qp−), nu p; toleranță 1e−10 R aplicată identic. Pe 326, sub Q05 15,800 prevăzute/32 observate; Q10 31,592/57; Q25 80,424/155; Q50 154,052/265. La sau peste Q90 108,472/15 (masa modelată poate fi >10% din cauza atomului superior); la/peste maxim 107,977/15. În Q4, Q90=maxim pentru toate 82 (verificare separată a egalității); la/peste maxim 23,751 prevăzute/zero realizate, inclusiv 59 non-P (16,668/0). Din plafonul calibrat nu deducem o țintă fizică, pentru care corecția C este necesară. E536. Test prospectiv: comparați frecvențele/quantilele/score-urile sub politica exactă a barierei inițiale, apoi rezultatul gestionat din aceeași carte, păstrând costuri și cenzurarea; descompuneți pe ceasuri, sursă, semnal și alocare. Dacă pe payoff-ul corect comparațiile se reconciliază, ipoteza de calibrare defectuoasă a predictorului pur se infirmă; persistența diferenței necesită test al modelului de distribuție. Nu folosiți valorile k ca noi reguli de tranzacționare.
+
+### E536 · Din cele 20 de închideri TARGET ale Q4, doar trei monetizează ținta de la fill
+
+Recuperare efectivă a 21 fragmente admissions (00061,81,96,106,107,119,129,135,168,176,212,215,218,236,239,240,299,300,329,333,334), 2.688 rânduri conform indexului; bloburi returnate identice manifest E529, extrase cu ordinal și valori binary64. P45077 are ROBUST_FILL_DISTRIBUTION în 00299 și JOINT_PATH_FILL_REVALIDATION în 00300. Join pe ID/At la fill și management cu CLOSE unic și motiv identic. Pentru toate 20, T=max(ScenarioNetEur)−CalibrationCorrectionEur>0, multiplicitatea exactă la maxim egală cu TargetScenarios; T este payoff monetar modelat înaintea ajustării, nu preț TP sau profit garantat. 9 STOP în total ca simplă cardinalitate a scenariilor, nu rată de stop reală. [JointPathOpportunity.cs L149–185](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointPathOpportunity.cs#L149-L185) blob a601508224ae637a53a8337bbd7008d80cc3f49c verificat din GitHub: corecția scalară modifică payoff-urile, nu bariera fizică. [Program.cs L530–531,706–714](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L706-L714) blob 14ba6771590b4eb8f9561a1bf56ec5e480dd02d3: HOLD poate folosi un succesor; TARGET verifică ținta sursei curente, nu obligatoriu a celei inițiale.
+
+Grup (moment cerere terminală) | n | T inițial € | C € | maxim calibrat € | NET complet € | NET≥T
+---|---:|---:|---:|---:|---:|---:
+Toate |20|110,182628|−5,171810|105,010819|41,099463|3
+Înainte/la OriginAt+H1 |3|10,160304|+1,999718|12,160022|10,271446|3
+Ulterior |17|100,022324|−7,171527|92,850797|30,828017|0
+
+Toate trei timpurii depășesc T raw (P54925/P55181/P35382), dar nu maximul calibrat pozitiv translatat: contraproba arată că lipsa atingerii maximului calibrat NU implică lipsa atingerii fizice. Toate 17 ulterioare sub T raw, două au reduceri parțiale (P33807/P31133), am comparat NET consolidat. Exemplu P22257 EURJPY: T 21,070297, C −2,799255, maxim calibrat 18,271043, NET +1,605033, cerere CLOSE după ~91,813 min de la fill. Nu deducem că ținta inițială a fost disponibilă sau că diferența putea fi încasată; nici că HOLD este în mod universal nociv. Concluzia verificată este că semnificația motivului TARGET final nu certifică monetizarea țintei distribuite la intrarea inițială. Nici calibrarea pozitivă nu explică singură toate cazurile: 7/20 C=0, 8 C<0, 5 C>0. E241–242 și E520 au semnalat anterior diferența în alte cohorte; aici recensământul complet al motivului TARGET în cvartila de scor maxim E533.
+
+Probă decisivă: separați (a) valorificarea țintei originale, la prețuri și costuri autentice, (b) ținta succesorului, (c) valoarea poziției totale la primul termen inclusiv reduceri, (d) avantajul incremental HOLD față de CLOSE și competitor sub aceleași garduri. Logați identitatea forecastului, geometry/risk/volume la fill și la fiecare succesor, cote și costuri, price barrier vs payoff, prima atingere și cauză. Pentru calibrare distingeți eticheta barierei inițiale de payoff-ul gestionat; dacă o corecție de ciclu este utilizată pentru predicția barierei, testați explicit comparabilitatea politicii. Nu impuneți time-exit universal, nu modificați SL/TP sau volumul pe baza acestor diferențe. E533–536 sunt diagnostice retrospective, nu certificare a actualului predictor; testul pe ferestre independente, portofoliu unic, HARD21, DD și NET rămâne necesar. Verdict UNDEMONSTRATED / NO-GO.
+
+---
+
 ## Ediția 144 · E533–E534 · 29 decembrie 2026
 
 Continuitate E143, blob 42debecabd4e1cc7347225cc9b1fc6f94bf3c139. Main reverificat 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, OWNER_SPEC blob 2306b83383c559279b079d126e54dcf8478a2020 (§§1,3,8–11). Read-only operațional. Arhiva MXM_Ed143_probe.zip SHA256 f1c69f5c77dcb6107fb5b9dec411057a6a223d216436832a905be66160285b74, feedback blob 12d6725dead5caa9aee1235d9c1afd39e7be5eb3 recalculat, detail.csv E529 (extrase binary64) și management E249. Aceleași 326 cicluri istorice modelate Calibrated H1 deschise după 15 oct 2024, nu produsul curent. E529/E530–532 rămân valabile. Fără evaluare nativă nouă, fără intervenție Grok sau relaxarea protecțiilor.
