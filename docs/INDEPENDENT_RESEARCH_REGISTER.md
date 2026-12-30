@@ -1,3 +1,41 @@
+## Ediția 157 · E567–E569 · 30 decembrie 2026
+
+### E567 · Interacțiuni între ramuri verificate înaintea reluării
+
+Referință main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020, OWNER_ACTIVE_MANDATE_INDEX 1f15b652eb51e56dfb2d696381bb2f28c41f5ad0, evidence_registry 88fb0bae21c7d08f217d1fb37789ca0d42cb442a. #1303 integrat. Verificare metadata și compare main→HEAD, înainte/în urmă în commituri, fără merge sau dispatch.
+
+- #1299 bbd3920d5700bcb74c91625a74a5d4eeda58321b deschis +5/−1
+- #1300 51247c3b2f22c8aa805196cf955be2664d6b0565 deschis +4/−1
+- #1301 46f1a99f2cb9ba9c405ea1a46d69d6fa5735b52b deschis +5/−1
+- #1304 ab5885bc75149fefdebe4d58c6d1573a50e5c612 draft +3/−0
+- #1305 06bf54a947f2aa8a96055c660980728d7b7b9e69 deschis +1/−1
+
+#1299/1300/1301 ating toate .github/workflows/verify.yml, research/expq1_diff_lint.py și research/wave2eval/Program.cs. #1299/1300 împart și tests/Mxm.Checks/Program.cs. #1301/1304 ating .github/workflows/mxm-custody-evaluation-and-research.yml. Suprapunerea singură nu demonstrează conflict.
+
+Probă locală verificată pe fișiere GitHub intacte. Baza comună a #1299 și #1300 este c2fdf9ff99a96d11a3547022d03de2dcfe82bc22. research/expq1_diff_lint.py are același blob 4c92e78e3d456ada77e25d333b0f8c03a82991b6 în bază și main. Blob #1299 239fcee0d4656cded9893f74fd7cd6f44a091990, #1300 5844f4a6ea999459e6c96e6c9214d441f9ced178. git merge-file -p lint1299.txt lint0.txt lint1300.txt returnează 1, conflict la inserția blocurilor Wave 1B/1A după zona L211 (marcaje 214/233/273 în rezultat). Fiecare PR separat poate avea alt statut. Nu deducem că restul se combină curat. Reproduceți după orice actualizare, reconciliați declarațiile și folosirea lor în verificator, verificați prin control negativ că o schimbare neautorizată rămâne detectată. Nu suprimați verificatorul. Nu integrați mecanic ramurile.
+
+### E568 · Ce dovedește efectiv comparația OFF
+
+research/test_exp_warmup_prefix.py main ce29bbf6a53166fe22bdd45084c28c548e6cce0f, #1305 6f155b9bc4162f8654b07b55382405aa386e078f L478–496. research/mxm_wave2_custody_eval.py #1305 3022b4f6606544537b59db43ee7137e059c4ec3a L2568–2579 selectează patru surse existente. Test sintetic cu blocurile de normalizare extrase, fără lansare produs. Variația hashului Program.cs este ignorată de #1305 conform scopului. La fel trece absența completă din provenance.sources a cheii src/Mxm.Core/NativeBrokerContractCosts.cs, detectată în main. Ambele detectează modificarea NET sau a unui CSV unic. Ambele pierd schimbarea fișierului public când un fișier privat omonim îl suprascrie în dicționarul indexat prin q.name. Coliziune construită în test, fără dovadă că a apărut în rulările reale. Nu afirmăm pierderea fișierelor de pe disc sau lipsa altor controale.
+
+Separați identitatea comportamentală OFF de validitatea provenienței. Comparați după domeniu și cale relativă, validați separat inventarul așteptat și hashurile față de revizia proprie fiecărei rulări, păstrați diferențele de sursă explicate. Control negativ cu sursă lipsă, fișiere omonime și schimbare de rezultat. Infirmare a riscului sistemic printr-un control independent care acoperă exact aceste cazuri. Arhivă MXM_Ed157_probe.zip, check.py, snapshot.json, results.txt și probele de îmbinare.
+
+### E569 · Matrice integrată pentru toate responsabilitățile din Anexa B
+
+Completare E528/E561/E566, fără activare sau modificare de mandat. Opiniile OWNER despre mecanisme sunt ipoteze dacă nu sunt declarate constrângeri. Cercetare independentă cu evaluare finală comună. Acoperirea de mai jos organizează verificările, nu declară închiderea lor.
+
+| Responsabilități | Probă comună și criteriu de respingere |
+|---|---|
+| CUST-01 ESTATE-01 CI-01 | Recuperați fiecare agent, lucru nepublicat, rulare, artefact și autorizare. Fixați commit, termeni, calendar, date și configurație. Comparați inventarele și reproducerea controlului. O lipsă rămâne explicită, fără substituirea datelor. |
+| MATH-01 MATH-02 MATH-03 FUND-01 FUND-02 EQ-01 | Reconciliați de la ofertă la terminal fiecare flux, FX, marjă, comision minim, reducere, funding, cash, flotant, equity, peak și DD intraperioadă. O sumă anuală corectă nu acoperă stări intermediare necunoscute. |
+| ID-01 LEARN-01 LEARN-02 LEARN-03 | Un singur ID fizic, experiență matură, separare Shadow, regim la intrare, următoarea decizie afectată și comparație cu învățare înghețată. Respingeți creditul dublu, datele viitoare și avantajul fără efect verificabil. |
+| PRED-01 PRED-02 PRED-03 PARAM-01 | Predicție pe aceeași geometrie și politică executată. Comparați cu referințe simple, verificați probabilitate, amplitudine, calibrare, valoare intermarket, parametri și costuri. Tratați E525–E528 inclusiv martorii negativi. |
+| RISK-01 ECON-01 ECON-02 ECON-03 ECON-04 | Evaluați WAIT vs oportunități concurente, volum legal, risc comun, cost incremental și toate acțiunile de management. Urmăriți inclusiv oportunități refuzate, blocajul E557–563 și diferențele E565. Nu însumați portofolii alternative. |
+| OPT-01 AUTO-01 CLI-01 PRODUCT-01 | Verificați nativ același eveniment și aceeași stare în Core, Replay și adaptorul Cloud offline, reconstrucție stateless și un singur .algo. Comparați prima divergență și propagarea ei. Mențineți ZERO LIVE/DEMO/Cloud/ordine reale. |
+| XIX-A | Pe minimum 12 luni consecutive cu capital unic 300 EUR, raportați NET după costuri și stres, recurență, DD global inclusiv flotant strict sub 30%, minimum 21 cicluri complete în fiecare săptămână eligibilă stabilită prospectiv, toate săptămânile necertificate separat. Fără reset, forțare sau compensare între săptămâni. |
+
+Ordine eficientă. Recuperare și control reproductibil, verificări locale în paralel, apoi comparație integrată înaintea concluziilor. În Dev autorizat comparați aceeași bază, A autoritatea #1300, B calibrarea #1299 și AB combinat. Pentru fiecare rezultat numeric comparabil raportați AB−A−B+control și prima decizie divergentă. Recalculați starea și feedbackul pe fiecare traseu. Dacă B rămâne doar Wave2Eval, verdictul rămâne Dev. Comparați separat ON/OFF #1301 pe decizii și ledger fără telemetrie, fără consum OOS neautorizat. #1304 rămâne draft, experimentul E513 pe cohortă limitată nu califică anul. #1305 privește testul. Nu atribuiți acestor instrumente profit operațional. Publicați inclusiv eșecurile și statutul necunoscut, cu legături între problemă, ipoteză, commit, run, evenimente, rezultat și decizie. Fără condiții suplimentare de profit săptămânal obligatoriu.
+
 ## Ediția 156 · E564–E566 · 30 decembrie 2026
 
 ### E564 · Reconciliere de la registrul probelor până la închiderea fiecărui ciclu
