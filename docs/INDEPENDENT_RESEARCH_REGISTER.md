@@ -8,6 +8,30 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 163 · E580–E581 · 30 decembrie 2026
+
+### E580 · Cât rămâne din avantajul unei ieșiri la prima atingere observată a prognozei
+
+Extindere E539–541 pe [AnnualMonetaryBook 49748176630](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation), 326 cicluri Calibrated H1 din octombrie–noiembrie 2024 după 15 octombrie, NET −70,173125 EUR. Nu transferăm ceasurile C3 E578–579 în această cohortă. Fără nouă rulare nativă. Verificate SHA256 money și management față de indexurile arhivate, OPEN_FILL, cantitate, continuitatea fragmentelor până la prima cerere sau H și finanțarea zero. Probe MXM_Ed163_probe.zip, test.py, results.json și out.txt.
+
+Pe fiecare ID considerăm numai MARK numeric strict înainte de min(OriginAt+1h, prima cerere REDUCE/CLOSE). V = CashDelta la deschidere + FloatingLiquidationEur. Primul V pozitiv, respectiv primul V ≥ LowerMean sau ≥ Mean de la fill, separat. Evaluăm primul MARK numeric încă în fereastră la cel puțin 0/1/5 minute după semnal, fără a cere ca semnalul să persiste. În lipsa lui păstrăm NET real. Δ = suma V substituit minus NET final pentru aceleași ID-uri. Repere de sensibilitate fără optimizare, fără prag nou. Valori contabile la traseu fix, fără garanție de fill sau de acces al managerului la acel MARK. Zero întârziere este martor simultan. Nu sunt rezultate investibile.
+
+Reper | semnale | observabile la +1 min | Δ imediat EUR | Δ +1 min | Δ +5 min
+---|---:|---:|---:|---:|---:
+V pozitiv |246|244|+25,74791|+28,67776|+34,52145
+LowerMean |160|156|+11,85883|+10,89828|+9,99611
+Mean |134|129|+1,34633|−2,18017|−5,09481
+
+Separarea compoziției de moment. Pe aceleași 114 ID-uri Mean observabile la toate trei momentele, Δ +3,77671 / −0,78566 / −5,09481 EUR. La +5 min 13/114 au V≤0. Pe toate 129 la +1 min, 29 pierzătoare finale ar trece de la −25,20242 la +17,63531, dar 100 câștigătoare de la +107,81867 la +62,80077. Pe cele 252 cicluri fără valori necunoscute în marcajele și capetele ferestrei, Δ Mean +1 min −4,16434. LowerMean +1 min devine −2,8916 dacă scoatem ziua de origine cu cel mai mare aport. Nu rezultă că latența a cauzat pierderile sau că media prognozei ar trebui folosită drept TP.
+
+### E581 · Ce nu poate rezolva protejarea unui profit deja observat
+
+În cele 80 fără MARK pozitiv în fereastră, Mean însumat +61,584785, BRUT −68,466884, costuri 12,690496, NET −81,157381, numai 5 finale pozitive. GBPUSD 30 din 80, 1 pozitiv, NET −50,970660. Restul 50, NET −30,186721. În celelalte 246 NET +10,98426. Grupare retrospectivă, imposibil de folosit ca filtru la intrare. 31/80 cu date necunoscute la marcaje sau capete. Absența unui MARK pozitiv observat nu exclude profit între marcaje, la cerere sau ulterior. De aici diferența față de 75 din E540 care include și alte evenimente.
+
+La primul pozitiv +1 min, Δ +28,67776 include +36,84903 GBPUSD, deci −8,17127 în rest. Octombrie +30,16664, noiembrie −1,48888. Pe 107 pierzătoare finale Δ +139,84247 și pe 137 câștigătoare −111,16472. 61/244 deja la V≤0. Chiar și cea mai favorabilă substituție agregată dintre cele nouă lasă −35,65167 EUR. Nu este o limită pentru alte politici. Nu recomandăm take-profit generalizat, eliminare de instrument sau selecție retrospectivă.
+
+Pentru reconcilierea comună auditor și director, testați separat dacă starea de la intrare anticipează prima trecere pe plus înaintea intervenției și dacă, după trecere, valoarea incrementală HOLD vs CLOSE/REDUCE este previzibilă. Păstrați observațiile cenzurate și motivul, cotația executabilă, timpii de decizie, cerere și fill, costul marginal și riscul comun. HeldOperands oferă valoarea poziției deținute, fără seria proprie Bid/Ask după ieșire. Pentru prelungire sunt necesare cotații sincronizate post-ieșire, conversie, bariere, finanțare și regula succesoare. Nu cuantificăm profitul ratat după închidere din aceste fragmente. Infirmare prin replay cronologic pe date neutilizate, cu oportunități comune, reintroducerea capitalului eliberat, actualizarea cauzală a învățării și măsurarea simultană NET, DD flotant, HARD21 și recurență. ZERO LIVE/DEMO/Cloud, fără intervenții operaționale.
+
 ## Ediția 162 · E578–E579 · 30 decembrie 2026
 
 ### E578 · Separarea bazei reziduale de autoritatea ieșirii la orizont
