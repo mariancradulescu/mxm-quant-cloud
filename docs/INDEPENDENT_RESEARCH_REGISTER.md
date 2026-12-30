@@ -8,6 +8,50 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 165 · E585–E587 · 31 decembrie 2026
+
+### E585 · Cât de mari erau alternativele efectiv evaluate la cerere
+
+AnnualMonetaryBook Calibrated 49748176630, [arhiva 030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Extindere E546, E560–561, E582–584. 326 cicluri din 16 oct–14 nov 2024, 282 momente distincte REQUEST_OPEN, inclusiv revalidările ulterioare originii. Index E529, 282 fragmente relevante, 240 recitite prin fetch_blob, 42 din arhive locale cu SHA256 verificat. 8.833 înregistrări JOINT_ACTUAL_LEGAL_VOLUME la aceste momente, 4.045 Feasible, zero FormalConfidenceCertified=true. Sunt evaluări repetabile ale unor variante de volum și geometrie, nu 8.833 oportunități independente.
+
+Asociere strict anterioară cererii în ordinea fișier/rând, At, Symbol, Side, H, Units, LowerMean, LowerLog și RiskEur. În 326/326 aceeași MeanEur (μ) pentru toate potrivirile. 49 au două stări de resurse compatibile, fără a varia μ. Restrângem concluziile de buget la stări unice. R la cerere, Y NET final gestionat. Reperul 1 EUR descrie ordinul de mărime cerut în cercetare, fără funcție de admitere.
+
+μ cerut | n | mediană μ EUR | mediană R EUR | mediană μ/R | Σμ | BRUT | cost g−Y | NET
+---|---:|---:|---:|---:|---:|---:|---:|---:
+sub 1 |240|0,31583|11,09515|0,02874|88,09380|19,30411|27,65648|−8,35237
+cel puțin 1 |86|1,57471|21,45221|0,07994|187,68906|−38,02179|23,79896|−61,82076
+
+Mediane globale μ 0,44552, LowerMean 0,32090, R 12,91205, μ/R 0,03761. 268 LowerMean sub 1. Suma μ 275,78286 la cerere vs 272,88997 la fill, trei schimbări de grup. Din cele 240, 143 au T_raw identificat la fill de cel puțin 1, 92 sub 1, cinci neidentificate. Speranța mică nu implică automat TP sub 1. La cele 195 sub 1 cu stare unică, mediana R/AvailableRiskEur 82,22% din riscul disponibil local. În 183/195 chiar scalarea continuă proporțională μ × min(AvailableRisk/R, AvailableMargin/CurrentIntentMargin) rămâne sub 1. Sensibilitate aritmetică, fără recotare, grilă, taxe neliniare ori revalidare. Nu este plafon certificat sau dimensionare propusă.
+
+În 198/282 momente toate cererile au μ sub 1. În toate 198 chiar maximul JOINT_ACTUAL_LEGAL_VOLUME anterior ultimei cereri, incluzând rândurile nefezabile, rămâne sub 1. Mediana maximului fezabil 0,36131. În 136/198 apar mai multe combinații simbol/sens fezabile. Celelalte 84 au deja cel puțin o cerere la 1 sau peste. P24963 (0,25122) coexistă cu P24965 (2,07415). A considera alternativa mare ignorată ar fi eronat. În 37/282 maximul fezabil depășește maximul cerut cu peste 1e−8, diferență cumulată 2,81374 EUR, fără valoare de profit recuperabil. Rezervările schimbă starea. Universul este cel jurnalizat la momente cu execuții, fără inventarul complet al pieței, ceasurilor WAIT, refuzurilor și alternativelor neexaminate.
+
+### E586 · Cât acoperă reducerea de la Mean la LowerMean față de erorile anterioare
+
+Eroare semnată e=(μ−Y)/R, reducere d=(μ−LowerMean)/R. Media e în oct 0,06653 vs d 0,01261, nov 0,03947 vs d 0,00714. Calendar după originea ciclului. În 20/21 zile suma Y sub suma LowerMean, inclusiv 8/8 nov. Este eroare față de politica efectiv gestionată, include schimbări de orizont, management și execuție. Nu presupunem că LowerMean este o limită garantată sau că eroarea unei realizări estimează direct incertitudinea mediei.
+
+Toate cele 241 rezultate oct disponibile înaintea primei cereri nov. În fiecare simbol, scoatem pe rând câte o zi din oct și refacem media e. Pentru 53/85 cereri nov μ/R rămâne sub minimul acestor medii, 22 depășesc maximul, zece între ele. În 85/85 d este mai mică decât minimul, inclusiv la repetare separată pe simbol și sens (6–12 zile istorice pe celulă). Sensibilitate la zi, fără interval de încredere. La 75/85 μ/R sub mediana |e| anterioară din același simbol și sens. Dispersia singură nu infirmă o speranță pozitivă.
+
+Contraprobă. Scăderea mediei e din oct pe simbol × R din μ aduce totalul nov de la +35,88832 la −12,66318 vs Y −9,12351. Cele 25 cu estimare corectată pozitivă au însă Y −3,21227. Actualizarea până la ultima zi anterioară cu rezultate mature dă −12,65860 și același rezultat agregat pe 25. Eroarea pătratică medie nov pentru μ 1,73227, LowerMean 1,59292, reper zero 1,19958 EUR². Reper predictiv, fără simularea deciziei WAIT.
+
+Infirmarea unei reguli universale după mărime. Fără GBPUSD grupurile sub 1 și cel puțin 1 dau +0,45616 și +3,95890, față de −8,80853 și −65,77966 numai pe GBPUSD. În nov sunt doar opt cereri de cel puțin 1 (+0,42500). Pe toate 86 de cel puțin 1, cele 56 singure la momentul cererii dau −84,19059, cele 30 concomitente +22,36983. Toate 30 provin din ramura frontieră, numai una dintre 56 din aceeași ramură. Confuzie între regim, selecție și alocare. Fără concluzie cauzală despre simultaneitate.
+
+### E587 · Discriminarea amplitudinii față de discriminarea profitului
+
+V ca în E580. Păstrăm grila UTC completă +45s, +105s etc. strict înaintea primei cereri REDUCE/CLOSE sau H. Perechi în aceeași zi, simbol și sens. Proporția în care cererea cu μ mai mare are o valoare mai mare pe fiecare coloană. Interval = max V − min V. Un minim mai mare înseamnă o evoluție adversă mai blândă.
+
+Marcaje | cicluri | perechi | interval | maxim | minim | ultim V | Y final
+---|---:|---:|---:|---:|---:|---:|---:
+5 |293|728|68,68%|55,63%|43,27%|48,63%|47,39%
+15 |232|455|67,69%|55,38%|40,44%|49,01%|48,57%
+30 |205|349|69,34%|58,74%|40,69%|46,13%|49,00%
+60 |154|203|67,00%|63,55%|37,93%|42,36%|51,23%
+
+La 15 marcaje, 246 perechi cu volum identic dau 60,16% pentru interval, 49,19% maxim, 41,46% minim, 51,22% NET. Pe toate 455, după normalizarea ambelor părți la R, interval 60,88% și NET 49,45%. Fără GBPUSD 66,56% și 50,64% în EUR. Concordanța intervalului scade de la 71,26% oct la 56,07% nov, iar cea a NET crește de la 45,98% la 57,01%. Perechi dependente, observații condiționate de durata până la intervenție. μ pare să ordoneze mai bine amplitudinea decât rezultatul pe ansamblu. Stabilitatea în alte regimuri rămâne nedemonstrată.
+
+Infirmare comună. Pe date intacte separați la origine previziunea amplitudinii în ambele sensuri de asimetria exploatabilă după costuri. Urmăriți inclusiv candidații neadmiși și cotațiile sincronizate după intervenție. Comparați la același volum legal și risc comun, apoi refaceți selecția, mărimea, managementul și feedbackul în portofoliul unic. Raportați efectul marginal asupra NET, DD flotant, HARD21 și recurenței. Fără transfer la C3 sau produs. Main și HEAD-urile E567 reverificate identice. E569 și XIX-A rămân deschise. ZERO LIVE/DEMO/Cloud.
+
+Probe MXM_Ed165_probe.zip, Library libfile_57d7439cc7108191ab766307d1bb48f4, SHA256 3ac274cbda042f06bd17fba6cd1415531a44bea2be4512d6ce2e53b476c5d993. Date derivate, extrase, scripturi și teste de sensibilitate.
+
 ## Ediția 164 · E582–E584 · 30 decembrie 2026
 
 ### E582 · Cât valorează riscul asumat în cohorta E581
