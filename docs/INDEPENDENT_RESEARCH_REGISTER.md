@@ -8,6 +8,42 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 169 · E597–E600 · 31 decembrie 2026
+
+### E597 · Contraproba E596 și transferul cerere → fill
+
+AnnualMonetaryBook Calibrated 49748176630 H1, 16 oct–14 nov 2024. 244 perechi la cerere E588, 326 fill-uri E151, 98.800 apariții de scenarii la fill. Aceleași origini, ponderi și zile la cerere și fill în 244/244. La fill, 678 comparații vineri–duminică în 319 cicluri. În fiecare caz slotul de duminică 23 UTC împarte ziua de disponibilitate cu 17 origini de luni 06–22 UTC. Nicio origine de luni 00–05 UTC în cele 98.800 apariții. Cauza absenței acestor ore nu este identificată.
+
+Control exploratoriu E596 B. Schimbăm rezultatul de vineri pe rând cu fiecare dintre cele 18 sloturi din grupa următoare, aceeași poziție în toate weekendurile unei variante. Ponderi, grupare HAC, corecție C, geometrie, volum și equity păstrate. Recalculăm și fără C. Cu C, 15–66 inversări ale ordinii LowerExpectedLog la cerere față de ordinea efectivă între cele două geometrii comparate. Cele 53 din E596 sunt reproduse, fără unicitate a efectului duminicii. Fără C, zero perechi simultan eligibile în toate cele 18 variante. Cu C, 17–91 duble din 244. Nu executăm opusul.
+
+În schimbul vineri–duminică, dintre cele 244 alegeri efective, trec ambele evaluări 201, doar cererea 5, doar fill-ul 3, niciuna 35. Pe toate 326, rămân 268 eligibile la fill. Diferența sumelor Mean este −18,13619 EUR. Din 678 comparații, țintă modelată exclusiv vineri în 184 (−40,47503), exclusiv duminică în 138 (+25,61537), niciuna în 324 (−3,27653), ambele în 32 (0). Clasificare prin maximul scenariilor când TargetScenarios>0, multiplicitate verificată ca în E149. O singură origine GBPUSD vineri 18 oct explică −8,54094 prin reutilizări. Sume diagnostice, fără profit contrafactual.
+
+### E598 · Probabilitate de scenariu pozitiv și semnul NET gestionat
+
+Pe 326 execuții, fracție medie de masă cu NET pozitiv 68,14% înainte de C, 70,75% după C, 143/326 rezultate gestionate pozitive (43,87%). Brier 0,315830 → 0,323779, AUC 0,5060 → 0,5174. Diferă politica țintei de prognoză de managementul ulterior. Nu certificăm o probabilitate declarată a rezultatului final.
+
+Toate cele 18 schimburi cu C reduc Brier față de original, dar toate înrăutățesc varianța erorii p−indicator(Y>0). Descompunere exactă Brier = pătratul erorii medii + varianța erorii. Diferențe medii −0,011283 și +0,003395. AUC scade în 16/18 și CRPS/R se îmbunătățește în numai 3/18. Fără C, Brier scade în 16/18. În noiembrie AUC cu C scade în toate 18. Variante dependente pe aceleași cicluri, fără interpretare ca 18 replicări independente.
+
+Comparator temporal intern. Toate cele 241 rezultate octombrie disponibile înaintea primei origini noiembrie. Pe 85 execuții din 8 zile în noiembrie, 64 EURUSD, Brier al frecvenței fixe din octombrie 0,249049, per simbol 0,249772, probabilitate 0,5 fixă 0,25, distribuție fără C 0,286788, cu C 0,302276. Frecvența globală anterioară depășește scorul calibrat în 7/8 zile. Lot intern deja examinat, fără generalizare OOS.
+
+### E599 · Stabilitatea admiterii și riscul intervenției globale
+
+167/326 pierd eligibilitatea la fill în cel puțin un schimb, NET observat −7,64197 EUR. Celelalte 159 cumulează −62,53115, inclusiv −57,05480 GBPUSD și șapte XAUUSD fără schimb posibil (+5,60710). Stabilitatea locală nu certifică avantaj. În 244 perechi, din 170 alegeri sub 1 EUR la cerere, 82 sensibile la fill au NET +4,38475 și 88 nesensibile −5,95473. Mediana țintei NET modelate înainte de corecție / rezervă cerută 0,08272 și 0,11292 pentru țintele identificabile. Rezerva nu este pierdere observată la SL.
+
+Mean/R la fill, R rezerva inițială, AUC pentru semnul NET pozitiv 0,4936. Pentru motivul terminal PROJECTED_GLOBAL_HELD_PENDING_PROTECTION, AUC 0,5505 înainte de C și 0,6449 după C, 0,6446 oct și 0,6782 nov după C. Fără GBPUSD 0,6222, după excluderea închiderilor globale simultane 0,6103. În 272 comparații discordante pe aceeași zi/simbol/direcție, 181 au raport mai mare în cazul protejat. Motiv terminal cunoscut ulterior, asociere cu starea portofoliului, nu cauzalitate. Protecțiile anterioare ori la H dau 0,5808 față de cele 259 fără protecție, cele ulterioare 0,7675 față de aceleași 259. Nu atribuim pierderea protecției.
+
+### E600 · Resursele la cerere, înainte și imediat după fill
+
+277 cereri cu stare unică. În 207, bugetul disponibil e strict sub plafonul individual intern de 10% din equity, deci limita globală este activă conform [JointCycleCapital.cs L139–145](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L139-L145). Fracția bugetului cerută are AUC 0,7438 pentru protecție, utilizarea marjei 0,4923. În 70 la plafonul individual AUC buget 0,5285. În 207, mediane consum / buget rămas la cerere pentru cele 31 protejate cel târziu la H sunt 95,54% / 0,58309 EUR, 12 protejate ulterior 91,77% / 1,72867 EUR, 164 fără protecție 81,74% / 2,67042 EUR. Pe aceeași zi/simbol/sens, 84/130 comparații concordante. Niciun prag nou.
+
+Verificate 326/326 ROBUST_FILL_OVERLAPPING_GATES prin ID și At cu MARK, OPEN_FILL, distribuție și R. P = UnderwritingPeakEur 325,183605, distinct de Peak observat 320,892420. H liber = 0,30P − GlobalProjectedRiskEur după actualizarea riscului și înainte de costul deschiderii. R/(R+H liber) măsoară consumul capacității globale disponibile acestei poziții, fără plafonul individual. AUC pentru motivul terminal de protecție 0,7747, oct 0,7724, nov 0,8253, fără GBPUSD 0,7713, în 198 cu o singură poziție și fără pending 0,7801. H liber median 1,56848 la cele 67 protejate. Niciuna dintre ele nu epuizează H la OPEN_FILL.
+
+Martor P35382 GBPUSD LONG, 2.000 unități. [Program.cs L675–704](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L675-L704), admissions blob 5d4b24b5608abe131d87fae456515cc22f09d6e7 ordinal 27, money-00274 ordinal 124. At UTC ms 1729753215159. H liber +0,165287 EUR, variație imediată de equity −0,185512, H recalculat la aceeași rezervă și P −0,020225. Singurul caz din 326. La următorul MARK după 44,841 s, +1,055759 cu aceleași rezerve. Închidere la țintă +3,465798. Trecere aritmetică temporară a limitei proiectate, fără dovadă de drawdown realizat de 30% sau de ordin omis. De separat costul deja inclus în rezerva integrală de riscul rămas (E204, E227–228). Verificarea înaintea fill-ului și formula protecției persistă în Program.cs main blob ceae47639ab17f6c7fd36c7589b2ef858223c053. Aplicabilitatea la produs rămâne deschisă.
+
+Main și PR-urile E567 neschimbate la verificare. Test de infirmare rămas pentru E597–600 pe origini independente, inclusiv refuzuri, scoruri pe politica efectiv gestionată și rezervă reziduală reconciliată după costuri, urmat de replay cu selecție, volum, management și feedback regenerate. Fără eliminarea protecției. E569 și XIX-A deschise.
+
+Probe MXM_Ed169_probe.zip, Library libfile_3eda796748f08191ad07abf22b728b01, SHA256 296e9da000957f1eccb5720234439c5b7c086b9629bc43d6b6059f295e8a3d48. Reproducere în README.txt cu intrările E167.
+
 ## Ediția 168 · E594–E596 · 31 decembrie 2026
 
 ### E594 · Reconstituirea selecției de surse și a ponderii zilelor rare
