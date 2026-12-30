@@ -8,6 +8,43 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 167 · E591–E593 · 31 decembrie 2026
+
+### E591 · Ce măsoară avantajul calibrat în cele 90 de perechi E589
+
+AnnualMonetaryBook 49748176630 Calibrated H1, istoric, 16 oct–14 nov 2024. Reprodus E166 inclusiv gates.csv identic. Pentru 244 perechi stricte, 488 geometrii extrase direct din 230 bloburi admissions, 4 treceri între fragmente. Reproduse 468 corecții și 20 cazuri fără calibrare, ambele condiții de eligibilitate, toleranță 1e−8. 20.151 utilizări, 413 ID-uri. Simbol, sens, orizont, origine și maturitate verificate. Toate sursele disponibile înainte de cerere. Originea deciziei coincide cu cererea în acest subset. Cele 244 fill-uri sunt ulterioare, aceleași liste SourceIds pe sensul ales. În cele 90 duble, fără C, trei sensuri alese trec de la neeligibil la eligibil între cerere și fill, unul invers.
+
+Identitate înainte de penalizarea HAC și contracție. M = media NET modelată înainte de C pe toate scenariile. S = aceeași medie restrânsă la originile calibrării, cu ponderile traseelor renormalizate. B = media pe aceste origini cu ponderile calibrării. Z = media rezultatelor gestionate repricuite cu aceleași ponderi, reconstruită din scenariu fără C plus DifferencesEur. Verificare Z la nivel de sursă prin GrossEur/R inițial × risc curent, cu termen aditiv comun în fiecare evaluare, dispersie maximă sub 1e−8. Costul separat de finanțare nu e identificat prin această verificare.
+
+Reziduul mediu Z−B = (Z−M) + (M−S) + (S−B). Sume diagnostice în EUR pe 90 cereri în 17 zile, fără agregare de capital.
+
+Sens | M | S | B | Z | Z−M | M−S | S−B | Z−B | C aplicat
+---|---:|---:|---:|---:|---:|---:|---:|---:|---:
+Ales | 33,20147 | −56,70486 | −148,66188 | −59,49415 | −92,69562 | 89,90633 | 91,95702 | 89,16773 | 25,99529
+Opus | −24,60136 | −114,27829 | −193,74610 | −49,88815 | −25,28679 | 89,67693 | 79,46781 | 143,85795 | 55,26487
+
+Masa mediană a originilor acoperite în distribuția inițială este 14,55% ales și 14,07% opus. C se aplică tuturor scenariilor. Z≤0 la ambele sensuri în 51/90. Din 114 sensuri devenite eligibile, 77 au Z≤0. Diferența pozitivă față de o proiecție și mai nefavorabilă poate fi o corecție legitimă de eroare. Transferul ei la originile neacoperite rămâne nedemonstrat. Nu echivalăm Z cu rezultatul viitor și nici termenii identității cu efecte cauzale. Pe EURJPY, Z−M este pozitiv cumulat pentru sensurile nou eligibile în ambele grupuri.
+
+### E592 · Feedback propriu, sensibilitate și controale negative
+
+Cele 180 evaluări folosesc 9.423 apariții din 395 surse pe 22 zile, 336 proprii și 59 donor. Propriile cicluri au 77,52% din masa totală cu evaluări egal ponderate. 53 surse proprii identificabile care nu treceau fără C la fill în E151 sunt folosite de 1.155 ori. Eliminarea simultană a acestor surse lasă 87/90 perechi duble. Nu exclude dependența indirectă, alte surse fără clasificare sau selecția indusă de politica precedentă. Fără scurgere temporală observată în aceste legături.
+
+Recalcul integral C, zile efective, HAC, LowerMean și LowerExpectedLog pe suport fix de scenarii, volum, geometrie, equity. Eliminările renormalizează ponderile rămase fără refacerea băncii. Sub două zile C=0. Din 90 rămân duble cu surse exclusiv proprii 62, exclusiv donor 5, proxy H E551–553 89 (7 apariții P31405 fără modificare), cu BRUT istoric pus artificial la zero și costurile păstrate 52, inclusiv 7 din 24 inițial fără sens admis înainte de C. Ultimul control distruge informația din BRUT și poate îmbunătăți artificial pierderile. Nu simulează o strategie.
+
+20.151 eliminări individuale și 4.373 eliminări de zi pe 488 evaluări. Există cel puțin o sursă specifică fiecărei perechi a cărei eliminare anulează dubla eligibilitate în 58/90, respectiv o zi în 62/90. Sensul ales cade în 6, respectiv 6. Eliminarea P25963 GBPUSD SHORT (NET −7,85754, eligibil și fără C la fill) afectează 20 perechi, 18 pe opus și 2 pe ales. În toate cele 37 utilizări din cele 90 rezultatul repricuit rămâne negativ, reziduul pozitiv. Eliminarea zilei 18 oct afectează 27 perechi. Rezultate exploratorii, maxime selectate retrospectiv. Sensibilitatea merge și invers, în 42/154 cazuri inițial simple există o eliminare individuală care admite opusul.
+
+### E593 · Ponderi, discriminare și valoare monetizabilă
+
+Înlocuirea exclusiv a ponderilor calibrării cu ponderile traseelor pe aceleași origini, renormalizate, lasă 82 sensuri alese și 45 opuse eligibile, 40 perechi duble. Ordinea LowerExpectedLog se inversează în 19/90. În celelalte 154 apar 6 duble. Pondere egală pe zile și apoi pe sursele zilei lasă 89/90. Separat, ScenarioDays diferă de ziua originii calibrării în 949/20.151 utilizări (+1 în 755, +2 în 194). Folosirea lor doar ca zile ale calibrării lasă 87/90. Calculele de referință păstrează calendarele efective distincte. Un experiment algebric separat scade M−B din fiecare reziduu înainte de HAC, lasă 0/90 duble. Acesta schimbă estimandul și nu justifică o remediere.
+
+Scoruri medii pe sensul ales față de NET gestionat, mai mic este mai bun. În 90 duble, fără C → cu C, Brier 0,262125 → 0,285237 și CRPS/R cerut 0,052956 → 0,059357. În 154 simple, 0,350009 → 0,344851 și 0,082489 → 0,077299. Dintre cele 30 alegeri admise numai cu C în cele 90, 14 câștigă +7,17911 cumulat și 16 pierd −14,29762. În cele 154, cele 14 admise numai cu C au +2,80038 NET. Selecție condiționată de calibrare, fără OOS și fără rezultat al opusului.
+
+În 71/90 cu Mean sub 1 EUR, mediane la cerere Mean 0,32419 EUR, Mean/R 0,02979, rezervă 11,34640 EUR, 87,36% din riscul disponibil și 19,93% din marja disponibilă. La fill, ținta NET modelată înainte de C raportată la rezerva cerută are mediana 0,10747 pe 69 identificabile. Rezerva nu este pierderea la SL. NET gestionat +2,40133 pe 71, −14,19205 pe celelalte 19. Fără prag sau recomandare de mărire a volumului.
+
+Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, HEAD-uri E567 neschimbate. JointPathOpportunity.cs, NativeJointPathOpportunity.cs, NativeCausalMonetaryCalibration.CompleteCycles.cs și NativeRobustEconomicUtility.cs identice cu sursele verificate. JointCycleCapital.cs diferă, condiția de eligibilitate păstrată L207. Aplicabilitate demonstrată la mecanismul de cercetare PathMode 3. Fără extrapolare la #1299, produs sau paritate. E569 și XIX-A deschise. Proba decisivă rămasă este evaluarea temporală pe origini independente inclusiv refuzate, cu aceeași politică de ieșire și costuri, urmată de replay nativ cu reselectare, resurse comune și feedback regenerat. Infirmarea riscului de extrapolare cere corecții predictive și aport NET repetabil și pe suportul nefinanțat evaluabil, cu incertitudine pe zile și dependență între surse explicită.
+
+Probe MXM_Ed167_probe.zip, Library libfile_0ff1f06ca298819188f50f00a7f7ef66, SHA256 e43cff532fac8580fa70b3f73cfbe91001c74edcd0af4d07d99dd24c19383916. Reproducere în README.txt.
+
 ## Ediția 166 · E588–E590 · 31 decembrie 2026
 
 ### E588 · Oportunități mici înainte de calibrare și comparație LONG/SHORT
