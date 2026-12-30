@@ -8,6 +8,47 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 164 · E582–E584 · 30 decembrie 2026
+
+### E582 · Cât valorează riscul asumat în cohorta E581
+
+AnnualMonetaryBook Calibrated 49748176630, [arhiva 030ae7d](https://github.com/mariancradulescu/mxm-quant-cloud/tree/030ae7d002fbcce72d7acf1923bf9ec065624903/evidence/annual-donor-consolidation). Reprodus test.py E163 și verificat manifestul. 326 cicluri admise, 16 oct–14 nov 2024, 21 zile active UTC. Mean la fill refăcut din scenarii și ponderi. V și fereastra strictă E580. Valori în EUR.
+
+Grup retrospectiv | n | plus ponderat | pierdere ponderată absolută | Mean | câștiguri realizate | pierderi absolute | NET | media Mean/R | media NET/R
+---|---:|---:|---:|---:|---:|---:|---:|---:|---:
+fără V pozitiv |80|87,6280|26,0432|61,5848|1,7356|82,8929|−81,1574|0,042914|−0,063121
+cu V pozitiv |246|303,2284|91,9233|211,3052|135,6802|124,6959|+10,9843|0,052310|0,008853
+
+80: Mean mediu 0,76981, median 0,31395, R inițial mediu 14,32451. R este riscul inițial la fill. Pierdere medie efectivă la cele 75 negative 1,10524, câștig mediu la 5 pozitive 0,34711. Cele cinci pierderi maxime însumează −33,25265. BRUT −68,46688. Dintre 80, 31 cu lipsuri inclusiv la capete dau −12,13455, alte 7 fără niciun MARK strict interior −1,64645, restul 42 cu MARK și fără lipsuri −67,37638. În toate 326, zero MARK nule strict în fereastra analizată, lipsurile din numărătoarea E581 apar la capete. 21/80 fără cerere strict înainte de H dau −41,56399. Absența unui plus observat nu exclude treceri între marcaje.
+
+Decalajul de 142,74217 la cele 80 este mai mic decât cel de 200,32093 la cele 246. Grupe alese după traseu, improprii pentru validarea condiționată ex ante. Pe toate 326 suma maximelor V pozitive (zero dacă lipsesc) este 205,42103, iar limitând fiecare maxim la Mean propriu rămân 128,42235 din 272,88997. Măsură descriptivă cu cunoașterea viitorului, fără valoare de strategie sau plafon full-tick. Numai 134 ating Mean conform E580. Mean este o speranță, distinctă de TP. Niciun prag de suficiență în EUR sau R nu rezultă.
+
+### E583 · Separarea cererii de fill și anticiparea primei treceri
+
+326 JOINT_REQUEST_OPEN unice asociate cu REQUEST_OPEN, OPEN_FILL, distribuție și feedback prin ID, ceas, sens, simbol și volum. [JointCycleCapital.cs L231–265](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L231-L265). 300 cereri la origine, 26 alternative revalidate după fill de închidere, strict ulterior originii. Toate preced fill propriu. LowerMean însumat 221,40786 la cerere și 218,40888 la fill, suma diferențelor absolute 10,11623. Scor S=LowerMean cerut/RiskEur cerut. AUC S pentru V pozitiv 0,5881 global, 0,5936 oct și 0,5228 nov, pentru semn NET 0,4950 global. În perechi aceeași zi/simbol/sens cu etichete și scoruri diferite, concordanță 144/293 pentru V pozitiv și 210/432 pentru semn NET. Perechi dependente.
+
+Diagnostic logistic standardizat antrenat pe 241 oct, rezultate disponibile înaintea primei origini nov. Evaluare 85 nov, 8 zile, 59 treceri, 39 câștiguri. Fără optimizare. Variabile de context la cerere: simbol, sens, ora UTC sinus/cosinus, motivul alocării, risc, log volum, DD eșantionat, număr dețineri și pending, marjă folosită. Scoruri: S, LowerMean și LowerLog. Stare la cerere inclusiv rezervare, indisponibilă integral la generarea semnalului. Brier mai mic este mai bun.
+
+Intrări | AUC trecere | Brier trecere | AUC al aceleiași predicții pentru semn NET
+---|---:|---:|---:
+frecvență oct |0,5000|0,21901|0,5000
+ora |0,7516|0,19605|0,5334
+scoruri |0,5365|0,21628|0,4827
+context |0,7595|0,18747|0,5418
+context și scoruri |0,7705|0,18351|0,5452
+
+Ultimul model îmbunătățește Brier față de constantă în 7/8 zile. AUC 0,7758 pe 78 cereri directe, 0,7299 pe 66 cu MARK și fără lipsuri, 0,8193 pe 64 EURUSD și 0,6444 pe 21 rest. Restrângere la grilă disponibilă până la 5/15/30/60 minute, 76/58/49/38 cazuri, AUC pentru atingere până atunci 0,692/0,725/0,712/0,775. Condiționare retrospectivă pe supraviețuirea până la orizont. Eliminarea MARK în afara grilei UTC de minut nu schimbă etichetele. Scorul invers anticipează și lipsurile la capete (AUC 0,798). Eliminând din antrenare lipsurile și absența MARK, Brier pe toate 85 se degradează la 0,25414. Ora poate reflecta observabilitate, intervenții, costuri sau regim. Nu identificăm cauza.
+
+### E584 · Testarea separată a monetizării, dimensionării și continuării
+
+Reantrenare directă pe semn NET, context și scoruri, Brier 0,25946 vs 0,24905 frecvența oct. Masa pozitivă brută a distribuției la fill evaluată față de semnul gestionat dă 0,30228. Regresie Ridge pe NET, eroare pătratică medie 1,30813 vs 1,20937 media oct, sumă estimată +6,5161 vs −9,1235. La prima trecere, adăugând timpul până la trecere și V/risc cerut, 187→59, predicția semnului NET final minus V dă AUC 0,5000, Brier 0,25587 vs 0,25047. Diferența efectivă însumată −28,25432 oct și +2,50641 nov. Aceasta compară traseul gestionat cu marcajul, fără a identifica efectul executabil HOLD/CLOSE/REDUCE.
+
+Identitatea E560 cu risc de la cerere, 326: −70,17312 = −40,59842 la ponderare uniformă pe risc + asociere −29,57470. Pe 246 cu trecere +30,77350 −19,78924. Asocierea include geometrie, volum, regim și selecție. Motiv COMPARE_BOTH 214 cicluri −86,67631 (GBPUSD −71,87549), frontieră 86 +14,08828 exclusiv oct, alternative 26 +2,41490. Compoziții diferite, fără atribuire cauzală allocatorului.
+
+Infirmare și limite E582–584. Istoric deja explorat, separare cronologică internă, fără validare externă. Testați pe perioade intacte același inventar de semnale inclusiv refuzuri, probabilitatea trecerii în competiție cu prima intervenție, amplitudinea și NET realizabil după întârziere, valoarea incrementală a continuării și a alternativelor legale. Refaceți portofoliul unic cu marjă, risc simultan, costuri, feedback, DD flotant și HARD21. Nu extrapolați la C3, main ori paritatea Core–Replay–Cloud. E557 și E569 rămân deschise în evaluarea sistemică. Main și HEAD-urile E567 reverificate identice, #1303 integrat, #1304 draft. Lucrul nepublicat și starea agenților nu sunt observabile aici. ZERO LIVE/DEMO/Cloud.
+
+Probe MXM_Ed164_probe.zip, Library libfile_31d2bfd28f80819190dac26c8e8ae54c, SHA256 6caf6853667c73cb400fafc8ade9ed5cdf7c2b7ccea55278c1614df05dd63f32. Extrase suplimentare din 240 bloburi admissions prin GitHub, ordinal și SHA în extra.json, proveniență și limite în REPRO.txt.
+
 ## Ediția 163 · E580–E581 · 30 decembrie 2026
 
 ### E580 · Cât rămâne din avantajul unei ieșiri la prima atingere observată a prognozei
