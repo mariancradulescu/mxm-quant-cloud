@@ -8,6 +8,43 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 168 · E594–E596 · 31 decembrie 2026
+
+### E594 · Reconstituirea selecției de surse și a ponderii zilelor rare
+
+Continuare E588–593, AnnualMonetaryBook Calibrated 49748176630 H1, 244 perechi stricte la cerere, 16 oct–14 nov 2024. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și PR-urile E567 neschimbate la verificare. Bănci E151 cu 392 proprii și 541 donor. Filtrare pe simbol, sens, H, completitudine, origine și disponibilitate strict anterioare, prioritate proprie la aceeași origine, intersecție cu ScenarioOrigins prin decalajul de 15 secunde. În 488 evaluări sunt 22.005 apariții mature, 21.330 după deduplicare, 20.195 potrivite, dintre care 44 în 9 cazuri cu o singură zi. Alte 11 cazuri fără potrivire. Reproduse exact mulțimile SourceIds în 468 calibrări, 20.151 utilizări. Explicație suficientă din cele două bănci disponibile, fără certificarea exhaustivității universului de oportunități. Din 1.135 nepotriviri, 945 în ziua cererii, compatibile cu închiderea istoricului la început de zi (RobustDistribution.cs L20–39). Restul de 190 fără atribuire individuală a cauzei.
+
+Pe cele 90 duble, 431/9.423 apariții provin din zile de origine cu o singură sursă potrivită, 18 ID-uri. Ele primesc 22,46% din masa calibrării față de 4,71% din masa scenariilor restrânsă și renormalizată pe aceleași origini. În 424/431 era o singură sursă în zi deja înainte de intersecție.
+
+Diferența S−B din E591 însumează 171,42483 EUR diagnostic pe 180 evaluări. Descompunere simetrică prin media celor două ordini de schimbare a ponderilor pe zile de origine și în interiorul fiecărei zile. 164,51992 EUR (95,97%) între zile, 6,90491 în interior. Procente din sumă semnată, nu din variația totală sau din profit. Cu masa zilelor din calibrare și proporțiile intrazilnice din trasee rămân 87/90 duble. Cu masa zilelor din trasee și proporțiile intrazilnice din calibrare rămân 34/90. Cele două schimbări simultane lasă 40 ca în E593.
+
+Eliminarea tuturor zilelor cu o singură sursă potrivită lasă 38/90 duble, 81 sensuri alese eligibile. Eliminarea doar a celor trei surse cu contribuția cumulată maximă la termenul între zile (P22648, P25963, donor P15073) lasă 65/90 duble, 86 sensuri alese eligibile. Selecție retrospectivă. Recalcul C, concentrare, HAC și ambele condiții, fără refacerea băncii sau a contextului. Niciun filtru propus.
+
+### E595 · Ziua disponibilității poate acorda unei ore de vineri masa unei zile întregi
+
+[RobustDistribution.cs L79–105](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/RobustDistribution.cs#L79-L105) grupează după Label.AvailableAt, cu posibilitatea de înlocuire prin TryNativeMaturity la L37. [Program.cs L65–80](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L65-L80). În main, RobustDistribution.cs blob 70d02f37796c2b61b9196214b9a8c52e24fcc079 păstrează gruparea. În toate cele 488 distribuții istorice, w = 1/(număr zile × număr scenarii în zi), verificare numerică. Calibrarea folosește separat ziua originii. Atribuirea exactă a orei de maturitate la nivel de tick rămâne deschisă.
+
+78.739 apariții de scenarii numărate o dată pe pereche. 74.944 în ziua originii, 3.139 în ziua următoare și 656 la +2 zile, toate de vineri spre duminică. Aceste 656 (<1% din apariții) sunt singure în ziua lor de disponibilitate și primesc în medie 15,43% din masa unei distribuții, interval 10–18,18%. Sunt 16 combinații simbol–origine repetate. Traseul proiectat folosește patru bare M15 consecutive, fără a trata intervalul de weekend ca randament H1.
+
+În 536 dintre cele 656, aceeași duminică are o origine proprie la 23 UTC, grupată luni cu alte 17 scenarii. Raportul ponderilor vineri/duminică este exact 18 la 1 în toate cele 536, în 237/244 perechi. Nu indică folosirea viitorului. Sensibilitatea la concentrarea ponderilor poate afecta evaluarea ambelor sensuri chiar cu surse mature.
+
+### E596 · Izolarea efectului calendarului asupra ordinii direcțiilor
+
+Păstrate rezultatele scenariilor disponibile, C original, volum, geometrie, equity, alternativele E588. A regrupează ponderile și HAC după ziua originii, fără anticiparea disponibilității. B schimbă doar între ele cele două rezultate în cele 536 de perechi de sloturi vineri/duminică, păstrând ponderile și gruparea HAC ale sloturilor. Control mecanic pentru rolul celor două ore, fără pretenție de politică executabilă.
+
+Test | Duble păstrate din 90 | Duble noi din 154 | Ordine LowerExpectedLog inversată din 244 | Numai opus eligibil
+---|---:|---:|---:|---:
+A doar deplasări +1 | 80 | 13 | 16 | 1
+A doar deplasări +2 | 77 | 9 | 15 | 3
+A complet | 39 | 16 | 53 | 20
+B schimb izolat | 42 | 15 | 53 | 20
+
+Exact aceleași 53 ID-uri își inversează ordinea în A complet și B, inclusiv 40/90 duble. În A complet dintre cele 53, ambele rămân eligibile în 25, numai opusul în 20 și niciuna în 8. În B sunt 26, 20 și 7. Schimbarea numai a grupării HAC după origine dă 4 inversări, numai a ponderilor 59. Efecte neaditive. În A complet, sensul ales pierde eligibilitatea în 34/170 cereri sub 1 EUR și 6/74 din rest. Subset descriptiv.
+
+Contraexemplu la adoptarea directă a calendarului A. Pe cele 90, Brier 0,285237 → 0,289472 și CRPS/R 0,059357 → 0,059625, ambele mai slabe față de NET gestionat. Pe cele 154, 0,344851 → 0,330521 și 0,077299 → 0,076390, ambele mai bune. Nu sunt 53 tranzacții inversate și nu există NET observat al opusului. Rezultatele demonstrează sensibilitate în experimentul istoric. Recalcularea de la prognoză, inclusiv geometrie, alocare, management, ledger și feedback, testul temporal independent și paritatea de produs rămân obligatorii pentru atribuirea economică. E569 și XIX-A deschise.
+
+Probe MXM_Ed168_probe.zip, Library libfile_e69e4e2382d0819180ea56f15459f3b0, SHA256 24d5cb339a274b03f56ca1074952d16654b2e005882e947be81a86ef30d9172f. Reproducere în README.txt cu intrările E167.
+
 ## Ediția 167 · E591–E593 · 31 decembrie 2026
 
 ### E591 · Ce măsoară avantajul calibrat în cele 90 de perechi E589
