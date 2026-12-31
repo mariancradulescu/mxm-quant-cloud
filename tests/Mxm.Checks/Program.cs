@@ -234,6 +234,8 @@ CtraderParityRemainingChecks.Run(Check);
 ExpC1CausalConstraintCleanupChecks.Run(Check);
 Wave1aCrossAuthorityChecks.Run(Check); // Wave 1A T2: cross-authority oracle (single Core economic authority)
 Console.WriteLine($"WAVE1A_T2_DISTINCT_CHECKS={Wave1aCrossAuthorityChecks.DistinctChecks}");
+Wave1aFollowupFillOracleChecks.Run(Check); // Wave 1A follow-up: consumed-value oracles (fill WCL M-N1, single margin basis m-N2 / A5)
+Console.WriteLine($"WAVE1A_FOLLOWUP_DISTINCT_CHECKS={Wave1aFollowupFillOracleChecks.DistinctChecks}");
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
