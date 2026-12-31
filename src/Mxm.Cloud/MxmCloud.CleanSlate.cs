@@ -1007,22 +1007,14 @@ public partial class MxmCloud
                 // R1-M3: Compute REAL Held + Pending WCL & per-Factor WCL from the broker book (never 0m placeholders).
                 var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(
                     ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);
-                // Wave 1A B1: the allocator's validated EFFECTIVE Core WCL (asset-class / flash-gap floor), never the base WCL.
+                // Wave 1A B1 + follow-up M-N1: the ONLY book WCL / notional source consumed at fill is the Core CleanSlateFillBookRisk
+                // (validated EFFECTIVE Core WCL with the asset-class / flash-gap floor, never the base WCL). This file needs the cTrader
+                // runtime and is not compiled by Mxm.Checks: lint D1-FILL-BOOK pins that the fill request below takes both WCL values
+                // from fillBook and that no WCL is computed here.
                 var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;
-                decimal runningHeldPendingWcl = 0m;
-                var runningFactorWcl = new Dictionary<string, decimal>(StringComparer.Ordinal);
+                var fillBook = CleanSlateFillBookRisk.FromBook(revalRiskConfig, bookOk ? liveBookExposures : null);
                 decimal runningUsedMargin = ledger.MarginEur;
                 decimal runningFreeMargin = ledger.FreeMarginEur;
-                if (bookOk)
-                {
-                    for (var ex = 0; ex < liveBookExposures.Count; ex++)
-                    {
-                        var exp = liveBookExposures[ex];
-                        var wcl = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(revalRiskConfig, exp);
-                        runningHeldPendingWcl += wcl;
-                        runningFactorWcl[exp.Factor] = runningFactorWcl.TryGetValue(exp.Factor, out var prev) ? prev + wcl : wcl;
-                    }
-                }
 
                 for (var i = 0; i < eval.AdvisoryOrderIntents.Count; i++)
                 {
@@ -1032,6 +1024,8 @@ public partial class MxmCloud
                     var preFlight = GetPreFlight(intent.Symbol);
                     var intentSym = Symbols.Exists(intent.Symbol) ? Symbols.GetSymbol(intent.Symbol) : null;
                     var intentQuote = currentBars.TryGetValue(intent.Symbol, out var iq) ? iq : symQuote;
+                    CleanSlateFillRevalidationRequest? revalReq = null;
+                    decimal fillNotionalPerUnitEur = 0m;
                     if (bookOk &&
                         intentSym is not null &&
                         double.IsFinite(intentSym.Bid) && intentSym.Bid > 0d &&
@@ -1045,39 +1039,53 @@ public partial class MxmCloud
                             intentQuote.RolloverUtcMinute,
                             intentQuote.TripleSwapWeekday,
                             intentQuote.ChargeSwapAtWeekends);
-                        var reqMargin = CloudContractTermsResolver.TryEstimateMarginEur(intentSym, intent.Direction, intent.VolumeUnits)
-                                        ?? (intent.VolumeUnits * intentQuote.MarginPerUnitEur);
-                        var existingFactorWcl = runningFactorWcl.TryGetValue(intentClass.Factor, out var fw) ? fw : 0m;
-                        var revalReq = new CleanSlateFillRevalidationRequest(
-                            Symbol: intent.Symbol,
-                            Factor: intentClass.Factor,
-                            Direction: intent.Direction,
-                            VolumeUnits: intent.VolumeUnits,
-                            DecisionEntryPrice: intent.EntryPrice,
-                            StopPrice: intent.StopPrice,
-                            DecisionSpreadPrice: Math.Max(0m, intentQuote.Ask - intentQuote.Bid),
-                            CurrentBid: (decimal)intentSym.Bid,
-                            CurrentAsk: (decimal)intentSym.Ask,
-                            EurPerUnitPerPrice: intentQuote.EurPerUnitPerPrice,
-                            AdverseSlippagePrice: intentQuote.AdverseSlippagePrice,
-                            GapFractionQ99: intentQuote.GapFractionQ99,
-                            CanCrossClose: intentQuote.CanCrossClose,
-                            EntryCostPerUnitEur: intentQuote.EntryCostPerUnitEur,
-                            CloseCostPerUnitEur: intentQuote.CloseCostPerUnitEur,
-                            MinimumCommissionEur: intentQuote.MinimumCommissionEur,
-                            EstimatedSwapPerUnitEur: estSwap,
-                            PnlConversionFeeRate: intentQuote.PnlConversionFeeRate,
-                            IsEurQuoted: intentClass.IsEurQuoted,
-                            ExpectedGrossPerUnitEur: intent.ExpectedGrossPerUnitEur,
-                            CurrentEquityEur: ledger.EquityEur,
-                            EffectivePeakEquityEur: eval.PeakSnapshot.EffectivePeakEquityEur,
-                            CurrentUsedMarginEur: runningUsedMargin,
-                            CurrentFreeMarginEur: runningFreeMargin,
-                            RequiredMarginForOrderEur: reqMargin,
-                            HeldPendingWorstCaseEur: runningHeldPendingWcl,
-                            ExistingFactorWorstCaseEur: existingFactorWcl,
-                            RiskConfig: revalRiskConfig,
-                            EnforcePositiveNetEdge: true);
+                        // Wave 1A follow-up m-N2 (E488 in Cloud): the ONE Core order-margin basis (tiered marginal margin over the existing
+                        // same-symbol notional of the running book); GetEstimatedMargin is only a conservative floor. Unavailable -> fail-closed.
+                        var fillRefPrice = intent.Direction > 0 ? (decimal)intentSym.Ask : (decimal)intentSym.Bid;
+                        var reqMarginOrNull = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(
+                            intent.VolumeUnits, fillRefPrice, intentQuote.EurPerUnitPerPrice,
+                            intentQuote.DynamicLeverageTiers, intentQuote.AccountPreciseLeverage,
+                            fillBook.ExistingSymbolNotionalEur(intent.Symbol),
+                            CloudContractTermsResolver.TryEstimateMarginEur(intentSym, intent.Direction, intent.VolumeUnits),
+                            brokerEstimateSupplied: true);
+                        if (reqMarginOrNull is decimal reqMargin)
+                        {
+                            fillNotionalPerUnitEur = fillRefPrice * intentQuote.EurPerUnitPerPrice;
+                            revalReq = new CleanSlateFillRevalidationRequest(
+                                Symbol: intent.Symbol,
+                                Factor: intentClass.Factor,
+                                Direction: intent.Direction,
+                                VolumeUnits: intent.VolumeUnits,
+                                DecisionEntryPrice: intent.EntryPrice,
+                                StopPrice: intent.StopPrice,
+                                DecisionSpreadPrice: Math.Max(0m, intentQuote.Ask - intentQuote.Bid),
+                                CurrentBid: (decimal)intentSym.Bid,
+                                CurrentAsk: (decimal)intentSym.Ask,
+                                EurPerUnitPerPrice: intentQuote.EurPerUnitPerPrice,
+                                AdverseSlippagePrice: intentQuote.AdverseSlippagePrice,
+                                GapFractionQ99: intentQuote.GapFractionQ99,
+                                CanCrossClose: intentQuote.CanCrossClose,
+                                EntryCostPerUnitEur: intentQuote.EntryCostPerUnitEur,
+                                CloseCostPerUnitEur: intentQuote.CloseCostPerUnitEur,
+                                MinimumCommissionEur: intentQuote.MinimumCommissionEur,
+                                EstimatedSwapPerUnitEur: estSwap,
+                                PnlConversionFeeRate: intentQuote.PnlConversionFeeRate,
+                                IsEurQuoted: intentClass.IsEurQuoted,
+                                ExpectedGrossPerUnitEur: intent.ExpectedGrossPerUnitEur,
+                                CurrentEquityEur: ledger.EquityEur,
+                                EffectivePeakEquityEur: eval.PeakSnapshot.EffectivePeakEquityEur,
+                                CurrentUsedMarginEur: runningUsedMargin,
+                                CurrentFreeMarginEur: runningFreeMargin,
+                                RequiredMarginForOrderEur: reqMargin,
+                                HeldPendingWorstCaseEur: fillBook.HeldPendingWorstCaseEur,
+                                ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),
+                                RiskConfig: revalRiskConfig,
+                                EnforcePositiveNetEdge: true);
+                        }
+                    }
+
+                    if (revalReq is not null)
+                    {
                         preFlight = preFlight with { FillRevalidation = revalReq };
                         var receipt = _cleanSlateDryRunGateway.SubmitEntry(
                             new CloudEntryExecutionRequest(
@@ -1094,10 +1102,10 @@ public partial class MxmCloud
                         if (receipt.PreFlightPassed)
                         {
                             var revalCheck = CleanSlateFillRevalidator.Validate(revalReq with { VolumeUnits = receipt.NormalizedVolumeUnits });
-                            runningHeldPendingWcl += revalCheck.UpdatedWorstCaseLossEur;
-                            runningFactorWcl[intentClass.Factor] = existingFactorWcl + revalCheck.UpdatedWorstCaseLossEur;
-                            runningUsedMargin += reqMargin;
-                            runningFreeMargin = Math.Max(0m, runningFreeMargin - reqMargin);
+                            fillBook.CommitFill(revalReq.Factor, intent.Symbol, revalCheck.UpdatedWorstCaseLossEur,
+                                receipt.NormalizedVolumeUnits * fillNotionalPerUnitEur);
+                            runningUsedMargin += revalReq.RequiredMarginForOrderEur;
+                            runningFreeMargin = Math.Max(0m, runningFreeMargin - revalReq.RequiredMarginForOrderEur);
                         }
                     }
                     else
