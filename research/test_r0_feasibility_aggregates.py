@@ -211,8 +211,9 @@ class Acceptance(unittest.TestCase):
             "pinNegativeControlPassed": lambda d: d["provenance"]["data"].update(pinNegativeControl="NOT_RUN"),
             "referenceSha": lambda d: d["barDivergence"].update(referenceSha256="0" * 64),
             "runtimeWithin180Min": lambda d: d["runtime"].update(totalSeconds=180 * 60 + 1),
-            "termsPendingNeverUnknown": lambda d: d["symbols"]["S01"].update(assetClass="unknown"),
+            "termsPendingNeverUnknown": lambda d: d["symbols"]["S01"].update(termsStatus="CAPTURED_X"),
             "gitHeadCommitRecorded": lambda d: d["provenance"]["code"].update(gitHeadCommit=""),
+            "zeroSealedFields": lambda d: d["records"][3].update(swapPerNight={"long": 0.1}),
         }
         for name, brk in breakers.items():
             d = copy.deepcopy(base)
@@ -260,6 +261,8 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stderr)
             doc = json.loads((td / "agg.json").read_text())
             doc["barDivergence"] = r0.bar_divergence(td / "div", d / "terms.json", sorted(doc["symbols"]), list(T.SY))
+            full = copy.deepcopy(doc)
+            r0.public_projection(doc)
             r0.finalize(doc, {"paritySeconds": 1, "aggregateSeconds": 2, "divergenceSeconds": 3, "totalSeconds": 6})
             r0.validate(doc)
             acc = doc["acceptance"]["checks"]
@@ -271,10 +274,40 @@ class EndToEnd(unittest.TestCase):
                 g = blk["gaps"]
                 self.assertIn(g["gapP99Status"], ("OK", "SUPPRESSED_LOW_N", "NO_GAPS"))
                 self.assertGreaterEqual(g["wclGapBasisPct"], g["gapFloorPct"])
-                d2 = blk["economics"]["deviation2"]
-                if g["gapP99Status"] == "OK" and not d2["floorActive"]:
-                    self.assertEqual(d2["rawP99MinusPublishedEur"], 0)
-                self.assertIn("ddBlocajCore", blk["economics"]["byH"]["H1"]["ddEffAtMinLot"])
+            # AUDITOR M-A / DIRECTOR M-10: the internal (C#) document does carry the sealed terms, the public one carries none of them.
+            self.assertTrue(r0.sealed_hits(full))
+            self.assertTrue(any("economics" in h for h in r0.sealed_hits(full)))
+            self.assertEqual(r0.sealed_hits(doc), [])
+            self.assertTrue(acc["zeroSealedFields"])
+            self.assertEqual(doc["correlation"]["universe"], "ALL_SYMBOLS")
+            # AUDITOR W3: any sealed key or value, normalized (casefold, strip _ - . space), anywhere in the public JSON is rejected.
+            first = next(iter(doc["symbols"]))
+            for kind, item in [("key", k) for k in ("SWAP_FREE_ACCT", "AccountSwapFree", "accountSwapFree", "swapLong", "Swap-Short",
+                                                    "commissionRtBps", "COMMISSION_floor_eur", "commRtBps", "marginPerUnitEur", "Margin_Per-Unit.Eur",
+                                                    "accountPreciseLeverage", "leverage", "tieredMarginMinLotEur", "ddBlocajCore", "ddEffAtMinLot",
+                                                    "wclMinEur", "passesMinLot", "crt50Bps", "fracAbsRetGtKxCostRt", "volumesAtMarginPctOf300",
+                                                    "economics", "notionalEur", "feeEur", "acctType", "cost")] +                               [("value", v) for v in ("SWAP_FREE_ACCT", "swap-free", "Swap Free", "COMMISSION_PER_SIDE", "MARGIN_LINEAR",
+                                                      "LEVERAGE_1_30", "PASSES_MIN_LOT", "DD_BLOCAJ_CORE")]:
+                for where in ("coverage", "record", "barDivergence"):
+                    bad = copy.deepcopy(doc)
+                    node = {"coverage": bad["symbols"][first]["coverage"], "record": bad["records"][0]["gaps"],
+                            "barDivergence": bad["barDivergence"]["config"]}[where]
+                    if kind == "key":
+                        node[item] = 1
+                    else:
+                        node["note"] = item
+                    bad["acceptance"] = r0.acceptance(bad)  # recomputed, so only the walker's sealed scan can fire
+                    self.assertFalse(bad["acceptance"]["checks"]["zeroSealedFields"], (kind, item, where))
+                    with self.assertRaises(SystemExit, msg=(kind, item, where)) as cm:
+                        r0.validate(bad)
+                    self.assertIn("SEALED_KEY" if kind == "key" else "SEALED_VALUE", str(cm.exception.code), (kind, item, where))
+                    self.assertTrue(r0.sealed_hits(bad), (kind, item, where))
+            # the projection is the only thing standing between the internal document and the public one
+            leaked = copy.deepcopy(full)
+            r0.finalize(leaked, {"paritySeconds": 1, "aggregateSeconds": 2, "divergenceSeconds": 3, "totalSeconds": 6})
+            self.assertFalse(leaked["acceptance"]["checks"]["zeroSealedFields"])
+            with self.assertRaises(SystemExit):
+                r0.validate(leaked)
             for key, val in (("acceptance", {"criteria": "QUANT_REVIEW_PR1310_S7", "checks": {}, "pass": True, "manual": []}),
                              ("runtime", {"totalSeconds": 6})):
                 bad = copy.deepcopy(doc)
@@ -357,7 +390,6 @@ class EndToEnd(unittest.TestCase):
                 ok = copy.deepcopy(doc)
                 ok["acceptance"] = all_pass(ok)
                 self.assertEqual(r0.check_tree(tree(False, ok, "tree")), 0)
-                self.assertGreaterEqual(r0.dd_blocaj_core_check(ok), 1)
                 # spec M17: an extra file is refused by the per-file allowlist check itself (explicit code), and the tree is deleted
                 t = tree(True, ok, "tree-extra")
                 with self.assertRaises(SystemExit) as cm:
@@ -375,25 +407,16 @@ class EndToEnd(unittest.TestCase):
                     r0.check_tree(t)
                 self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_NOT_USABLE_FOR_R0")
                 self.assertFalse(t.exists())
-                # ddBlocajCore incoherent with wclMinEur => explicit refusal
-                bad = copy.deepcopy(ok)
-                hits = []
-                stack = [bad]
-                while stack:
-                    node = stack.pop()
-                    if isinstance(node, dict):
-                        if isinstance(node.get("wclMinEur"), (int, float)):
-                            hits.append(node)
-                        stack.extend(node.values())
-                    elif isinstance(node, list):
-                        stack.extend(node)
-                self.assertTrue(hits)
-                hits[0]["ddBlocajCore"] = hits[0]["ddBlocajCore"] + 0.01
-                bad["acceptance"] = all_pass(bad)
-                t = tree(False, bad, "tree-dd-incoherent")
-                with self.assertRaises(SystemExit) as cm:
-                    r0.check_tree(t)
-                self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_DD_BLOCAJ_CORE_INCOHERENT")
+                # AUDITOR M-A, section 7/10 "zero sealed fields" enforced by check-tree with its own code (m-1 superseded: the dd
+                # fields are sealed, so check-tree no longer reads wclMinEur/ddBlocajCore at all; their presence is itself refused).
+                for key, val in (("AccountSwapFree", False), ("wclMinEur", 1.0), ("ddBlocajCore", 0.2), ("note", "SWAP_FREE_ACCT")):
+                    bad = copy.deepcopy(ok)
+                    bad["symbols"][next(iter(bad["symbols"]))]["coverage"][key] = val
+                    t = tree(False, bad, "tree-sealed-" + key)
+                    with self.assertRaises(SystemExit) as cm:
+                        r0.check_tree(t)
+                    self.assertTrue(str(cm.exception.code).startswith("MXM_R0_TREE_SEALED_FIELD:"), cm.exception.code)
+                    self.assertFalse(t.exists())
 
 
 class WorkflowR1(unittest.TestCase):
