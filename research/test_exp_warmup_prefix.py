@@ -507,8 +507,11 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
     if not isinstance(head, dict):
         raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_NOT_OBJECT")
     for k, v in head.items():
-        if k not in srcs:
-            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES:" + k)
+        # Single mechanism (DIRECTOR, extension of #1318): headSources may declare any pinned path, from "sources"
+        # or from "diskOnlySources" (e.g. research/mxm_wave2_custody_eval.py, changed legitimately by #1301).
+        if k not in srcs and k not in extra:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_PATH_NOT_PINNED:" + k
+                                 + " (headSources may declare only paths pinned in sources or diskOnlySources)")
         if not isinstance(v, dict) or sorted(v) != ["reason", "sha256"]:
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_ENTRY_INVALID:" + k)
         h = v["sha256"]
@@ -628,12 +631,15 @@ def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None
 
 
 def _pin_expected_for_side(pin, side, k):
-    """Expected sha256 of pinned source k on a side: baseline always sources[k]; head headSources[k] if declared."""
+    """Expected sha256 of pinned source k on a side: baseline always the baseline pin (sources[k] or
+    diskOnlySources[k]); head headSources[k] if declared."""
     if side != "baseline":
         entry = (pin.get("headSources") or {}).get(k)
         if entry is not None:
             return entry["sha256"], "headSources"
-    return pin["sources"][k], "sources"
+    if k in pin["sources"]:
+        return pin["sources"][k], "sources"
+    return pin["diskOnlySources"][k], "diskOnlySources"
 
 
 def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
@@ -656,14 +662,14 @@ def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
                 if disk != want:
                     problems.append("%s file %s %s != pin %s (%s)" % (label, k, disk[:12], want[:12], field))
         for k in DISK_ONLY_PIN_KEYS:
-            want = pin["diskOnlySources"][k]
+            want, field = _pin_expected_for_side(pin, side, k)
             f = Path(tree_by_side[side]) / k
             if not f.is_file():
                 problems.append("%s file %s MISSING" % (label, k))
             else:
                 disk = hashlib.sha256(f.read_bytes()).hexdigest()
                 if disk != want:
-                    problems.append("%s file %s %s != pin %s (diskOnlySources)" % (label, k, disk[:12], want[:12]))
+                    problems.append("%s file %s %s != pin %s (%s)" % (label, k, disk[:12], want[:12], field))
     return problems
 
 
@@ -762,9 +768,10 @@ class OffIdentityVsMain(unittest.TestCase):
                                             {"baseline": self.tmp, "head": ROOT})
         if problems:
             self.fail(OFF_SOURCE_PIN_CHANGED + ": " + "; ".join(problems)
-                      + " -- if this HEAD source change is legitimate, declare it in headSources of "
-                      + OFF_SOURCE_PIN_PATH.name + " (sha256 + non-empty reason) in an explicit commit;"
-                      + " sources stays the BASELINE pin (see research/README_exp_warmup_prefix_pin.md)")
+                      + " -- if this HEAD source change (sources or diskOnlySources path) is legitimate, declare it in"
+                      + " headSources of " + OFF_SOURCE_PIN_PATH.name + " (sha256 + reason citing a committed audit:"
+                      + " 'audit: team/<raport>.md sha256:<64 hex>') in an explicit commit; sources and diskOnlySources"
+                      + " stay the BASELINE pin (see research/README_exp_warmup_prefix_pin.md)")
 
     def test_off_evaluation_byte_identical_to_main(self):
         (a, _), (b, _) = self._sides()
@@ -1329,15 +1336,18 @@ class TwoSidedHeadSourcesPin(unittest.TestCase):
 
     def test_mutant_iv_head_sources_path_not_in_sources(self):
         pin = json.loads(json.dumps(self.pin))
+        # Since the diskOnly extension, a diskOnlySources path IS declarable in headSources, but only with a valid
+        # audit citation: "mask" has none, so the entry is still rejected (see DiskOnlyHeadSources).
         pin["headSources"]["research/mxm_wave2_custody_eval.py"] = {"sha256": "1" * 64, "reason": "mask"}
         with self.assertRaises(AssertionError) as cm:
             self._load(pin)
-        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES:research/mxm_wave2_custody_eval.py", str(cm.exception))
+        self.assertIn("HEAD:HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception))
+        self.assertIn("research/mxm_wave2_custody_eval.py", str(cm.exception))
         pin = json.loads(json.dumps(self.pin))
         pin["headSources"]["research/not_pinned.py"] = {"sha256": "1" * 64, "reason": "mask"}
         with self.assertRaises(AssertionError) as cm:
             self._load(pin)
-        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES", str(cm.exception))
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_PINNED", str(cm.exception))
 
     def test_head_sources_entry_invalid_hash_fails_closed(self):
         pin = json.loads(json.dumps(self.pin))
@@ -1513,6 +1523,100 @@ class M3AuditCitation(unittest.TestCase):
         pin["headSources"][self.PROG]["reason"] = self.pin["headSources"][self.PROG]["reason"]
         self._load(pin)
         self.assertTrue(_allowlist_audit_problems(lint_path=lp))
+
+
+class DiskOnlyHeadSources(unittest.TestCase):
+    """Single mechanism: headSources may declare diskOnlySources paths (e.g. research/mxm_wave2_custody_eval.py).
+
+    Baseline diskOnly stays checked against diskOnlySources; head diskOnly is checked against headSources when declared.
+    The declaration requires the same verified audit citation as any headSources entry.
+    """
+
+    DISK = "research/mxm_wave2_custody_eval.py"
+    CITE = "audit: team/internal-audit-pr1299-8545e29a.md sha256:222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"
+
+    def setUp(self):
+        self.pin = _load_off_source_pin()
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-diskonly-"))
+        self.base = self.tmp / "baseline"
+        self.head = self.tmp / "head"
+        for tree in (self.base, self.head):
+            for k in tuple(SOURCE_HASH_KEYS) + tuple(DISK_ONLY_PIN_KEYS):
+                (tree / k).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / k, tree / k)
+        for k in tuple(SOURCE_HASH_KEYS):
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["sources"][k]:
+                (self.base / k).write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                                          capture_output=True, check=True).stdout)
+        for k in DISK_ONLY_PIN_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["diskOnlySources"][k]:
+                (self.base / k).write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                                          capture_output=True, check=True).stdout)
+        # Simulated legitimate head change of the diskOnly file (as #1301 will do), only inside this temp tree.
+        (self.head / self.DISK).write_bytes((self.head / self.DISK).read_bytes() + b"\n# simulated opt-in diskOnly change\n")
+        self.head_sha = hashlib.sha256((self.head / self.DISK).read_bytes()).hexdigest()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _problems(self, pin):
+        rec = lambda tree: {k: hashlib.sha256((tree / k).read_bytes()).hexdigest() for k in SOURCE_HASH_KEYS}
+        return _off_source_pin_problems(pin, {"baseline": rec(self.base), "head": rec(self.head)},
+                                        {"baseline": self.base, "head": self.head})
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _declared(self, sha=None, reason=None):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {})[self.DISK] = {
+            "sha256": sha or self.head_sha,
+            "reason": reason if reason is not None else "simulated diskOnly opt-in change; " + self.CITE}
+        return pin
+
+    def test_control_declared_disk_only_change_with_citation_passes(self):
+        self.assertNotEqual(self.head_sha, self.pin["diskOnlySources"][self.DISK])
+        self.assertEqual(self._problems(self._load(self._declared())), [])
+
+    def test_control_undeclared_unchanged_disk_only_still_passes(self):
+        shutil.copyfile(self.base / self.DISK, self.head / self.DISK)
+        self.assertEqual(self._problems(self.pin), [])
+
+    def test_mutant_1_disk_only_changed_without_head_sources_entry(self):
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.DISK) and "(diskOnlySources)" in x for x in probs), probs)
+
+    def test_mutant_2_disk_only_head_sources_without_or_invalid_citation(self):
+        for reason in ("x", "diskOnly change without citation"):
+            with self.assertRaises(AssertionError) as cm:
+                self._load(self._declared(reason=reason))
+            self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception), reason)
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._declared(reason="change; audit: team/internal-audit-pr1299-8545e29a.md sha256:" + "0" * 64))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._declared(reason="change; audit: team/no-such-audit.md sha256:"
+                                      + "222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING", str(cm.exception))
+
+    def test_mutant_3_disk_only_head_sources_differs_from_disk(self):
+        probs = self._problems(self._load(self._declared(sha="0" * 64)))
+        self.assertTrue(any(x.startswith("HEAD file " + self.DISK) and "(headSources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
+
+    def test_mutant_baseline_disk_only_modified_with_declared_entry(self):
+        (self.base / self.DISK).write_bytes((self.base / self.DISK).read_bytes() + b"\n# baseline drift\n")
+        probs = self._problems(self._load(self._declared()))
+        self.assertTrue(any(x.startswith("BASELINE file " + self.DISK) and "(diskOnlySources)" in x for x in probs), probs)
+
+    def test_unpinned_path_still_rejected(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {})["research/not_pinned.py"] = {"sha256": "1" * 64, "reason": "x; " + self.CITE}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_PINNED:research/not_pinned.py", str(cm.exception))
 
 
 if __name__ == "__main__":
