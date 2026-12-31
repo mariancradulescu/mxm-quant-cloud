@@ -96,7 +96,7 @@ internal sealed partial class R0Engine
                     ["barRule"] = "src/Mxm.Core/NativeTickBarAggregator.cs",
                     ["gapFloor"] = AssetClassGapFloorReadOnly.SourceFile + ":" + AssetClassGapFloorReadOnly.SourceLinesDefaults,
                     ["gapFloorClassifier"] = AssetClassGapFloorReadOnly.SourceFile + ":" + AssetClassGapFloorReadOnly.SourceLinesClassifier,
-                    ["worstCaseLoss"] = "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs:573-582",
+                    ["worstCaseLoss"] = "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs:478-523",
                     ["commission"] = "src/Mxm.Core/NativeBrokerContractCosts.cs:Quote/QuoteCurrentAlgo",
                     ["swap"] = "src/Mxm.Core/NativeBrokerContractCosts.cs:391",
                     ["fxTwoHop"] = "src/Mxm.Core/CleanSlate/ContractTermsAuthority.cs:277-335",

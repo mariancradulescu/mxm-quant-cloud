@@ -28,7 +28,7 @@ internal sealed partial class R0Engine
     public static decimal DefaultMaxMargin => Partition.MaxMinLotMarginFractionOfEquity * Cap;
     public static decimal DefaultMaxWcl => Partition.MaxMinLotWorstCaseLossFractionOfEquity * Cap;
     public static decimal ExpC1MaxWcl => NativeContinuousRiskAllocator.FactorCapFraction *
-        (Cap - (NativeContinuousRiskAllocator.FloorFraction + NativeContinuousRiskAllocator.SafetyBufferFraction) * Cap);
+        (Cap - NativeContinuousRiskAllocator.AdmissionFloorEur(Cap));
     public static decimal ExpC1MaxMargin => NativeContinuousRiskAllocator.MarginCapFraction * Cap;
 
     public static string Code(string? msg)
@@ -85,7 +85,8 @@ internal sealed partial class R0Engine
         var slip = Math.Max(tick, Math.Max(spreadPx, ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * mid));
         try
         {
-            return NativeContinuousRiskAllocator.WorstCaseLoss(new CleanSlateExposure("r0-" + sym, sym, t.Factor, "R0_FEASIBILITY",
+            // Wave 1A single authority: validated EFFECTIVE WCL (base invariants + asset-class / flash-gap floor), as the allocator sizes it.
+            return NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(ContinuousRiskConfig.Canonical, new CleanSlateExposure("r0-" + sym, sym, t.Factor, "R0_FEASIBILITY",
                 CleanSlateExposureKind.Pending, units, mid, stop, slip, rate, gapFrac, gapFrac > 0m, comm.Sell, comm.Buy, t.MarginPerUnitEur * units));
         }
         catch (ArgumentException) { return null; }
