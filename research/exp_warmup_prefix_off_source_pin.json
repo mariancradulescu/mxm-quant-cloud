@@ -30,6 +30,10 @@
     "research/wave2eval/Program.cs": {
       "sha256": "5e8e67dc5a8f25c23cb5fd632fb35ca8834c381d15875b728d8e886cf2bceb65",
       "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
+    },
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
+      "sha256": "bad99455536c140020a5cbf56d2218be17021484026d271e9195def83a6eef59",
+      "reason": "PR #1309 Val 1A-2 adds ClosedUnitsSigmaEur, ClosedCycleNetIr (NET/sigma breaker cycle input) and FailClosedUnpriceable to CleanSlateFamilyCircuitBreaker; additive helpers, no change to allocation, sizing or OFF path"
     }
   },
   "diskOnlySources": {
