@@ -26,7 +26,7 @@ from research import expq1_reconcile as rec  # noqa: E402
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "5ff3af1fcf9e8582c42beef60fc236439bca7740")  # main after #1276
+BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was 5ff3af1f, main after #1276)
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
