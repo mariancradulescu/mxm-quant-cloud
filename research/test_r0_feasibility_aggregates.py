@@ -6,6 +6,8 @@ Run from the repository root with dotnet 10 on PATH, after building research/R0A
 from __future__ import annotations
 
 import copy
+import re
+import unittest.mock
 import csv
 import hashlib
 import json
@@ -69,7 +71,7 @@ class CSharpTool(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertIn("R0_SELFTEST_OK", p.stdout)
 
-    def test_bar_parity_gate_and_negative(self):
+    def test_bar_parity_identical_and_first_diff_line(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
             T.write_ticks(td / "t.bin.gz", T.gen_records(days=3, seed=5))
@@ -97,6 +99,11 @@ class CSharpTool(unittest.TestCase):
             T.write_ticks(td / "t.bin.gz", T.gen_records(days=2, seed=3))
             res = r0.bar_parity(td / "t.bin.gz", list(T.SY), td)
             self.assertEqual((res["status"], res["h1FirstDiffLine"], res["m5FirstDiffLine"]), ("MISMATCH", 6, -1), res)
+
+    def test_parity_requires_exactly_13_symbols(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(SystemExit):
+                r0.bar_parity(Path(td) / "none.bin.gz", list(T.SY)[:12], Path(td))
 
     def test_unknown_mode_is_usage(self):
         self.assertEqual(tool("nope").returncode, 64)
@@ -175,6 +182,64 @@ class EmitterRows(unittest.TestCase):
             self.assertAlmostEqual(float(both["spread_max_bps"]), 50 / 108025 * 1e4, delta=0.05)
 
 
+class Acceptance(unittest.TestCase):
+    @staticmethod
+    def doc38():
+        names = list(T.SY) + ["NatGas", "AMZN.US"] + ["S%02d" % i for i in range(23)]
+        src = {n: ("TICKS" if n in T.SY else "M5_EDGE_SAMPLE") for n in names}
+        syms = {n: {"source": src[n], "spreadWeighting": "TIME_WEIGHTED_1MIN_LAST_QUOTE" if src[n] == "TICKS" else "M5_EDGE_SAMPLE",
+                    "assetClass": "fx", "factor": "fx", "termsStatus": "CAPTURED"} for n in names}
+        recs = [{"symbol": n, "oos_rows_seen": 0, "prefix_rows_used": 0, "source": src[n]} for n in names for _ in range(6)]
+        return {"parityStatus": "IDENTICAL", "usableForR0": True, "usableForR0Reasons": [], "oos_rows_seen": 0, "prefix_rows_used": 0,
+                "symbols": syms, "records": recs, "runtime": {"totalSeconds": 3600},
+                "provenance": {"parity": {"symbols": 13, "h1Sha256Py": "a" * 64, "h1Sha256Cs": "a" * 64, "m5Sha256Py": "b" * 64, "m5Sha256Cs": "b" * 64},
+                               "data": {"pinNegativeControl": "PASSED"}, "code": {"gitHeadCommit": "c" * 40}},
+                "barDivergence": {"referenceSha256": r0.REFERENCE_SHA256, "implementation": "VENDORED_CTRADER_REFERENCE_ON_CORE_PORT_BARS",
+                                  "symbols": {n: {} for n in names}}}
+
+    def test_section7_all_pass_and_each_criterion_breaks(self):
+        base = self.doc38()
+        self.assertTrue(r0.acceptance(base)["pass"], r0.acceptance(base)["checks"])
+        breakers = {
+            "parityIdentical13": lambda d: d["provenance"]["parity"].update(symbols=12),
+            "usableForR0": lambda d: d.update(usableForR0Reasons=["X"]),
+            "oosPrefixZero": lambda d: d["records"][7].update(prefix_rows_used=1),
+            "symbols38": lambda d: d["symbols"].pop("S00"),
+            "records228": lambda d: d["records"].pop(),
+            "sourceCoherent": lambda d: d["symbols"]["EURUSD"].update(spreadWeighting="M5_EDGE_SAMPLE"),
+            "equitiesEnergyPresent": lambda d: d["symbols"].update({"Spot2": d["symbols"].pop("SpotBrent")}),
+            "pinNegativeControlPassed": lambda d: d["provenance"]["data"].update(pinNegativeControl="NOT_RUN"),
+            "referenceSha": lambda d: d["barDivergence"].update(referenceSha256="0" * 64),
+            "runtimeWithin180Min": lambda d: d["runtime"].update(totalSeconds=180 * 60 + 1),
+            "termsPendingNeverUnknown": lambda d: d["symbols"]["S01"].update(assetClass="unknown"),
+            "gitHeadCommitRecorded": lambda d: d["provenance"]["code"].update(gitHeadCommit=""),
+        }
+        for name, brk in breakers.items():
+            d = copy.deepcopy(base)
+            brk(d)
+            res = r0.acceptance(d)
+            self.assertFalse(res["checks"][name], name)
+            self.assertFalse(res["pass"], name)
+        with unittest.mock.patch.object(r0, "MAX_BYTES", 10):
+            self.assertFalse(r0.acceptance(copy.deepcopy(base))["checks"]["sizeWithin40MiB"])
+
+
+class CloudTierSourcePin(unittest.TestCase):
+    def test_replica_matches_cloud_source_text(self):
+        """QUANT m-4 (declared honestly): the Cloud resolver is not executable here (cAlgo); its two statements are pinned by text,
+        inside the declared line range, and the replica carries the same expression and the same <= 0 rejection."""
+        cloud = (ROOT / "src" / "Mxm.Cloud" / "CloudContractTermsResolver.cs").read_text().splitlines()
+        rng = re.search(r":(\d+)-(\d+)$", "src/Mxm.Cloud/CloudContractTermsResolver.cs:151-194")
+        lo, hi = int(rng.group(1)), int(rng.group(2))
+        window = "\n".join(cloud[lo - 1:hi])
+        self.assertIn("volThresholdEur = checked(volThresholdUsd * usdToAccountRate);", window)
+        self.assertIn("if (volThresholdEur <= 0m)", window)
+        replica = (ROOT / "research" / "R0Aggregates" / "R0Engine.cs").read_text()
+        self.assertIn('public const string Source = "src/Mxm.Cloud/CloudContractTermsResolver.cs:151-194";', replica)
+        self.assertIn("volThresholdEur = checked(volumeUsd * usdToAccountRate);", replica)
+        self.assertIn("if (volThresholdEur <= 0m) return null;", replica)
+
+
 class EndToEnd(unittest.TestCase):
     def test_aggregate_plus_bar_divergence_validates_and_is_shuffle_free(self):
         """Ticks-only synthetic plan through the real aggregate mode + barDivergence, then the strict validator."""
@@ -195,7 +260,35 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(p.returncode, 0, p.stderr)
             doc = json.loads((td / "agg.json").read_text())
             doc["barDivergence"] = r0.bar_divergence(td / "div", d / "terms.json", sorted(doc["symbols"]), list(T.SY))
+            r0.finalize(doc, {"paritySeconds": 1, "aggregateSeconds": 2, "divergenceSeconds": 3, "totalSeconds": 6})
             r0.validate(doc)
+            acc = doc["acceptance"]["checks"]
+            # synthetic: 13 tick symbols only, no pins => the single-run acceptance must FAIL on exactly these criteria
+            self.assertFalse(doc["acceptance"]["pass"])
+            self.assertEqual(sorted(k for k, v in acc.items() if not v),
+                             ["equitiesEnergyPresent", "pinNegativeControlPassed", "records228", "symbols38"])
+            for s, blk in doc["symbols"].items():
+                g = blk["gaps"]
+                self.assertIn(g["gapP99Status"], ("OK", "SUPPRESSED_LOW_N", "NO_GAPS"))
+                self.assertGreaterEqual(g["wclGapBasisPct"], g["gapFloorPct"])
+                d2 = blk["economics"]["deviation2"]
+                if g["gapP99Status"] == "OK" and not d2["floorActive"]:
+                    self.assertEqual(d2["rawP99MinusPublishedEur"], 0)
+                self.assertIn("ddBlocajCore", blk["economics"]["byH"]["H1"]["ddEffAtMinLot"])
+            for key, val in (("acceptance", {"criteria": "QUANT_REVIEW_PR1310_S7", "checks": {}, "pass": True, "manual": []}),
+                             ("runtime", {"totalSeconds": 6})):
+                bad = copy.deepcopy(doc)
+                bad[key] = val
+                with self.assertRaises(SystemExit, msg=key):
+                    r0.validate(bad)
+            bad = copy.deepcopy(doc)
+            g = next(iter(bad["symbols"].values()))["gaps"]
+            g["gapP99Status"] = "SUPPRESSED_LOW_N"
+            g["gapP99Pct"] = None
+            g["wclGapBasisPct"] = g["gapFloorPct"]
+            g["gapMaxWithFloor"] = g["gapFloorPct"] + 1.0
+            with self.assertRaises(SystemExit):
+                r0.validate(bad)
             bad = copy.deepcopy(doc)
             bad["barDivergence"]["suppressionPolicy"]["p99BelowN"] = 30
             with self.assertRaises(SystemExit):

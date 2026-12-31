@@ -66,13 +66,21 @@ internal static class TermsLoader
 
 /// <summary>
 /// Cloud tier conversion (src/Mxm.Cloud/CloudContractTermsResolver.cs:151-194): volThresholdEur = volThresholdUsd * usdToAccountRate
-/// (checked). Replicated because the Cloud resolver depends on cAlgo Symbol and cannot run in a console process; numerically
-/// reconciled in --selftest.
+/// (checked), rejected when &lt;= 0 (:189-193). Replicated because the Cloud resolver depends on cAlgo Symbol and cannot run in a
+/// console process. QUANT m-4, honestly declared: the Cloud code is NOT executed; research/test_r0_feasibility_aggregates.py pins the
+/// Cloud source text of both statements and of this replica, and --selftest checks the replica's own arithmetic and rejection.
 /// </summary>
 internal static class CloudTierConversion
 {
     public const string Source = "src/Mxm.Cloud/CloudContractTermsResolver.cs:151-194";
-    public static decimal VolumeThresholdEur(decimal volumeUsd, decimal usdToAccountRate) => checked(volumeUsd * usdToAccountRate);
+    public static decimal? VolumeThresholdEur(decimal volumeUsd, decimal usdToAccountRate)
+    {
+        decimal volThresholdEur;
+        try { volThresholdEur = checked(volumeUsd * usdToAccountRate); }
+        catch (OverflowException) { return null; }
+        if (volThresholdEur <= 0m) return null;
+        return volThresholdEur;
+    }
 }
 
 internal sealed class SymState
@@ -151,7 +159,6 @@ internal sealed partial class R0Engine
         if (px <= 0) { s.NonPositive++; return; }
         if (at >= To) { OosRowsSeen++; throw new R0Failure("R0_OOS_ROW_SEEN"); }
         if (at < From) { PreWindowRowsSkipped++; return; } // GUARD_PREFIX: pre-2024-10-01 prefix excluded entirely
-        if (at < From) PrefixRowsUsed++;
         if (at < s.LastAt) throw new R0Failure("R0_TICK_ORDER_VIOLATION");
         s.LastAt = at;
         var curMin = at / 60_000L;
@@ -198,7 +205,6 @@ internal sealed partial class R0Engine
     {
         if (open >= To || open + M5 > To) { OosRowsSeen++; throw new R0Failure("R0_OOS_ROW_SEEN"); }
         if (open < From) { PreWindowRowsSkipped++; return; } // GUARD_PREFIX
-        if (open < From) PrefixRowsUsed++;
         if (open % M5 != 0 || open <= s.LastM5Open) throw new R0Failure("R0_BAR_ORDER_VIOLATION");
         s.LastM5Open = open;
         NativeTickBar bar;
@@ -213,10 +219,17 @@ internal sealed partial class R0Engine
     {
         foreach (var s in Symbols)
         {
+            // QUANT m-1: flush the last minute of the tick stream (same staleness rule as the in-stream sampler)
+            if (s.Source == "TICKS" && s.LastMinute != long.MinValue && s.BidAt != long.MinValue && s.AskAt != long.MinValue &&
+                (Math.Min(s.BidAt, s.AskAt) + StaleQuoteMs) / 60_000L >= s.LastMinute + 1)
+                AddSample(s, s.LastMinute, s.Bid, s.Ask);
             s.Bars = s.Aggs.Select(a => a.Bars()).ToArray();
             s.OneSided = new[] { s.Aggs[0].OneSidedBucketList(), s.Aggs[3].OneSidedBucketList() };
             s.OneSidedM5 = s.Aggs[0].OneSidedBuckets;
             s.Aggs = Array.Empty<NativeTickBarAggregator>();
+            // QUANT m-2: prefix_rows_used is MEASURED on what was actually aggregated / sampled (independent of the ingestion guard)
+            PrefixRowsUsed += s.Bars.Sum(l => (long)l.Count(b => b.OpenUtcMs < From)) + s.SMin.Count(m => m < 0)
+                + s.OneSided.Sum(l => (long)l.Count(x => x.OpenUtcMs < From));
         }
         if (OosRowsSeen != 0) throw new R0Failure("R0_OOS_ROWS_SEEN_NONZERO");
         if (PrefixRowsUsed != 0) throw new R0Failure("R0_PREFIX_ROWS_USED_NONZERO");

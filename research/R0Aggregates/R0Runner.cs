@@ -28,50 +28,11 @@ internal sealed partial class R0Engine
             analyses[s.Name] = a; symJ[s.Name] = a.Block;
             foreach (var r in a.Records) records.Add(r);
         }
-        // correlations (mid log returns of valid windows) per quarter, over ALL symbols
-        var corr = new JsonObject();
-        foreach (var h in new[] { 2, 3, 5 })
-        {
-            var names = ordered.Select(x => x.Name).ToArray(); var n = names.Length;
-            var maps = names.Select(nm => Enumerable.Range(0, 5).Select(p => analyses[nm].Wins[h].Where(w => p == 0 || Pq(w.EndMs - 1) == p).ToDictionary(w => w.OpenMs, w => w.Rmid)).ToArray()).ToArray();
-            var rho = new double[5, n, n]; var np = new int[5, n, n];
-            for (var p = 0; p < 5; p++)
-                for (var i = 0; i < n; i++)
-                    for (var j = i; j < n; j++)
-                    {
-                        var a = new List<double>(); var b = new List<double>();
-                        foreach (var kv in maps[i][p]) if (maps[j][p].TryGetValue(kv.Key, out var y)) { a.Add(kv.Value); b.Add(y); }
-                        var r = a.Count >= MinPairN ? Pearson(a, b) : double.NaN;
-                        rho[p, i, j] = rho[p, j, i] = r; np[p, i, j] = np[p, j, i] = a.Count;
-                    }
-            var byP = new JsonObject();
-            for (var p = 0; p < 5; p++)
-            {
-                var pp = p;
-                byP[PeriodKeys[p]] = new JsonObject
-                {
-                    ["rho"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => Num(rho[pp, i, j]))))),
-                    ["n"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => (JsonNode?)JsonValue.Create(np[pp, i, j]))))),
-                };
-            }
-            JsonArray Across(Func<List<double>, double> f) => Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j =>
-            {
-                var v = Enumerable.Range(1, 4).Select(p => rho[p, i, j]).Where(double.IsFinite).ToList();
-                return v.Count == 0 ? null : Num(f(v));
-            }))));
-            corr[HKeys[h]] = new JsonObject
-            {
-                ["symbols"] = Arr(names.Select(x => (JsonNode?)JsonValue.Create(x))),
-                ["passesMinLot"] = new JsonObject(names.Select(nm => KeyValuePair.Create(nm, (JsonNode?)new JsonObject { ["default"] = analyses[nm].PassDefault, ["expC1"] = analyses[nm].PassExpC1 }))),
-                ["byPeriod"] = byP,
-                ["acrossQuarters"] = new JsonObject
-                {
-                    ["mean"] = Across(v => v.Average()), ["sd"] = Across(v => v.Count > 1 ? Math.Sqrt(v.Sum(x => (x - v.Average()) * (x - v.Average())) / (v.Count - 1)) : double.NaN),
-                    ["min"] = Across(v => v.Min()), ["max"] = Across(v => v.Max()), ["nQuarters"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => (JsonNode?)JsonValue.Create(Enumerable.Range(1, 4).Count(p => double.IsFinite(rho[p, i, j]))))))),
-                },
-                ["minPairN"] = MinPairN,
-            };
-        }
+        // correlations (mid log returns of valid windows) per quarter. QUANT m-5: primary universe = symbols passing the minimum lot
+        // (default or expC1, spec 4.8); the all-symbols matrix is kept, labelled. QUANT M-3: n_pair < 200 => SUPPRESSED_LOW_N.
+        var fundable = ordered.Where(x => analyses[x.Name].PassDefault || analyses[x.Name].PassExpC1).Select(x => x.Name).ToArray();
+        var corr = CorrelationBlock(fundable, analyses, "PASSES_MIN_LOT_DEFAULT_OR_EXPC1");
+        var corrAll = CorrelationBlock(ordered.Select(x => x.Name).ToArray(), analyses, "ALL_SYMBOLS_LABELLED_SECONDARY");
         var tickSyms = ordered.Count(x => x.Source == "TICKS");
         var reasons = new JsonArray();
         if (parityStatus != "IDENTICAL") reasons.Add("PARITY_" + parityStatus);
@@ -107,17 +68,67 @@ internal sealed partial class R0Engine
                 },
                 ["declaredDivergences"] = Arr(DeclaredDivergences.Select(x => (JsonNode?)JsonValue.Create(x))),
             },
-            ["symbols"] = symJ, ["records"] = records, ["correlation"] = corr,
+            ["symbols"] = symJ, ["records"] = records, ["correlation"] = corr, ["correlationAllSymbols"] = corrAll,
             ["gapsToFill"] = Arr(gapsToFill.Select(x => (JsonNode?)x)),
         };
+    }
+
+    public static JsonNode? RhoCell(int n, double rho) => n == 0 ? null : n < MinPairN ? JsonValue.Create("SUPPRESSED_LOW_N") : Num(rho);
+
+    private static JsonObject CorrelationBlock(string[] names, Dictionary<string, SymAnalysis> analyses, string universe)
+    {
+        var corr = new JsonObject { ["universe"] = universe, ["minPairN"] = MinPairN };
+        foreach (var h in new[] { 2, 3, 5 })
+        {
+            var n = names.Length;
+            var maps = names.Select(nm => Enumerable.Range(0, 5).Select(p => analyses[nm].Wins[h].Where(w => p == 0 || Pq(w.EndMs - 1) == p).ToDictionary(w => w.OpenMs, w => w.Rmid)).ToArray()).ToArray();
+            var rho = new double[5, n, n]; var np = new int[5, n, n];
+            for (var p = 0; p < 5; p++)
+                for (var i = 0; i < n; i++)
+                    for (var j = i; j < n; j++)
+                    {
+                        var a = new List<double>(); var b = new List<double>();
+                        foreach (var kv in maps[i][p]) if (maps[j][p].TryGetValue(kv.Key, out var y)) { a.Add(kv.Value); b.Add(y); }
+                        var r = PairRho(a, b);
+                        rho[p, i, j] = rho[p, j, i] = r; np[p, i, j] = np[p, j, i] = a.Count;
+                    }
+            var byP = new JsonObject();
+            for (var p = 0; p < 5; p++)
+            {
+                var pp = p;
+                byP[PeriodKeys[p]] = new JsonObject
+                {
+                    ["rho"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => RhoCell(np[pp, i, j], rho[pp, i, j]))))),
+                    ["n"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => (JsonNode?)JsonValue.Create(np[pp, i, j]))))),
+                };
+            }
+            JsonArray Across(Func<List<double>, double> f) => Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j =>
+            {
+                var v = Enumerable.Range(1, 4).Select(p => rho[p, i, j]).Where(double.IsFinite).ToList();
+                return v.Count == 0 ? null : Num(f(v));
+            }))));
+            corr[HKeys[h]] = new JsonObject
+            {
+                ["symbols"] = Arr(names.Select(x => (JsonNode?)JsonValue.Create(x))),
+                ["passesMinLot"] = new JsonObject(names.Select(nm => KeyValuePair.Create(nm, (JsonNode?)new JsonObject { ["default"] = analyses[nm].PassDefault, ["expC1"] = analyses[nm].PassExpC1 }))),
+                ["byPeriod"] = byP,
+                ["acrossQuarters"] = new JsonObject
+                {
+                    ["mean"] = Across(v => v.Average()), ["sd"] = Across(v => v.Count > 1 ? Math.Sqrt(v.Sum(x => (x - v.Average()) * (x - v.Average())) / (v.Count - 1)) : double.NaN),
+                    ["min"] = Across(v => v.Min()), ["max"] = Across(v => v.Max()), ["nQuarters"] = Arr(Enumerable.Range(0, n).Select(i => (JsonNode?)Arr(Enumerable.Range(0, n).Select(j => (JsonNode?)JsonValue.Create(Enumerable.Range(1, 4).Count(p => double.IsFinite(rho[p, i, j]))))))),
+                },
+                ["minPairN"] = MinPairN,
+            };
+        }
+        return corr;
     }
 
     public static readonly string[] DeclaredDivergences =
     {
         "CLOUD_BARS_ARE_BROKER_BID_TRENDBARS_R0_USES_BID_ASK_TICK_BARS",
-        "TIER_CONVERSION_REPLICATED_CLOUD_FORMULA_NOT_CALLED_CALGO_DEPENDENCY",
+        "TIER_CONVERSION_REPLICA_CLOUD_SOURCE_TEXT_PINNED_NOT_EXECUTED_CALGO",
         "LEVERAGE_TIERS_NOT_COLLECTED_LINEAR_MARGIN_D13",
-        "CORRELATION_MIN_PAIR_N_30",
+        "CORRELATION_MIN_PAIR_N_200_PRIMARY_MIN_LOT_UNIVERSE_ALL_SYMBOLS_SECONDARY",
         "SLIPPAGE_COSTRT_0_5BPS_PER_SIDE_WCL_USES_CORE_ADVERSE_SLIPPAGE",
         "TIME_WEIGHTED_SPREAD_STALE_QUOTE_60MIN_NOT_SAMPLED",
         "EVENT_WEIGHTED_SPREAD_LOG_HISTOGRAM_0_5PCT_ALL_PERIOD_ONLY",
@@ -125,6 +136,11 @@ internal sealed partial class R0Engine
         "FX_QUARTERLY_REFERENCE_MID_NOT_CAUSAL_BID_ASK",
         "TERMS_D13_CURRENT_CAPTURE_PROJECTED_BACKWARD",
         "SESSION_SCHEDULE_D15_NOT_APPLIED_WEEKLY_BLOCKS_OBSERVED_ONLY",
+        "EXPECTED_BLOCKS_D15_NOT_IMPLEMENTED",
+        "DD_BLOCAJ_CORE_A2_FROM_CORE_CONSTANTS_MINIMUMLOTFEASIBILITY_50_53",
+        "MIN_LOT_FEASIBILITY_CHECK_EQUIVALENT_PASSES_MIN_LOT_EXPC1_EMPTY_BOOK",
+        "GAP_LOW_N_WCL_BASIS_MAX_OBSERVED_CLASS_FLOOR_RAW_MAX_UNPUBLISHED",
+        "WCL_CORE_EFFECTIVE_GAP_FLOOR_IDEMPOTENT_OVER_MAX_P99_FLOOR",
         "BAR_DIVERGENCE_LEVEL1_VENDORED_CTRADER_REFERENCE_FA251739_ON_CORE_PORT_BARS",
         "BAR_DIVERGENCE_CLOUD_LIVE_QUOTE_FALLBACK_EXCLUDED",
     };

@@ -17,13 +17,45 @@ internal sealed partial class R0Engine
     private static JsonObject PeriodMap(Func<int, JsonNode?> f) { var o = new JsonObject(); for (var p = 0; p < 5; p++) o[PeriodKeys[p]] = f(p); return o; }
     private static JsonObject KeyMap(string[] keys, Func<int, JsonNode?> f) { var o = new JsonObject(); for (var i = 0; i < keys.Length; i++) o[keys[i]] = f(i); return o; }
     private static double Frac(List<double> v, double thr) => v.Count == 0 ? double.NaN : v.Count(x => Math.Abs(x) > thr) / (double)v.Count;
+    private static readonly string[] AbsBpsKeys = { "5", "10", "20", "35", "50", "100" };
+    private static readonly double[] AbsBps = { 5, 10, 20, 35, 50, 100 };
+    public static readonly decimal[] PGrid = { 300m, 325.18m, 350m, 400m };
+    private static readonly string[] PGridKeys = { "300", "325.18", "350", "400" };
+
+    /// <summary>
+    /// QUANT M-1: gap basis. n &gt;= 30: WCL basis = max(p99, class floor). 0 &lt; n &lt; 30: p99 SUPPRESSED_LOW_N and the basis
+    /// (and gapMaxWithFloor) = max(observed max, class floor), so the published WCL is never below an observed gap; the raw max
+    /// itself stays unpublished. n = 0: class floor.
+    /// </summary>
+    public static (double P99, double MaxObs, double MaxWithFloor, double WclBasis, string P99Status) GapBasis(List<double> pct, double floorPct)
+    {
+        if (pct.Count == 0) return (double.NaN, double.NaN, floorPct, floorPct, "NO_GAPS");
+        var a = pct.ToArray(); Array.Sort(a);
+        var mx = a[^1]; var mwf = Math.Max(mx, floorPct);
+        if (pct.Count < MinCellN) return (double.NaN, mx, mwf, mwf, "SUPPRESSED_LOW_N");
+        var p99 = Quantile(a, 0.99);
+        return (p99, mx, mwf, Math.Max(p99, floorPct), "OK");
+    }
+
+    /// <summary>
+    /// QUANT M-2 / prereg amendment A2 (principal authority): with an empty book at E = P, MinimumLotFeasibility.Check
+    /// (src/Mxm.Core/CleanSlate/MinimumLotFeasibility.cs:50-53, uFactor) admits iff WCL_min &lt;= FactorCapFraction * (E - AdmissionFloorFraction * P),
+    /// i.e. DD = 1 - E/P &lt; DD_blocaj = (1 - AdmissionFloorFraction) - WCL_min / (FactorCapFraction * P) = 0.28 - 2.5 * WCL_min / P.
+    /// Only Core constants are used (no Core function returns this value).
+    /// </summary>
+    public static decimal DdBlocajCore(decimal wclMin, decimal p) =>
+        (1m - NativeContinuousRiskAllocator.AdmissionFloorFraction) - wclMin / (NativeContinuousRiskAllocator.FactorCapFraction * p);
+
+    /// <summary>WCL_min over the factor-cap room at a fresh start (E = P): &gt;= 1 means blocked before the first trade.</summary>
+    public static decimal WclToDdRoomRatio(decimal wclMin, decimal p) =>
+        wclMin / (NativeContinuousRiskAllocator.FactorCapFraction * (p - NativeContinuousRiskAllocator.AdmissionFloorEur(p)));
 
     public SymAnalysis Analyze(SymState s, TermsRow? t, FxRefs fx, Dictionary<string, decimal?[]> refMids, ISet<string> exotic,
         List<JsonObject> gapsToFill)
     {
         var A = new SymAnalysis();
         var refs = refMids[s.Name];
-        var factor = t?.Factor ?? "unknown";
+        var factor = t?.Factor ?? "PENDING_BROKER_COLLECTION";
         var floor = AssetClassGapFloorReadOnly.FloorFor(factor, s.Name);
         var floorPct = (double)floor * 100.0;
 
@@ -91,6 +123,17 @@ internal sealed partial class R0Engine
         var slipRt = (double)(2m * SlipBpsPerSide);
         var crt50 = spP50Bps + (double.IsFinite(commRtBpsMin) ? commRtBpsMin : double.NaN) + slipRt;
         var crt90 = spP90Bps + (double.IsFinite(commRtBpsMin) ? commRtBpsMin : double.NaN) + slipRt;
+        // QUANT m-7: Core adverse slippage variant per side = max(tick, spread p50, MinAdverseSlippageFractionOfPrice * mid) (ContractTermsAuthority.cs:187-188)
+        var slipRtCore = double.NaN;
+        if (refs[0] is decimal mref && mref > 0m && spP50Px[0] is decimal spref)
+        {
+            var tk = t?.PriceDigits is int pdx && pdx is >= 0 and <= 10 ? Pow10Neg(pdx) : 0m;
+            var sl = Math.Max(tk, Math.Max(spref, ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * mref));
+            slipRtCore = (double)(2m * sl / mref * 10_000m);
+        }
+        var crt50Core = spP50Bps + (double.IsFinite(commRtBpsMin) ? commRtBpsMin : double.NaN) + slipRtCore;
+        var crt90Core = spP90Bps + (double.IsFinite(commRtBpsMin) ? commRtBpsMin : double.NaN) + slipRtCore;
+        var validWeeks = new HashSet<string>[6];
 
         for (var h = 0; h < 6; h++)
         {
@@ -127,6 +170,7 @@ internal sealed partial class R0Engine
                 wj[kv.Key] = new JsonObject { ["valid"] = kv.Value[0], ["nonAdjacentIncluded"] = kv.Value[1], ["closureExcluded"] = kv.Value[2],
                     ["gapFlag"] = (kv.Value[3] & 2) != 0 ? "NON_WEEKEND_CLOSURE" : (kv.Value[3] & 1) != 0 ? "WEEKEND_ONLY" : "NONE" };
             weeklyJ[HKeys[h]] = wj;
+            validWeeks[h] = weekly.Where(kv => kv.Value[0] > 0).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
         }
 
         // ---------------- gaps (M5 silences > 1h)
@@ -140,10 +184,8 @@ internal sealed partial class R0Engine
             gapEv.Add((pct, TouchesSaturday(g.Start, g.End), g.End));
         }
         var allPct = gapEv.Select(x => x.Pct).ToList();
-        double gapP99 = allPct.Count >= MinCellN ? Q(allPct, 0.99) : double.NaN;
-        double gapMaxObs = allPct.Count > 0 ? allPct.Max() : double.NaN;
-        var gapMaxWithFloor = double.IsFinite(gapMaxObs) ? Math.Max(gapMaxObs, floorPct) : floorPct;
-        var wclGapPct = double.IsFinite(gapP99) ? Math.Max(gapP99, floorPct) : floorPct;
+        var gb = GapBasis(allPct, floorPct);
+        double gapP99 = gb.P99, gapMaxObs = gb.MaxObs, gapMaxWithFloor = gb.MaxWithFloor, wclGapPct = gb.WclBasis;
         JsonObject GapCell(List<double> v) => new()
         {
             ["n"] = v.Count,
@@ -162,8 +204,10 @@ internal sealed partial class R0Engine
             ["gapFloorSource"] = AssetClassGapFloorReadOnly.SourceFile + ":" + AssetClassGapFloorReadOnly.SourceLinesDefaults,
             ["gapP99Pct"] = Num(gapP99),
             ["gapMaxObserved"] = allPct.Count >= MinCellN ? Num(gapMaxObs) : (allPct.Count == 0 ? null : JsonValue.Create("SUPPRESSED_LOW_N")),
-            ["gapMaxWithFloor"] = allPct.Count >= MinCellN || allPct.Count == 0 ? Num(gapMaxWithFloor) : Num(Math.Max(floorPct, double.IsFinite(gapP99) ? gapP99 : floorPct)),
+            ["gapP99Status"] = gb.P99Status,
+            ["gapMaxWithFloor"] = Num(gapMaxWithFloor),
             ["wclGapBasisPct"] = Num(wclGapPct),
+            ["wclGapBasisRule"] = gb.P99Status == "OK" ? "MAX_P99_CLASS_FLOOR" : gb.P99Status == "SUPPRESSED_LOW_N" ? "MAX_OBSERVED_CLASS_FLOOR_LOW_N" : "CLASS_FLOOR_NO_GAPS",
             ["byType"] = KeyMap(types, ti => PeriodMap(p => GapCell(gapEv.Where(g => (ti == 0 || (ti == 2) == g.Weekend) && (p == 0 || Pq(g.End - 1) == p)).Select(g => g.Pct).ToList()))),
             ["perIsoWeek"] = new JsonObject(perWeek.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode?)new JsonObject { ["n"] = kv.Value.Count, ["countGt"] = KeyMap(GapThrKeys, k => kv.Value.Count(x => x > GapThr[k])) }))),
             ["weeklyCountGt"] = KeyMap(GapThrKeys, k => Num(allPct.Count(x => x > GapThr[k]) / (double)nWeeks)),
@@ -238,13 +282,15 @@ internal sealed partial class R0Engine
                 };
             }
             swap["tripleWeekday"] = c.TripleSwapWeekday; swap["chargeWeekends"] = c.ChargeSwapAtWeekends;
+            swap["calculationType"] = c.SwapCalculationType; swap["longRaw"] = c.LongSwap is decimal lsr ? Num(lsr) : null; swap["shortRaw"] = c.ShortSwap is decimal ssr ? Num(ssr) : null;
             swap["swapTimeUtcMinute"] = c.SwapTimeUtcMinute; swap["swapPeriodHours"] = c.SwapPeriodHours; swap["projection"] = "D13_CURRENT_TERMS_PROJECTED";
             var gapW = (decimal)(wclGapPct / 100.0); var gapMaxW = (decimal)(gapMaxWithFloor / 100.0);
             for (var h = 0; h < 6; h++)
             {
                 var sigma = sigmaAnnual[h];
                 var vols = new JsonArray(); JsonObject pass = new() { ["default"] = false, ["expC1"] = false };
-                JsonObject dd = new() { ["0.72"] = null, ["0.701"] = null };
+                JsonObject dd = new() { ["0.72"] = null, ["0.701"] = null, ["ddBlocajCore"] = null, ["ddBlocajCoreByP"] = null, ["wclToDdRoomRatio"] = null, ["wclMinEur"] = null };
+                var mlf = "NOT_EVALUATED";
                 foreach (var u in units)
                 {
                     var cq = commByU[u];
@@ -263,7 +309,14 @@ internal sealed partial class R0Engine
                         var pd2 = mm <= DefaultMaxMargin && wmin <= DefaultMaxWcl;
                         var pe = wmin <= ExpC1MaxWcl && mm <= ExpC1MaxMargin;
                         pass = new JsonObject { ["default"] = pd2, ["expC1"] = pe };
-                        dd = new JsonObject { ["0.72"] = Num((1 - 0.72) - (double)(wmin / Cap)), ["0.701"] = Num((1 - 0.701) - (double)(wmin / Cap)) };
+                        dd = new JsonObject
+                        {
+                            ["0.72"] = Num((1 - 0.72) - (double)(wmin / Cap)), ["0.701"] = Num((1 - 0.701) - (double)(wmin / Cap)),
+                            ["ddBlocajCore"] = Num(DdBlocajCore(wmin, Cap)),
+                            ["ddBlocajCoreByP"] = KeyMap(PGridKeys, i => Num(DdBlocajCore(wmin, PGrid[i]))),
+                            ["wclToDdRoomRatio"] = Num(WclToDdRoomRatio(wmin, Cap)), ["wclMinEur"] = Num(wmin),
+                        };
+                        mlf = pe ? "FEASIBLE_AT_MIN_LOT" : "REJECT_AT_MIN_LOT";
                         if (h == 2) { A.PassDefault = pd2; A.PassExpC1 = pe; }
                     }
                 }
@@ -273,6 +326,24 @@ internal sealed partial class R0Engine
                     ["sigma"] = Num(sigma),
                     ["stopDistancePx"] = KeyMap(StopKeys, k => double.IsFinite(sigma) ? Num((decimal)(StopMult[k] * sigma) * mid0) : null),
                     ["volumes"] = vols, ["passesMinLot"] = pass, ["ddEffAtMinLot"] = dd,
+                    ["minLotFeasibilityCheckEquivalent"] = mlf,
+                };
+            }
+            // QUANT deviation 2: recompute WCL (H1, min lot, 1 sigma) with the RAW declared gap = p99; Core applies the class floor
+            // (EffectiveGapFraction = max(declared, floor)), so the difference to the published WCL must be exactly 0 when n >= 30.
+            JsonObject dev2;
+            {
+                var u0 = c.MinimumUnits; var cq0 = commByU.TryGetValue(u0, out var q0) ? q0 : null; var sg1 = sigmaAnnual[2];
+                decimal? wPub = double.IsFinite(sg1) && cq0 is not null ? Wcl(t, s.Name, mid0, rate, u0, sg1, gapW, spx, cq0) : null;
+                decimal? wRaw = double.IsFinite(sg1) && cq0 is not null && double.IsFinite(gapP99) ? Wcl(t, s.Name, mid0, rate, u0, sg1, (decimal)(gapP99 / 100.0), spx, cq0) : null;
+                decimal? wMax = double.IsFinite(sg1) && cq0 is not null ? Wcl(t, s.Name, mid0, rate, u0, sg1, gapMaxW, spx, cq0) : null;
+                dev2 = new JsonObject
+                {
+                    ["gapP99Pct"] = Num(gapP99), ["gapFloorPct"] = Num(floorPct), ["wclGapBasisPct"] = Num(wclGapPct), ["gapP99Status"] = gb.P99Status,
+                    ["floorActive"] = double.IsFinite(gapP99) ? gapP99 < floorPct : null,
+                    ["wclMinLotH1PublishedEur"] = Num(wPub), ["wclMinLotH1RawP99Eur"] = Num(wRaw),
+                    ["rawP99MinusPublishedEur"] = wPub is decimal a1 && wRaw is decimal b1 ? Num(b1 - a1) : null,
+                    ["gapMaxMinusPublishedEur"] = wPub is decimal a2 && wMax is decimal b2 ? Num(b2 - a2) : null,
                 };
             }
             econ = new JsonObject
@@ -285,6 +356,7 @@ internal sealed partial class R0Engine
                 ["volumeGrid"] = grid, ["volumesAtMarginPctOf300"] = atPct, ["byH"] = byHJ,
                 ["passesMinLot"] = new JsonObject { ["default"] = A.PassDefault, ["expC1"] = A.PassExpC1, ["basis"] = "H1_STOP_1SIGMA_ANNUAL_REF_GAP_MAX_P99_FLOOR" },
                 ["tieredMarginMinLotEur"] = Num(tiered0),
+                ["deviation2"] = dev2,
             };
         }
         else
@@ -302,7 +374,7 @@ internal sealed partial class R0Engine
 
         A.Block = new JsonObject
         {
-            ["assetClass"] = t?.AssetClass ?? "unknown", ["factor"] = factor, ["source"] = s.Source,
+            ["assetClass"] = t?.AssetClass ?? "PENDING_BROKER_COLLECTION", ["factor"] = factor, ["source"] = s.Source,
             ["spreadWeighting"] = s.Source == "TICKS" ? "TIME_WEIGHTED_1MIN_LAST_QUOTE" : "M5_EDGE_SAMPLE",
             ["universeStatus"] = exotic.Contains(s.Name) ? "EXCLUDED_EXOTIC_PREREG_S2" : "INCLUDED",
             ["termsStatus"] = termsStatus, ["fxStatus"] = fxStatus, ["tierStatus"] = tierStatus,
@@ -312,6 +384,8 @@ internal sealed partial class R0Engine
                 ["barsM5"] = m5.Count, ["oneSidedBucketsM5"] = s.OneSidedM5,
                 ["firstBarDateUtc"] = m5.Count > 0 ? DateOf(firstBar) : null, ["lastBarDateUtc"] = m5.Count > 0 ? DateOf(lastBar) : null,
                 ["maxSilenceHours"] = Num(maxSil / 3_600_000.0), ["coverageStatus"] = complete ? "COMPLETE" : "INCOMPLETE",
+                ["edgeStatus"] = s.Source == "TICKS" ? "NOT_APPLICABLE" : complete ? "EDGE_COMPLETE" : "EDGE_PARTIAL",
+                ["weeksAllHValid"] = validWeeks.Aggregate((x, y) => x.Intersect(y, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal)).Count,
             },
             ["refPriceByQuarter"] = PeriodMap(p => Num(refs[p])),
             ["sigmaByQuarter"] = sigJ,
@@ -322,6 +396,9 @@ internal sealed partial class R0Engine
                 ["spreadP50Bps"] = Num(spP50Bps), ["spreadP90Bps"] = Num(spP90Bps), ["commRtBps"] = Num(commRtBpsMin), ["slipRtBps"] = Num(slipRt),
                 ["crt50Bps"] = Num(crt50), ["crt90Bps"] = Num(crt90), ["commSource"] = "CORE_NATIVE_BROKER_COSTS_MIN_LOT_ANNUAL_REF",
                 ["slipSource"] = "PREREG_S4_WAVE2_CANONICAL_0_5_BPS_PER_SIDE",
+                ["slipRtBpsCore"] = Num(slipRtCore), ["crt50BpsCore"] = Num(crt50Core), ["crt90BpsCore"] = Num(crt90Core),
+                ["slipSourceCore"] = "CORE_ADVERSE_SLIPPAGE_MAX_TICK_SPREAD_P50_2E5_MID",
+                ["spreadTimeFracGt25Bps"] = Num(Frac(byPeriod[0].Item1, 25)), ["spreadTimeFracGt50Bps"] = Num(Frac(byPeriod[0].Item1, 50)),
             },
             ["spread"] = new JsonObject { ["timeWeighted"] = tw, ["eventWeighted"] = ev },
             ["economics"] = econ,
@@ -350,7 +427,14 @@ internal sealed partial class R0Engine
                 ["symbol"] = s.Name, ["H"] = HKeys[h], ["n"] = abs.Count, ["absRet"] = absRet,
                 ["ret"] = new JsonObject { ["mean"] = Num(ms.Item1), ["sd"] = Num(ms.Item2) },
                 ["fracAbsRetGtKxCostRt"] = KeyMap(KCostKeys, k => ok && double.IsFinite(crt50) ? Num(Frac(allMid, KCost[k] * crt50)) : null),
-                ["costRtBps"] = new JsonObject { ["spread"] = Num(spP50Bps), ["commission"] = Num(commRtBpsMin), ["slippage"] = Num(slipRt), ["total"] = Num(crt50) },
+                ["costRtBps"] = new JsonObject { ["spread"] = Num(spP50Bps), ["commission"] = Num(commRtBpsMin), ["slippage"] = Num(slipRt), ["total"] = Num(crt50),
+                    ["slippageCore"] = Num(slipRtCore), ["totalCore"] = Num(crt50Core) },
+                ["fracAbsGtBps"] = KeyMap(AbsBpsKeys, k => ok ? Num(Frac(allMid, AbsBps[k])) : null),
+                ["fracExecPositive"] = new JsonObject
+                {
+                    ["long"] = ok ? Num(A.Wins[h].Count(w => w.Rl > 0) / (double)A.Wins[h].Count) : null,
+                    ["short"] = ok ? Num(A.Wins[h].Count(w => w.Rs > 0) / (double)A.Wins[h].Count) : null,
+                },
                 ["spreadBpsByHourUtc"] = KeyMap(Enumerable.Range(0, 24).Select(x => x.ToString("D2", CultureInfo.InvariantCulture)).ToArray(), x => Q5Obj(byHour[x].Item1)),
                 ["spreadBpsBySession"] = KeyMap(Sessions, se => Q5Obj(bySess[se, 0].Item1)),
                 ["swapPerNight"] = new JsonObject

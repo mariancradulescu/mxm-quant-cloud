@@ -151,11 +151,59 @@ internal static class SelfTest
         var m15 = (JsonObject)eu["returns"]!["M15"]!;
         Check(m15["nClosureExcluded"]!.GetValue<int>() >= 1, "closure_exclusion_m15");
         Check(eu["gaps"]!["byType"]!["OVERNIGHT"]!["ALL"]!["max"]?.GetValue<string>() == "SUPPRESSED_LOW_N", "gap_low_n_suppressed");
+        var gj = (JsonObject)eu["gaps"]!;
+        Check(gj["gapP99Status"]!.GetValue<string>() == "SUPPRESSED_LOW_N" && gj["gapP99Pct"] is null &&
+              gj["wclGapBasisPct"]!.GetValue<double>() == gj["gapMaxWithFloor"]!.GetValue<double>() &&
+              gj["gapMaxWithFloor"]!.GetValue<double>() >= gj["gapFloorPct"]!.GetValue<double>(), "gap_low_n_published_basis");
+        var ddj = eu["economics"]!["byH"]!["H1"]!["ddEffAtMinLot"]!;
+        Check(Math.Abs(ddj["ddBlocajCore"]!.GetValue<double>() - (0.28 - 2.5 * ddj["wclMinEur"]!.GetValue<double>() / 300.0)) < 1e-5, "dd_blocaj_core_published");
+        Check(outA["correlation"]!["universe"]!.GetValue<string>() == "PASSES_MIN_LOT_DEFAULT_OR_EXPC1" &&
+              outA["correlationAllSymbols"]!["H1"]!["symbols"]!.AsArray().Count == 2, "correlation_universes");
 
         // 7. HF7 quantile, Core constants, tier conversion reconciliation, gap floors
         Check(Math.Abs(R0Stats.Quantile(Enumerable.Range(1, 10).Select(x => (double)x).ToArray(), 0.25) - 3.25) < 1e-12, "hf7_quantile");
         Check(R0Engine.DefaultMaxMargin == 105m && R0Engine.DefaultMaxWcl == 13.5m && R0Engine.ExpC1MaxWcl == 33.6m && R0Engine.ExpC1MaxMargin == 150m, "min_lot_limits");
-        Check(CloudTierConversion.VolumeThresholdEur(1_000_000m, 0.92m) == 920_000m && CloudTierConversion.VolumeThresholdEur(250_000m, 1m / 1.0850m) == 250_000m / 1.0850m, "tier_conversion_reconciliation");
+        // QUANT m-4: replica self-consistency + Cloud's <= 0 rejection (Cloud source text pinned by the Python test, not executed)
+        Check(CloudTierConversion.VolumeThresholdEur(1_000_000m, 0.92m) == 920_000m && CloudTierConversion.VolumeThresholdEur(250_000m, 1m / 1.0850m) == 250_000m / 1.0850m &&
+              CloudTierConversion.VolumeThresholdEur(0m, 0.92m) is null && CloudTierConversion.VolumeThresholdEur(-5m, 0.92m) is null &&
+              CloudTierConversion.VolumeThresholdEur(decimal.MaxValue, 2m) is null, "tier_conversion_replica_self_consistency");
+
+        // 8. QUANT M-1: low-n gap basis never below the observed max (1 <= n <= 29, observed > class floor)
+        var lowN = new List<double> { 0.4, 0.9, 3.7, 1.2, 0.3 };
+        var gbl = R0Engine.GapBasis(lowN, 2.0);
+        Check(gbl.P99Status == "SUPPRESSED_LOW_N" && double.IsNaN(gbl.P99) && gbl.WclBasis == 3.7 && gbl.MaxWithFloor == 3.7, "gap_low_n_basis_max_observed");
+        var gblLow = R0Engine.GapBasis(new List<double> { 0.4, 0.9 }, 2.0);
+        Check(gblLow.WclBasis == 2.0 && gblLow.MaxWithFloor == 2.0 && R0Engine.GapBasis(new List<double>(), 2.0).P99Status == "NO_GAPS", "gap_low_n_basis_floor_when_below");
+        var many = Enumerable.Range(1, 40).Select(i => i * 0.1).ToList();
+        var gbm = R0Engine.GapBasis(many, 2.0);
+        Check(gbm.P99Status == "OK" && Math.Abs(gbm.P99 - R0Stats.Quantile(many.ToArray(), 0.99)) < 1e-12 && gbm.WclBasis == Math.Max(gbm.P99, 2.0), "gap_basis_n_ge_30");
+
+        // 9. QUANT deviation 2: WCL recomputed with the RAW gap = p99 equals the published WCL (basis max(p99, floor)) when p99 >= floor,
+        //    and Core's EffectiveGapFraction makes a raw p99 below the floor collapse to the floor (idempotent, no double counting)
+        var fxr = new FxRefs(new Dictionary<string, decimal?[]>(StringComparer.Ordinal) { ["EURUSD"] = new decimal?[] { 1.1m, 1.1m, 1.1m, 1.1m, 1.1m } });
+        var tEu = SyntheticTerms()["EURUSD"]; var rateEu = fxr.Rate("USD", 0)!.Value;
+        var cqEu = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m).Commission(tEu, fxr, 0, 1.09995m, 1.10005m, 1000m, out _)!;
+        decimal? W(decimal g) => R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, g, 0.0001m, cqEu);
+        var p99Hi = (decimal)(gbm.P99 / 100.0); var basisHi = (decimal)(gbm.WclBasis / 100.0);
+        Check(W(p99Hi) is decimal w1 && W(basisHi) is decimal w2 && w1 - w2 == 0m && W(0.01m) == W(0.02m) && W(0.03m) > W(0.02m), "deviation2_raw_p99_diff_zero");
+
+        // 10. QUANT M-2: DD_blocaj A2 = 0.28 - 2.5 * WCL_min / P through Core constants (independent literal oracle here)
+        Check(R0Engine.DdBlocajCore(13.5m, 300m) == 0.28m - 2.5m * 13.5m / 300m && R0Engine.DdBlocajCore(33.6m, 300m) == 0m &&
+              R0Engine.WclToDdRoomRatio(33.6m, 300m) == 1m, "dd_blocaj_core_a2");
+
+        // 11. QUANT M-3 / spec M18: correlations need n_pair >= 200
+        var ra = Enumerable.Range(0, 250).Select(i => Math.Sin(i * 0.37)).ToList(); var rb = ra.Select((x, i) => x + 0.1 * Math.Cos(i)).ToList();
+        Check(R0Stats.MinPairN == 200 && double.IsNaN(R0Stats.PairRho(ra.Take(199).ToList(), rb.Take(199).ToList())) &&
+              double.IsFinite(R0Stats.PairRho(ra.Take(200).ToList(), rb.Take(200).ToList())) &&
+              R0Engine.RhoCell(199, 0.5)!.GetValue<string>() == "SUPPRESSED_LOW_N" && R0Engine.RhoCell(0, double.NaN) is null, "correlation_min_pair_200");
+
+        // 12. QUANT m-1 / m-2: last minute sampled; prefix_rows_used measured on aggregated data
+        var e5 = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m); var s5 = e5.AddSymbol("EURUSD", "TICKS");
+        e5.OnTick(s5, R0Engine.DevFromMs - 30_000L, 0, 110000);
+        e5.OnTick(s5, R0Engine.DevFromMs + 1_000L, 0, 110000); e5.OnTick(s5, R0Engine.DevFromMs + 2_000L, 1, 110010);
+        e5.OnTick(s5, R0Engine.DevFromMs + 61_000L, 0, 110000); e5.OnTick(s5, R0Engine.DevFromMs + 62_000L, 1, 110020);
+        e5.FinishIngestion();
+        Check(s5.SMin.Count == 2 && s5.SMin[1] == 1 && e5.PrefixRowsUsed == 0 && e5.PreWindowRowsSkipped == 1, "last_minute_sampled_prefix_measured");
         Check(AssetClassGapFloorReadOnly.FxFloor == 0.020m && AssetClassGapFloorReadOnly.IndexFloor == 0.025m && AssetClassGapFloorReadOnly.MetalFloor == 0.030m &&
               AssetClassGapFloorReadOnly.EnergyFloor == 0.030m && AssetClassGapFloorReadOnly.EquityFloor == 0.030m && AssetClassGapFloorReadOnly.CryptoFloor == 0.050m, "gap_floors");
         Check(AssetClassGapFloorReadOnly.FloorFor("fx", "EURUSD") == 0.020m, "gap_floor_classifier");

@@ -5,7 +5,10 @@ internal static class R0Stats
     public static readonly double[] Q9 = { 0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99 };
     public static readonly double[] Q5 = { 0.50, 0.75, 0.90, 0.95, 0.99 };
     public const int MinCellN = 30;
-    public const int MinPairN = 30;
+    public const int MinPairN = 200; // QUANT M-3 decision: spec section 9 threshold; n < 200 => SUPPRESSED_LOW_N
+
+    /// <summary>Pair correlation published only when n_pair &gt;= MinPairN (spec M18).</summary>
+    public static double PairRho(List<double> a, List<double> b) => a.Count >= MinPairN ? Pearson(a, b) : double.NaN;
 
     /// <summary>Hyndman-Fan type 7 (numpy default) on an ascending array.</summary>
     public static double Quantile(double[] sorted, double p)

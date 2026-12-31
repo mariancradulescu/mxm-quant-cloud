@@ -11,6 +11,7 @@ Economic authority is Mxm.Core (via research/R0Aggregates). Python here only sta
 """
 from __future__ import annotations
 
+import time
 import argparse
 import hashlib
 import json
@@ -214,7 +215,9 @@ def first_diff_line(a: Path, b: Path) -> int:
 
 
 def bar_parity(tick_file: Path, symbols: list, scratch: Path, tool: Path = TOOL_DLL) -> dict:
-    """GATE: Python aggregate_ticks and the Core port must emit byte-identical H1 and M5 CSVs."""
+    """GATE: Python aggregate_ticks and the Core port must emit byte-identical H1 and M5 CSVs, on exactly the 13 tick symbols."""
+    if len(symbols) != 13 or len(set(symbols)) != 13:
+        raise SystemExit("MXM_R0_PARITY_SYMBOLS_NOT_13")
     from research.mxm_wave2_custody_eval import aggregate_ticks
     py_h1, py_m5, cs_h1, cs_m5 = (scratch / n for n in ("py_h1.csv", "py_m5.csv", "cs_h1.csv", "cs_m5.csv"))
     aggregate_ticks([tick_file], list(symbols), py_h1, py_m5)
@@ -266,6 +269,8 @@ def code_provenance() -> dict:
 def evaluate(work: Path, out_dir: Path, tool: Path = TOOL_DLL, require_isolation: bool = True) -> int:
     if require_isolation:
         assert_no_network()
+    t_start = time.monotonic()
+    _reference()  # QUANT deviation 1 (a): reference pin fa251739 verified at run time, before any work
     from research.mxm_wave2_custody_eval import ANNUAL_SYMBOLS, _load_and_verify_supplemental_manifest, safe_rel
     plain = work / "plain"
     scratch = work / "r0-scratch"
@@ -277,6 +282,7 @@ def evaluate(work: Path, out_dir: Path, tool: Path = TOOL_DLL, require_isolation
     if sm is None or sm.get("oosRowsSeen") != 0:
         raise SystemExit("MXM_R0_SUPPLEMENTAL_MANIFEST_REQUIRED")
     parity = bar_parity(tick_file, list(ANNUAL_SYMBOLS), scratch, tool)
+    t_parity = time.monotonic()
     terms = scratch / "terms.normalized.json"
     terms_sha = build_terms(plain, sm, terms)
     bar_sources = []
@@ -305,15 +311,21 @@ def evaluate(work: Path, out_dir: Path, tool: Path = TOOL_DLL, require_isolation
     write_json(plan_path, plan)
     agg_tmp = scratch / AGG_NAME
     run_tool(["aggregate", "--plan", str(plan_path), "--out", str(agg_tmp)], scratch, tool)
+    t_agg = time.monotonic()
     doc = json.loads(agg_tmp.read_text(encoding="utf-8"))
     doc["barDivergence"] = bar_divergence(div_dir, terms, sorted(doc["symbols"]), list(ANNUAL_SYMBOLS))
     shutil.rmtree(div_dir, ignore_errors=True)  # private bars/spreads: never leave the scratch
+    t_div = time.monotonic()
+    finalize(doc, {"paritySeconds": t_parity - t_start, "aggregateSeconds": t_agg - t_parity, "divergenceSeconds": t_div - t_agg,
+                   "totalSeconds": t_div - t_start})
     validate(doc)
     write_json(agg_tmp, doc)
     out_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(agg_tmp, out_dir / AGG_NAME)
     write_json(out_dir / RECEIPT_NAME, receipt(doc, sha256_file(out_dir / AGG_NAME)))
-    return 0 if doc["usableForR0"] else 4
+    if not doc["usableForR0"]:
+        return 4
+    return 0 if doc["acceptance"]["pass"] else 5
 
 
 # ---------------------------------------------------------------------------------------------- barDivergence (Level 1)
@@ -406,23 +418,75 @@ def bar_divergence(div_dir: Path, terms: Path, symbols: list, tick_symbols: list
     return doc
 
 
+# ---------------------------------------------------------------------------------------------- QUANT section 7 acceptance
+RUNTIME_LIMIT_SECONDS = 180 * 60
+EXPECTED_SYMBOLS, EXPECTED_TICK_SYMBOLS, EXPECTED_RECORDS = 38, 13, 228
+ACCEPTANCE_MANUAL = ["RUN_ATTEMPT_1_AND_FIXED_PLAN_WORKFLOW_GATED", "CHECK_TREE_ENFORCED_BY_WORKFLOW_AFTER_SUMS",
+                     "GIT_HEAD_EQUALS_AUDITED_MERGED_COMMIT", "DEVIATION2_AND_LOW_N_GAP_REVIEW", "RESTORE_STEP_DURATION_FROM_WORKFLOW_LOG"]
+
+
+def acceptance(doc: dict) -> dict:
+    """QUANT review of #1310, section 7: every criterion that can be decided from the document itself (single run, then STOP)."""
+    syms = doc.get("symbols") or {}
+    recs = doc.get("records") or []
+    par = (doc.get("provenance") or {}).get("parity") or {}
+    names = list(syms)
+    src = {s: b.get("source") for s, b in syms.items()}
+    rt = doc.get("runtime") or {}
+    checks = {
+        "parityIdentical13": doc.get("parityStatus") == "IDENTICAL" and par.get("symbols") == 13 and par.get("h1Sha256Py") == par.get("h1Sha256Cs")
+                             and par.get("m5Sha256Py") == par.get("m5Sha256Cs") and bool(par.get("h1Sha256Py")) and bool(par.get("m5Sha256Py")),
+        "usableForR0": doc.get("usableForR0") is True and doc.get("usableForR0Reasons") == [],
+        "oosPrefixZero": doc.get("oos_rows_seen") == 0 and doc.get("prefix_rows_used") == 0
+                         and all(r.get("oos_rows_seen") == 0 and r.get("prefix_rows_used") == 0 for r in recs),
+        "symbols38": len(names) == EXPECTED_SYMBOLS and sum(1 for v in src.values() if v == "TICKS") == EXPECTED_TICK_SYMBOLS
+                     and sum(1 for v in src.values() if v == "M5_EDGE_SAMPLE") == EXPECTED_SYMBOLS - EXPECTED_TICK_SYMBOLS,
+        "records228": len(recs) == EXPECTED_RECORDS,
+        "sourceCoherent": all(b.get("spreadWeighting") == ("TIME_WEIGHTED_1MIN_LAST_QUOTE" if b.get("source") == "TICKS" else "M5_EDGE_SAMPLE")
+                              for b in syms.values()) and all(r.get("source") == src.get(r.get("symbol")) for r in recs),
+        "equitiesEnergyPresent": any(n.endswith(".US") for n in names) and "SpotBrent" in names and "SpotCrude" in names
+                                 and any(n.startswith("NatGas") for n in names),
+        "pinNegativeControlPassed": ((doc.get("provenance") or {}).get("data") or {}).get("pinNegativeControl") == "PASSED",
+        "referenceSha": (doc.get("barDivergence") or {}).get("referenceSha256") == REFERENCE_SHA256
+                        and (doc.get("barDivergence") or {}).get("implementation") == "VENDORED_CTRADER_REFERENCE_ON_CORE_PORT_BARS"
+                        and set((doc.get("barDivergence") or {}).get("symbols") or {}) == set(names),
+        "runtimeWithin180Min": isinstance(rt.get("totalSeconds"), int) and rt["totalSeconds"] <= RUNTIME_LIMIT_SECONDS,
+        "sizeWithin40MiB": len(json.dumps(doc, separators=(",", ":")).encode()) <= MAX_BYTES,
+        "termsPendingNeverUnknown": all(b.get("assetClass") != "unknown" and b.get("factor") != "unknown"
+                                        and (b.get("termsStatus") in ("CAPTURED", "PENDING_BROKER_COLLECTION") or str(b.get("termsStatus", "")).startswith("COMMISSION_"))
+                                        for b in syms.values()),
+        "gitHeadCommitRecorded": bool(re.fullmatch(r"[0-9a-f]{40}", str(((doc.get("provenance") or {}).get("code") or {}).get("gitHeadCommit", "")))),
+    }
+    return {"criteria": "QUANT_REVIEW_PR1310_S7", "checks": checks, "pass": all(checks.values()), "manual": list(ACCEPTANCE_MANUAL)}
+
+
+def finalize(doc: dict, timings: dict) -> dict:
+    doc["runtime"] = {k: int(round(v)) for k, v in timings.items()}
+    doc["runtime"]["limitSeconds"] = RUNTIME_LIMIT_SECONDS
+    doc["acceptance"] = {"criteria": "QUANT_REVIEW_PR1310_S7", "checks": {}, "pass": False, "manual": []}  # size is measured with the block present
+    doc["acceptance"] = acceptance(doc)
+    return doc
+
+
 def receipt(doc: dict, sha: str) -> dict:
     return {"schema": RECEIPT_SCHEMA, "aggregatesSha256": sha, "oos_rows_seen": doc["oos_rows_seen"],
             "prefix_rows_used": doc["prefix_rows_used"], "parityStatus": doc["parityStatus"], "usableForR0": doc["usableForR0"],
-            "symbols": len(doc["symbols"]), "records": len(doc["records"]), "barDivergenceSchema": doc["barDivergence"]["schema"]}
+            "symbols": len(doc["symbols"]), "records": len(doc["records"]), "barDivergenceSchema": doc["barDivergence"]["schema"],
+            "acceptancePass": doc["acceptance"]["pass"]}
 
 
 # ---------------------------------------------------------------------------------------------- validation
 TOP_KEYS = {"schema", "schemaVersion", "generatedBy", "readOnly", "ordersPlaced", "rawBarsPublished", "rawTicksPublished",
             "oos_rows_seen", "prefix_rows_used", "preWindowRowsSkipped", "parityStatus", "usableForR0", "usableForR0Reasons",
-            "barDivergence", "window", "rules", "spreadWeighting", "provenance", "symbols", "records", "correlation", "gapsToFill"}
+            "barDivergence", "window", "rules", "spreadWeighting", "provenance", "symbols", "records", "correlation", "gapsToFill",
+            "correlationAllSymbols", "runtime", "acceptance"}
 SYMBOL_KEYS = {"assetClass", "factor", "source", "spreadWeighting", "universeStatus", "termsStatus", "fxStatus", "tierStatus", "coverage",
                "refPriceByQuarter", "sigmaByQuarter", "returns", "costThresholds", "costRt", "spread", "economics", "passesMinLot",
                "passesMinLotByH", "gaps", "weekly"}
 PREREG_S9_KEYS = {"n", "absRet", "ret", "fracAbsRetGtKxCostRt", "costRtBps", "spreadBpsByHourUtc", "spreadBpsBySession", "swapPerNight",
                   "volumes", "volumesAtMarginPctOf300", "gapFloorPct", "gaps", "oos_rows_seen"}
 RECORD_KEYS = PREREG_S9_KEYS | {"symbol", "H", "prefix_rows_used", "spreadWeighting", "source", "passesMinLot", "refPriceByQuarter",
-                                "sigmaByQuarter", "gapMaxObserved", "gapMaxWithFloor"}
+                                "sigmaByQuarter", "gapMaxObserved", "gapMaxWithFloor", "fracAbsGtBps", "fracExecPositive"}
 H_KEYS = {"M15", "M30", "H1", "H4", "H8", "D1"}
 FORBIDDEN_KEYS = {"bars", "ticks", "rows", "timeline", "series", "openMs", "open_ms", "bid", "ask", "prices", "trades", "orders"}
 _SYMBOL = re.compile(r"^[A-Za-z0-9.\-]{2,16}$")
@@ -542,6 +606,24 @@ def validate(doc: dict, raw_size: int | None = None) -> None:
     if not isinstance(bd, dict) or bd.get("schema") != "mxm.d31.barDivergence.level1.v1" or bd.get("suppressionPolicy") != SUPPRESSION_POLICY             or bd.get("referenceSha256") != REFERENCE_SHA256 or set(bd.get("symbols", {})) != set(syms):
         _fail("BAR_DIVERGENCE", "$.barDivergence")
     _check_suppression(bd, "$.barDivergence")
+    acc = doc["acceptance"]
+    if not isinstance(acc, dict) or set(acc) != {"criteria", "checks", "pass", "manual"} or acc["criteria"] != "QUANT_REVIEW_PR1310_S7" \
+            or acc != acceptance(doc):
+        _fail("ACCEPTANCE", "$.acceptance")
+    rt = doc["runtime"]
+    if not isinstance(rt, dict) or rt.get("limitSeconds") != RUNTIME_LIMIT_SECONDS or not all(isinstance(v, int) and v >= 0 for v in rt.values()):
+        _fail("RUNTIME", "$.runtime")
+    for key in ("correlation", "correlationAllSymbols"):
+        c = doc[key]
+        if not isinstance(c, dict) or c.get("minPairN") != 200:
+            _fail("CORRELATION_MIN_PAIR_N", "$." + key)
+    for s, blk in syms.items():
+        g = blk["gaps"]
+        if g.get("gapP99Status") not in ("OK", "SUPPRESSED_LOW_N", "NO_GAPS") or not isinstance(g.get("wclGapBasisPct"), (int, float)) \
+                or not isinstance(g.get("gapMaxWithFloor"), (int, float)) or g["wclGapBasisPct"] < g["gapFloorPct"] or g["gapMaxWithFloor"] < g["gapFloorPct"]:
+            _fail("GAP_BASIS", "$.symbols." + s + ".gaps")
+        if g["gapP99Status"] == "SUPPRESSED_LOW_N" and (g.get("gapP99Pct") is not None or g["wclGapBasisPct"] != g["gapMaxWithFloor"]):
+            _fail("GAP_LOW_N_BASIS", "$.symbols." + s + ".gaps")
     recs = doc["records"]
     if len(recs) != 6 * len(syms):
         _fail("RECORD_COUNT", "$.records")

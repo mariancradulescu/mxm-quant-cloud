@@ -101,7 +101,12 @@ internal sealed partial class R0Engine
         var tiers = new List<DynamicLeverageTierSpec>();
         foreach (var (th, lv, cur) in t.RawTiers)
         {
-            if (cur == "USD") { if (usd is null) { tierStatus = "TIER_USD_FX_ROUTE_MISSING"; return null; } tiers.Add(new DynamicLeverageTierSpec(CloudTierConversion.VolumeThresholdEur(th, usd.Value), lv)); }
+            if (cur == "USD")
+            {
+                if (usd is null) { tierStatus = "TIER_USD_FX_ROUTE_MISSING"; return null; }
+                if (CloudTierConversion.VolumeThresholdEur(th, usd.Value) is not decimal thEur) { tierStatus = "TIER_THRESHOLD_INVALID"; return null; }
+                tiers.Add(new DynamicLeverageTierSpec(thEur, lv));
+            }
             else tiers.Add(new DynamicLeverageTierSpec(th, lv));
         }
         tierStatus = "TIERED_CORE";
