@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15069002153,
+  "name": "eur-dense-funded-checkpoint-2-1",
+  "digest": "sha256:3ad6a0b20502dda0da4f607b6d77f383892b956cd040f87b68bc6de388d61791",
+  "size_in_bytes": 9445715,
+  "workflow_run_id": 45713772840,
+  "workflow_path": ".github/workflows/owner-eur-dense-funded.yml",
+  "head_sha": "490b9d2478bd794ac7632288799fb64186fce50a",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:30:18Z",
+  "downloaded_at": "2026-12-31T13:31:18Z",
+  "files": [
+    {
+      "sha256": "bb46b81b4a651f673a378078ee52b66519795753840dd7b7ec4c483f6118fb88",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15066324006,
+  "name": "eur-predictive-result-1-ESTIMATORS",
+  "digest": "sha256:c1800b8c25ab6bb8c1e77da32cb438cec35dc513bad741e3e99b2b1fac237149",
+  "size_in_bytes": 2230372,
+  "workflow_run_id": 45708420980,
+  "workflow_path": ".github/workflows/owner-eur-predictive-calibration.yml",
+  "head_sha": "664ceadfd64410e256fff8901b838fbde8a39722",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T21:53:27Z",
+  "downloaded_at": "2026-12-31T13:31:16Z",
+  "files": [
+    {
+      "sha256": "7c0bb3389f339930e925aebf219293e5e18adc8f5f4b1a3888325998e5142961",
+      "path": "predictive-partition.json"
+    },
+    {
+      "sha256": "bd43530e0372f1c7e8a168080ae4d6c0fdf6b280f251f6bf05266bcbf83877cb",
+      "path": "window-receipts/adc0eb8971aebafd1b860739cf3abb558fceab26c5d744c35980cfba2f82a018-fold-001.json"
+    },
+    {
+      "sha256": "454df9044c5fc73ad558920d131b369fead60cc8efafc590ec1ec79af3a1004b",
+      "path": "window-receipts/adc0eb8971aebafd1b860739cf3abb558fceab26c5d744c35980cfba2f82a018-fold-002.json"
+    },
+    {
+      "sha256": "407709df3bd90b8d24037c3f5436bd603002410459e56c0207d49924e5500a51",
+      "path": "window-receipts/adc0eb8971aebafd1b860739cf3abb558fceab26c5d744c35980cfba2f82a018-fold-003.json"
+    }
+  ],
+  "decrypted": false
+}

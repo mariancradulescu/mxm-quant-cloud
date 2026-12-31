@@ -1,0 +1,2660 @@
+{
+  "Study": "EUR_PREDICTIVE_CALIBRATION_2",
+  "ProtocolSha256": "7f1feef7c3986a6e9ca47d33a8c02f2b5120bf47229d6227888320efe4f56ded",
+  "SourceSha256": "550037213fbe4ab7979dde9c7ecab3de718437f9f1b9ed952b7c8e93c14f7869",
+  "EvidenceManifestSha256": "bd4a063bef5876e649876faea5a4b602b8852483774f48c99881131e8b4082b9",
+  "Scenario": 0,
+  "ScenarioId": "d744a779d22a1eda255b04da1d297719abfe3674764c46cbcf0c0c050e8e1f39",
+  "Fold": 3,
+  "Through": 1795392000000,
+  "ExecutedRevision": "664ceadfd64410e256fff8901b838fbde8a39722",
+  "Fits": [
+    {
+      "AvailableBefore": 1793577600000,
+      "Models": [
+        {
+          "Id": "CLOSED_BAR_FAMILY_DIRECTION_NEAR_TARGET",
+          "ObservationThrough": 1793577315000,
+          "LedgerEventChainSha256": "f242628ea51c03acb4ea7674ab180689e221602fc95c5373e3a142a6b42d69da",
+          "Hash": "92e00bec870eadbb02edd2d034c5bc806d33f224795b244a744d8d4eac0e3529",
+          "Episodes": 7375,
+          "ByFamilyDirection": [
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": -1,
+              "Count": 1843,
+              "GrossEur": 40.121049007050004986512892037,
+              "NetEur": -209.45955023563219813224759627
+            },
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": 1,
+              "Count": 1977,
+              "GrossEur": -134.47382183458832609749702753,
+              "NetEur": -409.05222683724375771595975825
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": -1,
+              "Count": 516,
+              "GrossEur": 35.795246158436021631291091183,
+              "NetEur": -27.867988526613502389034366563
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": 1,
+              "Count": 324,
+              "GrossEur": -40.663155505334075553006001832,
+              "NetEur": -83.37100261265754447857659989
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": -1,
+              "Count": 366,
+              "GrossEur": -53.887818824472271420650754212,
+              "NetEur": -108.85244335836051421360369212
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": 1,
+              "Count": 508,
+              "GrossEur": -19.390527477599972279390484117,
+              "NetEur": -74.527716521323723611858265606
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": -1,
+              "Count": 909,
+              "GrossEur": 30.199064435842426015235146106,
+              "NetEur": -88.07135308009752907952488309
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": 1,
+              "Count": 932,
+              "GrossEur": -78.319323641368003798478029530,
+              "NetEur": -203.85435310325839777323882664
+            }
+          ]
+        }
+      ],
+      "EstimatorFits": [
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P8",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 8,
+              "SlowFrameWeight": 1.4,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1793577315000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2027327872273355,
+                "EconomicUtility": -0.03622437879836816
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2077979456184018,
+                "EconomicUtility": -0.026948791482675892
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1913845540145975,
+                "EconomicUtility": -0.024073227108734142
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1915534510613486,
+                "EconomicUtility": -0.02012627604794247
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2003450729485297,
+                "EconomicUtility": -0.03487293080448145
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2042106883505412,
+                "EconomicUtility": -0.025905392248905076
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1912503946372714,
+                "EconomicUtility": -0.02538733001883143
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1901634748899466,
+                "EconomicUtility": -0.018276382206317936
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2018136161605089,
+                "EconomicUtility": -0.03570970735955512
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2064711256395317,
+                "EconomicUtility": -0.02906552015650866
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1912637127581782,
+                "EconomicUtility": -0.024001316465481815
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1909720683912046,
+                "EconomicUtility": -0.01989403572073304
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20754,
+              20755
+            ],
+            "ResidualCalibrationDays": [
+              20756,
+              20758
+            ],
+            "PooledValidationDays": 2,
+            "PooledValidationLabels": 1499,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 6,
+                "Labels": 1843,
+                "Regime": {
+                  "Volatility": [
+                    -6.714694232744676,
+                    -5.481705286829611
+                  ],
+                  "Expansion": [
+                    -0.12705410821643287,
+                    0.10817941952506598
+                  ],
+                  "TrendMagnitude": [
+                    0.2823529411764706,
+                    0.5382585751978892
+                  ]
+                },
+                "ScopeCells": 327,
+                "ErrorCells": 3,
+                "ValidationDays": 2,
+                "ValidationLabels": 383
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 6,
+                "Labels": 1977,
+                "Regime": {
+                  "Volatility": [
+                    -6.683728616926545,
+                    -5.34656187862413
+                  ],
+                  "Expansion": [
+                    -0.14804469273743018,
+                    0.07103825136612023
+                  ],
+                  "TrendMagnitude": [
+                    0.26666666666666666,
+                    0.5273972602739726
+                  ]
+                },
+                "ScopeCells": 327,
+                "ErrorCells": 4,
+                "ValidationDays": 2,
+                "ValidationLabels": 403
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 516,
+                "Regime": {
+                  "Volatility": [
+                    -6.69223136070839,
+                    -5.718948561221049
+                  ],
+                  "Expansion": [
+                    -0.10140148392415499,
+                    0.13500597371565115
+                  ],
+                  "TrendMagnitude": [
+                    0.2699607329842932,
+                    0.5385002516356316
+                  ]
+                },
+                "ScopeCells": 269,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 5,
+                "Labels": 324,
+                "Regime": {
+                  "Volatility": [
+                    -6.751176156371228,
+                    -5.458737815702181
+                  ],
+                  "Expansion": [
+                    -0.09309791332263243,
+                    0.11619919862621637
+                  ],
+                  "TrendMagnitude": [
+                    0.27359919232710755,
+                    0.5260273972602739
+                  ]
+                },
+                "ScopeCells": 243,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 366,
+                "Regime": {
+                  "Volatility": [
+                    -6.793764671572944,
+                    -5.576504847354949
+                  ],
+                  "Expansion": [
+                    -0.11856474258970359,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.27413127413127414,
+                    0.5210280373831776
+                  ]
+                },
+                "ScopeCells": 248,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 5,
+                "Labels": 508,
+                "Regime": {
+                  "Volatility": [
+                    -6.792839516542239,
+                    -5.789364637289063
+                  ],
+                  "Expansion": [
+                    -0.10062333036509351,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.2552552552552553,
+                    0.5210280373831776
+                  ]
+                },
+                "ScopeCells": 254,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 909,
+                "Regime": {
+                  "Volatility": [
+                    -6.535560208285595,
+                    -5.319837939855755
+                  ],
+                  "Expansion": [
+                    -0.12955465587044535,
+                    0.10535794687077893
+                  ],
+                  "TrendMagnitude": [
+                    0.2701863354037267,
+                    0.5348837209302325
+                  ]
+                },
+                "ScopeCells": 270,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 6,
+                "Labels": 932,
+                "Regime": {
+                  "Volatility": [
+                    -6.676460017759576,
+                    -5.3796543115408175
+                  ],
+                  "Expansion": [
+                    -0.16186603411273015,
+                    0.045349730976172176
+                  ],
+                  "TrendMagnitude": [
+                    0.26199261992619927,
+                    0.5222222222222223
+                  ]
+                },
+                "ScopeCells": 259,
+                "ErrorCells": 4,
+                "ValidationDays": 2,
+                "ValidationLabels": 206
+              }
+            ]
+          }
+        },
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY_FEEDBACK",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P8",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 8,
+              "SlowFrameWeight": 1.4,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1793577315000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2027327872273355,
+                "EconomicUtility": -0.03622437879836816
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2077979456184018,
+                "EconomicUtility": -0.026948791482675892
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1913845540145975,
+                "EconomicUtility": -0.024073227108734142
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1915534510613486,
+                "EconomicUtility": -0.02012627604794247
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2003450729485297,
+                "EconomicUtility": -0.03487293080448145
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2042106883505412,
+                "EconomicUtility": -0.025905392248905076
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1912503946372714,
+                "EconomicUtility": -0.02538733001883143
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1901634748899466,
+                "EconomicUtility": -0.018276382206317936
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2018136161605089,
+                "EconomicUtility": -0.03570970735955512
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.2064711256395317,
+                "EconomicUtility": -0.02906552015650866
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1912637127581782,
+                "EconomicUtility": -0.024001316465481815
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 2,
+                "Labels": 3117,
+                "Loss": 1.1909720683912046,
+                "EconomicUtility": -0.01989403572073304
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20754,
+              20755
+            ],
+            "ResidualCalibrationDays": [
+              20756,
+              20758
+            ],
+            "PooledValidationDays": 2,
+            "PooledValidationLabels": 1499,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 6,
+                "Labels": 1843,
+                "Regime": {
+                  "Volatility": [
+                    -6.714694232744676,
+                    -5.481705286829611
+                  ],
+                  "Expansion": [
+                    -0.12705410821643287,
+                    0.10817941952506598
+                  ],
+                  "TrendMagnitude": [
+                    0.2823529411764706,
+                    0.5382585751978892
+                  ]
+                },
+                "ScopeCells": 327,
+                "ErrorCells": 3,
+                "ValidationDays": 2,
+                "ValidationLabels": 383
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 6,
+                "Labels": 1977,
+                "Regime": {
+                  "Volatility": [
+                    -6.683728616926545,
+                    -5.34656187862413
+                  ],
+                  "Expansion": [
+                    -0.14804469273743018,
+                    0.07103825136612023
+                  ],
+                  "TrendMagnitude": [
+                    0.26666666666666666,
+                    0.5273972602739726
+                  ]
+                },
+                "ScopeCells": 327,
+                "ErrorCells": 4,
+                "ValidationDays": 2,
+                "ValidationLabels": 403
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 516,
+                "Regime": {
+                  "Volatility": [
+                    -6.69223136070839,
+                    -5.718948561221049
+                  ],
+                  "Expansion": [
+                    -0.10140148392415499,
+                    0.13500597371565115
+                  ],
+                  "TrendMagnitude": [
+                    0.2699607329842932,
+                    0.5385002516356316
+                  ]
+                },
+                "ScopeCells": 269,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 5,
+                "Labels": 324,
+                "Regime": {
+                  "Volatility": [
+                    -6.751176156371228,
+                    -5.458737815702181
+                  ],
+                  "Expansion": [
+                    -0.09309791332263243,
+                    0.11619919862621637
+                  ],
+                  "TrendMagnitude": [
+                    0.27359919232710755,
+                    0.5260273972602739
+                  ]
+                },
+                "ScopeCells": 243,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 366,
+                "Regime": {
+                  "Volatility": [
+                    -6.793764671572944,
+                    -5.576504847354949
+                  ],
+                  "Expansion": [
+                    -0.11856474258970359,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.27413127413127414,
+                    0.5210280373831776
+                  ]
+                },
+                "ScopeCells": 248,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 5,
+                "Labels": 508,
+                "Regime": {
+                  "Volatility": [
+                    -6.792839516542239,
+                    -5.789364637289063
+                  ],
+                  "Expansion": [
+                    -0.10062333036509351,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.2552552552552553,
+                    0.5210280373831776
+                  ]
+                },
+                "ScopeCells": 254,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 5,
+                "Labels": 909,
+                "Regime": {
+                  "Volatility": [
+                    -6.535560208285595,
+                    -5.319837939855755
+                  ],
+                  "Expansion": [
+                    -0.12955465587044535,
+                    0.10535794687077893
+                  ],
+                  "TrendMagnitude": [
+                    0.2701863354037267,
+                    0.5348837209302325
+                  ]
+                },
+                "ScopeCells": 270,
+                "ErrorCells": 0,
+                "ValidationDays": 0,
+                "ValidationLabels": 0
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 6,
+                "Labels": 932,
+                "Regime": {
+                  "Volatility": [
+                    -6.676460017759576,
+                    -5.3796543115408175
+                  ],
+                  "Expansion": [
+                    -0.16186603411273015,
+                    0.045349730976172176
+                  ],
+                  "TrendMagnitude": [
+                    0.26199261992619927,
+                    0.5222222222222223
+                  ]
+                },
+                "ScopeCells": 259,
+                "ErrorCells": 4,
+                "ValidationDays": 2,
+                "ValidationLabels": 206
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "AvailableBefore": 1794182400000,
+      "Models": [
+        {
+          "Id": "CLOSED_BAR_FAMILY_DIRECTION_NEAR_TARGET",
+          "ObservationThrough": 1794182115000,
+          "LedgerEventChainSha256": "8259a96c87382964365318024ab84eb3e8ce2a6d8409ae5714b0c51b3900366c",
+          "Hash": "fd738a03c444d2a94fce4a24cb52bba41ac05f8b8a60a100fcf710930d77e8c2",
+          "Episodes": 14724,
+          "ByFamilyDirection": [
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": -1,
+              "Count": 3807,
+              "GrossEur": 48.707560956084128815689822654,
+              "NetEur": -470.44415232776501367240389587
+            },
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": 1,
+              "Count": 3933,
+              "GrossEur": -215.22053438788199562464059077,
+              "NetEur": -776.16914270265640316301678441
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": -1,
+              "Count": 1003,
+              "GrossEur": 13.731722625821916870138892263,
+              "NetEur": -108.55827183354854568164841252
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": 1,
+              "Count": 657,
+              "GrossEur": -66.376690598729791244921178298,
+              "NetEur": -161.14960584887037179078127967
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": -1,
+              "Count": 654,
+              "GrossEur": -19.384140638009260057131564941,
+              "NetEur": -123.51885880730645459959571750
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": 1,
+              "Count": 1017,
+              "GrossEur": 39.746653417603622679579545354,
+              "NetEur": -75.457073389778618730207283609
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": -1,
+              "Count": 1868,
+              "GrossEur": 13.160663628593129275945445794,
+              "NetEur": -231.05005613005799323833509430
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": 1,
+              "Count": 1785,
+              "GrossEur": -165.40834766497930355217070708,
+              "NetEur": -401.90206405071280326416798709
+            }
+          ]
+        }
+      ],
+      "EstimatorFits": [
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P3",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 3,
+              "SlowFrameWeight": 0.7,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1794182115000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0053166536203528,
+                "EconomicUtility": -0.024320966112091953
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0057068231801574,
+                "EconomicUtility": -0.026006614750463026
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.995967997363256,
+                "EconomicUtility": -0.01664930647584109
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9947331051975702,
+                "EconomicUtility": -0.01575769208015374
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.003561781418249,
+                "EconomicUtility": -0.026380334019768952
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0041839285955878,
+                "EconomicUtility": -0.022290367495234827
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9963677440219032,
+                "EconomicUtility": -0.01422449894807803
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9949457574157888,
+                "EconomicUtility": -0.016466049916635247
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.004243390193029,
+                "EconomicUtility": -0.02790257974449981
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.004636590251376,
+                "EconomicUtility": -0.025571030368292724
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9956279368807678,
+                "EconomicUtility": -0.015569083573391724
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9942700713388809,
+                "EconomicUtility": -0.014733788657324639
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20754,
+              20755,
+              20756,
+              20758,
+              20759,
+              20760,
+              20761
+            ],
+            "ResidualCalibrationDays": [
+              20762,
+              20763,
+              20765
+            ],
+            "PooledValidationDays": 3,
+            "PooledValidationLabels": 2940,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 12,
+                "Labels": 3807,
+                "Regime": {
+                  "Volatility": [
+                    -6.616381396100415,
+                    -5.3161390323862205
+                  ],
+                  "Expansion": [
+                    -0.12921348314606743,
+                    0.08899297423887588
+                  ],
+                  "TrendMagnitude": [
+                    0.3166763509587449,
+                    0.5795918367346938
+                  ]
+                },
+                "ScopeCells": 393,
+                "ErrorCells": 105,
+                "ValidationDays": 3,
+                "ValidationLabels": 756
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 12,
+                "Labels": 3933,
+                "Regime": {
+                  "Volatility": [
+                    -6.58902366851096,
+                    -5.175288538946279
+                  ],
+                  "Expansion": [
+                    -0.13978494623655913,
+                    0.07964601769911504
+                  ],
+                  "TrendMagnitude": [
+                    0.30612244897959184,
+                    0.5770925110132159
+                  ]
+                },
+                "ScopeCells": 406,
+                "ErrorCells": 104,
+                "ValidationDays": 3,
+                "ValidationLabels": 811
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 10,
+                "Labels": 1003,
+                "Regime": {
+                  "Volatility": [
+                    -6.67297360568251,
+                    -5.613318378842063
+                  ],
+                  "Expansion": [
+                    -0.09589041095890412,
+                    0.1111111111111111
+                  ],
+                  "TrendMagnitude": [
+                    0.30790453855704236,
+                    0.5654761904761905
+                  ]
+                },
+                "ScopeCells": 329,
+                "ErrorCells": 48,
+                "ValidationDays": 2,
+                "ValidationLabels": 173
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 10,
+                "Labels": 657,
+                "Regime": {
+                  "Volatility": [
+                    -6.704107062796178,
+                    -5.414821905240477
+                  ],
+                  "Expansion": [
+                    -0.09398814563928874,
+                    0.10425663170882173
+                  ],
+                  "TrendMagnitude": [
+                    0.3053435114503817,
+                    0.5520628683693517
+                  ]
+                },
+                "ScopeCells": 308,
+                "ErrorCells": 39,
+                "ValidationDays": 2,
+                "ValidationLabels": 126
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 11,
+                "Labels": 654,
+                "Regime": {
+                  "Volatility": [
+                    -6.745994629129775,
+                    -5.617102780992109
+                  ],
+                  "Expansion": [
+                    -0.11475409836065574,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.30538922155688625,
+                    0.5494137353433837
+                  ]
+                },
+                "ScopeCells": 313,
+                "ErrorCells": 38,
+                "ValidationDays": 3,
+                "ValidationLabels": 128
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 11,
+                "Labels": 1017,
+                "Regime": {
+                  "Volatility": [
+                    -6.67901156179371,
+                    -5.505949061024114
+                  ],
+                  "Expansion": [
+                    -0.11731207289293849,
+                    0.0918293564714389
+                  ],
+                  "TrendMagnitude": [
+                    0.30446428571428574,
+                    0.5885167464114833
+                  ]
+                },
+                "ScopeCells": 322,
+                "ErrorCells": 58,
+                "ValidationDays": 3,
+                "ValidationLabels": 212
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 12,
+                "Labels": 1868,
+                "Regime": {
+                  "Volatility": [
+                    -6.560386611729186,
+                    -5.2484233680040795
+                  ],
+                  "Expansion": [
+                    -0.13036117381489842,
+                    0.08482871125611746
+                  ],
+                  "TrendMagnitude": [
+                    0.3089430894308943,
+                    0.5799086757990868
+                  ]
+                },
+                "ScopeCells": 339,
+                "ErrorCells": 58,
+                "ValidationDays": 3,
+                "ValidationLabels": 356
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 12,
+                "Labels": 1785,
+                "Regime": {
+                  "Volatility": [
+                    -6.56608928625985,
+                    -5.278117622560912
+                  ],
+                  "Expansion": [
+                    -0.15730337078651685,
+                    0.047035808454537725
+                  ],
+                  "TrendMagnitude": [
+                    0.30658436213991774,
+                    0.571608040201005
+                  ]
+                },
+                "ScopeCells": 335,
+                "ErrorCells": 59,
+                "ValidationDays": 3,
+                "ValidationLabels": 378
+              }
+            ]
+          }
+        },
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY_FEEDBACK",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P3",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 3,
+              "SlowFrameWeight": 0.7,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1794182115000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0053166536203528,
+                "EconomicUtility": -0.024320966112091953
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0057068231801574,
+                "EconomicUtility": -0.026006614750463026
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.995967997363256,
+                "EconomicUtility": -0.01664930647584109
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9947331051975702,
+                "EconomicUtility": -0.01575769208015374
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.003561781418249,
+                "EconomicUtility": -0.026380334019768952
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.0041839285955878,
+                "EconomicUtility": -0.022290367495234827
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9963677440219032,
+                "EconomicUtility": -0.01422449894807803
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9949457574157888,
+                "EconomicUtility": -0.016466049916635247
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.004243390193029,
+                "EconomicUtility": -0.02790257974449981
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 1.004636590251376,
+                "EconomicUtility": -0.025571030368292724
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9956279368807678,
+                "EconomicUtility": -0.015569083573391724
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 7,
+                "Labels": 9025,
+                "Loss": 0.9942700713388809,
+                "EconomicUtility": -0.014733788657324639
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20754,
+              20755,
+              20756,
+              20758,
+              20759,
+              20760,
+              20761
+            ],
+            "ResidualCalibrationDays": [
+              20762,
+              20763,
+              20765
+            ],
+            "PooledValidationDays": 3,
+            "PooledValidationLabels": 2940,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 12,
+                "Labels": 3807,
+                "Regime": {
+                  "Volatility": [
+                    -6.616381396100415,
+                    -5.3161390323862205
+                  ],
+                  "Expansion": [
+                    -0.12921348314606743,
+                    0.08899297423887588
+                  ],
+                  "TrendMagnitude": [
+                    0.3166763509587449,
+                    0.5795918367346938
+                  ]
+                },
+                "ScopeCells": 393,
+                "ErrorCells": 105,
+                "ValidationDays": 3,
+                "ValidationLabels": 756
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 12,
+                "Labels": 3933,
+                "Regime": {
+                  "Volatility": [
+                    -6.58902366851096,
+                    -5.175288538946279
+                  ],
+                  "Expansion": [
+                    -0.13978494623655913,
+                    0.07964601769911504
+                  ],
+                  "TrendMagnitude": [
+                    0.30612244897959184,
+                    0.5770925110132159
+                  ]
+                },
+                "ScopeCells": 406,
+                "ErrorCells": 104,
+                "ValidationDays": 3,
+                "ValidationLabels": 811
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 10,
+                "Labels": 1003,
+                "Regime": {
+                  "Volatility": [
+                    -6.67297360568251,
+                    -5.613318378842063
+                  ],
+                  "Expansion": [
+                    -0.09589041095890412,
+                    0.1111111111111111
+                  ],
+                  "TrendMagnitude": [
+                    0.30790453855704236,
+                    0.5654761904761905
+                  ]
+                },
+                "ScopeCells": 329,
+                "ErrorCells": 48,
+                "ValidationDays": 2,
+                "ValidationLabels": 173
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 10,
+                "Labels": 657,
+                "Regime": {
+                  "Volatility": [
+                    -6.704107062796178,
+                    -5.414821905240477
+                  ],
+                  "Expansion": [
+                    -0.09398814563928874,
+                    0.10425663170882173
+                  ],
+                  "TrendMagnitude": [
+                    0.3053435114503817,
+                    0.5520628683693517
+                  ]
+                },
+                "ScopeCells": 308,
+                "ErrorCells": 39,
+                "ValidationDays": 2,
+                "ValidationLabels": 126
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 11,
+                "Labels": 654,
+                "Regime": {
+                  "Volatility": [
+                    -6.745994629129775,
+                    -5.617102780992109
+                  ],
+                  "Expansion": [
+                    -0.11475409836065574,
+                    0.09682299546142209
+                  ],
+                  "TrendMagnitude": [
+                    0.30538922155688625,
+                    0.5494137353433837
+                  ]
+                },
+                "ScopeCells": 313,
+                "ErrorCells": 38,
+                "ValidationDays": 3,
+                "ValidationLabels": 128
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 11,
+                "Labels": 1017,
+                "Regime": {
+                  "Volatility": [
+                    -6.67901156179371,
+                    -5.505949061024114
+                  ],
+                  "Expansion": [
+                    -0.11731207289293849,
+                    0.0918293564714389
+                  ],
+                  "TrendMagnitude": [
+                    0.30446428571428574,
+                    0.5885167464114833
+                  ]
+                },
+                "ScopeCells": 322,
+                "ErrorCells": 58,
+                "ValidationDays": 3,
+                "ValidationLabels": 212
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 12,
+                "Labels": 1868,
+                "Regime": {
+                  "Volatility": [
+                    -6.560386611729186,
+                    -5.2484233680040795
+                  ],
+                  "Expansion": [
+                    -0.13036117381489842,
+                    0.08482871125611746
+                  ],
+                  "TrendMagnitude": [
+                    0.3089430894308943,
+                    0.5799086757990868
+                  ]
+                },
+                "ScopeCells": 339,
+                "ErrorCells": 58,
+                "ValidationDays": 3,
+                "ValidationLabels": 356
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 12,
+                "Labels": 1785,
+                "Regime": {
+                  "Volatility": [
+                    -6.56608928625985,
+                    -5.278117622560912
+                  ],
+                  "Expansion": [
+                    -0.15730337078651685,
+                    0.047035808454537725
+                  ],
+                  "TrendMagnitude": [
+                    0.30658436213991774,
+                    0.571608040201005
+                  ]
+                },
+                "ScopeCells": 335,
+                "ErrorCells": 59,
+                "ValidationDays": 3,
+                "ValidationLabels": 378
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "AvailableBefore": 1794787200000,
+      "Models": [
+        {
+          "Id": "CLOSED_BAR_FAMILY_DIRECTION_NEAR_TARGET",
+          "ObservationThrough": 1794786915000,
+          "LedgerEventChainSha256": "de5cc98b9c9351bb307a4d6ab6ca82d4fa6a74ee9aea966fd9a27e2279120e4f",
+          "Hash": "4f7b69aa7fb2b15094c02922157de966a4360d26d3b5f9b34abecaad4542c508",
+          "Episodes": 22130,
+          "ByFamilyDirection": [
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": -1,
+              "Count": 5782,
+              "GrossEur": 59.878816040857824685801482105,
+              "NetEur": -804.1051562717018607007870630
+            },
+            {
+              "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+              "Side": 1,
+              "Count": 5875,
+              "GrossEur": -364.40981462478836039894096061,
+              "NetEur": -1327.2453180108884901866153379
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": -1,
+              "Count": 1503,
+              "GrossEur": 16.031757351996697892467416474,
+              "NetEur": -163.06602945038982977331719822
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": 1,
+              "Count": 1022,
+              "GrossEur": -89.74932786620448924359233735,
+              "NetEur": -250.46186800572931763328638172
+            },
+            {
+              "Family": "RANGE_TRANSITION",
+              "Side": -1,
+              "Count": 982,
+              "GrossEur": -55.049817286410483245594862305,
+              "NetEur": -217.84358067864070745985477540
+            },
+            {
+              "Family": "EQUILIBRIUM_REPAIR",
+              "Side": 1,
+              "Count": 1488,
+              "GrossEur": 32.660267509053299761319513198,
+              "NetEur": -140.18121944941974722057246171
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": -1,
+              "Count": 2852,
+              "GrossEur": 15.248763725690408279253994591,
+              "NetEur": -456.74089206890725725543734008
+            },
+            {
+              "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+              "Side": 1,
+              "Count": 2626,
+              "GrossEur": -338.77406932543275786073428181,
+              "NetEur": -720.69815535993451188701474940
+            }
+          ]
+        }
+      ],
+      "EstimatorFits": [
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P3",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 3,
+              "SlowFrameWeight": 0.7,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1794786915000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0179892683723437,
+                "EconomicUtility": -0.02409551944752908
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0148574225696088,
+                "EconomicUtility": -0.027877507124476175
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0103375430743724,
+                "EconomicUtility": -0.01966342980362981
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0070400344131252,
+                "EconomicUtility": -0.019113786764426807
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0188591488742225,
+                "EconomicUtility": -0.025666633254883397
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0183827464020716,
+                "EconomicUtility": -0.027426410475941222
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0117103525892603,
+                "EconomicUtility": -0.016620210216111923
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0091249275815068,
+                "EconomicUtility": -0.020532324778326984
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0174144234118545,
+                "EconomicUtility": -0.026655042543891064
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.015336078564506,
+                "EconomicUtility": -0.027386502700660113
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0101291804997568,
+                "EconomicUtility": -0.018261289540570113
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0071889536404872,
+                "EconomicUtility": -0.017746994447060387
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20759,
+              20760,
+              20761,
+              20762,
+              20763,
+              20765,
+              20766,
+              20767
+            ],
+            "ResidualCalibrationDays": [
+              20768,
+              20769,
+              20770,
+              20772
+            ],
+            "PooledValidationDays": 4,
+            "PooledValidationLabels": 4380,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 18,
+                "Labels": 5782,
+                "Regime": {
+                  "Volatility": [
+                    -6.647001301692942,
+                    -5.301303348024002
+                  ],
+                  "Expansion": [
+                    -0.13549459684123025,
+                    0.08333333333333334
+                  ],
+                  "TrendMagnitude": [
+                    0.32608695652173914,
+                    0.5976331360946746
+                  ]
+                },
+                "ScopeCells": 415,
+                "ErrorCells": 170,
+                "ValidationDays": 4,
+                "ValidationLabels": 1123
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 17,
+                "Labels": 5875,
+                "Regime": {
+                  "Volatility": [
+                    -6.6341660899959365,
+                    -5.235834869222091
+                  ],
+                  "Expansion": [
+                    -0.14796876544430168,
+                    0.0823529411764706
+                  ],
+                  "TrendMagnitude": [
+                    0.3164048227986847,
+                    0.592814371257485
+                  ]
+                },
+                "ScopeCells": 417,
+                "ErrorCells": 171,
+                "ValidationDays": 3,
+                "ValidationLabels": 1209
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 15,
+                "Labels": 1503,
+                "Regime": {
+                  "Volatility": [
+                    -6.7448144405621795,
+                    -5.5809792746029
+                  ],
+                  "Expansion": [
+                    -0.10041841004184102,
+                    0.1111111111111111
+                  ],
+                  "TrendMagnitude": [
+                    0.3203883495145631,
+                    0.6015037593984962
+                  ]
+                },
+                "ScopeCells": 351,
+                "ErrorCells": 93,
+                "ValidationDays": 3,
+                "ValidationLabels": 284
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 16,
+                "Labels": 1022,
+                "Regime": {
+                  "Volatility": [
+                    -6.739790782795589,
+                    -5.354157831540986
+                  ],
+                  "Expansion": [
+                    -0.09693877551020408,
+                    0.10375275938189846
+                  ],
+                  "TrendMagnitude": [
+                    0.3235747303543914,
+                    0.5746606334841629
+                  ]
+                },
+                "ScopeCells": 339,
+                "ErrorCells": 88,
+                "ValidationDays": 3,
+                "ValidationLabels": 214
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 17,
+                "Labels": 982,
+                "Regime": {
+                  "Volatility": [
+                    -6.735423176393807,
+                    -5.440287046888028
+                  ],
+                  "Expansion": [
+                    -0.12280701754385966,
+                    0.09467455621301776
+                  ],
+                  "TrendMagnitude": [
+                    0.3065880039331367,
+                    0.5521962350256703
+                  ]
+                },
+                "ScopeCells": 335,
+                "ErrorCells": 83,
+                "ValidationDays": 4,
+                "ValidationLabels": 209
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 16,
+                "Labels": 1488,
+                "Regime": {
+                  "Volatility": [
+                    -6.6753891736876625,
+                    -5.464059578802879
+                  ],
+                  "Expansion": [
+                    -0.11856474258970359,
+                    0.09735973597359736
+                  ],
+                  "TrendMagnitude": [
+                    0.3054755043227666,
+                    0.5925678682688029
+                  ]
+                },
+                "ScopeCells": 343,
+                "ErrorCells": 96,
+                "ValidationDays": 3,
+                "ValidationLabels": 300
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 18,
+                "Labels": 2852,
+                "Regime": {
+                  "Volatility": [
+                    -6.60226408427748,
+                    -5.2482885007930005
+                  ],
+                  "Expansion": [
+                    -0.14990082176253897,
+                    0.07113654946852004
+                  ],
+                  "TrendMagnitude": [
+                    0.3256484149855908,
+                    0.6060606060606062
+                  ]
+                },
+                "ScopeCells": 369,
+                "ErrorCells": 109,
+                "ValidationDays": 4,
+                "ValidationLabels": 512
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 17,
+                "Labels": 2626,
+                "Regime": {
+                  "Volatility": [
+                    -6.577424977939552,
+                    -5.278654978716228
+                  ],
+                  "Expansion": [
+                    -0.15741498188617506,
+                    0.0662557781201849
+                  ],
+                  "TrendMagnitude": [
+                    0.30997150997150996,
+                    0.5887541345093716
+                  ]
+                },
+                "ScopeCells": 366,
+                "ErrorCells": 97,
+                "ValidationDays": 3,
+                "ValidationLabels": 529
+              }
+            ]
+          }
+        },
+        {
+          "Id": "PREDICTIVE_UTILITY_GEOMETRY_FEEDBACK",
+          "Fit": {
+            "Selected": {
+              "Id": "V2_H4_R2_P3",
+              "HalfLifeDays": 4,
+              "Ridge": 2,
+              "ScopePriorDays": 3,
+              "SlowFrameWeight": 0.7,
+              "MinimumDays": 2,
+              "MinimumLabels": 8,
+              "Predictive": true
+            },
+            "ObservationThrough": 1794786915000,
+            "Grid": [
+              {
+                "Id": "V2_H0_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0179892683723437,
+                "EconomicUtility": -0.02409551944752908
+              },
+              {
+                "Id": "V2_H0_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0148574225696088,
+                "EconomicUtility": -0.027877507124476175
+              },
+              {
+                "Id": "V2_H0_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0103375430743724,
+                "EconomicUtility": -0.01966342980362981
+              },
+              {
+                "Id": "V2_H0_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0070400344131252,
+                "EconomicUtility": -0.019113786764426807
+              },
+              {
+                "Id": "V2_H4_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0188591488742225,
+                "EconomicUtility": -0.025666633254883397
+              },
+              {
+                "Id": "V2_H4_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0183827464020716,
+                "EconomicUtility": -0.027426410475941222
+              },
+              {
+                "Id": "V2_H4_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0117103525892603,
+                "EconomicUtility": -0.016620210216111923
+              },
+              {
+                "Id": "V2_H4_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0091249275815068,
+                "EconomicUtility": -0.020532324778326984
+              },
+              {
+                "Id": "V2_H12_R0.7_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0174144234118545,
+                "EconomicUtility": -0.026655042543891064
+              },
+              {
+                "Id": "V2_H12_R0.7_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.015336078564506,
+                "EconomicUtility": -0.027386502700660113
+              },
+              {
+                "Id": "V2_H12_R2_P3",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0101291804997568,
+                "EconomicUtility": -0.018261289540570113
+              },
+              {
+                "Id": "V2_H12_R2_P8",
+                "ValidationDays": 8,
+                "Labels": 10373,
+                "Loss": 1.0071889536404872,
+                "EconomicUtility": -0.017746994447060387
+              }
+            ],
+            "Objective": "DAY_SYMBOL_SIGN_DECISION_NET_UTILITY",
+            "SelectionDays": [
+              20759,
+              20760,
+              20761,
+              20762,
+              20763,
+              20765,
+              20766,
+              20767
+            ],
+            "ResidualCalibrationDays": [
+              20768,
+              20769,
+              20770,
+              20772
+            ],
+            "PooledValidationDays": 4,
+            "PooledValidationLabels": 4380,
+            "Groups": [
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": -1,
+                "Days": 18,
+                "Labels": 5782,
+                "Regime": {
+                  "Volatility": [
+                    -6.647001301692942,
+                    -5.301303348024002
+                  ],
+                  "Expansion": [
+                    -0.13549459684123025,
+                    0.08333333333333334
+                  ],
+                  "TrendMagnitude": [
+                    0.32608695652173914,
+                    0.5976331360946746
+                  ]
+                },
+                "ScopeCells": 415,
+                "ErrorCells": 170,
+                "ValidationDays": 4,
+                "ValidationLabels": 1123
+              },
+              {
+                "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+                "Side": 1,
+                "Days": 17,
+                "Labels": 5875,
+                "Regime": {
+                  "Volatility": [
+                    -6.6341660899959365,
+                    -5.235834869222091
+                  ],
+                  "Expansion": [
+                    -0.14796876544430168,
+                    0.0823529411764706
+                  ],
+                  "TrendMagnitude": [
+                    0.3164048227986847,
+                    0.592814371257485
+                  ]
+                },
+                "ScopeCells": 417,
+                "ErrorCells": 171,
+                "ValidationDays": 3,
+                "ValidationLabels": 1209
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": -1,
+                "Days": 15,
+                "Labels": 1503,
+                "Regime": {
+                  "Volatility": [
+                    -6.7448144405621795,
+                    -5.5809792746029
+                  ],
+                  "Expansion": [
+                    -0.10041841004184102,
+                    0.1111111111111111
+                  ],
+                  "TrendMagnitude": [
+                    0.3203883495145631,
+                    0.6015037593984962
+                  ]
+                },
+                "ScopeCells": 351,
+                "ErrorCells": 93,
+                "ValidationDays": 3,
+                "ValidationLabels": 284
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": 1,
+                "Days": 16,
+                "Labels": 1022,
+                "Regime": {
+                  "Volatility": [
+                    -6.739790782795589,
+                    -5.354157831540986
+                  ],
+                  "Expansion": [
+                    -0.09693877551020408,
+                    0.10375275938189846
+                  ],
+                  "TrendMagnitude": [
+                    0.3235747303543914,
+                    0.5746606334841629
+                  ]
+                },
+                "ScopeCells": 339,
+                "ErrorCells": 88,
+                "ValidationDays": 3,
+                "ValidationLabels": 214
+              },
+              {
+                "Family": "RANGE_TRANSITION",
+                "Side": -1,
+                "Days": 17,
+                "Labels": 982,
+                "Regime": {
+                  "Volatility": [
+                    -6.735423176393807,
+                    -5.440287046888028
+                  ],
+                  "Expansion": [
+                    -0.12280701754385966,
+                    0.09467455621301776
+                  ],
+                  "TrendMagnitude": [
+                    0.3065880039331367,
+                    0.5521962350256703
+                  ]
+                },
+                "ScopeCells": 335,
+                "ErrorCells": 83,
+                "ValidationDays": 4,
+                "ValidationLabels": 209
+              },
+              {
+                "Family": "EQUILIBRIUM_REPAIR",
+                "Side": 1,
+                "Days": 16,
+                "Labels": 1488,
+                "Regime": {
+                  "Volatility": [
+                    -6.6753891736876625,
+                    -5.464059578802879
+                  ],
+                  "Expansion": [
+                    -0.11856474258970359,
+                    0.09735973597359736
+                  ],
+                  "TrendMagnitude": [
+                    0.3054755043227666,
+                    0.5925678682688029
+                  ]
+                },
+                "ScopeCells": 343,
+                "ErrorCells": 96,
+                "ValidationDays": 3,
+                "ValidationLabels": 300
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": -1,
+                "Days": 18,
+                "Labels": 2852,
+                "Regime": {
+                  "Volatility": [
+                    -6.60226408427748,
+                    -5.2482885007930005
+                  ],
+                  "Expansion": [
+                    -0.14990082176253897,
+                    0.07113654946852004
+                  ],
+                  "TrendMagnitude": [
+                    0.3256484149855908,
+                    0.6060606060606062
+                  ]
+                },
+                "ScopeCells": 369,
+                "ErrorCells": 109,
+                "ValidationDays": 4,
+                "ValidationLabels": 512
+              },
+              {
+                "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+                "Side": 1,
+                "Days": 17,
+                "Labels": 2626,
+                "Regime": {
+                  "Volatility": [
+                    -6.577424977939552,
+                    -5.278654978716228
+                  ],
+                  "Expansion": [
+                    -0.15741498188617506,
+                    0.0662557781201849
+                  ],
+                  "TrendMagnitude": [
+                    0.30997150997150996,
+                    0.5887541345093716
+                  ]
+                },
+                "ScopeCells": 366,
+                "ErrorCells": 97,
+                "ValidationDays": 3,
+                "ValidationLabels": 529
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "Trials": [
+    {
+      "Id": "PREDICTIVE_UTILITY_GEOMETRY",
+      "Result": {
+        "CashEur": 275.23301076614786485071178352,
+        "EventChainHash": "175732667fedf4f869969e0afccc5f7520ff6741ce8dfbaec0d64f531df1958d",
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "InitialCapitalEur": 300,
+        "Closed": 102,
+        "ClosedGrossEur": -11.031065231215897714485778672,
+        "ClosedNetEur": -24.766989233852135149288216409,
+        "AllTerminalNetEur": -24.766989233852135149288216409,
+        "UnknownFundingWindows": 0,
+        "UnknownEquityClocks": 42,
+        "SampledDrawdown": 0.1481789368161596016276151035,
+        "MaxSampledHeldPendingMarginFraction": 0.6994778106823874574716269264,
+        "MeanSampledHeldPendingMarginFraction": 0.0727872182938297264049612572,
+        "BeyondFillRisk": 31,
+        "Gaps": 2,
+        "Reductions": 11,
+        "CommissionEur": 4.0697299798866060460459325650,
+        "SpreadEur": 9.905684746739635898181159260,
+        "SlippageEur": 0,
+        "ConversionEur": 0.0005092760099954905753459156,
+        "FundingSettlementsEur": 0.24,
+        "Hard21AllFullRegisteredWeeks": false,
+        "Weeks": [
+          {
+            "Week": "2026-W45",
+            "Rounds": 53,
+            "Hard21": true,
+            "GrossEur": -10.958503033971837213725682484,
+            "NetEur": -16.423975474251162319340684351
+          },
+          {
+            "Week": "2026-W46",
+            "Rounds": 35,
+            "Hard21": true,
+            "GrossEur": -8.205061805270005858536647252,
+            "NetEur": -14.955429226945085350151678977
+          },
+          {
+            "Week": "2026-W47",
+            "Rounds": 14,
+            "Hard21": false,
+            "GrossEur": 8.132499608025945357776551064,
+            "NetEur": 6.6124154673441125202041469165
+          }
+        ],
+        "Folds": [
+          {
+            "From": 1793577600000,
+            "Through": 1794182400000,
+            "Rounds": 53,
+            "GrossEur": -10.958503033971837213725682484,
+            "NetEur": -16.423975474251162319340684351
+          },
+          {
+            "From": 1794182400000,
+            "Through": 1794787200000,
+            "Rounds": 35,
+            "GrossEur": -8.205061805270005858536647252,
+            "NetEur": -14.955429226945085350151678977
+          },
+          {
+            "From": 1794787200000,
+            "Through": 1795392000000,
+            "Rounds": 14,
+            "GrossEur": 8.132499608025945357776551064,
+            "NetEur": 6.6124154673441125202041469165
+          }
+        ],
+        "NativeDecisions": {
+          "EUR_PAYOFF_ADAPTIVE_GROSS_LOWER_NONPOSITIVE": 247187,
+          "EUR_WAIT_RECONCILED_PAYOFF_EVIDENCE": 258497,
+          "EUR_WAIT_PRICE_GEOMETRY": 7224,
+          "EUR_PAYOFF_ADAPTIVE_PAYOFF_PASSES": 3487,
+          "EUR_WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1039,
+          "EUR_PAYOFF_ADAPTIVE_NET_LOWER_NONPOSITIVE": 18396,
+          "EUR_LONG_PENDING": 577,
+          "EUR_WAIT_SYMBOL_HELD_OR_PENDING": 1064,
+          "INTEGRATED_PLAN_INVALIDATED_BEFORE_FILL": 956,
+          "EUR_SHORT_PENDING": 481,
+          "EUR_OPEN_FILL_CONDITIONAL_TICK": 102,
+          "CPE1_OBSERVED_HOLD_NO_NEW_CLOSE_EVENT": 451,
+          "EUR_NATIVE_STOP_TICK_TRIGGER": 47,
+          "EUR_NATIVE_STOP_CONDITIONAL_TICK_FILL": 47,
+          "CPE1_REDUCE_REQUEST_CLOSE": 11,
+          "CPE1_REDUCE_CLOSE_FILL": 11,
+          "EUR_STRATEGY_CLOSE_FILL_CONDITIONAL_TICK": 66,
+          "CPE1_CLOSE_REQUEST_CLOSE": 55,
+          "CPE1_CLOSE_CLOSE_FILL": 55,
+          "EUR_WAIT_PENDING_PLUS_HELD_STOP_CAP": 240,
+          "UNKNOWN_HELD_LIQUIDATION_EQUITY_NO_NEW_ENTRY": 42,
+          "EUR_WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 8
+        },
+        "ExitReasons": {
+          "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP": 47,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_GENERAL_THESIS_LOST_VALUE": 39,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_TARGET_OBSERVED": 10,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_TARGET_CONTINUATION_ENDED": 6
+        },
+        "ByMarketFamily": [
+          {
+            "Symbol": "EURUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 12,
+            "GrossEur": 0.1679979737956422287291434770,
+            "NetEur": -1.1248099950807685003723757084
+          },
+          {
+            "Symbol": "US500",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 3,
+            "GrossEur": -5.9157916993149359548541607845,
+            "NetEur": -6.0586219050654253352968147534
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 3,
+            "GrossEur": 10.410071441360958708794533908,
+            "NetEur": 9.909353895978597817900439463
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 6,
+            "GrossEur": 0.1006586169798220559698680905,
+            "NetEur": -0.2418545080982671415034551101
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "Rounds": 4,
+            "GrossEur": -5.2221199028304727395710664444,
+            "NetEur": -5.4505004011476492306263719585
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 5,
+            "GrossEur": -0.5015869096268740035578221430,
+            "NetEur": -0.8457572484989724802124724805
+          },
+          {
+            "Symbol": "US500",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 15,
+            "GrossEur": -11.578373594420055512684999893,
+            "NetEur": -12.577723137612214949410423955
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 2,
+            "GrossEur": -3.7122152619148739944896078996,
+            "NetEur": -4.0238836650426302149544613613
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.9333570920992979841285603297,
+            "NetEur": -2.0670691912345290778970858147
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 2,
+            "GrossEur": -2.1424453092049407936354393087,
+            "NetEur": -2.3647905705563602472844392987
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.1653871131315108220871994235,
+            "NetEur": -1.3344364776226375477676531378
+          },
+          {
+            "Symbol": "EURJPY",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.9466800958812414359554282952,
+            "NetEur": -2.0563552681012499541482171400
+          },
+          {
+            "Symbol": "GOOG.US-24",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 4,
+            "GrossEur": -0.6272570402559153959824623020,
+            "NetEur": -1.0830796648772822729721861633
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 6,
+            "GrossEur": 17.995659393074251056089097402,
+            "NetEur": 17.052217853155865581932359913
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": 1.9429741352236930998428541675,
+            "NetEur": 1.8052491279292498275611113816
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 2,
+            "GrossEur": 2.5991206378830836781733150910,
+            "NetEur": 2.7249496869280372246315511303
+          },
+          {
+            "Symbol": "US500",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "Rounds": 2,
+            "GrossEur": 1.6040936899890767593068230767,
+            "NetEur": 1.4966281162754233948409317215
+          },
+          {
+            "Symbol": "CN50",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 3,
+            "GrossEur": -7.3778893312859904847972680611,
+            "NetEur": -10.502526152292883227868328771
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 21,
+            "GrossEur": 1.2928764875548682556733111720,
+            "NetEur": -2.3490273256720394268166971229
+          },
+          {
+            "Symbol": "US500",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 2,
+            "GrossEur": 0.5055610723976517857477852106,
+            "NetEur": 0.3622045716594059551363980570
+          },
+          {
+            "Symbol": "US500",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": 1,
+            "Rounds": 6,
+            "GrossEur": -5.5269753295088362210684953834,
+            "NetEur": -6.0371569748758053441600253005
+          }
+        ]
+      }
+    },
+    {
+      "Id": "PREDICTIVE_UTILITY_GEOMETRY_FEEDBACK",
+      "Result": {
+        "CashEur": 300.52102581996639402581388418,
+        "EventChainHash": "812450ca13b580b8512610db65bd0e7d46a8408b73c2f957d5997a0c27846197",
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "InitialCapitalEur": 300,
+        "Closed": 26,
+        "ClosedGrossEur": 4.1902062615734749161652251099,
+        "ClosedNetEur": 0.5210258199663940258138842244,
+        "AllTerminalNetEur": 0.5210258199663940258138842244,
+        "UnknownFundingWindows": 0,
+        "UnknownEquityClocks": 0,
+        "SampledDrawdown": 0.0353616949770538411975298719,
+        "MaxSampledHeldPendingMarginFraction": 0.6996484786847603730465480871,
+        "MeanSampledHeldPendingMarginFraction": 0.0341745979426004341086225782,
+        "BeyondFillRisk": 7,
+        "Gaps": 0,
+        "Reductions": 5,
+        "CommissionEur": 1.0440517355883016437603750244,
+        "SpreadEur": 2.6249568301810570115950755273,
+        "SlippageEur": 0,
+        "ConversionEur": 0.0001718758377222349958903337,
+        "FundingSettlementsEur": 0,
+        "Hard21AllFullRegisteredWeeks": false,
+        "Weeks": [
+          {
+            "Week": "2026-W45",
+            "Rounds": 20,
+            "Hard21": false,
+            "GrossEur": 4.5505287125790617163252241066,
+            "NetEur": 1.5624033534273675179156261574
+          },
+          {
+            "Week": "2026-W46",
+            "Rounds": 3,
+            "Hard21": false,
+            "GrossEur": 0.4877493178219054083392767175,
+            "NetEur": 0.1705065069785965534100173698
+          },
+          {
+            "Week": "2026-W47",
+            "Rounds": 3,
+            "Hard21": false,
+            "GrossEur": -0.8480717688274922084992757142,
+            "NetEur": -1.2118840404395700455117593028
+          }
+        ],
+        "Folds": [
+          {
+            "From": 1793577600000,
+            "Through": 1794182400000,
+            "Rounds": 20,
+            "GrossEur": 4.5505287125790617163252241066,
+            "NetEur": 1.5624033534273675179156261574
+          },
+          {
+            "From": 1794182400000,
+            "Through": 1794787200000,
+            "Rounds": 3,
+            "GrossEur": 0.4877493178219054083392767175,
+            "NetEur": 0.1705065069785965534100173698
+          },
+          {
+            "From": 1794787200000,
+            "Through": 1795392000000,
+            "Rounds": 3,
+            "GrossEur": -0.8480717688274922084992757142,
+            "NetEur": -1.2118840404395700455117593028
+          }
+        ],
+        "NativeDecisions": {
+          "EUR_PAYOFF_ADAPTIVE_GROSS_LOWER_NONPOSITIVE": 252150,
+          "EUR_WAIT_RECONCILED_PAYOFF_EVIDENCE": 259961,
+          "EUR_WAIT_PRICE_GEOMETRY": 7224,
+          "EUR_PAYOFF_ADAPTIVE_PAYOFF_PASSES": 1984,
+          "EUR_WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 613,
+          "EUR_PAYOFF_ADAPTIVE_NET_LOWER_NONPOSITIVE": 14936,
+          "EUR_LONG_PENDING": 433,
+          "EUR_WAIT_SYMBOL_HELD_OR_PENDING": 611,
+          "INTEGRATED_PLAN_INVALIDATED_BEFORE_FILL": 626,
+          "EUR_SHORT_PENDING": 219,
+          "EUR_OPEN_FILL_CONDITIONAL_TICK": 26,
+          "CPE1_OBSERVED_HOLD_NO_NEW_CLOSE_EVENT": 176,
+          "EUR_NATIVE_STOP_TICK_TRIGGER": 10,
+          "EUR_NATIVE_STOP_CONDITIONAL_TICK_FILL": 10,
+          "CPE1_REDUCE_REQUEST_CLOSE": 5,
+          "CPE1_REDUCE_CLOSE_FILL": 5,
+          "EUR_STRATEGY_CLOSE_FILL_CONDITIONAL_TICK": 21,
+          "CPE1_CLOSE_REQUEST_CLOSE": 16,
+          "CPE1_CLOSE_CLOSE_FILL": 16,
+          "EUR_WAIT_PENDING_PLUS_HELD_STOP_CAP": 69
+        },
+        "ExitReasons": {
+          "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP": 10,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_GENERAL_THESIS_LOST_VALUE": 11,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_TARGET_OBSERVED": 3,
+          "MODEL_UNTRANSMITTED_INTEGRATED_EUR_TARGET_CONTINUATION_ENDED": 2
+        },
+        "ByMarketFamily": [
+          {
+            "Symbol": "EURUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -0.4563799228628444102408075240,
+            "NetEur": -0.5727245551236966549850016872
+          },
+          {
+            "Symbol": "US500",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": 0.0447417875508033723989565994,
+            "NetEur": -0.0267983659089205134985212559
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 2,
+            "GrossEur": 9.846350885682270162807657967,
+            "NetEur": 9.497743248400407765832766114
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -0.5109880293014114704305878149,
+            "NetEur": -0.5681615150973735929962479900
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": -0.2700914017922621496413687016,
+            "NetEur": -0.3273293147548607508898706781
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 2,
+            "GrossEur": 0.2694668466841865189940426099,
+            "NetEur": 0.0978038445101173501805327228
+          },
+          {
+            "Symbol": "US500",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -0.3752177603073212132040916603,
+            "NetEur": -0.4466878098896681109572519766
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.9337102732083806727758404924,
+            "NetEur": -2.1030731188964350418986466060
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.9333570920992979841285603297,
+            "NetEur": -2.0670691912345290778970858147
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.8222546178598730644100339562,
+            "NetEur": -1.9378611038883732920054617462
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.1653871131315108220871994235,
+            "NetEur": -1.3344364776226375477676531378
+          },
+          {
+            "Symbol": "EURJPY",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -1.9466800958812414359554282952,
+            "NetEur": -2.0563552681012499541482171400
+          },
+          {
+            "Symbol": "GOOG.US-24",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -0.1012671721162164384275203553,
+            "NetEur": -0.1758838181928663299719748532
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 2,
+            "GrossEur": 2.6133270512573428120309331219,
+            "NetEur": 2.3078558456159689439850428660
+          },
+          {
+            "Symbol": "US500",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": -2.1615851624952258122772161950,
+            "NetEur": -2.2594447459014206036453561295
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "Rounds": 1,
+            "GrossEur": 1.9429741352236930998428541675,
+            "NetEur": 1.8052491279292498275611113816
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": 0.7885911854397810013713380355,
+            "NetEur": 0.7315610669620443008169999844
+          },
+          {
+            "Symbol": "US500",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": 3.0042076736556839252603052345,
+            "NetEur": 2.9685494223363286264441591783
+          },
+          {
+            "Symbol": "CN50",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": -2.3255295926329731656199833000,
+            "NetEur": -3.2165514291824078694133580440
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": -0.8607858257267363664078331510,
+            "NetEur": -1.0490793487322930128942460070
+          },
+          {
+            "Symbol": "US500",
+            "Family": "GENERAL_BIDIRECTIONAL_DISTRIBUTION",
+            "Side": 1,
+            "Rounds": 1,
+            "GrossEur": 1.4560206106177818014393341907,
+            "NetEur": 1.3843969052169042738990073375
+          },
+          {
+            "Symbol": "US500",
+            "Family": "GENERAL_HOURLY_EQUILIBRIUM",
+            "Side": 1,
+            "Rounds": 2,
+            "GrossEur": 0.0877601448772272276262743833,
+            "NetEur": -0.1306775784778947099368422937
+          }
+        ]
+      }
+    }
+  ],
+  "RestorableCheckpoint": false,
+  "IndependentConfirmationCertified": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15066184049,
+  "name": "eur-predictive-checkpoint-1-ESTIMATORS-1",
+  "digest": "sha256:b8a66c807ef540a5591b2ca8792abda93e5c4786fd074eeab1b508a040a22288",
+  "size_in_bytes": 8202309,
+  "workflow_run_id": 45708420980,
+  "workflow_path": ".github/workflows/owner-eur-predictive-calibration.yml",
+  "head_sha": "664ceadfd64410e256fff8901b838fbde8a39722",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T21:53:27Z",
+  "downloaded_at": "2026-12-31T13:31:14Z",
+  "files": [
+    {
+      "sha256": "2f1e129ee23a3a5a89d86f6d20df30a58a0e8162476782279115df0ad1e1a02b",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

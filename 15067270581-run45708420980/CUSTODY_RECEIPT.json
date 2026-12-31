@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15067270581,
+  "name": "eur-predictive-checkpoint-2-GEOMETRY-1",
+  "digest": "sha256:98c16634899c2db8b3baff5383c0b4577e8e725df8f0c7e31bd35a46df3b8bef",
+  "size_in_bytes": 6690384,
+  "workflow_run_id": 45708420980,
+  "workflow_path": ".github/workflows/owner-eur-predictive-calibration.yml",
+  "head_sha": "664ceadfd64410e256fff8901b838fbde8a39722",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T21:53:27Z",
+  "downloaded_at": "2026-12-31T13:31:13Z",
+  "files": [
+    {
+      "sha256": "f2375d7b9df86da35aa2845335a18e485e2a32298ae677e1c5c14f687bbf66ef",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}
