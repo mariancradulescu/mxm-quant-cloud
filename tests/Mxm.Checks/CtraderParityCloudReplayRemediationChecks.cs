@@ -242,6 +242,20 @@ internal static class CtraderParityCloudReplayRemediationChecks
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
         SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
 
+    // Val 1C: test-only read of the Replay position's close commission (Replay API unchanged).
+    internal static (decimal Close, decimal MinComm) ReplayCloseCosts(CleanSlateCoreSession r, string id)
+    {
+        var fld = typeof(CleanSlateCoreSession).GetField("_openPositions", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            ?? throw new InvalidOperationException("_openPositions");
+        foreach (var o in (System.Collections.IList)fld.GetValue(r)!)
+        {
+            var ty = o!.GetType();
+            if ((string)ty.GetProperty("Id")!.GetValue(o)! != id) continue;
+            return ((decimal)ty.GetProperty("CloseCostEur")!.GetValue(o)!, (decimal)ty.GetProperty("MinimumCommissionEur")!.GetValue(o)!);
+        }
+        return (0m, 0m);
+    }
+
     private static void CheckReplayCloudManagementParity(Action<bool, string> check)
     {
         const decimal equity = 1000m;
@@ -257,16 +271,26 @@ internal static class CtraderParityCloudReplayRemediationChecks
             var pos = new List<CloudBrokerOpenPositionRaw>();
             foreach (var v in replay.OpenPositionViews)
             {
+                // Val 1C: a position Replay opened at this bar was admitted AFTER this bar's APM pass; the broker ledger the cBot
+                // reads at this closed bar cannot contain it yet (it is the fill of this bar's intent). Mirroring it early made
+                // Cloud's APM see a smaller free risk budget than Replay's APM did (binding under the re-entry reserve).
+                if (at != 0L && v.EntryTimeUtcMs == at) continue;
                 if (!labels.TryGetValue(v.Id, out var lab))
                 {
                     lab = CleanSlateOrderLabel.Format(v.HorizonBars, v.Symbol, v.Direction, v.EntryTimeUtcMs);
                     labels[v.Id] = lab;
                 }
+                // Val 1C: the mirrored broker position carries the closing commission the broker reports (Replay's Held WCL includes it;
+                // a 0 here made Cloud's Held WCL lower - harmless under the retired factor cap, binding under the re-entry reserve).
+                var (cc, mc) = ReplayCloseCosts(replay, v.Id);
                 pos.Add(new CloudBrokerOpenPositionRaw(v.Id, v.Symbol, v.Factor, "CLEAN_SLATE", v.Direction, v.VolumeUnits, v.EntryTimeUtcMs,
-                    v.EntryPrice, v.StopPrice, 0.0001m, 1.0m, 0.002m, false, 0m, 0m, 0m, 0m, v.MarginEur, 0m, v.BarsHeld, lab));
+                    v.EntryPrice, v.StopPrice, 0.0001m, 1.0m, 0.002m, false, 0m, cc, mc, 0m, v.MarginEur, 0m, v.BarsHeld, lab));
             }
             var used = pos.Sum(p => p.MarginEur);
-            return new CloudBrokerLedgerSnapshot(Binding, "EUR", at, equity, equity, used, Math.Max(0m, equity - used),
+            // Val 1C: the broker reports the account's real equity (Replay's marked equity), not a frozen 1000; a frozen ledger equity
+            // made Cloud's FloorGuard see E - Held < F once a re-entry-reserve-sized position is held while Replay (real E) did not.
+            var eq = at == 0L ? equity : replay.PeakEngine.CurrentEquityEur;
+            return new CloudBrokerLedgerSnapshot(Binding, "EUR", at, equity, eq, used, Math.Max(0m, eq - used),
                 Array.Empty<CloudBrokerCashFlowRaw>(), Array.Empty<CloudBrokerDealRaw>(), pos);
         }
         cloud.ReconstructFromBrokerLedger(LedgerFromReplay(0L), initialBalanceOverrideEur: equity);

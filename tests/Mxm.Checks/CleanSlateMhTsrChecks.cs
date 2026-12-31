@@ -206,15 +206,19 @@ internal static class CleanSlateMhTsrChecks
               Fresh().Evaluate(300m, 0m, empty, Crude(-0.01m)).Reason == "REJECT_NO_NET_EDGE",
             "no admission without positive S_LB and positive net edge");
 
-        // Factor cap: existing ENERGY exposure near 0.40*(E-F).
+        // Val 1C (R3 v3 §6B): the fixed factor cap 0.40*(E-F) is RETIRED. An existing ENERGY exposure near the old cap no longer
+        // blocks a same-factor candidate: the same candidate is sized identically on the same or on another factor, under the single
+        // common-scenario constraint E - sum WCL (co-monotone, no diversification credit) - WCL_new >= F + R.
         var energy = new CleanSlateExposure("H1", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 8m, 76m, 71.6m, 0.03m, 0.92m, 0m,
             false, 0.08m, 0m, 60m, 76m);
         var wclEnergy = NativeContinuousRiskAllocator.WorstCaseLoss(energy);
         var factorBook = new[] { energy };
         var fac = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m));
         var otherFactor = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m, factor: "CRUDE_ALT"));
-        check(wclEnergy > 0.40m * 84m - 4.3m && wclEnergy <= 0.40m * 84m && !fac.Admitted && fac.Reason == "REJECT_FACTOR_CAP" && otherFactor.Admitted,
-            "factor cap: sum WCL in a factor <= 0.40*(E-F); same candidate on another factor is admitted");
+        check(wclEnergy > 0.40m * 84m - 4.3m && wclEnergy <= 0.40m * 84m && fac.Admitted && otherFactor.Admitted &&
+              fac.VolumeUnits == otherFactor.VolumeUnits && fac.ReentryReserveEur > 0m && !fac.ReentryException &&
+              300m - fac.HeldPendingWorstCaseEur - fac.WorstCaseNewEur >= fac.FloorEur + fac.ReentryReserveEur,
+            $"Val 1C factor cap retired: same-factor candidate admitted exactly like another factor (vol {fac.VolumeUnits} == {otherFactor.VolumeUnits}); E - sum WCL - WCL_new >= F + R (R={fac.ReentryReserveEur})");
         var margin = Fresh().Evaluate(300m, 145m, empty, Crude(0.30m));
         var pendingMargin = Fresh().Evaluate(300m, 100m,
             new[] { NativeContinuousRiskAllocator.ToPendingExposure(Crude(), 1m, "P0") with { MarginEur = 45m, StopPrice = 71.99m } }, Crude(0.30m));
@@ -484,8 +488,9 @@ internal static class CleanSlateMhTsrChecks
         // A30: exact frontier formula with FrontierShrink 0.8.
         var edge = Crude(0.30m).ExpectedGrossPerUnitEur - Crude(0.30m).ExpectedCostPerUnitEur;
         var sig = Crude(0.30m).SigmaCyclePerUnitEur;
-        check(d0.FrontierVolume == 0.8m * edge / (NativeContinuousRiskAllocator.Ln20 / (2m * 84m) * sig * sig),
-            "B2 frontier volume = 0.8 * edge / (k sigma^2) with k = ln(20)/(2(E-F)) (exact decimal)");
+        var reserveCrude = NativeContinuousRiskAllocator.ReentryReserveEur(ContinuousRiskConfig.Canonical, Crude(0.30m));
+        check(reserveCrude > 0m && d0.FrontierVolume == 0.8m * edge / (NativeContinuousRiskAllocator.Ln20 / (2m * (84m - reserveCrude)) * sig * sig),
+            "B2 frontier volume = 0.8 * edge / (k sigma^2) with k = ln(20)/(2(E-F-R)) (Val 1C: ruin barrier F + R, the re-entry option) (exact decimal)");
 
         // (3) the peak is raised by Evaluate alone and by FloorGuard alone.
         var ev = Fresh();
@@ -907,7 +912,7 @@ internal static class CleanSlateMhTsrChecks
             var slipEps = Eval(Fresh(), 300m, 0m, empty, Mk(Eps, 0.01m, false));
             static bool Refused(CleanSlateDecision? d, string reason) => d is not null && !d.Admitted && d.VolumeUnits == 0m && d.Reason == reason;
             var min = NativeContinuousRiskAllocator.RejectReserveBelowMinimum;
-            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 6m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 6m &&
+            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 10m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 10m && // Val 1C: frontier on F + R binds (10.66), the retired 0.40 factor cap gave 6
                   !epsCross.Threw && Refused(epsCross.D, min) && Refused(epsNoCross.D, min) && Refused(micro.D, min) &&
                   !gapZeroCross.Threw && Refused(gapZeroCross.D, NativeContinuousRiskAllocator.RejectInvalidCandidate) &&
                   Refused(gapEpsCross.D, min) && Refused(gapMicroCross.D, min) && Refused(slipEps.D, min),
@@ -1174,10 +1179,10 @@ internal static class CleanSlateMhTsrChecks
             var eur = Eval(Fresh(), 300m, 0m, empty, EurUsd(0.30m));
             var ethC = Eval(Fresh(), 300m, 0m, empty, Eth(0.30m));
             var bookTiny = Eval(Fresh(), 300m, 0m, new[] { H("HB", 0.00001m, 0.000001m, true, 1m) }, Crude(0.30m));
-            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 6m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 6m &&
+            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 10m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 10m && // Val 1C: frontier on F + R binds (10.66), the retired 0.40 factor cap gave 6
                   Refused(oldMin.D, min) && Refused(oldMinNoCross.D, min) && Refused(gapSmall.D, min) && gapSmallNoCross.D!.Admitted &&
                   !eur.Threw && eur.D!.Reason != min && !ethC.Threw && ethC.D!.Reason != min && Refused(bookTiny.D, min),
-                "MAI-10 R5-M1: Evaluate honest cross admits vol 6, honest no-cross vol 6; slip 1e-5 / gap 1e-6 refused (" + oldMin.D?.Reason + ", vol " + oldMin.D?.VolumeUnits +
+                "MAI-10 R5-M1: Evaluate honest cross admits vol 10, honest no-cross vol 10 (Val 1C; 6 under the retired factor cap); slip 1e-5 / gap 1e-6 refused (" + oldMin.D?.Reason + ", vol " + oldMin.D?.VolumeUnits +
                 ") instead of oversized vol 9; cross gap 0.0009 refused; non-cross gap 0.0009 not a gap issue; EURUSD/ETHUSD honest candidates not refused for reserves; book exposure with 1e-5/1e-6 refused");
 
             // T10 / T11: exact boundary is admissible (strict <), just below is refused.
@@ -1477,6 +1482,8 @@ internal static class CleanSlateMhTsrChecks
                 "HardDrawdownFloorEur", "AdmissionFloorEur", "AdmissionRiskHeadroomEur", "OperationalFreeMarginEur",
                 // Wave 1A audit remediation (B1 / m2 / m4): single-authority entry points
                 "ValidatedEffectiveWorstCaseLossEur", "CandidateWorstCaseLossEur", "ActiveManagementBudgetEur",
+                // Val 1C (R3 v3 §6B): re-entry reserve R and the frontier with the F + R ruin barrier (pure static, single authority)
+                "ReentryReserveEur", "FrontierVolumeUnits",
                 "WorstCaseLossEur", "EffectiveWorstCaseLossEur",
             };
             var peakAllowed = new HashSet<string>(StringComparer.Ordinal)

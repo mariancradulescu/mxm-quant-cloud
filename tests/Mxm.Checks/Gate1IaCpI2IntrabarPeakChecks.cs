@@ -43,7 +43,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         IntrabarRangeObserved: true); // IA-1285-m4: Replay bars carry the real observed High/Low of the bar (explicit opt-in)
 
     private sealed record PosView(string Id, string Symbol, string Factor, int Direction, int HorizonBars, decimal VolumeUnits,
-        long EntryTimeUtcMs, decimal EntryPrice, decimal StopPrice, decimal MarginEur, int BarsHeld);
+        long EntryTimeUtcMs, decimal EntryPrice, decimal StopPrice, decimal MarginEur, int BarsHeld, decimal CloseCostEur = 0m, decimal MinimumCommissionEur = 0m);
 
     // Test-only read of the Replay book (no Replay API change; PR #1279 adds OpenPositionViews, not present on main).
     private static List<PosView> ReplayBook(CleanSlateCoreSession r)
@@ -57,7 +57,11 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
             var t = o!.GetType();
             T G<T>(string n) => (T)t.GetProperty(n)!.GetValue(o)!;
             outp.Add(new PosView(G<string>("Id"), G<string>("Symbol"), G<string>("Factor"), G<int>("Direction"), G<int>("HorizonBars"),
-                G<decimal>("VolumeUnits"), G<long>("EntryTimeUtcMs"), G<decimal>("EntryPrice"), G<decimal>("StopPrice"), G<decimal>("MarginEur"), G<int>("BarsHeld")));
+                G<decimal>("VolumeUnits"), G<long>("EntryTimeUtcMs"), G<decimal>("EntryPrice"), G<decimal>("StopPrice"), G<decimal>("MarginEur"), G<int>("BarsHeld"),
+                // Val 1C: the broker reports the closing commission of an open position; the mirrored ledger carries it (it was 0, which
+                // made Cloud's Held WCL lower than Replay's by the close commission - harmless under the retired factor cap, binding
+                // under the re-entry reserve).
+                G<decimal>("CloseCostEur"), G<decimal>("MinimumCommissionEur")));
         }
         return outp;
     }
@@ -113,7 +117,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
                     p.EntryPrice, p.StopPrice, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose,
-                    0m, 0m, 0m, 0m, p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
+                    0m, p.CloseCostEur, p.MinimumCommissionEur, 0m, p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
             }).ToList();
             var bal = Equity + deals.Sum(d => d.NetProfitEur);
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };

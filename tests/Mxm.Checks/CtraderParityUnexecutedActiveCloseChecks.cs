@@ -14,7 +14,9 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     private const long HourMs = 3_600_000L;
     private const long DecisionTs = 2_160_000_000L; // manager CLOSE on CS-6, entry CS-16 decided on the same close
     private const string CloseId = "CS-6";
-    private const string EntryId = "CS-16";
+    // Val 1C: CS-19 (was CS-16). Re-entry-reserve sizing changes earlier admissions/stop-outs (CS-15..CS-18 now open and stop out
+    // between 2149200000 and 2160000000), so the position-id sequence shifts by 3; the same-close entry at DecisionTs is CS-19.
+    private const string EntryId = "CS-19";
     private const long ReduceTs = 2_026_800_000L;   // manager REDUCE on CS-7, entry CS-8 decided on the same close
     private const string ReduceId = "CS-7";
     private const string ReduceEntryId = "CS-8";
@@ -81,8 +83,10 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
-        bool brokerCommissionsOnLedger = false)
+        bool brokerCommissionsOnLedger = true)
     {
+        // Val 1C: default true - the mirrored broker ledger carries the open position's closing commission, as a broker reports it.
+        // With 0 Cloud's Held WCL was lower than Replay's; harmless under the retired factor cap, binding under the re-entry reserve.
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
             RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg));

@@ -41,6 +41,10 @@ public sealed record DynamicUniverseEligibilityConfig
 {
     public decimal MaxMarginFractionPerSymbol { get; init; } = 0.40m;
     public decimal MaxTotalMarginFraction { get; init; } = 0.50m;
+    /// <summary>
+    /// Val 1C: RETIRED from the decision (no longer read by the eligibility gate; the min-lot WCL is bounded by the hard room E - F).
+    /// Kept only as a validated configuration field because research/wave2eval/Program.cs (shared with #1299) and telemetry set it.
+    /// </summary>
     public decimal MaxRiskPerPositionFraction { get; init; } = 0.035m;
     public double DefaultMaxSpreadBps { get; init; } = 25.0d;
     public IReadOnlyDictionary<PepperstoneAssetClass, double>? MaxSpreadBpsByClass { get; init; }
@@ -56,8 +60,8 @@ public sealed record DynamicUniverseEligibilityConfig
     public int MaxSelectedSymbols { get; init; } = 0;
     public IReadOnlySet<PepperstoneAssetClass>? AllowedAssetClasses { get; init; }
     /// <summary>
-    /// EXP-C1 (opt-in, default false): the per-position min-lot WCL cap becomes the single allocator factor cap on the DD room,
-    /// NativeContinuousRiskAllocator.FactorCapFraction x (E - floor), instead of MaxRiskPerPositionFraction x E. False = main.
+    /// EXP-C1 (opt-in, default false). Val 1C: the per-position min-lot WCL cap is the hard room E - floor with the flag on or off
+    /// (the 0.40 factor cap and MaxRiskPerPositionFraction are retired); the flag no longer changes the gate.
     /// </summary>
     public bool ExpC1UnifiedPositionWclCap { get; init; }
 }
@@ -697,10 +701,10 @@ public static class DynamicUniverseEligibilityEngine
                 ? checked(priceMoveWclEur * spec.PnlConversionFeeRate)
                 : 0m;
             minLotWclEur = checked(priceMoveWclEur + pnlConvWclEur + roundTripCommissionEur);
-            var capByFraction = cfg.ExpC1UnifiedPositionWclCap
-                ? checked(NativeContinuousRiskAllocator.FactorCapFraction * headroomEur)
-                : checked(account.EquityEur * cfg.MaxRiskPerPositionFraction);
-            maxPositionWclEur = capByFraction <= headroomEur ? capByFraction : headroomEur;
+            // Val 1C (R3 v3 §6B / M3): the fixed per-position fractions (MaxRiskPerPositionFraction 0.035 / runtime 0.06 and the
+            // EXP-C1 0.40 factor cap) are RETIRED from the decision; the min-lot WCL is bounded only by the hard Core room E - F,
+            // the same bound as the allocator's single empty-book minimum-lot re-entry. Sizing above that is the allocator's.
+            maxPositionWclEur = headroomEur;
         }
         catch (OverflowException)
         {

@@ -412,10 +412,10 @@ internal static class ExpC1CausalConstraintCleanupChecks
         var capDd = ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(300m, 400m);
         var capFloor = ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(288m, 400m);
         var capThrottle = ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(300m, 300m, 0.5m);
-        check(cap300 == 33.6m && capDd == 4.8m && capFloor == 0m && capThrottle == 16.8m &&
+        check(cap300 == 84m && capDd == 12m && capFloor == 0m && capThrottle == 42m &&
               ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(300m, 300m, 0m) == 0m &&
               ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(-1m, 300m) == 0m,
-            $"EXPC1-S3: single per-position WCL cap = FactorCapFraction x (E - 0.72 x peak): {cap300} at E=peak=300, {capDd} at DD, 0 at/below the floor, DD throttle kept");
+            $"EXPC1-S3 (Val 1C): single per-position WCL cap = the hard room E - 0.72 x peak (0.40 factor cap retired): {cap300} at E=peak=300, {capDd} at DD, 0 at/below the floor, DD throttle kept");
         var tt = ExpC1CausalConstraintCleanup.UnifiedTwoTierCaps(300m, 300m, 1m);
         check(tt.Valid && tt.StopRiskCapEur == cap300 && tt.StressWclCapEur == cap300 && !ExpC1CausalConstraintCleanup.UnifiedTwoTierCaps(288m, 400m, 1m).Valid,
             "EXPC1-S4: Wave2Eval Val 9 tiers collapse onto the single per-position cap (no 4.5% / 15% / 4% stacking); invalid below the floor");
@@ -528,8 +528,8 @@ internal static class ExpC1CausalConstraintCleanupChecks
         var onCfg = ExpC1CausalConstraintCleanup.ApplyToEligibility(offCfg);
         var offFloor = Gate(offCfg, Equity, Equity, 0.020m);
         var onFloor = Gate(onCfg, Equity, Equity, 0.020m);
-        check(!offFloor.Eligible && (offFloor.RejectionReason ?? "").EndsWith("REJECT_UNFEASIBLE_MIN_LOT_RISK", StringComparison.Ordinal) && onFloor.Eligible,
-            $"EXPC1-E1: runtime eligibility at 300 EUR: OFF 6% x E per-position cap rejects EURUSD (stop 0.40% + 2.0% floor) [{offFloor.RejectionReason}]; ON single cap (40% of DD room) admits");
+        check(offFloor.Eligible && onFloor.Eligible,
+            $"EXPC1-E1 (Val 1C): runtime eligibility at 300 EUR admits EURUSD (stop 0.40% + 2.0% floor) with the flag OFF and ON: the 6% x E per-position cap and the 0.40 x room cap are retired, the hard room E - F binds [{offFloor.RejectionReason ?? "<none>"}]");
         check(onCfg.MaxMarginFractionPerSymbol == NativeContinuousRiskAllocator.MarginCapFraction && onCfg.MaxTotalMarginFraction == NativeContinuousRiskAllocator.MarginCapFraction &&
               onCfg.ExpC1UnifiedPositionWclCap && !offCfg.ExpC1UnifiedPositionWclCap && offCfg.MaxMarginFractionPerSymbol == 0.40m,
             "EXPC1-E2: eligibility margin caps unified on the allocator 50% cap (40% per-symbol duplicate removed only when ON)");
@@ -537,20 +537,21 @@ internal static class ExpC1CausalConstraintCleanupChecks
         var nearFloor = Gate(onCfg, 220m, 300m, 0.020m);
         check(!atFloor.Eligible && (atFloor.RejectionReason ?? "").EndsWith("REJECT_EQUITY_AT_OR_BELOW_DD_FLOOR", StringComparison.Ordinal) && !nearFloor.Eligible,
             $"EXPC1-E3: DD floor still binds when ON (E at 0.72 x peak rejected [{atFloor.RejectionReason}]; near the floor the cap shrinks with the room [{nearFloor.RejectionReason}])");
-        // IA-1288-m3 (M19): the eligibility cap is exactly FactorCapFraction (0.40) x DD room. Gap 3.5% -> min-lot WCL ~ 39-40 EUR:
-        // above 0.40 x 84 = 33.60 (reject) but below 0.60 x 84 = 50.40 (a 0.60 cap would admit).
+        // Val 1C (was IA-1288-m3 M19): the eligibility cap is exactly the hard DD room (84 EUR at E = peak = 300). Gap 3.5% -> min-lot
+        // WCL ~ 39-40 EUR (rejected by the retired 0.40 x 84 = 33.60 cap, admitted now); gap 9% -> ~94 EUR > 84 (rejected).
         var mid = Gate(onCfg, Equity, Equity, 0.035m);
-        var low = Gate(onCfg, Equity, Equity, 0.026m);
-        check(!mid.Eligible && (mid.RejectionReason ?? "").EndsWith("REJECT_UNFEASIBLE_MIN_LOT_RISK", StringComparison.Ordinal) && low.Eligible,
-            $"EXPC1-E4: ON eligibility WCL cap is exactly 0.40 x DD room (gap 3.5% rejected [{mid.RejectionReason ?? "<none>"}], gap 2.6% admitted)");
+        var high = Gate(onCfg, Equity, Equity, 0.09m);
+        var midOff = Gate(offCfg, Equity, Equity, 0.035m);
+        check(mid.Eligible && midOff.Eligible && !high.Eligible && (high.RejectionReason ?? "").EndsWith("REJECT_UNFEASIBLE_MIN_LOT_RISK", StringComparison.Ordinal),
+            $"EXPC1-E4 (Val 1C): eligibility WCL cap is exactly the hard DD room, flag ON or OFF (gap 3.5% admitted, gap 9% rejected [{high.RejectionReason ?? "<none>"}])");
     }
 
     private static void CheckAllocatorInvariantsUnchanged(Action<bool, string> check)
     {
         check(NativeContinuousRiskAllocator.FloorFraction == 0.70m && NativeContinuousRiskAllocator.SafetyBufferFraction == 0.02m &&
-              NativeContinuousRiskAllocator.FactorCapFraction == 0.40m && NativeContinuousRiskAllocator.MarginCapFraction == 0.50m &&
+              NativeContinuousRiskAllocator.ReentryReserveLots == 1m && NativeContinuousRiskAllocator.MarginCapFraction == 0.50m &&
               ContinuousRiskConfig.DefaultFxGapReserveFloor == 0.020m && new CausalCompactAlphaConfig().MaxFrictionToVolatilityRatio == 0.20d,
-            "EXPC1-I1: allocator constants (0.70 floor, 0.02 buffer, 0.40 factor cap, 0.50 margin), its FX flash-gap floor and the signal friction filter are unchanged");
+            "EXPC1-I1: allocator constants (0.70 floor, 0.02 buffer, Val 1C re-entry reserve = 1 min lot with the 0.40 factor cap retired, 0.50 margin), its FX flash-gap floor and the signal friction filter are unchanged");
         const decimal px = 1.10m;
         var cv = 1m / 1.10m;
         CleanSlateCandidate Cand(decimal gross, string sym) => new(sym, "F_" + sym, "TREND", 1, px, px * 0.004m, px * 0.00002m, cv, 0.0015m, true,

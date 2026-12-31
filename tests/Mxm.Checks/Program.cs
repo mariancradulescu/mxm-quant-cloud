@@ -184,6 +184,8 @@ ConditionalDiscoveryChecks.Run(Check);
 ResearchSpecialistAdmissionChecks.Run(Check);
 PortfolioObservationChecks.Run(Check);
 NativeContinuationDecisionChecks.Run(Check);
+Wave1cMinLotLockoutChecks.Run(Check); // Val 1C (R3 v3 §6B): min-lot lockout property scan, safety, regression, monotone peak
+Console.WriteLine($"WAVE1C_STATES_SCANNED={Wave1cMinLotLockoutChecks.StatesScanned}");
 var wave2ChecksBefore = passed;
 CleanSlateMhTsrChecks.Run(Check);
 CleanSlateDualModeReplayChecks.Run(Check);

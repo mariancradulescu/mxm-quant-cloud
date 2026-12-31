@@ -1205,6 +1205,7 @@ public sealed class DualModeContinuousRiskAllocator
 
     public const string RejectNoNetEdgeAfterMinCommissionAndSwap = "REJECT_NO_NET_EDGE_AFTER_MIN_COMMISSION_AND_SWAP";
     public const string RejectMinCommissionBreachesFloor = "REJECT_MIN_COMMISSION_BREACHES_FLOOR";
+    public const string RejectMinCommissionBreachesReentryReserve = "REJECT_MIN_COMMISSION_BREACHES_REENTRY_RESERVE";
 
     public CleanSlateDecision Evaluate(
         decimal equityEur,
@@ -1291,7 +1292,12 @@ public sealed class DualModeContinuousRiskAllocator
                 WclVolume: d.WclVolume,
                 FactorVolume: d.FactorVolume,
                 MarginVolume: d.MarginVolume,
-                BreakerTripped: d.BreakerTripped);
+                BreakerTripped: d.BreakerTripped)
+            {
+                // Val 1C: the re-entry reserve is an EUR quantity (scaled back like every EUR field); the exception flag is copied.
+                ReentryReserveEur = d.ReentryReserveEur / scale,
+                ReentryException = d.ReentryException,
+            };
         }
 
         // MAI-27 R1-M3: enforce fixed per-ticket MinimumCommissionEur and estimated Swap cost so small accounts
@@ -1324,12 +1330,24 @@ public sealed class DualModeContinuousRiskAllocator
                 if (extraFixedCost > 0m)
                 {
                     var adjustedWclNew = checked(result.WorstCaseNewEur + extraFixedCost);
-                    if (checked(equityEur - result.HeldPendingWorstCaseEur - adjustedWclNew) < result.FloorEur)
+                    var worstCaseEquity = checked(equityEur - result.HeldPendingWorstCaseEur - adjustedWclNew);
+                    if (worstCaseEquity < result.FloorEur)
                     {
                         return result with
                         {
                             Admitted = false,
                             Reason = RejectMinCommissionBreachesFloor,
+                            VolumeUnits = 0m,
+                            WorstCaseNewEur = 0m,
+                        };
+                    }
+                    // Val 1C: the same constraint the Core allocator admitted against - F + R, except the empty-book re-entry (F).
+                    if (!result.ReentryException && worstCaseEquity < checked(result.FloorEur + result.ReentryReserveEur))
+                    {
+                        return result with
+                        {
+                            Admitted = false,
+                            Reason = RejectMinCommissionBreachesReentryReserve,
                             VolumeUnits = 0m,
                             WorstCaseNewEur = 0m,
                         };

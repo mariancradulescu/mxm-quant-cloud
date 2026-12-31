@@ -8,7 +8,7 @@
 //     MxmCloud.CleanSlate.cs), FirstSeen = bar close time; the same window bounds the hour-of-week close mask, so a restart
 //     with the bounded warmup reconstructs the identical state. The asset-class floor applies only when that window is
 //     insufficient, the class is crypto/unknown, or the holding window crosses an observed session/weekend close;
-//  3. one per-position WCL cap = the allocator factor cap on the DD room (FactorCapFraction x (E - (Floor+Buffer) x Peak)) and
+//  3. one per-position WCL cap = the DD room (E - (Floor+Buffer) x Peak; Val 1C: the 0.40 factor cap is retired) and
 //     one margin cap = min(allocator MarginCapFraction x E - used, E - used) (used = margin of open positions on every surface);
 //  4. the execution-time friction/volatility filter is skipped only where it is a true duplicate (signal engine threshold
 //     <= 0.20, CompactAlpha); MacroMicro (0.25), intraday and legacy keep the effective 0.20 execution check.
@@ -166,8 +166,9 @@ public static class ExpC1CausalConstraintCleanup
     }
 
     /// <summary>
-    /// Single per-position WCL cap (EUR): the allocator factor cap on the DD room, FactorCapFraction x (E - (FloorFraction +
-    /// SafetyBufferFraction) x max(Peak, E)), times an optional DD-throttle multiplier in (0, 1]. Zero (reject) when invalid.
+    /// Single per-position WCL cap (EUR): the DD room E - (FloorFraction + SafetyBufferFraction) x max(Peak, E) (Val 1C: the fixed
+    /// 0.40 factor cap is retired, the hard Core constraint is the only cap), times an optional DD-throttle multiplier in (0, 1].
+    /// Zero (reject) when invalid.
     /// </summary>
     public static decimal UnifiedPositionWclCapEur(decimal equityEur, decimal peakEquityEur, decimal ddThrottleMultiplier = 1m)
     {
@@ -176,7 +177,7 @@ public static class ExpC1CausalConstraintCleanup
         {
             var peak = Math.Max(peakEquityEur, equityEur);
             var room = equityEur - NativeContinuousRiskAllocator.AdmissionFloorEur(peak); // Wave 1A m1: single Core F_t
-            return room <= 0m ? 0m : NativeContinuousRiskAllocator.FactorCapFraction * room * ddThrottleMultiplier;
+            return room <= 0m ? 0m : room * ddThrottleMultiplier;
         }
         catch (OverflowException) { return 0m; }
     }

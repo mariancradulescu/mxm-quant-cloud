@@ -433,9 +433,9 @@ public static class W5CoreCloudParityChecks
         check(!ddBreach.Passed && ddBreach.Reason == CleanSlateFillRevalidator.ReasonRiskOrDdBreach,
             $"W5-SEM-M4: Held+Pending+New breaching continuous DD < 30% floor rejected ({ddBreach.Reason})");
 
-        var factorBreach = CleanSlateFillRevalidator.Validate(baseReq with { ExistingFactorWorstCaseEur = 32m });
-        check(!factorBreach.Passed && factorBreach.Reason == CleanSlateFillRevalidator.ReasonFactorCapBreach,
-            $"W5-SEM-M4: Shared factor WCL breaching 40% room rejected ({factorBreach.Reason})");
+        var factorShare = CleanSlateFillRevalidator.Validate(baseReq with { ExistingFactorWorstCaseEur = 32m });
+        check(factorShare.Passed && factorShare.Reason == CleanSlateFillRevalidator.ReasonPass,
+            $"W5-SEM-M4 (Val 1C): a shared-factor WCL above the retired 40% room cap is no longer a fill-time rejection; the hard floor still binds (ddBreach) ({factorShare.Reason})");
 
         var stopCrossed = CleanSlateFillRevalidator.Validate(baseReq with { CurrentBid = 1.0940m, CurrentAsk = 1.0942m });
         check(!stopCrossed.Passed && stopCrossed.Reason == CleanSlateFillRevalidator.ReasonStopCrossed,

@@ -30,17 +30,22 @@ internal static class CtraderParityManagementSignalsChecks
             var pos = new List<CloudBrokerOpenPositionRaw>();
             foreach (var v in replay.OpenPositionViews)
             {
+                // Val 1C: same mirror rules as CPR-14 (CtraderParityCloudReplayRemediationChecks): a same-bar entry is not yet on the
+                // broker ledger at this closed bar; the mirrored position carries its close commission; the ledger carries real equity.
+                if (at != 0L && v.EntryTimeUtcMs == at) continue;
                 if (!labels.TryGetValue(v.Id, out var lab))
                 {
                     lab = CleanSlateOrderLabel.Format(v.HorizonBars, v.Symbol, v.Direction, v.EntryTimeUtcMs);
                     labels[v.Id] = lab;
                 }
                 dirById[v.Id] = v.Direction;
+                var (cc, mc) = CtraderParityCloudReplayRemediationChecks.ReplayCloseCosts(replay, v.Id);
                 pos.Add(new CloudBrokerOpenPositionRaw(v.Id, v.Symbol, v.Factor, "CLEAN_SLATE", v.Direction, v.VolumeUnits, v.EntryTimeUtcMs,
-                    v.EntryPrice, v.StopPrice, 0.0001m, 1.0m, 0.002m, false, 0m, 0m, 0m, 0m, v.MarginEur, 0m, v.BarsHeld, lab));
+                    v.EntryPrice, v.StopPrice, 0.0001m, 1.0m, 0.002m, false, 0m, cc, mc, 0m, v.MarginEur, 0m, v.BarsHeld, lab));
             }
             var used = pos.Sum(p => p.MarginEur);
-            return new CloudBrokerLedgerSnapshot(Binding, "EUR", at, equity, equity, used, Math.Max(0m, equity - used),
+            var eq = at == 0L ? equity : replay.PeakEngine.CurrentEquityEur;
+            return new CloudBrokerLedgerSnapshot(Binding, "EUR", at, equity, eq, used, Math.Max(0m, eq - used),
                 Array.Empty<CloudBrokerCashFlowRaw>(), Array.Empty<CloudBrokerDealRaw>(), pos);
         }
         cloud.ReconstructFromBrokerLedger(LedgerFromReplay(0L), initialBalanceOverrideEur: equity);

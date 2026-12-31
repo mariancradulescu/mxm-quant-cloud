@@ -73,7 +73,6 @@ public static class CleanSlateFillRevalidator
     public const string ReasonCostInvalidatesEdge = "FILL_REVAL_COST_INVALIDATES_EDGE";
     public const string ReasonMarginExceeded = "FILL_REVAL_MARGIN_EXCEEDED";
     public const string ReasonRiskOrDdBreach = "FILL_REVAL_RISK_OR_DD_BREACH";
-    public const string ReasonFactorCapBreach = "FILL_REVAL_FACTOR_CAP_BREACH";
 
     public static CleanSlateFillRevalidationResult Validate(CleanSlateFillRevalidationRequest? req)
     {
@@ -232,18 +231,9 @@ public static class CleanSlateFillRevalidator
                     projEq: projectedWorstCaseEquity);
             }
 
-            var factorCapEur = checked(NativeContinuousRiskAllocator.FactorCapFraction * room);
-            if (checked(req.ExistingFactorWorstCaseEur + wclNew) > factorCapEur)
-            {
-                return Fail(
-                    ReasonFactorCapBreach,
-                    fillPx: execFillPrice,
-                    costEur: updatedRoundTripCostEur,
-                    netEur: updatedExpectedNetEur,
-                    wclEur: wclNew,
-                    floorEur: floor,
-                    projEq: projectedWorstCaseEquity);
-            }
+            // Val 1C (R3 v3 §6B): the fixed factor cap (0.40 x room) is retired; revalidation keeps the hard floor F above
+            // (safety). The re-entry reserve R is an admission-time sizing constraint of the allocator, not a fill-time safety limit.
+            _ = room;
 
             return new CleanSlateFillRevalidationResult(
                 Passed: true,

@@ -21,6 +21,18 @@
 //    slippage/spread, gap reserve and close cost; no diversification credit;
 //  * Granularity Law: a cycle whose frontier or WCL volume is below the broker
 //    minimum is REJECTED, never rounded up to the minimum;
+//  * Val 1C (R3 v3 §6B, min-lot lockout): the fixed factor cap (0.40 x room) is
+//    RETIRED. Tail risk is the common-scenario CVaR at its most conservative level
+//    (every Held + Pending exposure and the candidate hit stop + slippage + gap +
+//    costs together, co-monotone, no diversification credit), i.e. the Held +
+//    Pending WCL sum; correlations are included by construction as the rho = 1
+//    upper bound. Every admission keeps E - CVaR >= F + R (re-entry reserve
+//    R = ReentryReserveLots x WCL_min of the candidate), with ONE exception: a
+//    single minimum-lot entry on an EMPTY book, admitted only if E - WCL_min >= F
+//    (gap included), so DD < 30% holds in the modeled worst case. The loss of the
+//    option to trade enters the value function: the frontier's ruin barrier is
+//    F + R (the re-entry option), not F. Peak stays monotone; no reset, no
+//    round-up, no deposit, no gap relaxation;
 //  * no LocalStorage, file I/O or network; AccessRights.None compatible.
 namespace Mxm.Core.CleanSlate;
 
@@ -87,7 +99,16 @@ public sealed record CleanSlateDecision(
     decimal WclVolume,
     decimal FactorVolume,
     decimal MarginVolume,
-    bool BreakerTripped);
+    bool BreakerTripped)
+{
+    /// <summary>
+    /// Val 1C: FactorVolume now carries the volume admissible above F + R (the re-entry reserve); the fixed 0.40 factor cap is
+    /// retired. ReentryReserveEur is the reserve R of the decision (0 when refused before sizing); ReentryException is true only
+    /// for the single empty-book minimum-lot re-entry admitted against F.
+    /// </summary>
+    public decimal ReentryReserveEur { get; init; }
+    public bool ReentryException { get; init; }
+}
 
 /// <summary>Causal family circuit breaker: HAC lower bound of realized net IR over 8 weeks.</summary>
 public static class CleanSlateFamilyCircuitBreaker
@@ -385,7 +406,15 @@ public sealed class NativeContinuousRiskAllocator
     public const decimal SafetyBufferFraction = 0.02m;
     /// <summary>Wave 1A (D1): derived pre-trade floor fraction F_t / Peak = 0.70 + 0.02 (NOT a new parameter). Every floor fraction outside the allocator derives from this constant.</summary>
     public const decimal AdmissionFloorFraction = FloorFraction + SafetyBufferFraction;
-    public const decimal FactorCapFraction = 0.40m;
+    /// <summary>
+    /// Val 1C (R3 v3 §6B.2): number of minimum-lot re-entries the reserve R keeps fundable after the modeled worst case of
+    /// every other decision. 1 is the smallest value that keeps the option to trade non-zero (derived, not tuned); any larger
+    /// value is an OWNER/QUANT decision (R0 Q11, not preregistered). The retired fixed factor cap (0.40 x room) has NO
+    /// replacement constant: tail risk = common-scenario CVaR (co-monotone Held + Pending WCL sum), see the file header.
+    /// </summary>
+    public const decimal ReentryReserveLots = 1m;
+    public const string AdmitReentryMinVolume = "ADMIT_REENTRY_MIN_VOLUME";
+    public const string RejectReentryReserve = "REJECT_REENTRY_RESERVE";
     public const decimal MarginCapFraction = 0.50m;
     public const decimal FrontierShrink = 0.8m;
     /// <summary>ln(20) = ln(1/alpha) with alpha = 5%, as a decimal constant (no Math.Log at runtime).</summary>
@@ -560,6 +589,30 @@ public sealed class NativeContinuousRiskAllocator
         var freeMargin = OperationalFreeMarginEur(equityEur, usedMargin);
         var freeRisk = AdmissionRiskHeadroomEur(equityEur, peakEquityEur!.Value) - usedRisk;
         return new ActiveManagementBudget(freeMargin, freeRisk > 0m ? freeRisk : 0m, usedRisk, usedMargin, riskById, FailClosed: false, equityEur, peakEquityEur);
+    }
+
+    /// <summary>
+    /// Val 1C (R3 v3 §6B.2): re-entry reserve R = ReentryReserveLots x effective Core WCL of the candidate at its broker
+    /// minimum lot (stop + slippage + asset-class gap floor + entry/close costs). Derived only from existing quantities
+    /// (WCL_min, gap reserve); after the modeled worst case of a non-exception admission, E' >= F + R, so at least one
+    /// minimum-lot re-entry on the same instrument stays admissible.
+    /// </summary>
+    public static decimal ReentryReserveEur(ContinuousRiskConfig? config, CleanSlateCandidate c)
+    {
+        ArgumentNullException.ThrowIfNull(c);
+        return ReentryReserveLots * CandidateWorstCaseLossEur(config, c, c.MinVolumeUnits);
+    }
+
+    /// <summary>
+    /// Kelly-type frontier volume shrink x edge / (k sigma^2) with k = ln(1/alpha) / (2 x barrierRoom): the volume whose
+    /// probability of reaching the ruin barrier stays below alpha = 5%. Val 1C: barrierRoom = E - (F + R) for every decision
+    /// (losing the option to trade is the ruin event) and E - F only for the single empty-book minimum-lot re-entry.
+    /// </summary>
+    public static decimal FrontierVolumeUnits(decimal edgePerUnitEur, decimal sigmaCyclePerUnitEur, decimal barrierRoomEur)
+    {
+        if (barrierRoomEur <= 0m || edgePerUnitEur <= 0m || sigmaCyclePerUnitEur <= 0m) return 0m;
+        var k = Ln20 / (2m * barrierRoomEur);
+        return FrontierShrink * edgePerUnitEur / (k * sigmaCyclePerUnitEur * sigmaCyclePerUnitEur);
     }
 
     /// <summary>Causal peak update (monotone, never reset). Returns the new floor.</summary>
@@ -763,42 +816,77 @@ public sealed class NativeContinuousRiskAllocator
         if (!(c.ScoreLowerBound > 0d)) return Reject("REJECT_SCORE_LOWER_BOUND");
         if (tripped && c.ScoreLowerBound < CleanSlateFamilyCircuitBreaker.RequiredScoreWhenTripped)
             return Reject("REJECT_BREAKER_SCORE");
-        decimal volume = 0m, wclNew = 0m, uFrontier = 0m, uWcl = 0m, uFactor = 0m, uMargin = 0m;
+        // Val 1C: factorUsed is kept only as a diagnostic of the same-factor share of the book (the fixed factor cap is retired).
+        _ = factorUsed;
+        decimal volume = 0m, wclNew = 0m, uFrontier = 0m, uWcl = 0m, uReserve = 0m, uMargin = 0m, reserve = 0m;
+        var reentry = false;
         try
         {
             // MAI-10 m1: edge arithmetic inside the try so extreme inputs refuse instead of throwing.
             var edge = checked(c.ExpectedGrossPerUnitEur - c.ExpectedCostPerUnitEur);
             if (edge <= 0m) return Reject("REJECT_NO_NET_EDGE");
-            var k = Ln20 / (2m * room);
-            uFrontier = FrontierShrink * edge / (k * c.SigmaCyclePerUnitEur * c.SigmaCyclePerUnitEur);
             var perUnit = EffectiveWorstCaseLossPerUnit(c);
+            // Val 1C (R3 v3 §6B.2): re-entry reserve R (derived from WCL_min) and the common-scenario CVaR constraint
+            // E - (Held + Pending WCL) - WCL_new >= F + R. uWcl is the volume above F alone (diagnostic of the hard constraint).
+            reserve = ReentryReserveEur(Config, c);
             uWcl = (equityEur - held - floor) / perUnit;
-            uFactor = (FactorCapFraction * room - factorUsed) / perUnit;
+            uReserve = (equityEur - held - floor - reserve) / perUnit;
             uMargin = c.MarginPerUnitEur == 0m
                 ? c.MaxVolumeUnits
                 : (MarginCapFraction * equityEur - usedMarginEur - pendingMargin) / c.MarginPerUnitEur;
+            // Val 1C (R3 v3 §6B.3 point 3): option value of trading - the ruin barrier of the frontier is F + R.
+            var roomAboveReserve = room - reserve;
+            uFrontier = FrontierVolumeUnits(edge, c.SigmaCyclePerUnitEur, roomAboveReserve);
 
-            // Granularity Law: never round up to the broker minimum.
-            if (uFrontier < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_FRONTIER", uFrontier, uWcl, uFactor, uMargin);
-            if (uWcl < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_WCL", uFrontier, uWcl, uFactor, uMargin);
-            if (uFactor < c.MinVolumeUnits) return Reject("REJECT_FACTOR_CAP", uFrontier, uWcl, uFactor, uMargin);
-            if (uMargin < c.MinVolumeUnits) return Reject("REJECT_MARGIN_CAP", uFrontier, uWcl, uFactor, uMargin);
-
-            if (tripped) volume = c.MinVolumeUnits;
+            if (uFrontier >= c.MinVolumeUnits && uReserve >= c.MinVolumeUnits && uMargin >= c.MinVolumeUnits)
+            {
+                if (tripped) volume = c.MinVolumeUnits;
+                else
+                {
+                    var raw = Math.Min(Math.Min(Math.Min(uFrontier, uReserve), uMargin), c.MaxVolumeUnits);
+                    volume = c.MinVolumeUnits + Math.Floor((raw - c.MinVolumeUnits) / c.VolumeStepUnits) * c.VolumeStepUnits;
+                }
+                if (volume < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_STEP", uFrontier, uWcl, uReserve, uMargin);
+                wclNew = perUnit * volume;
+                if (equityEur - held - wclNew < floor + reserve ||
+                    (c.MarginPerUnitEur > 0m && usedMarginEur + pendingMargin + c.MarginPerUnitEur * volume > MarginCapFraction * equityEur))
+                    return Reject("REJECT_ROUNDING_INVARIANT_FAIL_CLOSED", uFrontier, uWcl, uReserve, uMargin); // MAI-11 m-R6-3: refuse, never throw
+            }
+            else if (book.Count == 0)
+            {
+                // Val 1C: the SINGLE exception - one minimum-lot re-entry on an empty book, against F (not F + R), with the
+                // full effective WCL at the minimum lot (stop + slippage + asset-class gap floor + costs): E - WCL_min >= F.
+                var wclReentry = CandidateWorstCaseLossEur(Config, c, c.MinVolumeUnits);
+                var uFrontierReentry = FrontierVolumeUnits(edge, c.SigmaCyclePerUnitEur, room);
+                // Granularity Law: never round up to the broker minimum.
+                if (uFrontierReentry < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_FRONTIER", uFrontierReentry, uWcl, uReserve, uMargin);
+                if (equityEur - wclReentry < floor) return Reject("REJECT_GRANULARITY_WCL", uFrontierReentry, uWcl, uReserve, uMargin);
+                if (uMargin < c.MinVolumeUnits) return Reject("REJECT_MARGIN_CAP", uFrontierReentry, uWcl, uReserve, uMargin);
+                reentry = true;
+                uFrontier = uFrontierReentry;
+                volume = c.MinVolumeUnits;
+                wclNew = wclReentry;
+                if (equityEur - wclNew < floor ||
+                    (c.MarginPerUnitEur > 0m && usedMarginEur + c.MarginPerUnitEur * volume > MarginCapFraction * equityEur))
+                    return Reject("REJECT_ROUNDING_INVARIANT_FAIL_CLOSED", uFrontier, uWcl, uReserve, uMargin);
+            }
             else
             {
-                var raw = Math.Min(Math.Min(Math.Min(uFrontier, uWcl), Math.Min(uFactor, uMargin)), c.MaxVolumeUnits);
-                volume = c.MinVolumeUnits + Math.Floor((raw - c.MinVolumeUnits) / c.VolumeStepUnits) * c.VolumeStepUnits;
+                // Granularity Law: never round up to the broker minimum.
+                if (roomAboveReserve > 0m && uFrontier < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_FRONTIER", uFrontier, uWcl, uReserve, uMargin);
+                if (uWcl < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_WCL", uFrontier, uWcl, uReserve, uMargin);
+                if (uReserve < c.MinVolumeUnits) return Reject(RejectReentryReserve, uFrontier, uWcl, uReserve, uMargin);
+                return Reject("REJECT_MARGIN_CAP", uFrontier, uWcl, uReserve, uMargin);
             }
-            if (volume < c.MinVolumeUnits) return Reject("REJECT_GRANULARITY_STEP", uFrontier, uWcl, uFactor, uMargin);
-            wclNew = perUnit * volume;
-            if (equityEur - held - wclNew < floor || factorUsed + wclNew > FactorCapFraction * room ||
-                (c.MarginPerUnitEur > 0m && usedMarginEur + pendingMargin + c.MarginPerUnitEur * volume > MarginCapFraction * equityEur))
-                return Reject("REJECT_ROUNDING_INVARIANT_FAIL_CLOSED", uFrontier, uWcl, uFactor, uMargin); // MAI-11 m-R6-3: refuse, never throw
         }
         catch (Exception ex) when (ex is OverflowException or DivideByZeroException) { return Reject(RejectDegradedBook); }
-        return new CleanSlateDecision(true, tripped ? "ADMIT_BREAKER_MIN_VOLUME" : "ADMIT", volume, equityEur, PeakEquityEur,
-            floor, held, wclNew, uFrontier, uWcl, uFactor, uMargin, tripped);
+        var reason = reentry ? AdmitReentryMinVolume : tripped ? "ADMIT_BREAKER_MIN_VOLUME" : "ADMIT";
+        return new CleanSlateDecision(true, reason, volume, equityEur, PeakEquityEur,
+            floor, held, wclNew, uFrontier, uWcl, uReserve, uMargin, tripped)
+        {
+            ReentryReserveEur = reserve,
+            ReentryException = reentry,
+        };
     }
 
     /// <summary>
