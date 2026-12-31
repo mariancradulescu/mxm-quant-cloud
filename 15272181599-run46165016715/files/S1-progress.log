@@ -1,0 +1,108 @@
+MXM_ECONOMIC_PROGRESS {"stage":"READ_SOURCE","scenario":"0.5","historicalAt":null,"completedBooks":0,"totalBooks":null,"remainingBooks":null,"clocksProcessed":0,"marketFrames":0,"bookAdvances":0,"observerAdvances":0,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":0.0004773,"workingSetBytes":67313664,"peakWorkingSetBytes":67313664,"managedBytes":147840,"gen0":0,"gen1":0,"gen2":0}
+MXM_ECONOMIC_PROGRESS {"stage":"BUILD_EVIDENCE","scenario":"0.5","historicalAt":null,"completedBooks":0,"totalBooks":null,"remainingBooks":null,"clocksProcessed":0,"marketFrames":0,"bookAdvances":0,"observerAdvances":0,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":9.268768,"workingSetBytes":1031479296,"peakWorkingSetBytes":1031479296,"managedBytes":903370688,"gen0":15,"gen1":15,"gen2":6}
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1786320000000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":0,"marketFrames":0,"bookAdvances":0,"observerAdvances":0,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":20.9072456,"workingSetBytes":1670504448,"peakWorkingSetBytes":1670504448,"managedBytes":1366775936,"gen0":27,"gen1":27,"gen2":7}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786406115000 trade=False observations=288
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786492515000 trade=False observations=576
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1786507215000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":625,"marketFrames":38125,"bookAdvances":0,"observerAdvances":1875,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":35.9761788,"workingSetBytes":3013492736,"peakWorkingSetBytes":3147288576,"managedBytes":2201361128,"gen0":33,"gen1":33,"gen2":10}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786578915000 trade=False observations=864
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786665315000 trade=False observations=1152
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1786682415000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":1209,"marketFrames":73749,"bookAdvances":0,"observerAdvances":3627,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":50.9771361,"workingSetBytes":3269283840,"peakWorkingSetBytes":3269283840,"managedBytes":2501695888,"gen0":59,"gen1":52,"gen2":10}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786751715000 trade=False observations=1440
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786838115000 trade=False observations=1728
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1786924515000 trade=False observations=2016
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787010915000 trade=False observations=2304
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787097315000 trade=False observations=2592
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1787153415000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":2779,"marketFrames":169519,"bookAdvances":0,"observerAdvances":8337,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":65.9799916,"workingSetBytes":3564064768,"peakWorkingSetBytes":3564064768,"managedBytes":2964072088,"gen0":76,"gen1":69,"gen2":10}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787183715000 trade=False observations=2880
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787270115000 trade=False observations=3168
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787356515000 trade=False observations=3456
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787442915000 trade=False observations=3744
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787529315000 trade=False observations=4032
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787615715000 trade=False observations=4320
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1787620515000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":4336,"marketFrames":264496,"bookAdvances":0,"observerAdvances":13008,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":80.9828427,"workingSetBytes":3866415104,"peakWorkingSetBytes":3866415104,"managedBytes":3156479056,"gen0":94,"gen1":87,"gen2":10}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787702115000 trade=False observations=4608
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787788515000 trade=False observations=4896
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787874915000 trade=False observations=5184
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1787961315000 trade=False observations=5472
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788047715000 trade=False observations=5760
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1788079815000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":5867,"marketFrames":357887,"bookAdvances":0,"observerAdvances":17601,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":95.9857946,"workingSetBytes":3681275904,"peakWorkingSetBytes":4015181824,"managedBytes":3010623336,"gen0":112,"gen1":105,"gen2":11}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788134115000 trade=False observations=6048
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788220515000 trade=False observations=6336
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788306915000 trade=False observations=6624
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788393315000 trade=False observations=6912
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788479715000 trade=False observations=7200
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1788552015000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":7441,"marketFrames":453901,"bookAdvances":0,"observerAdvances":22323,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":111.0496922,"workingSetBytes":3975053312,"peakWorkingSetBytes":4015181824,"managedBytes":3186616880,"gen0":130,"gen1":123,"gen2":11}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788566115000 trade=False observations=7488
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788652515000 trade=False observations=7776
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788738915000 trade=False observations=8064
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788825315000 trade=False observations=8352
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788911715000 trade=False observations=8640
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1788998115000 trade=False observations=8928
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1789026315000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":9022,"marketFrames":550342,"bookAdvances":0,"observerAdvances":27066,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":126.0498627,"workingSetBytes":4247871488,"peakWorkingSetBytes":4247871488,"managedBytes":3753641568,"gen0":147,"gen1":140,"gen2":11}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789084515000 trade=False observations=9216
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789170915000 trade=False observations=9504
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789257315000 trade=False observations=9792
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789343715000 trade=False observations=10080
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789430115000 trade=False observations=10368
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1789492515000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":10576,"marketFrames":645136,"bookAdvances":0,"observerAdvances":31728,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":141.0511297,"workingSetBytes":4537602048,"peakWorkingSetBytes":4537602048,"managedBytes":4042760768,"gen0":165,"gen1":158,"gen2":11}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789516515000 trade=False observations=10656
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789602915000 trade=False observations=10944
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789689315000 trade=False observations=11232
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789775715000 trade=False observations=11520
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789862115000 trade=False observations=11808
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1789948515000 trade=False observations=12096
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1789962615000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":12143,"marketFrames":740723,"bookAdvances":0,"observerAdvances":36429,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":156.058499,"workingSetBytes":4827365376,"peakWorkingSetBytes":4827365376,"managedBytes":4272123408,"gen0":183,"gen1":176,"gen2":11}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790034915000 trade=False observations=12384
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790121315000 trade=False observations=12672
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790207715000 trade=False observations=12960
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790294115000 trade=False observations=13248
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790380515000 trade=False observations=13536
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1790409615000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":13633,"marketFrames":831613,"bookAdvances":0,"observerAdvances":40899,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":171.0611401,"workingSetBytes":5096112128,"peakWorkingSetBytes":5096112128,"managedBytes":4625332984,"gen0":201,"gen1":194,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790466915000 trade=False observations=13824
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790553315000 trade=False observations=14112
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790639715000 trade=False observations=14400
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790726115000 trade=False observations=14688
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790812515000 trade=False observations=14976
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1790881515000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":15206,"marketFrames":927566,"bookAdvances":0,"observerAdvances":45618,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":186.0628062,"workingSetBytes":5377425408,"peakWorkingSetBytes":5377425408,"managedBytes":4670796592,"gen0":219,"gen1":212,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790898915000 trade=False observations=15264
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1790985315000 trade=False observations=15552
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791071715000 trade=False observations=15840
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791158115000 trade=False observations=16128
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791244515000 trade=False observations=16416
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791330915000 trade=False observations=16704
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1791349815000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":16767,"marketFrames":1022787,"bookAdvances":0,"observerAdvances":50301,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":201.0705134,"workingSetBytes":5663006720,"peakWorkingSetBytes":5663006720,"managedBytes":4971199680,"gen0":237,"gen1":230,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791417315000 trade=False observations=16992
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791503715000 trade=False observations=17280
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791590115000 trade=False observations=17568
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791676515000 trade=False observations=17856
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791762915000 trade=False observations=18144
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1791817815000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":18327,"marketFrames":1117947,"bookAdvances":0,"observerAdvances":54981,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":216.1580647,"workingSetBytes":5948567552,"peakWorkingSetBytes":5948567552,"managedBytes":5375898480,"gen0":255,"gen1":248,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791849315000 trade=False observations=18432
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1791935715000 trade=False observations=18720
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792022115000 trade=False observations=19008
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792108515000 trade=False observations=19296
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792194915000 trade=False observations=19584
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792281315000 trade=False observations=19872
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1792284015000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":19881,"marketFrames":1212741,"bookAdvances":0,"observerAdvances":59643,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":231.162678,"workingSetBytes":6279032832,"peakWorkingSetBytes":6279032832,"managedBytes":6067077608,"gen0":272,"gen1":265,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792367715000 trade=False observations=20160
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792454115000 trade=False observations=20448
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792540515000 trade=False observations=20736
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792626915000 trade=False observations=21024
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792713315000 trade=False observations=21312
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1792751115000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":21438,"marketFrames":1307718,"bookAdvances":0,"observerAdvances":64314,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":246.1628727,"workingSetBytes":6567890944,"peakWorkingSetBytes":6567890944,"managedBytes":6318769352,"gen0":290,"gen1":283,"gen2":12}
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792799715000 trade=False observations=21600
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792886115000 trade=False observations=21888
+COMPETITIVE_FAMILIES_PROGRESS stress=0.5 at=1792972515000 trade=False observations=22176
+MXM_ECONOMIC_PROGRESS {"stage":"MATURING_OBSERVATIONS","scenario":"0.5","historicalAt":1792972800000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":253.3862258,"workingSetBytes":6708031488,"peakWorkingSetBytes":6708031488,"managedBytes":6370377712,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":253.3882818,"workingSetBytes":6708056064,"peakWorkingSetBytes":6708056064,"managedBytes":6370394160,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK","scenario":"0.5","historicalAt":1792972800000,"completedBooks":0,"totalBooks":4,"remainingBooks":4,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":0,"calibrationLabels":0,"elapsedSeconds":253.3885696,"workingSetBytes":6708056064,"peakWorkingSetBytes":6708056064,"managedBytes":6370410608,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK_COMPLETE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":1,"totalBooks":4,"remainingBooks":3,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":1,"calibrationLabels":316,"elapsedSeconds":253.406175,"workingSetBytes":6710956032,"peakWorkingSetBytes":6710956032,"managedBytes":6373861216,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK","scenario":"0.5","historicalAt":1792972800000,"completedBooks":1,"totalBooks":4,"remainingBooks":3,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":1,"calibrationLabels":316,"elapsedSeconds":253.4142516,"workingSetBytes":6713167872,"peakWorkingSetBytes":6713167872,"managedBytes":6377107912,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK_COMPLETE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":2,"totalBooks":4,"remainingBooks":2,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":2,"calibrationLabels":939,"elapsedSeconds":253.4244564,"workingSetBytes":6715904000,"peakWorkingSetBytes":6715904000,"managedBytes":6379175856,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK","scenario":"0.5","historicalAt":1792972800000,"completedBooks":2,"totalBooks":4,"remainingBooks":2,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":2,"calibrationLabels":939,"elapsedSeconds":253.4341199,"workingSetBytes":6718128128,"peakWorkingSetBytes":6718128128,"managedBytes":6381328008,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK_COMPLETE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":3,"totalBooks":4,"remainingBooks":1,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":3,"calibrationLabels":1640,"elapsedSeconds":253.4459318,"workingSetBytes":6722555904,"peakWorkingSetBytes":6722555904,"managedBytes":6387846944,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK","scenario":"0.5","historicalAt":1792972800000,"completedBooks":3,"totalBooks":4,"remainingBooks":1,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":3,"calibrationLabels":1640,"elapsedSeconds":253.4570357,"workingSetBytes":6725062656,"peakWorkingSetBytes":6725062656,"managedBytes":6390272240,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_BOOK_COMPLETE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":4,"totalBooks":4,"remainingBooks":0,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":4,"calibrationLabels":2263,"elapsedSeconds":253.4666106,"workingSetBytes":6726897664,"peakWorkingSetBytes":6726897664,"managedBytes":6392331960,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"CALIBRATE_COMPLETE","scenario":"0.5","historicalAt":1792972800000,"completedBooks":4,"totalBooks":4,"remainingBooks":0,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":4,"calibrationLabels":2263,"elapsedSeconds":253.476198,"workingSetBytes":6728990720,"peakWorkingSetBytes":6728990720,"managedBytes":6394492336,"gen0":299,"gen1":292,"gen2":12}
+MXM_ECONOMIC_PROGRESS {"stage":"WRITE_CHECKPOINT","scenario":"0.5","historicalAt":null,"completedBooks":0,"totalBooks":5,"remainingBooks":5,"clocksProcessed":22176,"marketFrames":1352736,"bookAdvances":0,"observerAdvances":66528,"calibrationFits":4,"calibrationLabels":2263,"elapsedSeconds":253.4775857,"workingSetBytes":6729011200,"peakWorkingSetBytes":6729011200,"managedBytes":6394508784,"gen0":299,"gen1":292,"gen2":12}
+Out of memory.

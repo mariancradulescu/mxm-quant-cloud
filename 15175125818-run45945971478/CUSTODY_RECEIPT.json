@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15175125818,
+  "name": "boundary-books-data-10",
+  "digest": "sha256:cb119a54a451c792ac371acedc00a900d5d6e12ea7857cd5965127c5f086e808",
+  "size_in_bytes": 5875564,
+  "workflow_run_id": 45945971478,
+  "workflow_path": ".github/workflows/owner-boundary-book-shards-1.yml",
+  "head_sha": "4de81a5bfd5f9654076bdd52c969194d8a821f51",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T05:28:03Z",
+  "downloaded_at": "2026-12-31T13:32:56Z",
+  "files": [
+    {
+      "sha256": "da1859d5a3bbb857aa07c54881da246dc2d1204143124c0221869545b2c401ec",
+      "path": "part-000648.sealed"
+    }
+  ],
+  "decrypted": false
+}

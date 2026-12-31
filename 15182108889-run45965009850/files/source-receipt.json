@@ -1,0 +1,55 @@
+{
+  "OriginalRun": 45954516978,
+  "ProtocolSha256": "8fc568889b5d1dc53ec3fc3c938842cc76f2b0867131a90547f676bb4a976b10",
+  "SourceSha256": "b7efa7d893f4f734fd51ab85317be23e2700c00dad7ed8fb74113a11448c0f55",
+  "ReconciledPartitions": [
+    {
+      "Symbol": "AUS200",
+      "Artifact": 15178556753,
+      "ArchiveSha256": "37a4c5dea2427b6ef69a7e967624a7cd3a79a9a427f1e299075a3e738579f54a",
+      "PacketCount": 360,
+      "BarCounts": {
+        "M5": 67180,
+        "M15": 22721,
+        "H1": 6010
+      }
+    },
+    {
+      "Symbol": "III.GB",
+      "Artifact": 15178323127,
+      "ArchiveSha256": "733b34c80cb0e98b41a9ff5a39f7bb4a080209fbaf4be8ef6e0a9ec6e032238f",
+      "PacketCount": 276,
+      "BarCounts": {
+        "M5": 26857,
+        "M15": 9112,
+        "H1": 2422
+      }
+    },
+    {
+      "Symbol": "USTN2YR-F",
+      "Artifact": 15178946261,
+      "ArchiveSha256": "fb9840d83ea3b5f5d435c20e4c491b78bdd8e0d0c4aeb55a21217e00d3f21a76",
+      "PacketCount": 276,
+      "BarCounts": {
+        "M5": 59181,
+        "M15": 23603,
+        "H1": 6252
+      }
+    },
+    {
+      "Symbol": "USDCAD",
+      "Artifact": 15178508872,
+      "ArchiveSha256": "a168a44e6a0d2c598bbce98198eedc0f97e077af4e1496ff634dc0f3d90fedd8",
+      "PacketCount": 346,
+      "BarCounts": {
+        "M5": 79353,
+        "M15": 26482,
+        "H1": 6622
+      }
+    }
+  ],
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

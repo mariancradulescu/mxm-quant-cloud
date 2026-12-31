@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15172256641,
+  "name": "breadth-extension-6-source-plan",
+  "digest": "sha256:3b6348b51cc07dfe59bb9073da9de7b031bcac77eaf1b9a10034d4686e464798",
+  "size_in_bytes": 762,
+  "workflow_run_id": 45939303538,
+  "workflow_path": ".github/workflows/owner-official-breadth-extension-6.yml",
+  "head_sha": "6b0060ec12646d51a64a01b6e6a9b784db8dfa2a",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T04:19:53Z",
+  "downloaded_at": "2026-12-31T13:32:47Z",
+  "files": [
+    {
+      "sha256": "eec5cff613f3f56e0cef282d3014a878285943cdbc39a88b46d9272ebcb1962f",
+      "path": "recent-plan.json"
+    }
+  ],
+  "decrypted": false
+}

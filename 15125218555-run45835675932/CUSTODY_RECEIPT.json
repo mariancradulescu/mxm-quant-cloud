@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15125218555,
+  "name": "pav1-market-time-S2",
+  "digest": "sha256:e63a1fa0ecac858f9781d80993546a88263057eb965c486d839db86f93830c4e",
+  "size_in_bytes": 4869604,
+  "workflow_run_id": 45835675932,
+  "workflow_path": ".github/workflows/owner-pav1-market-time.yml",
+  "head_sha": "6caa595632b5fa7be2196ce17cfb7ea79171f0d9",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T14:06:31Z",
+  "downloaded_at": "2026-12-31T13:32:21Z",
+  "files": [
+    {
+      "sha256": "f53073f1301b2d669f40357dd368ffa73630c5bbb5f16761d89244b7732eb7fb",
+      "path": "result.json"
+    },
+    {
+      "sha256": "7a9130b9601b6492a474544ec50f82c3f79afb624ffc15042ae2a1ea5bf6d1ee",
+      "path": "selection.json"
+    }
+  ],
+  "decrypted": false
+}

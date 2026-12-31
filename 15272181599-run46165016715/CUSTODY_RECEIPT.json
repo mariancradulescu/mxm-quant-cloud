@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15272181599,
+  "name": "full-estate-cost-S1-public-attempt1",
+  "digest": "sha256:66766dd774ee55e1aee2ed565415fdfb355b45bcaca094673e90f3187071552e",
+  "size_in_bytes": 26846,
+  "workflow_run_id": 46165016715,
+  "workflow_path": ".github/workflows/owner-estate-staged-recovery.yml",
+  "head_sha": "3a5b40d40c00a591c680d3bd4b5c4bc7845bf673",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T16:24:45Z",
+  "downloaded_at": "2026-12-31T13:34:06Z",
+  "files": [
+    {
+      "sha256": "e6973914d3e290fbe71426bfc3dc9e71309f8cb61d8a8688ef83b30bedae9b4a",
+      "path": "S1-progress.log"
+    },
+    {
+      "sha256": "564546c9b24d034e3b9c2eef1bdd3174d3f604a37af27000a6e9e94ed7d9ad3b",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

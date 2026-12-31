@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15265686782,
+  "name": "estate-fragment-base-public-attempt1",
+  "digest": "sha256:bd3c7052bd71c459634a5c9aba8e4bbec9a7a82defe5eb87966136c3b18ae64a",
+  "size_in_bytes": 336,
+  "workflow_run_id": 46150207165,
+  "workflow_path": ".github/workflows/owner-estate-staged-recovery.yml",
+  "head_sha": "f5b08028006323fc22190a2a4d7dd52585ee9a3d",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T13:33:31Z",
+  "downloaded_at": "2026-12-31T13:34:04Z",
+  "files": [
+    {
+      "sha256": "e2ae75cb60190622d0bca8c64dfa19f27a427d991ec973d8853328aae0cde8cb",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

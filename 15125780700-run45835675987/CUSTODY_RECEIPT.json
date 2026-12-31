@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15125780700,
+  "name": "official-breadth-3-annual-spans-public",
+  "digest": "sha256:013ec18ecc163d7f1a50b10fc601733184138344324eba592c728e651be15d59",
+  "size_in_bytes": 2753,
+  "workflow_run_id": 45835675987,
+  "workflow_path": ".github/workflows/owner-official-breadth-spans.yml",
+  "head_sha": "6caa595632b5fa7be2196ce17cfb7ea79171f0d9",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T14:06:31Z",
+  "downloaded_at": "2026-12-31T13:32:20Z",
+  "files": [
+    {
+      "sha256": "7dbcc1b5623f1c66cbd09a00a064496912f6f6f36177290a394833bc845a386e",
+      "path": "official-annual-bar-spans.json"
+    }
+  ],
+  "decrypted": false
+}

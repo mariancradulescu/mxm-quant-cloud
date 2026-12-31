@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15272071191,
+  "name": "full-estate-information-public-attempt1",
+  "digest": "sha256:a8f49570cd38501a5a1cb9b8412fa9e67878dd863018992494f4b0f17dcbc4e8",
+  "size_in_bytes": 841390,
+  "workflow_run_id": 46165016715,
+  "workflow_path": ".github/workflows/owner-estate-staged-recovery.yml",
+  "head_sha": "3a5b40d40c00a591c680d3bd4b5c4bc7845bf673",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T16:24:45Z",
+  "downloaded_at": "2026-12-31T13:34:05Z",
+  "files": [
+    {
+      "sha256": "eed105a0fba60b4a1b2ec5c772cab7798afdaf4a484056485664e55240681cd5",
+      "path": "information-binding.json"
+    },
+    {
+      "sha256": "1c1ab4295a942c6c9d47a3b8c6c6e16a26a3e9b609ee1b7ddbcad31cb34faf53",
+      "path": "recovered-mechanisms.json"
+    }
+  ],
+  "decrypted": false
+}

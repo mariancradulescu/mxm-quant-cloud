@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15182032018,
+  "name": "controlled-recency-earlier-books-cipher-shard-metadata",
+  "digest": "sha256:7d20cf8d6b8f0ef430c986d7ca01469beddd073e2c8035215a3d988e279cf60f",
+  "size_in_bytes": 140495,
+  "workflow_run_id": 45963837522,
+  "workflow_path": ".github/workflows/owner-controlled-recency-book-shards.yml",
+  "head_sha": "b1fe7d4b1d3ebad4f2fdbe4fc9c1fe1be67c5a9e",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T08:12:03Z",
+  "downloaded_at": "2026-12-31T13:33:25Z",
+  "files": [
+    {
+      "sha256": "4e98bc6fe5019fe0fe4b08bb8d9317aaade441b5e69daa0b6062d9cff6fae162",
+      "path": "checkpoint-receipt.json"
+    },
+    {
+      "sha256": "69e2f0c0c858313bebc781fa8a61be1b6db63fc4573be1f0e7e48820e397d996",
+      "path": "manifest.sealed"
+    },
+    {
+      "sha256": "6acf9b388af33351b8755a68e36878a450ef61df9c85dfcc6e62d0c1c79a9070",
+      "path": "repack-receipt.json"
+    },
+    {
+      "sha256": "152f130dace755e2431596bb2e57f18f9b962a6ec959f61249c2036f7acd6a5f",
+      "path": "shard-plan.json"
+    }
+  ],
+  "decrypted": false
+}

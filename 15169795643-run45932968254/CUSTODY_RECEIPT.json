@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15169795643,
+  "name": "earlier-checkpoint-selective-metadata",
+  "digest": "sha256:1c29a824525c947fc868f3067cf3086f5b7619d103894dfb27d646b41561de46",
+  "size_in_bytes": 352549,
+  "workflow_run_id": 45932968254,
+  "workflow_path": ".github/workflows/owner-checkpoint-selective-reuse-2.yml",
+  "head_sha": "d99233d1e3749e7b0ce40b74385b7f9e046e0eee",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T03:14:11Z",
+  "downloaded_at": "2026-12-31T13:32:46Z",
+  "files": [
+    {
+      "sha256": "45801bc2eddcf978fa51cf41eec412d9399109b58674b9b40e10daeba306ce1d",
+      "path": "checkpoint-receipt.json"
+    },
+    {
+      "sha256": "515497f6e27e7902e45b7faa1e350f7c5cb99aad24e5a4cad2fadc8d35aa2f90",
+      "path": "manifest.sealed"
+    },
+    {
+      "sha256": "f745ac961ab8daa67fb544c9a48989c20fa285e2766fd7e846045bd6d76d928a",
+      "path": "repack-receipt.json"
+    },
+    {
+      "sha256": "117cb10d8622107e35c5b51299d73a7efb02eb670b9a7b4fb7d42a44054dd504",
+      "path": "shard-plan.json"
+    }
+  ],
+  "decrypted": false
+}

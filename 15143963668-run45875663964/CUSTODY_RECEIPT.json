@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15143963668,
+  "name": "causal-source-shard-metadata",
+  "digest": "sha256:a62909c52f02fa037ee96c61b1c9b09b7506882a2a6897c22aae0b9c0c3d9e42",
+  "size_in_bytes": 57291,
+  "workflow_run_id": 45875663964,
+  "workflow_path": ".github/workflows/owner-causal-source-shards.yml",
+  "head_sha": "0c71f21c62ee823be25557d58f76d4aa317978b2",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T18:24:28Z",
+  "downloaded_at": "2026-12-31T13:32:21Z",
+  "files": [
+    {
+      "sha256": "a94f8606ecd010e2fa29bb14306fb07ca438992843bf252c99cfe8c86525b0a9",
+      "path": "checkpoint-receipt.json"
+    },
+    {
+      "sha256": "7ff7ab87c1d7ec8f384b8697009c20190979e311a93e19e67a432c85b426b873",
+      "path": "manifest.sealed"
+    },
+    {
+      "sha256": "b32b5801b08e1543ee6088c54bf57b6311b21e1dd96d0883605ec800a0e698de",
+      "path": "repack-receipt.json"
+    },
+    {
+      "sha256": "f375816b94cd67ee108873a58f24f0c2b9631354fc34ea058d68cce5c35e496a",
+      "path": "shard-plan.json"
+    }
+  ],
+  "decrypted": false
+}

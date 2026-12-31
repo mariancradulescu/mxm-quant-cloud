@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15262224879,
+  "name": "persistent-response-protected-source",
+  "digest": "sha256:4365c04ef005ba1da763b7bce0a348741d63f93d346cf9436e2b9c7e921f149e",
+  "size_in_bytes": 2466465,
+  "workflow_run_id": 46143349580,
+  "workflow_path": ".github/workflows/owner-persistent-executable-response.yml",
+  "head_sha": "54ddbedb27ac6f7ec58380042cd12e342bb57dc6",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T12:10:34Z",
+  "downloaded_at": "2026-12-31T13:34:02Z",
+  "files": [
+    {
+      "sha256": "cebe29a4e7c0692733449d1b254bc54006c13941bd3f21fd6581bb3d59524881",
+      "path": "packets.sealed"
+    },
+    {
+      "sha256": "8e792c68436b74541dc278e62cd04a6ef2aa5648096d7f75580cd43bc521a915",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

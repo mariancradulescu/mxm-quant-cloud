@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15271114536,
+  "name": "full-estate-prepared-public-attempt1",
+  "digest": "sha256:aaa6707110af95b5cbdbab4a962ce9d98c18fcea106ac5bdb6aa178acd4be3a4",
+  "size_in_bytes": 93413,
+  "workflow_run_id": 46165016715,
+  "workflow_path": ".github/workflows/owner-estate-staged-recovery.yml",
+  "head_sha": "3a5b40d40c00a591c680d3bd4b5c4bc7845bf673",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T16:24:45Z",
+  "downloaded_at": "2026-12-31T13:34:04Z",
+  "files": [
+    {
+      "sha256": "185aaabda56ddc86632fb7217563cc57f87c0312d875bca3680d312329a5ef2f",
+      "path": "estate-provenance.json"
+    },
+    {
+      "sha256": "8bb2f15ca6fd17bbd0204e378abeeadd684888b7a7488617670b65602e599d83",
+      "path": "recovered-estate-manifest.json"
+    },
+    {
+      "sha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "564546c9b24d034e3b9c2eef1bdd3174d3f604a37af27000a6e9e94ed7d9ad3b",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

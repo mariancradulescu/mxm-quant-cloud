@@ -1,0 +1,43 @@
+{
+  "artifact_id": 15271739135,
+  "name": "full-estate-cost-S2-sealed-books-attempt1",
+  "digest": "sha256:e919833224b19bd816b44a60768d7aaa15c9cdbb44a459be345179ab18516983",
+  "size_in_bytes": 2222930,
+  "workflow_run_id": 46165016715,
+  "workflow_path": ".github/workflows/owner-estate-staged-recovery.yml",
+  "head_sha": "3a5b40d40c00a591c680d3bd4b5c4bc7845bf673",
+  "head_branch": "main",
+  "expires_at": "2027-02-26T16:24:45Z",
+  "downloaded_at": "2026-12-31T13:34:05Z",
+  "files": [
+    {
+      "sha256": "f2241d0e59d60b4e85bd30551240cd5ad983e62a9c0f55c6a63e50c188ad95fc",
+      "path": "checkpoint-receipt.json"
+    },
+    {
+      "sha256": "5c6704305be1db54c9042ff71d86f624aac691b56c018f39c23f6ecea05ee4e0",
+      "path": "manifest.sealed"
+    },
+    {
+      "sha256": "0dce987a4ebd3d286f5618381f1958e78aefe1e59a0523b29cd252f978bf5961",
+      "path": "part-000000.sealed"
+    },
+    {
+      "sha256": "cfd9b8083061e714f9f357342e3c1503eaa8b538470f8854cf58826d8de97e41",
+      "path": "part-000001.sealed"
+    },
+    {
+      "sha256": "de365c457f9c67d82cbf2fabd4bdb45c782ae83e8eab83b7fbbca693725201c4",
+      "path": "part-000002.sealed"
+    },
+    {
+      "sha256": "0b1737edc0d503ed08da4d92864cd225826ac56ae6b91a2540a5ebba7f4d1378",
+      "path": "part-000003.sealed"
+    },
+    {
+      "sha256": "f4b5f2404f6347efe81a7ec76978ab4856db18d7b27c1e638cf0a076de0112eb",
+      "path": "part-000004.sealed"
+    }
+  ],
+  "decrypted": false
+}

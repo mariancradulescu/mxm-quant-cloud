@@ -1,0 +1,27 @@
+{
+  "artifact_id": 15192146112,
+  "name": "annual-causal-peer-distribution",
+  "digest": "sha256:aa3d14c64472e9bf313831b9e519fb815595b8e495df5ee4dd037b2dee732de2",
+  "size_in_bytes": 83592,
+  "workflow_run_id": 45983234693,
+  "workflow_path": ".github/workflows/owner-distribution-causal.yml",
+  "head_sha": "2c09c5d3a68b877e1b750f2d364afc4a47ff725c",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T10:34:25Z",
+  "downloaded_at": "2026-12-31T13:33:38Z",
+  "files": [
+    {
+      "sha256": "8ebb72eed0c9b3d250b072af9a359039b39c9385ff71c930530cb53d551d6e0f",
+      "path": "annual-distribution.json"
+    },
+    {
+      "sha256": "b99f0b13a8a1b31549b3b8fb8d4b913ef8a94c31d339b616102900f50c15e1ee",
+      "path": "causal-correction-provenance.json"
+    },
+    {
+      "sha256": "f37e00567d7979f7ea3e7a196374f062220eef6aa7ca3e17f7c14320811a3287",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15178634991,
+  "name": "breadth-extension-8-source-protected-16",
+  "digest": "sha256:9e940fb4cab11a308fe7ff575abf35f4983b34e37fd25447725668af0b0d4f6b",
+  "size_in_bytes": 1519454,
+  "workflow_run_id": 45954516978,
+  "workflow_path": ".github/workflows/owner-official-breadth-extension-8.yml",
+  "head_sha": "97b84f7ea94f91c2e20663393316aeff404e9e2d",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T06:51:04Z",
+  "downloaded_at": "2026-12-31T13:33:14Z",
+  "files": [
+    {
+      "sha256": "df61c413981c8617bd85a5cf90be3b666afbc482a6996c4d9ca7d9cd288ad63d",
+      "path": "packets.sealed"
+    },
+    {
+      "sha256": "296f14fa94141a571aaae27e391ed9ae9ba95b28a3fe0fc25302dc6a29b34594",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

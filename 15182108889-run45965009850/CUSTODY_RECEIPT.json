@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15182108889,
+  "name": "breadth-eight-annual-path-information",
+  "digest": "sha256:d9f664af0fc06ffc7ed57cca0cb5ffe95da4fb0ce676b7465471726a0db8451c",
+  "size_in_bytes": 33264,
+  "workflow_run_id": 45965009850,
+  "workflow_path": ".github/workflows/owner-breadth-8-annual-path.yml",
+  "head_sha": "e3863eb807e081b9ed5bfbc55c7c87a65ca600bb",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T08:21:18Z",
+  "downloaded_at": "2026-12-31T13:33:25Z",
+  "files": [
+    {
+      "sha256": "4d1c1b829141c1151e5f21d6ad55a5a6d9d5eaf4b661d6c0c817ddeb81dee644",
+      "path": "information.json"
+    },
+    {
+      "sha256": "b0184ee69785ff89d06cf664fd05f066c578126b30322dd04f3c70e990fa529f",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

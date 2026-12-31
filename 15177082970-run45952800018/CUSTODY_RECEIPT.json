@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15177082970,
+  "name": "net-horizon-recent-books-cipher-shard-metadata",
+  "digest": "sha256:7bab4a07b5badf156d6af02e13a5008e50ebe13f8d14946bc84e9e131c8b6657",
+  "size_in_bytes": 98219,
+  "workflow_run_id": 45952800018,
+  "workflow_path": ".github/workflows/owner-net-horizon-book-shards.yml",
+  "head_sha": "5ae4376fd49362308556f3147f84c4e3629a36c7",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T06:35:10Z",
+  "downloaded_at": "2026-12-31T13:33:09Z",
+  "files": [
+    {
+      "sha256": "687b05a1f2bec96d4e098abea779915869ec1f1f6a70727e248484d5a41116e9",
+      "path": "checkpoint-receipt.json"
+    },
+    {
+      "sha256": "2958ce5dee7afdf58f7aa22e7074680bf0b9eaf021eb1ac066f52b937fde474a",
+      "path": "manifest.sealed"
+    },
+    {
+      "sha256": "0c20cce7d905c1cbe2c609e38d792ec18f4aef3e324493f04b58d4c714ba306d",
+      "path": "repack-receipt.json"
+    },
+    {
+      "sha256": "fe133b690aa36d3fca0949f7d068d3800cd33133be36f8107484724888056cc0",
+      "path": "shard-plan.json"
+    }
+  ],
+  "decrypted": false
+}

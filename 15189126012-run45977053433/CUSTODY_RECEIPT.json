@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15189126012,
+  "name": "annual-multivariate-path-distribution",
+  "digest": "sha256:c865f10a51a11c85e474a417a12a8e9739ceaf3ee2d45423f1b40ac63db238fe",
+  "size_in_bytes": 75642,
+  "workflow_run_id": 45977053433,
+  "workflow_path": ".github/workflows/owner-distribution-path.yml",
+  "head_sha": "0472cc49eecd29e1370fb898b5d2e8d1055e2186",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T09:50:28Z",
+  "downloaded_at": "2026-12-31T13:33:38Z",
+  "files": [
+    {
+      "sha256": "db1f24e6e8f948c344cbb9c347b659081785a35c75e09898a2220f5292cab47a",
+      "path": "annual-distribution.json"
+    },
+    {
+      "sha256": "f37e00567d7979f7ea3e7a196374f062220eef6aa7ca3e17f7c14320811a3287",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

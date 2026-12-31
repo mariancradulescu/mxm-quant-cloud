@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15228129260,
+  "name": "breadth-extension-10-source-verified-15",
+  "digest": "sha256:2833499f702a86d022a549da37681cccbc08883c13f7053ed709a463ce1e424c",
+  "size_in_bytes": 757,
+  "workflow_run_id": 46058438106,
+  "workflow_path": ".github/workflows/owner-official-breadth-extension-10.yml",
+  "head_sha": "72e0f1c3276882cfa3a33b977dac9a20a5c2a788",
+  "head_branch": "main",
+  "expires_at": "2027-02-25T19:41:18Z",
+  "downloaded_at": "2026-12-31T13:33:47Z",
+  "files": [
+    {
+      "sha256": "fc22a09810c1915c2eda0f93fb7cca1350234df0818a927b5df7d899e098b736",
+      "path": "recent-verified.json"
+    }
+  ],
+  "decrypted": false
+}
