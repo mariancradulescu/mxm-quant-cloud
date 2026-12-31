@@ -1,6 +1,6 @@
 {
   "schema": "mxm.prereg.manifest.v1",
-  "experiment": "R0 / R0-v2 fezabilitate + R1 descoperire de semnal (bază + amendament A1)",
+  "experiment": "R0 / R0-v2 fezabilitate + R1 descoperire de semnal (bază + amendamentele A1 și A2)",
   "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date",
   "sourceDirectories": [
     "/workspace/mxm-work/resume-2026-12-24/team/",
@@ -88,6 +88,22 @@
       "originalTimestampEET": "2026-12-31 22:22:35 EET",
       "sourceDirectory": "/workspace/mxm-work/r1-signal/",
       "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
+    },
+    {
+      "path": "research/prereg/quant-r1-signal-discovery-prereg.A2.md",
+      "sha256": "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055",
+      "role": "R1 — amendament A2: extinderea spațiului de ipoteze H10–H16, 43 de configurații, m = 106; înghețat 23:08 EET",
+      "originalTimestampEET": "2026-12-31 23:08:14 EET",
+      "sourceDirectory": "/workspace/mxm-work/resume-2026-12-24/team/",
+      "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
+    },
+    {
+      "path": "research/prereg/r1_signal_discovery_config.A2.json",
+      "sha256": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d",
+      "role": "R1 — delta de configurație A2 (H10–H16, 43 de configurații cu id-uri explicite, m = 106); referă config-ul de bază 21a34f3f…, prereg-ul de bază 698d099c… și A1 (config 9d0434dc…, doc f97e9f61…)",
+      "originalTimestampEET": "2026-12-31 23:07:05 EET",
+      "sourceDirectory": "/workspace/mxm-work/r1-signal/",
+      "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
     }
   ],
   "r1Chain": {
@@ -97,7 +113,10 @@
     "amendmentA1Config": "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061",
     "bhM": {
       "base": 54,
-      "withA1": 63
-    }
+      "withA1": 63,
+      "withA1A2": 106
+    },
+    "amendmentA2": "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055",
+    "amendmentA2Config": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d"
   }
 }

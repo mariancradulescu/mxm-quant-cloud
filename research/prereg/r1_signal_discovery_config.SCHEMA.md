@@ -10,6 +10,8 @@ Fișiere sursă (byte-identice, nu se modifică):
 | `research/prereg/r1_signal_discovery_config.A1.json` | `9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061` |
 | `research/prereg/quant-r1-signal-discovery-prereg.md` | `698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b` |
 | `research/prereg/quant-r1-signal-discovery-prereg.A1.md` | `f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4` |
+| `research/prereg/r1_signal_discovery_config.A2.json` | `8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d` |
+| `research/prereg/quant-r1-signal-discovery-prereg.A2.md` | `66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055` |
 
 ## 1. Configurația de bază
 
@@ -176,8 +178,83 @@ Id-urile H9 sunt cele scrise explicit în A1; nu se renumerotează ca H9.01…H9
 | H9.DON24.H8 | F6 | H9 | DON24, H=H8 | H4.W24.H8 | H4.02 |
 | H9.DON24.D1 | F6 | H9 | DON24, H=D1 | H4.W24.D1 | H4.03 |
 
-Total: **54 + 9 = 63**.
+Subtotal bază + A1: **54 + 9 = 63**.
 
-## 5. Verificare
+## 5. Amendamentul A2: H10–H16 (43)
 
-`python -m unittest research.test_prereg_manifest -v` verifică sha-urile, cele 54 de configurații ale bazei, `prereg.sha256`, A1 și m = 63.
+`r1_signal_discovery_config.A2.json` are `schema` = `"mxm.r1.signal-discovery-config.v1"`, `role` = delta A2 față de bază + A1. Referințe: `base.repo_path` = `research/prereg/r1_signal_discovery_config.json`, `base.sha256` = `21a34f3f…`, `base.prereg_sha256` = `698d099c…`; `previous_amendment.id` = A1, `previous_amendment.sha256` = `9d0434dc…`, `previous_amendment.doc_sha256` = `f97e9f61…`.
+
+Regula declarată în fișier (`delta.expansion_rule`): `id = '{FAM}.{VARIANT}.{H}'`; id-urile sunt listate explicit, în ordine canonică (familie crescător, apoi ordinea din listă); expandarea este identitatea pe această listă. Deci pentru A2 nu există renumerotare: `configId` = id-ul scris.
+
+```
+verify sha256(r1_signal_discovery_config.A2.json) == <pin A2>
+a2 = json(r1_signal_discovery_config.A2.json)
+verify a2.schema == "mxm.r1.signal-discovery-config.v1"
+verify a2.base.sha256 == sha256(r1_signal_discovery_config.json)
+verify a2.base.prereg_sha256 == base.prereg.sha256
+verify a2.previous_amendment.sha256 == sha256(r1_signal_discovery_config.A1.json)
+verify a2.previous_amendment.doc_sha256 == sha256(quant-r1-signal-discovery-prereg.A1.md)
+for hyp in [H10, H11, H12, H13, H14, H15, H16]:          # ordinea cheilor din fișier
+    for cid in a2.delta.add_configurations[hyp].ids:      # ordinea din listă
+        verify cid starts with hyp + "."
+        configs.append({ configId: cid, hypothesis: hyp,
+                         family: a2.delta.add_configurations[hyp].family,
+                         contaminated: a2.delta.add_configurations[hyp].contaminated,
+                         window: a2.delta.add_configurations[hyp].window,
+                         status: a2.delta.add_configurations[hyp].status (dacă există) })
+verify |A2| == 43
+verify len(configs) == 106 == a2.delta.bh.m
+verify configId distincte pe toate cele 106
+```
+
+| # | configId | Familie | Ipoteză | Câmpuri | Fereastră | Notă |
+|---|---|---|---|---|---|---|
+| 64 | H10.EWMA.H4 | F7_VolForecast | H10 | variant=EWMA, H=H4 | FULL_WF |  |
+| 65 | H10.EWMA.H8 | F7_VolForecast | H10 | variant=EWMA, H=H8 | FULL_WF |  |
+| 66 | H10.EWMA.D1 | F7_VolForecast | H10 | variant=EWMA, H=D1 | FULL_WF |  |
+| 67 | H10.HAR.H4 | F7_VolForecast | H10 | variant=HAR, H=H4 | FULL_WF |  |
+| 68 | H10.HAR.H8 | F7_VolForecast | H10 | variant=HAR, H=H8 | FULL_WF |  |
+| 69 | H10.HAR.D1 | F7_VolForecast | H10 | variant=HAR, H=D1 | FULL_WF |  |
+| 70 | H11.XS24HV.H4 | F4_Regime (gate) | H11 | variant=XS24HV, H=H4 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 71 | H11.XS24HV.H8 | F4_Regime (gate) | H11 | variant=XS24HV, H=H8 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 72 | H11.XS24HV.D1 | F4_Regime (gate) | H11 | variant=XS24HV, H=D1 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 73 | H12.TS48ER.H4 | F4_Regime (direction) | H12 | variant=TS48ER, H=H4 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 74 | H12.TS48ER.H8 | F4_Regime (direction) | H12 | variant=TS48ER, H=H8 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 75 | H12.TS48ER.D1 | F4_Regime (direction) | H12 | variant=TS48ER, H=D1 | DISJOINT_CONFIRM + OVERLAP_descriptive | contaminată (PROXY); verdict doar pe fereastra disjunctă |
+| 76 | H13.RAN.EU.H4 | F8_SessionCalendar | H13 | variant=RAN.EU, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 77 | H13.RAN.US.H4 | F8_SessionCalendar | H13 | variant=RAN.US, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 78 | H13.RAN.ASIA.H4 | F8_SessionCalendar | H13 | variant=RAN.ASIA, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 79 | H13.OPEN.LON.H4 | F8_SessionCalendar | H13 | variant=OPEN.LON, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 80 | H13.OPEN.NY.H4 | F8_SessionCalendar | H13 | variant=OPEN.NY, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 81 | H13.OPEN.ASIA.H4 | F8_SessionCalendar | H13 | variant=OPEN.ASIA, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 82 | H13.TOM.D1 | F8_SessionCalendar | H13 | variant=TOM, H=D1 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 83 | H13.DOW.FRI.D1 | F8_SessionCalendar | H13 | variant=DOW.FRI, H=D1 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 84 | H13.ROLL.H4 | F8_SessionCalendar | H13 | variant=ROLL, H=H4 | FULL_WF (no fitted params; test months 2024-12..2025-09) |  |
+| 85 | H14.C1.H4 | F3b_LeadLag | H14 | variant=C1, H=H4 | FULL_WF |  |
+| 86 | H14.C1.H8 | F3b_LeadLag | H14 | variant=C1, H=H8 | FULL_WF |  |
+| 87 | H14.C2.H4 | F3b_LeadLag | H14 | variant=C2, H=H4 | FULL_WF |  |
+| 88 | H14.C2.H8 | F3b_LeadLag | H14 | variant=C2, H=H8 | FULL_WF |  |
+| 89 | H14.C3.H4 | F3b_LeadLag | H14 | variant=C3, H=H4 | FULL_WF |  |
+| 90 | H14.C3.H8 | F3b_LeadLag | H14 | variant=C3, H=H8 | FULL_WF |  |
+| 91 | H14.C4.H4 | F3b_LeadLag | H14 | variant=C4, H=H4 | FULL_WF |  |
+| 92 | H14.C4.H8 | F3b_LeadLag | H14 | variant=C4, H=H8 | FULL_WF |  |
+| 93 | H14.C5.H4 | F3b_LeadLag | H14 | variant=C5, H=H4 | FULL_WF |  |
+| 94 | H14.C5.H8 | F3b_LeadLag | H14 | variant=C5, H=H8 | FULL_WF |  |
+| 95 | H15.CDS.H8 | F5b_Carry | H15 | variant=CDS, H=H8 | FULL_WF | PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1 |
+| 96 | H15.CDS.D1 | F5b_Carry | H15 | variant=CDS, H=D1 | FULL_WF | PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1 |
+| 97 | H15.CARRYxTS.D1 | F5b_Carry | H15 | variant=CARRYxTS, H=D1 | FULL_WF | PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1 |
+| 98 | H16.XS24.H4 | F9_CostAware | H16 | variant=XS24, H=H4 | FULL_WF |  |
+| 99 | H16.XS24.H8 | F9_CostAware | H16 | variant=XS24, H=H8 | FULL_WF |  |
+| 100 | H16.XS24.D1 | F9_CostAware | H16 | variant=XS24, H=D1 | FULL_WF |  |
+| 101 | H16.TS48.H4 | F9_CostAware | H16 | variant=TS48, H=H4 | FULL_WF |  |
+| 102 | H16.TS48.H8 | F9_CostAware | H16 | variant=TS48, H=H8 | FULL_WF |  |
+| 103 | H16.TS48.D1 | F9_CostAware | H16 | variant=TS48, H=D1 | FULL_WF |  |
+| 104 | H16.DON24.H4 | F9_CostAware | H16 | variant=DON24, H=H4 | FULL_WF |  |
+| 105 | H16.DON24.H8 | F9_CostAware | H16 | variant=DON24, H=H8 | FULL_WF |  |
+| 106 | H16.DON24.D1 | F9_CostAware | H16 | variant=DON24, H=D1 | FULL_WF |  |
+
+Total: **54 (bază) + 9 (A1) + 43 (A2) = 106**, un singur BH cu q = 0,10 (`a2.delta.bh.m` = 106).
+
+## 6. Verificare
+
+`python -m unittest research.test_prereg_manifest -v` verifică sha-urile din manifest (12 fișiere), cele 54 de configurații ale bazei, `prereg.sha256`, A1 (H9 = 9, m = 63, oglinzile există în bază), A2 (referințele la bază și A1, 43 de id-uri) și expandarea completă de 106 id-uri distincte.
