@@ -471,6 +471,7 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             "D1_h1_m5_bid_ask",
             "D2_full_session_ticks",
             "D3_broker_terms",
+            "D3b_public_contract_terms",
             "D4_gap_audit",
         )
         for lane in lanes:
