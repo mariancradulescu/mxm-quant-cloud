@@ -49,6 +49,15 @@ def _quiet():
     return contextlib.redirect_stderr(io.StringIO())
 
 
+def _missing_git_objects(case: unittest.TestCase, reason: str) -> None:
+    """Skip locally (export without .git), but FAIL under CI: verify.yml must fetch the objects first with
+    research/e513_ci_objects.py, otherwise the M1 exit-6 guard tests would silently not run (QUANT reservation m1)."""
+    import os
+    if os.environ.get("CI", "").lower() == "true":
+        case.fail("MXM_E513_CI_GIT_OBJECTS_MISSING: %s (verify.yml must run python -m research.e513_ci_objects first)" % reason)
+    case.skipTest(reason)
+
+
 class PinnedBindingTests(unittest.TestCase):
     def test_binding_copy_is_byte_exact_and_lists_the_8_pinned_files(self):
         b = e513.verify_binding_copy(ROOT)
@@ -366,7 +375,7 @@ class ExtractorTests(unittest.TestCase):
                 try:
                     b = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-p", rec["blob"]], capture_output=True, check=True).stdout
                 except subprocess.CalledProcessError:
-                    self.skipTest("pinned evidence blobs not in this (shallow) checkout")
+                    _missing_git_objects(self, "pinned evidence blobs not in this (shallow) checkout")
                 (Path(td) / name).write_bytes(b)
             ev = x.read_evidence(ROOT, Path(td))
         cycles, groups = x.build_cohort(ev)
@@ -454,7 +463,7 @@ class CaptureHookPatchTests(unittest.TestCase):
                     b = subprocess.run(["git", "-C", str(ROOT), "show", self.ac.SOURCE_COMMIT + ":research/AnnualMonetaryBook/" + n],
                                        capture_output=True, check=True).stdout
                 except subprocess.CalledProcessError:
-                    self.skipTest("970d6477 not in this (shallow) checkout")
+                    _missing_git_objects(self, "970d6477 not in this (shallow) checkout")
                 (Path(td) / n).write_bytes(b)
             got = self.ac.apply(Path(td))
             self.assertEqual({k: v for k, v in got.items() if k != "E513Capture.cs"}, self.ac.PATCHED)
@@ -594,7 +603,7 @@ class RerunReproductionTests(unittest.TestCase):
             try:
                 b = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-p", rec["blob"]], capture_output=True, check=True).stdout
             except subprocess.CalledProcessError:
-                self.skipTest("pinned evidence blobs not in this (shallow) checkout")
+                _missing_git_objects(self, "pinned evidence blobs not in this (shallow) checkout")
             (out / name).write_bytes(b)
         ev = x.read_evidence(ROOT, out)
         cycles, _ = x.build_cohort(ev)
@@ -862,9 +871,11 @@ class StopTickAndSellFeeTests(unittest.TestCase):
         x.attach_rerun([c], rr, st, sell_fee=True)
         by_at = {q["At"]: q for q in c["Quotes"]}
         self.assertEqual(by_at[30]["SellFeePerUnit"], Decimal("0.00009"))
-        self.assertEqual(by_at[30]["FeePerUnit"], Decimal("0.00003"))           # ExitFeePerUnit kept for the buy side
+        self.assertEqual(by_at[30]["FeePerUnit"], Decimal("0.00003"))           # FeePerUnit stays ExitFeePerUnit (harness fallback / buy side)
         self.assertNotIn("SellFeePerUnit", by_at[50])
-        self.assertNotIn("SellFeePerUnit", c["EntryQuote"])                      # long entry = buy side
+        # absent because the fixture's sealed entry quote has no SellFeePerUnit (not a side filter: the extractor copies the
+        # field onto ANY quote that carries it; Core decides the side at execution)
+        self.assertNotIn("SellFeePerUnit", c["EntryQuote"])
         with tempfile.TemporaryDirectory() as td:
             pth = Path(td) / "in.json"
             x.write_replay_input(pth, [dict(c, M15=[], H1=[])], {}, 1320)
@@ -887,6 +898,32 @@ class StopTickAndSellFeeTests(unittest.TestCase):
         self.assertEqual(st["captureMapping"]["sellFeeDiffersFromExitFee"], 3)
 
 
+class CiGitObjectGuardTests(unittest.TestCase):
+    """QUANT m1: in CI the M1 exit-6 guard tests must run, never skip for missing git objects."""
+
+    def test_missing_objects_skip_locally_and_fail_under_ci(self):
+        case = unittest.TestCase()
+        with mock.patch.dict("os.environ", {"CI": "true"}):
+            with self.assertRaises(AssertionError) as cm:
+                _missing_git_objects(case, "x")
+            self.assertIn("MXM_E513_CI_GIT_OBJECTS_MISSING", str(cm.exception))
+        with mock.patch.dict("os.environ", {"CI": ""}):
+            with self.assertRaises(unittest.SkipTest):
+                _missing_git_objects(case, "x")
+
+    def test_verify_fetches_exact_objects_before_the_suite_without_full_history(self):
+        wf = (ROOT / ".github" / "workflows" / "verify.yml").read_text()
+        fetch = wf.index("run: python -m research.e513_ci_objects")
+        suite = wf.index("run: python -m unittest research.test_annual_e513_replay -v")
+        self.assertLess(fetch, suite)
+        self.assertNotIn("fetch-depth: 0", wf)
+        from research import e513_ci_objects as co
+        commit, evidence, sources = co.required()
+        self.assertEqual(commit, "030ae7d002fbcce72d7acf1923bf9ec065624903")
+        self.assertEqual(len(evidence), 33)
+        self.assertEqual(set(sources), {"JointPathOpportunity.cs", "Program.cs", "NativeComplementaryEconomic.cs"})
+
+
 class ResultUploadGuardTests(unittest.TestCase):
     def _body(self):
         return {"intrabarAmbiguity": {}, "rollover": {}, "provenance": {}, "globalProtection": {"status": "OK", "count": 0},
@@ -897,6 +934,8 @@ class ResultUploadGuardTests(unittest.TestCase):
         self.assertIsNone(e513.check_result_body(self._body()))
         b = self._body(); del b["globalProtection"]
         self.assertEqual(e513.check_result_body(b), "RESULT_BLOCK_MISSING:globalProtection")
+        b = self._body(); del b["sellFeeInput"]
+        self.assertEqual(e513.check_result_body(b), "RESULT_BLOCK_MISSING:sellFeeInput")
         b = self._body(); del b["perId"][0]["globalProtectionWouldClose"]
         self.assertEqual(e513.check_result_body(b), "RESULT_PER_ID_FIELD_MISSING")
         for k in ("Quotes", "M15", "EntryQuote", "GlobalProtectionEvents", "Bid"):

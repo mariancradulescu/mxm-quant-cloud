@@ -332,7 +332,9 @@ def add_stop_tick_rows(cycles: list[dict], stop_ticks: dict) -> dict:
     """m3: insert one direct (FxValid=false, EUR operands 0) quote row per cycle at its first tick stop crossing.
     Such a row can only trigger the PRODUCTION_LIKE stop check (Engine.ProductionLike 'direct' test); it is never valued
     (Engine.Valid is false), so SCENARIO / valuation keep using env.Quote rows only. Settlement stays at the first valid
-    env.Quote row at or after the tick, exactly as the harness already does for HOLD rows."""
+    env.Quote row at or after the tick, exactly as the harness already does for HOLD rows.
+    Telemetry note (QUANT i2): these rows are counted in the harness output sellFeeInput.quotesTotal (they carry no
+    SellFeePerUnit); that count is descriptive input telemetry only and changes no NET, verdict or H0 quantity."""
     import bisect
     ids = []
     for c in cycles:
