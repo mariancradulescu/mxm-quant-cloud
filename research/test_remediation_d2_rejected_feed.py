@@ -26,7 +26,7 @@ from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 from research.test_remediation_r1_cycle_feed import _build, _dotnet, MODES, NATIVE_FILES, DAYS  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_D2_BASELINE_REF", "8657a76739a5ef3cf6f6d0ac5622ac069861cd50")
+BASE_REF = os.environ.get("MXM_D2_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was 8657a767)
 D2 = "remediationRealizableRejectedCandidateFeed"
 R1 = "remediationCompleteCycleCalibrationFeed"
 
