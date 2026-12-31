@@ -1,0 +1,132 @@
+// E513 READ-ONLY CAPTURE HOOK (research side; never part of src/ or of the repository research/AnnualMonetaryBook).
+// research/E513Capture/apply_capture.py copies this file as E513Capture.cs into a TEMPORARY copy of
+// research/AnnualMonetaryBook @970d6477 and inserts six guarded calls (anchors pinned by sha256). The global-protection call
+// wraps the existing unbraced if-body in braces so the original foreach stays the only conditional statement.
+// Contract:
+//  - Disabled unless MXM_E513_CAPTURE_OUT is set; every call site is "if(E513Capture.On)...".
+//  - Receives only values the caller already computed; the only extra reads are EnvironmentData.DiagnoseQuote and
+//    EnvironmentData.Direct at the CURRENT clock (pure lookups; DiagnoseQuote memoizes per clock and that memo is
+//    cleared on the next clock). Nothing is ever written back into book, ledger or environment state.
+//  - Every entry point catches every exception (counted in Errors, never rethrown).
+//  - Writes ONLY to MXM_E513_CAPTURE_OUT (outside the book output and protected directories), once, at Flush.
+//  Decision neutrality is proven in custody by byte-identical outputs with the hook ON vs a pristine OFF build.
+using System.Text.Json;
+using Mxm.Core;
+internal static partial class Program
+{
+    static class E513Capture
+    {
+        static readonly string? OutPath=Environment.GetEnvironmentVariable("MXM_E513_CAPTURE_OUT");
+        public static readonly bool On=!string.IsNullOrEmpty(OutPath);
+        const string BookName="ANNUAL_PATH_CALIBRATED";
+        const long CohortCutMs=1729036800000L;   // 2024-10-16T00:00:00Z
+        const long TailMs=6L*3600000L;           // quotes kept 6 h after max(AuthorityEnd, managed close) ...
+        const long CapMs=14L*86400000L;          // ... and until one valid quote, at most 14 days
+        sealed class Track
+        {
+            public string Id="";public string Symbol="";public EnvironmentData? Env;public long OpenedAt;public long End;
+            public long? ClosedAt;public bool ValidAfter;public bool Done;
+        }
+        static readonly Dictionary<(string,long,long,decimal),bool> targetAllowed=new();
+        static readonly List<object> opens=new(),closes=new(),quotes=new();
+        static readonly List<Track> tracks=new();
+        static readonly SortedDictionary<string,int> errors=new(StringComparer.Ordinal);
+        static readonly List<object> globals=new();
+        static long clockFirst=-1,clockLast=-1;
+        // Recording window: from the first cohort OPEN_FILL until every cohort track is finished (same window as the quotes).
+        static bool Active(long at)=>tracks.Count>0&&(at<CohortCutMs||tracks.Any(t=>!t.Done));
+        static void Error(string where,Exception e)
+        {
+            try{string k=where+":"+e.GetType().Name;errors[k]=errors.GetValueOrDefault(k)+1;}catch{}
+        }
+        public static void TargetAllowed(int pathMode,string symbol,long offerAt,long at,decimal units,bool opening,bool allowed)
+        {
+            try{if(pathMode==3&&opening&&at<CohortCutMs)targetAllowed[(symbol,offerAt,at,units)]=allowed;}
+            catch(Exception e){Error("TargetAllowed",e);}
+        }
+        public static void OpenFill(string book,EnvironmentData env,string id,long at,string symbol,int side,decimal units,
+            decimal entry,long offerAt,long end,decimal stop,decimal monetaryRiskStop,bool reserveStop,decimal target,LedgerQuote q)
+        {
+            try
+            {
+                if(book!=BookName||at>=CohortCutMs)return;
+                bool? allowed=targetAllowed.TryGetValue((symbol,offerAt,at,units),out var v)?v:null;
+                opens.Add(new{Id=id,At=at,Symbol=symbol,Side=side,Units=units,EntryPrice=entry,OfferAt=offerAt,AuthorityEnd=end,
+                    Stop=stop,MonetaryRiskStop=monetaryRiskStop,ReserveStopPresent=reserveStop,Target=target,TargetAllowed=allowed,
+                    PathMode=env.PathMode,Quote=q});
+                tracks.Add(new Track{Id=id,Symbol=symbol,Env=env,OpenedAt=at,End=end});
+                if(clockFirst<0)clockFirst=at;   // global protection is evaluated only at clocks; coverage starts at the first cohort fill
+            }
+            catch(Exception e){Error("OpenFill",e);}
+        }
+        public static void Close(string book,string id,long at,decimal units,bool complete,string reason,LedgerQuote q)
+        {
+            try
+            {
+                if(book!=BookName)return;
+                var t=tracks.FirstOrDefault(x=>x.Id==id&&!x.Done);
+                if(t is null)return;
+                closes.Add(new{Id=id,At=at,Units=units,Complete=complete,Reason=reason,Quote=q});
+                if(complete)t.ClosedAt=at;
+            }
+            catch(Exception e){Error("Close",e);}
+        }
+        public static void OnClock(long at)
+        {
+            try
+            {
+                if(Active(at)){if(clockFirst<0)clockFirst=at;clockLast=at;}
+                foreach(var t in tracks)
+                {
+                    if(t.Done||at<t.OpenedAt||t.Env is null)continue;
+                    var a=t.Env.DiagnoseQuote(t.Symbol,at);
+                    var d=a.Quote is null?t.Env.Direct(t.Symbol,at):null;
+                    quotes.Add(new{Id=t.Id,At=at,Symbol=t.Symbol,Known=a.Quote is not null,Quote=a.Quote,
+                        DirectBid=d?.Bid,DirectAsk=d?.Ask,Causes=a.Quote is null?a.Causes:null});
+                    if(t.ClosedAt is long closed)
+                    {
+                        long horizon=Math.Max(t.End,closed);
+                        if(at>=horizon&&a.Quote is not null)t.ValidAfter=true;
+                        if(at>=horizon+TailMs&&t.ValidAfter||at>=horizon+CapMs)t.Done=true;
+                    }
+                }
+            }
+            catch(Exception e){Error("OnClock",e);}
+        }
+        // Portfolio-level global protection of the book (AnnualMonetaryBook Program.cs Clock: sampled DD >= 30%, or
+        // projected DD incl. reserved risk >= 30% of the guarded peak, or joint opening with an unknown guarded peak).
+        // Called only when that condition is TRUE, with the values the caller already computed (+ the pure ReservedRisk()).
+        public static void Global(string book,long at,LedgerSummary s,decimal? guardedPeak,decimal reserved,int held)
+        {
+            try
+            {
+                if(book!=BookName||!Active(at))return;
+                string trigger;decimal? dd;
+                if(guardedPeak is null){trigger="GUARDED_PEAK_UNKNOWN";dd=null;}
+                else if(s.MaximumSampledDrawdown>=.30m){trigger="SAMPLED_DRAWDOWN_GE_30";dd=100m*s.MaximumSampledDrawdown;}
+                else if(s.LiquidationEquityEur is decimal g&&guardedPeak is decimal pk&&pk>0m)
+                    {trigger="PROJECTED_DRAWDOWN_WITH_RESERVED_RISK_GE_30";dd=100m*(pk-g+reserved)/pk;}
+                else{trigger="UNCLASSIFIED";dd=null;}
+                globals.Add(new{At=at,Reason="PROJECTED_GLOBAL_HELD_PENDING_PROTECTION",ThresholdPct=(decimal?)30m,DrawdownPct=dd,
+                    Trigger=trigger,HeldPositions=held});
+            }
+            catch(Exception e){Error("Global",e);}
+        }
+        public static void Flush()
+        {
+            if(!On)return;
+            try
+            {
+                var doc=new{Schema="mxm.e513.capture.v2",Book=BookName,CohortCutMs,TailMs,CapMs,Opens=opens,Closes=closes,
+                    Quotes=quotes,Tracks=tracks.Count,Unfinished=tracks.Count(t=>!t.Done),TargetAllowedKeys=targetAllowed.Count,
+                    GlobalProtection=new{Recorded=true,ClockFirst=clockFirst,ClockLast=clockLast,Events=globals},Errors=errors};
+                File.WriteAllText(OutPath!,JsonSerializer.Serialize(doc));
+            }
+            catch(Exception e)
+            {
+                Error("Flush",e);
+                try{File.WriteAllText(OutPath!+".error",string.Join(",",errors.Keys));}catch{}
+            }
+        }
+    }
+}
