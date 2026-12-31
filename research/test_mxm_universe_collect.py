@@ -858,6 +858,21 @@ class CollectAndTreeTests(unittest.TestCase):
     def _hashes(self):
         return self.tmp / pct.FORBIDDEN_HASHES_FILE
 
+    def test_F10_sealed_tier_guard_failure_fails_the_collection(self):
+        # F10: if the tier-presence check on the SEALED payload fails, collect() must fail closed.
+        b = FakeBroker(n=5339)
+        rc, out = self._collect(u.LANE_TERMS, b)
+        self.assertEqual(rc, 0)
+
+        def boom(sealed, force=False):
+            raise u.UniverseLeak("SEALED_LEVERAGE_TIERS_MISSING")
+        with mock.patch.object(u, "check_sealed_terms_tiers", boom):
+            rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=5339), tag="-f10")
+        self.assertEqual(rc, 1)
+        self.assertFalse((out / u.PUBLIC_TERMS_FILE).exists())
+        receipt = json.loads((out / "collection-failed.json").read_text())
+        self.assertIn("MXM_UNIVERSE_SEALED_GUARD", receipt["code"])
+
     def test_terms_lane_end_to_end_passes_check_tree(self):
         b = FakeBroker(n=5339)
         rc, out = self._collect(u.LANE_TERMS, b)
