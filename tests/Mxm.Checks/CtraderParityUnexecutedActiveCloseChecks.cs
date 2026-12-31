@@ -59,7 +59,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         AdverseSlippagePrice: b.AdverseSlippagePrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
         MinVolumeUnits: b.MinVolumeUnits, VolumeStepUnits: b.VolumeStepUnits, MaxVolumeUnits: b.MaxVolumeUnits,
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
-        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
+        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open,
+        DynamicLeverageTiers: b.DynamicLeverageTiers, AccountPreciseLeverage: b.AccountPreciseLeverage);
 
     // Ledger observation instant. PostFillClose: ledger built from Replay state AFTER StepTimestamp(ts) (positions closed at the
     // open of bar ts are already gone). PreFillOpen: ledger built from Replay state BEFORE StepTimestamp(ts), i.e. the broker book
@@ -174,6 +175,24 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         foreach (var row in Fixture())
             r.StepTimestamp(row[0].TimestampUtcMs, row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = 30m }).ToList());
         return r;
+    }
+
+    /// <summary>Wave 1A follow-up (m-N2 / A5): the CPR9 stream with broker tiered DynamicLeverage terms on every bar, run through the
+    /// Replay session and through the Cloud adapter fed with the Replay-derived broker ledger (same book). Returns the Replay decisions
+    /// (ReservedMarginEur = the margin each admitted decision consumed = its position MarginEur), the Replay post-sizing existing-notional
+    /// records (to pair in evaluation order), the bars by (timestamp, symbol), and every Cloud decision (ReservedMarginEur = consumed).</summary>
+    internal static (IReadOnlyList<CleanSlateReplayDecisionRecord> ReplayDecisions,
+        List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> PostSizing,
+        Dictionary<(long, string), CleanSlateReplayBar> Bars, List<CloudEvaluatedDecision> CloudDecisions)
+        Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var r = RunReplay(fx);
+        var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
+        var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
+        foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
+        var cloud = RunCloud(fx);
+        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>

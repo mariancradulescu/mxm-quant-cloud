@@ -1,0 +1,199 @@
+// MXM Wave 1A follow-up (re-audit PR #1300 @ 51247c3b: M-N1, m-N2, m-N3, mutants A1/A2/A3/A5): oracles on the value CONSUMED by the
+// fill-time decision and by post-sizing, observed through the decision itself (admitted / rejected / reason) or through the margin the
+// decision reserves (the same variable that funds usedMargin / the position), never through a separate trace. Independent literal oracles
+// (T3): no production helper computes the expected values. Synthetic, deterministic, no economic qualification.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Mxm.Cloud;
+using Mxm.Core.CleanSlate;
+using Mxm.Replay.CleanSlate;
+
+internal static class Wave1aFollowupFillOracleChecks
+{
+    internal static int DistinctChecks { get; private set; }
+    private const long H = 3_600_000L;
+    private static readonly long T0 = new DateTimeOffset(2025, 1, 6, 10, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+    internal const decimal FillGap = 0.030m; // fill-time declared gap of the new GBPUSD order (crosses the close)
+
+    private static CleanSlateCandidate Cand(string sym, string factor, string family, decimal ask, decimal cv, decimal? observed) =>
+        new(sym, factor, family, 1, ask, 0.0050m, 0.0001m, cv, 0.005m, false, 0.00003m, 0.00003m, 0.010m, 0.0001m, 0.004m, 0.02m,
+            1000m, 1000m, 1000m, 0.10d, observed);
+
+    /// <summary>Replay: EURUSD 1000u admitted at T0 (cannot cross the close, declared gap 0.5%: base WCL ~4.44, effective with the 2% FX
+    /// floor ~24.24), GBPUSD 1000u (same factor FX_USD) decided at T0+1h; at fill its gap is 3% (crosses). The fill factor cap
+    /// 0.40 x (E - 0.72P) lies strictly between base + new and effective + new, so the fill decision is decided by the CONSUMED existing
+    /// factor WCL.</summary>
+    internal static CleanSlateReplayResult ReplayFillSession()
+    {
+        var cfg = CleanSlateReplayConfig.CreateStrictBrokerParity(OperationalCapitalMode.LiveOperational, 500m, "W1AF_FILL") with
+        {
+            FillTimeQuoteProvider = (b, _, _) => b.Symbol == "GBPUSD" ? b with { GapFractionQ99 = FillGap, CanCrossClose = true } : b
+        };
+        var sess = new CleanSlateCoreSession(cfg, candidateOverride: (bar, _) =>
+            (bar.Symbol == "EURUSD" && bar.TimestampUtcMs == T0) || (bar.Symbol == "GBPUSD" && bar.TimestampUtcMs == T0 + H)
+                ? Cand(bar.Symbol, bar.Factor, bar.Family, bar.Ask, bar.EurPerUnitPerPrice, bar.ObservedMarketPrice)
+                : null);
+        for (var k = 0; k < 2; k++)
+        {
+            var ts = T0 + k * H;
+            sess.StepTimestamp(ts, new[]
+            {
+                new CleanSlateReplayBar(ts, "EURUSD", "FX_MAJOR", "FX_USD", "MH-TSR", 1.1000m, 1.1002m, 1.1005m, 1.0995m, 0.90m, 1000m, 1000m, 1000m, 0.02m,
+                    0.00003m, 0.00003m, 0.0001m, 0.005m, false, 2.0d, 1.1001m),
+                new CleanSlateReplayBar(ts, "GBPUSD", "FX_MAJOR", "FX_USD", "MH-TSR", 1.2500m, 1.2502m, 1.2505m, 1.2495m, 0.90m, 1000m, 1000m, 1000m, 0.02m,
+                    0.00003m, 0.00003m, 0.0001m, 0.005m, false, 2.0d, 1.2501m),
+            });
+        }
+        return sess.BuildResult();
+    }
+
+    private static CloudBarQuote CloudBar(long ts, string s, decimal bid, decimal ask) => new(ts, s, "FX_MAJOR", "FX_USD", "MH-TSR", bid, ask,
+        ask + 0.0003m, bid - 0.0005m, 0.90m, MarginPerUnitEur: 0.02m, EntryCostPerUnitEur: 0.00003m, CloseCostPerUnitEur: 0.00003m,
+        AdverseSlippagePrice: 0.0001m, GapFractionQ99: 0.005m, CanCrossClose: false, MinVolumeUnits: 1000m, VolumeStepUnits: 1000m,
+        MaxVolumeUnits: 1000m, CostBps: 2d, ObservedMarketPrice: (bid + ask) / 2m);
+
+    private static readonly CloudBrokerOpenPositionRaw EurPosition = new("P-EUR", "EURUSD", "FX_USD", "MH-TSR", 1, 1000m, 0L, 1.1002m, 1.0952m,
+        0.0001m, 0.90m, 0.005m, false, 0m, 0.03m, 0m, 0m, 20m, -0.24m, 1, null);
+
+    /// <summary>Cloud adapter: the same book (held EURUSD 1000u) and the same GBPUSD order through the adapter's fill revalidation.</summary>
+    internal static CloudBarEvaluationResult CloudFillEvaluation()
+    {
+        var adp = new CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig.CreateLiveOperational("W1AF_FILL", requireMatureSignal: false));
+        var ts1 = T0 + H;
+        var bars = new[] { CloudBar(ts1, "EURUSD", 1.1000m, 1.1002m), CloudBar(ts1, "GBPUSD", 1.2500m, 1.2502m) };
+        var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts1, 500m, 499.76m, 20m, 479.76m, Array.Empty<CloudBrokerCashFlowRaw>(),
+            Array.Empty<CloudBrokerDealRaw>(), new[] { EurPosition with { EntryTimeUtcMs = T0 } });
+        adp.ReconstructFromBrokerLedger(led, currentBars: bars.ToDictionary(b => b.Symbol, StringComparer.Ordinal), initialBalanceOverrideEur: 500m);
+        return adp.EvaluateClosedBarTimestamp(ts1, bars, led,
+            candidateOverride: (bar, _) => bar.Symbol != "GBPUSD" ? null : Cand(bar.Symbol, bar.Factor, bar.Family, bar.Ask, bar.EurPerUnitPerPrice, bar.ObservedMarketPrice),
+            fillTimeQuoteProvider: s => s == "GBPUSD" ? bars[1] with { GapFractionQ99 = FillGap, CanCrossClose = true } : null);
+    }
+
+    // Literal tiered margin (T3): brackets [0, thr] at min(l1, acct), above at min(l2, acct).
+    private static decimal Cum(decimal n, decimal thr, decimal l1, decimal l2) => n <= thr ? n / l1 : thr / l1 + (n - thr) / l2;
+
+    internal static void Run(Action<bool, string> check)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        void C(bool ok, string name) { names.Add(name); check(ok, name); }
+
+        // Independent literal WCL of the held EURUSD 1000u exposure at Bid 1.1000, stop 1.0952, slip 0.0001, cv 0.90, close cost 0.03.
+        const decimal effEur = 1000m * (0.0048m + 0.0001m) * 0.90m + 1000m * 1.1000m * 0.90m * 0.020m + 0.03m; // 24.24 (2% FX floor)
+        const decimal baseEur = 1000m * (0.0048m + 0.0001m) * 0.90m + 0.03m;                                // 4.44 (no gap: cannot cross)
+
+        // ---- M-N1 (1): Replay fill revalidation decides on the CONSUMED effective factor WCL (kills A1) --------------------------
+        {
+            var res = ReplayFillSession();
+            var eur = res.Decisions.Where(d => d.Symbol == "EURUSD").ToList();
+            var gbp = res.Decisions.Where(d => d.Symbol == "GBPUSD").ToList();
+            C(eur.Count == 1 && eur[0].Admitted && gbp.Count == 1 && !gbp[0].Admitted && gbp[0].Reason == CleanSlateFillRevalidator.ReasonFactorCapBreach,
+                $"WAVE1A-F-01: Replay SESSION fill revalidation refuses GBPUSD (FACTOR_CAP_BREACH) because it CONSUMES the effective EURUSD factor WCL (~{effEur}); the base WCL (~{baseEur}, mutant A1) would admit it (eur={string.Join(",", eur.Select(d => d.Reason))}, gbp={string.Join(",", gbp.Select(d => d.Reason))})");
+        }
+
+        // ---- M-N1 (2): Cloud adapter fill revalidation, same book, same order (kills A2) -----------------------------------------
+        {
+            var ev = CloudFillEvaluation();
+            var gbp = ev.Decisions.Where(d => d.Symbol == "GBPUSD").ToList();
+            C(gbp.Count == 1 && !gbp[0].Admitted && gbp[0].Reason == CleanSlateFillRevalidator.ReasonFactorCapBreach && ev.AdvisoryOrderIntents.Count == 0,
+                $"WAVE1A-F-02: Cloud adapter fill revalidation refuses GBPUSD (FACTOR_CAP_BREACH) on the CONSUMED effective factor WCL of the held EURUSD; the base WCL (mutant A2) would emit an intent (gbp={string.Join(",", gbp.Select(d => d.Reason))}, intents={ev.AdvisoryOrderIntents.Count})");
+        }
+
+        // ---- Discrimination control: the same fill request is refused with the effective and admitted with the base existing WCL ----
+        var gbpReq = new CleanSlateFillRevalidationRequest(
+            Symbol: "GBPUSD", Factor: "FX_USD", Direction: 1, VolumeUnits: 1000m, DecisionEntryPrice: 1.2502m, StopPrice: 1.2452m,
+            DecisionSpreadPrice: 0.0002m, CurrentBid: 1.2500m, CurrentAsk: 1.2502m, EurPerUnitPerPrice: 0.90m, AdverseSlippagePrice: 0.0001m,
+            GapFractionQ99: FillGap, CanCrossClose: true, EntryCostPerUnitEur: 0.00003m, CloseCostPerUnitEur: 0.00003m, MinimumCommissionEur: 0m,
+            EstimatedSwapPerUnitEur: 0m, PnlConversionFeeRate: 0m, IsEurQuoted: false, ExpectedGrossPerUnitEur: 0.010m,
+            CurrentEquityEur: 499.76m, EffectivePeakEquityEur: 500m, CurrentUsedMarginEur: 20m, CurrentFreeMarginEur: 479.76m,
+            RequiredMarginForOrderEur: 20m, HeldPendingWorstCaseEur: effEur, ExistingFactorWorstCaseEur: effEur);
+        {
+            var withEff = CleanSlateFillRevalidator.Validate(gbpReq);
+            var withBase = CleanSlateFillRevalidator.Validate(gbpReq with { HeldPendingWorstCaseEur = baseEur, ExistingFactorWorstCaseEur = baseEur });
+            C(!withEff.Passed && withEff.Reason == CleanSlateFillRevalidator.ReasonFactorCapBreach && withBase.Passed,
+                $"WAVE1A-F-03: the F-01/F-02/F-04 fixture DISCRIMINATES: same GBPUSD fill, existing factor WCL {effEur} -> {withEff.Reason}, base {baseEur} -> {withBase.Reason} (new WCL {withBase.UpdatedWorstCaseLossEur})");
+        }
+
+        // ---- M-N1 (3): cBot path substitute: the Core fill-book authority consumed by MxmCloud.CleanSlate.cs (kills A3 semantics) ---
+        {
+            var eurExp = new CleanSlateExposure("P-EUR", "EURUSD", "FX_USD", "MH-TSR", CleanSlateExposureKind.Held, 1000m, 1.1000m, 1.0952m, 0.0001m,
+                0.90m, 0.005m, false, 0.03m, 0m, 20m, 1.1001m);
+            var metal = new CleanSlateExposure("P-XAU", "XAUUSD", "METALS", "MH-TSR", CleanSlateExposureKind.Held, 1m, 2000m, 1990m, 0.1m,
+                0.90m, 0.005m, false, 0.01m, 0m, 20m, 2000m);
+            var book = CleanSlateFillBookRisk.FromBook(ContinuousRiskConfig.Canonical, new[] { eurExp, metal });
+            // Independent literal for the metal: 1 x (10 + 0.1) x 0.90 + 1 x 2000 x 0.90 x 3% + 0.01 = 63.10
+            const decimal metalEff = 1m * (10m + 0.1m) * 0.90m + 1m * 2000m * 0.90m * 0.030m + 0.01m;
+            var fx = book.ExistingFactorWorstCaseEur("FX_USD");
+            var held = book.HeldPendingWorstCaseEur;
+            var decision = CleanSlateFillRevalidator.Validate(gbpReq with { HeldPendingWorstCaseEur = held, ExistingFactorWorstCaseEur = fx });
+            C(fx == effEur && held == effEur + metalEff && fx != baseEur && !decision.Passed && decision.Reason == CleanSlateFillRevalidator.ReasonFactorCapBreach &&
+              CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(ContinuousRiskConfig.Canonical, new[] { eurExp, metal }, "FX_USD") == effEur,
+                $"WAVE1A-F-04: cBot fill-book authority (CleanSlateFillBookRisk, the ONLY WCL source of MxmCloud.CleanSlate.cs fill) = effective literal oracle per factor ({fx} vs {effEur}) and Held+Pending ({held} vs {effEur + metalEff}); its values refuse the F-03 fill ({decision.Reason})");
+            book.CommitFill("FX_USD", "EURUSD", 10m, 500m);
+            C(book.ExistingFactorWorstCaseEur("FX_USD") == effEur + 10m && book.HeldPendingWorstCaseEur == effEur + metalEff + 10m &&
+              book.ExistingSymbolNotionalEur("EURUSD") == 1000m * 1.1000m * 0.90m + 500m && book.ExistingSymbolNotionalEur("GBPUSD") == 0m,
+                "WAVE1A-F-05: cBot running book commits each accepted fill (factor WCL, Held+Pending, same-symbol notional 990 + 500) for the next intent of the same close");
+            var threw = false;
+            try { CleanSlateFillBookRisk.FromBook(ContinuousRiskConfig.Canonical, new[] { eurExp with { StopPrice = 0m } }); } catch (ArgumentException) { threw = true; }
+            C(threw, "WAVE1A-F-06: cBot fill-book authority keeps the base invariant validation (invalid exposure throws, fail-closed)");
+        }
+
+        // ---- m-N2: the ONE order-margin basis (Core tiered marginal over the existing notional; broker estimate = conservative floor) ---
+        {
+            var tiers = new[] { new DynamicLeverageTierSpec(1500m, 30m), new DynamicLeverageTierSpec(100_000_000m, 10m) };
+            // existing 1400, new 990 (1000u x 1.1 x 0.9): (1500 - 1400)/30 + (2390 - 1500)/10 = 3.333.. + 89 = 92.333..
+            var core = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, tiers, 30m, 1400m, null, false);
+            var expected = 100m / 30m + 890m / 10m;
+            var brokerLow = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, tiers, 30m, 1400m, 33m, true);
+            var brokerHigh = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, tiers, 30m, 1400m, 120m, true);
+            var brokerMissing = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, tiers, 30m, 1400m, null, true);
+            var noTermsExisting = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, null, null, 1400m, 33m, true);
+            var noTermsFlat = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(1000m, 1.1m, 0.90m, null, null, 0m, 33m, true);
+            C(core == expected && brokerLow == expected && brokerHigh == 120m && brokerMissing is null && noTermsExisting is null && noTermsFlat == 33m,
+                $"WAVE1A-F-07: m-N2 single margin basis: Core tiered marginal over the existing notional ({core} = {expected}); GetEstimatedMargin only raises it (33 -> {brokerLow}, 120 -> {brokerHigh}); missing estimate, or no Core terms with existing exposure -> fail-closed null ({brokerMissing}, {noTermsExisting}); no terms and no exposure -> broker ({noTermsFlat})");
+        }
+
+        // ---- A5 / m-N3 + m-N2 at SESSION level: consumed margin of every admitted Replay decision and Cloud decision -----------------
+        {
+            const decimal thr = 1500m, l1 = 30m, l2 = 10m;
+            var tiers = new[] { new DynamicLeverageTierSpec(thr, l1), new DynamicLeverageTierSpec(100_000_000m, l2) };
+            var (replayDecisions, postTrace, bars, cloudDecisions) = CtraderParityUnexecutedActiveCloseChecks.Wave1aFollowupTieredSessions(tiers, l1);
+            var reached = replayDecisions.Where(d => d.Admitted || d.Reason.StartsWith("REJECT_POST_SIZING", StringComparison.Ordinal) ||
+                                                      d.Reason.StartsWith("FILL_REVAL", StringComparison.Ordinal)).ToList();
+            var paired = reached.Count == postTrace.Count;
+            int nz = 0, disc = 0, bad = 0; var badS = "";
+            var discKeys = new HashSet<(long, string, int, int)>();
+            for (var i = 0; paired && i < reached.Count; i++)
+            {
+                var d = reached[i]; var p = postTrace[i];
+                if (p.TimestampUtcMs != d.TimestampUtcMs || p.Symbol != d.Symbol) { paired = false; break; }
+                if (!d.Admitted || p.NotionalEur <= 0m) continue;
+                nz++;
+                var b = bars[(d.TimestampUtcMs, d.Symbol)];
+                var nn = d.VolumeUnits * (d.Direction > 0 ? b.Ask : b.Bid) * b.EurPerUnitPerPrice;
+                var withE = Cum(p.NotionalEur + nn, thr, l1, l2) - Cum(p.NotionalEur, thr, l1, l2);
+                var zero = Cum(nn, thr, l1, l2);
+                if (Math.Abs(withE - zero) > 0.01m) { disc++; discKeys.Add((d.TimestampUtcMs, d.Symbol, d.Horizon, d.Direction)); }
+                if (d.ReservedMarginEur is not decimal rm || Math.Abs(rm - withE) > 0.0000001m) { bad++; if (badS.Length == 0) badS = $"{d.TimestampUtcMs} {d.Symbol} reserved={d.ReservedMarginEur} oracle={withE} zeroBasis={zero}"; }
+            }
+            C(paired && nz > 0 && disc > 0 && bad == 0,
+                $"WAVE1A-F-08: Replay SESSION: the margin every admitted decision RESERVES (= its position MarginEur) equals the literal tiered marginal oracle over the existing same-symbol notional; {disc} of {nz} entries discriminate it from the zero-notional basis (kills A5; replaces the trace-only T2-34) (paired={paired} {badS})");
+
+            int matched = 0, mism = 0, discMatched = 0; var mS = "";
+            foreach (var cdec in cloudDecisions.Where(d => d.Admitted))
+            {
+                var rd = replayDecisions.Where(d => d.Admitted && d.TimestampUtcMs == cdec.TimestampUtcMs && d.Symbol == cdec.Symbol &&
+                    d.Horizon == cdec.HorizonBars && d.Direction == cdec.Direction && d.VolumeUnits == cdec.VolumeUnits).ToList();
+                if (rd.Count != 1) continue;
+                matched++;
+                if (rd[0].ReservedMarginEur != cdec.ReservedMarginEur) { mism++; if (mS.Length == 0) mS = $"{cdec.TimestampUtcMs} {cdec.Symbol} cloud={cdec.ReservedMarginEur} replay={rd[0].ReservedMarginEur}"; }
+                else if (discKeys.Contains((cdec.TimestampUtcMs, cdec.Symbol, cdec.HorizonBars, cdec.Direction))) discMatched++;
+            }
+            C(matched > 0 && mism == 0 && discMatched > 0,
+                $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers): every admitted Cloud decision RESERVES exactly the Replay (= literal oracle) margin, incl. {discMatched} entries where the existing notional changes it (E488 in Cloud closed; kills the Cloud zero-notional / broker-only mutant) (matched={matched}/{cloudDecisions.Count(d => d.Admitted)} {mS})");
+        }
+
+        DistinctChecks = names.Count;
+    }
+}
