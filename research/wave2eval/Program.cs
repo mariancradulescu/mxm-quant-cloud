@@ -1578,6 +1578,7 @@ internal static class Program
         long endMs = cfg.GetProperty("endMs").GetInt64();
         string dataLabel = cfg.GetProperty("dataLabel").GetString() ?? "";
         bool projectTariff = cfg.TryGetProperty("projectCurrentTariffBackward", out var pt) && pt.GetBoolean();
+        OosDatedTerms.Begin(cfg, projectTariff, endMs); // OOS_DATED_TERMS: backward projection only as a labelled STRESS scenario, fail-closed otherwise
         var signalEngineMode = ParseSignalEngineMode(cfg);
         bool isMacroMicroSignalMode = signalEngineMode is SignalEngineMode.MacroMicroArm1MacroDir
             or SignalEngineMode.MacroMicroArm2RvRatio
@@ -3782,6 +3783,7 @@ internal static class Program
         WriteLedgers(outDir, closed, equityDaily);
         if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
+        if (OosDatedTerms.Any) summary["termsDating"] = OosDatedTerms.Telemetry(); // OOS_DATED_TERMS: projection always reported
         if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
         if (c1Flags.Enabled) summary["expC1ConstraintCleanup"] = c1Flags.Telemetry();
@@ -3824,7 +3826,7 @@ internal static class Program
         {
             var contract = el.GetProperty("contract").Deserialize<NativeObservedContractTerms>(TermsJson)
                 ?? throw new Wave2Failure("INPUT_TERMS_CONTRACT_MISSING");
-            if (projectTariff && contract.ObservedAtUtcMs > firstMs) contract = contract with { ObservedAtUtcMs = firstMs };
+            if (contract.ObservedAtUtcMs > firstMs) contract = OosDatedTerms.Project(contract, projectTariff, firstMs); // OOS_DATED_TERMS gate: never a silent projection
             try { NativeBrokerContractCosts.Validate(contract, contract.MinimumUnits, contract.OriginalBrokerAuthenticated); }
             catch (ArgumentException) { throw new Wave2Failure("INPUT_TERMS_CONTRACT_INVALID"); }
             int? I(string n) => el.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;

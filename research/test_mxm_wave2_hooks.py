@@ -171,7 +171,7 @@ class Wave2HookWitnesses(unittest.TestCase):
             shutil.rmtree(out)
         c = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
              "tradeFromMs": START + 30 * DAY, "endMs": end or cls.end, "dataLabel": "SYNTHETIC_TEST",
-             "projectCurrentTariffBackward": True}
+             "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "termsPurpose": "SENSITIVITY", "allowCapturedTermsForSensitivity": True}
         c.update(cfg)
         cp = cls.tmp / ("cfg-" + name + ".json")
         cp.write_text(json.dumps(c))
@@ -401,7 +401,7 @@ class Wave2HookWitnesses(unittest.TestCase):
 
     # ---------------------------------------------------------------- B5 / labels / seal
     def _evaluate(self, out, extra, work=None, plain=None):
-        args = ["evaluate", "--out", str(out), "--plain-root", str(plain or self.plain)]
+        args = ["evaluate", "--allow-captured-terms-for-sensitivity", "--out", str(out), "--plain-root", str(plain or self.plain)]
         if work is not None:
             args += ["--work", str(work)]
         with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": ""}):
@@ -505,7 +505,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         net = subprocess.run(["unshare", "-rn", "env", "-i", "PATH=" + path, sys.executable, "-c", code])
         self.assertEqual(net.returncode, 0, "network reachable inside netns")
         p = subprocess.run(["unshare", "-rn", "env", "-i", "PATH=" + path, "TMPDIR=" + str(self.tmp), "MXM_WAVE2_PLAN=",
-                            sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate",
+                            sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate", "--allow-captured-terms-for-sensitivity",
                             "--work", str(work), "--out", str(out), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical"],
                            cwd=str(ROOT), capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stderr[-2000:])
@@ -785,7 +785,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         out = self.tmp / "evidence-n2-ok"
         with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": json.dumps(self._oos_plan(end_utc))}):
             try:
-                rc = ev.main(["evaluate", "--work", str(work), "--out", str(out)])
+                rc = ev.main(["evaluate", "--allow-captured-terms-for-sensitivity", "--work", str(work), "--out", str(out)])
             except SystemExit as ex:
                 rc = ex.code
         self.assertIn(rc, (0, 3), (out / "status.json").read_text())
@@ -1184,7 +1184,7 @@ class Wave2HookWitnesses(unittest.TestCase):
             old = os.environ.get("MXM_WAVE2_PLAN")
             os.environ["MXM_WAVE2_PLAN"] = json.dumps(plan)
             try:
-                rc = ev.main(["evaluate", "--work", str(work), "--plain-root", str(plain),
+                rc = ev.main(["evaluate", "--allow-captured-terms-for-sensitivity", "--work", str(work), "--plain-root", str(plain),
                               "--out", str(out), "--data-label", "SYNTHETIC_MAI22",
                               "--from-utc", "2025-01-06T00:00:00Z", "--until-utc", "2025-01-09T00:00:00Z",
                               "--warmup-days", "0", "--non-canonical"])
@@ -1355,7 +1355,7 @@ class Wave2HookWitnesses(unittest.TestCase):
             os.environ["MXM_WAVE2_PLAN"] = json.dumps(plan)
             try:
                 with self.assertRaises(SystemExit) as cm:
-                    ev.main(["evaluate", "--work", str(work), "--plain-root", str(plain),
+                    ev.main(["evaluate", "--allow-captured-terms-for-sensitivity", "--work", str(work), "--plain-root", str(plain),
                              "--out", str(out), "--non-canonical"])
                 self.assertNotEqual(cm.exception.code, 0)
             finally:
@@ -1921,7 +1921,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         cfg_p.write_text(json.dumps({
             "initialCapitalEur": 300.0, "nonCanonical": True, "slippageBpsPerSide": 0.5,
             "requireMature": False, "tradeFromMs": trade_from, "endMs": end_ms,
-            "dataLabel": "SYNTHETIC_WM1_WITNESS", "projectCurrentTariffBackward": True,
+            "dataLabel": "SYNTHETIC_WM1_WITNESS", "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "termsPurpose": "SENSITIVITY", "allowCapturedTermsForSensitivity": True,
         }))
         p = subprocess.run([self.dotnet, str(self.dll), "--h1", str(h1_p), "--m5", str(m5_p),
                             "--terms", str(terms_p), "--config", str(cfg_p), "--out", str(out_p)],
@@ -2003,7 +2003,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         }
         with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": json.dumps(eval_plan)}):
             with self.assertRaises(SystemExit) as cm_eval:
-                ev.main(["evaluate", "--plain", str(plain_partial), "--out", str(eval_out),
+                ev.main(["evaluate", "--allow-captured-terms-for-sensitivity", "--plain", str(plain_partial), "--out", str(eval_out),
                          "--warmup-days", "1", "--non-canonical"])
         self.assertNotEqual(cm_eval.exception.code, 0)
         eval_st = json.loads((eval_out / "status.json").read_text())

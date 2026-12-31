@@ -1,0 +1,9 @@
+{
+ "schemaVersion": "mxm.terms.manifest.v1",
+ "files": {
+  "historical_tariffs.v1.json": "ee19c79dad53f8dda19912daa59ae15abfa3610dcacf1249cfe96d26be843f0d",
+  "historical_tariffs.schema.v1.json": "2d280349da433991c167c4e51adb0eceae9ca9261f2196ab5879e0a98c3862b1",
+  "fixtures/parity_grid.json": "ed2acd50dc1420d3d54f2d743ce274a1fadd1e526f125e5bb515ec29a8425f81",
+  "fixtures/rollover_instants.json": "208f47fa33cfda1ecf6b8e4545d8cea43a867c52a3cdb7e0a039e8a2d0f2f7b5"
+ }
+}

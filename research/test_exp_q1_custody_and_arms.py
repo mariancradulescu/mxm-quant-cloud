@@ -49,7 +49,7 @@ class ExpQ1CustodyIntegration(unittest.TestCase):
     def _evaluate(self, name, extra):
         work, out = self.tmp / ("work-" + name), self.tmp / ("out-" + name)
         work.mkdir(exist_ok=True)
-        args = ["evaluate", "--out", str(out), "--plain-root", str(self.plain), "--work", str(work),
+        args = ["evaluate", "--allow-captured-terms-for-sensitivity", "--out", str(out), "--plain-root", str(self.plain), "--work", str(work),
                 "--scratch", str(self.tmp / ("scratch-" + name)), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical"] + extra
         with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": ""}):
             try:
@@ -142,7 +142,7 @@ class ExpQ1ArmsNative(unittest.TestCase):
         cfg = cls.tmp / ("cfg-arm-%s-%s.json" % (mode, name))
         c = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
              "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + P.DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
-             "projectCurrentTariffBackward": True, "signalEngineMode": mode}
+             "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "termsPurpose": "SENSITIVITY", "allowCapturedTermsForSensitivity": True, "signalEngineMode": mode}
         c.update(extra)
         cfg.write_text(json.dumps(c))
         cmd = [P._dotnet(), str(dll), "--h1", str(cls.h1), "--m5", str(cls.m5), "--terms", str(cls.terms), "--config", str(cfg), "--out", str(out)]

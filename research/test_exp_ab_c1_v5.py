@@ -301,7 +301,7 @@ class NativeV5(unittest.TestCase):
         cfg = self.tmp / ("cfg-%s-%s-%s.json" % (data, mode, name))
         body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
                 "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY,
-                "dataLabel": "SYNTHETIC_TEST", "projectCurrentTariffBackward": True, "signalEngineMode": mode}
+                "dataLabel": "SYNTHETIC_TEST", "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "termsPurpose": "SENSITIVITY", "allowCapturedTermsForSensitivity": True, "signalEngineMode": mode}
         body.update(flags)
         cfg.write_text(json.dumps(body))
         p = subprocess.run([_dotnet(), str(dll), "--h1", str(h1), "--m5", str(m5), "--terms", str(terms),

@@ -257,7 +257,7 @@ class Roster17NativeSynthetic(unittest.TestCase):
     def _evaluate(self, name, extra):
         work, out = self.tmp / ("work-" + name), self.tmp / ("out-" + name)
         work.mkdir(exist_ok=True)
-        args = ["evaluate", "--out", str(out), "--plain-root", str(self.plain), "--work", str(work),
+        args = ["evaluate", "--allow-captured-terms-for-sensitivity", "--out", str(out), "--plain-root", str(self.plain), "--work", str(work),
                 "--scratch", str(self.tmp / ("scratch-" + name)), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical"] + extra
         with mock.patch.dict(os.environ, {"MXM_WAVE2_PLAN": ""}):
             try:

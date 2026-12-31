@@ -610,6 +610,11 @@ jobs:
           dotnet run --project research/wave2eval -c Release --no-build -- --selftest
       - name: Wave 1A synthetic end-to-end Wave2Eval decisions and declared delta vs base main
         run: python -m unittest research.test_wave1a_single_authority_e2e -v
+      - name: OOS_DATED_TERMS historical tariff table, reference loader, fail-closed gate, STRESS scenario and mutants
+        run: |
+          python -m research.terms.build_rollover_instants --check
+          python -m research.terms.build_historical_tariffs --check
+          python -m unittest research.test_historical_tariffs -v
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks

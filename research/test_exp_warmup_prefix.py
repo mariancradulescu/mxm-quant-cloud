@@ -369,7 +369,7 @@ class EndToEndNative(unittest.TestCase):
 
     def _eval(self, work, out, plan, extra=()):
         env = dict(os.environ, MXM_WAVE2_PLAN=json.dumps(plan), PATH=H.dotnet_path_env() + os.pathsep + os.environ.get("PATH", ""))
-        p = subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate", "--work", str(work),
+        p = subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate", "--allow-captured-terms-for-sensitivity", "--work", str(work),
                             "--out", str(out), "--exp-q1-attribution", *extra], cwd=str(ROOT), env=env,
                            capture_output=True, text=True)
         return p
@@ -471,7 +471,7 @@ class OffIdentityVsMain(unittest.TestCase):
         ev.write_json(plain / "shared" / "terms.json", H.custody_terms())
         out = self.tmp / (name + "-out")
         env = dict(os.environ, MXM_WAVE2_PLAN="", PATH=H.dotnet_path_env() + os.pathsep + os.environ.get("PATH", ""))
-        p = subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate", "--work", str(work),
+        p = subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate", "--allow-captured-terms-for-sensitivity", "--work", str(work),
                             "--out", str(out), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical", "--exp-q1-attribution"],
                            cwd=str(tree), env=env, capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout[-1500:] + p.stderr[-1500:])

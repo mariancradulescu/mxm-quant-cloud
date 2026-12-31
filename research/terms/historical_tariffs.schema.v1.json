@@ -1,0 +1,468 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "mxm.terms.historical-tariffs.v1",
+ "title": "MXM historical broker tariff table (Pepperstone EU Razor, cTrader)",
+ "description": "All numbers are exact decimal strings (no floats, no exponent). Intervals are [effectiveFromUtcMs, effectiveToUtcMs) in UTC ms; null 'to' = open-ended. Per (symbol, component) the intervals tile [0, +inf) with no gap and no overlap. UNKNOWN entries carry no values and are refused by the loader.",
+ "type": "object",
+ "required": [
+  "schemaVersion",
+  "tableVersion",
+  "broker",
+  "devWindowUtcMs",
+  "symbols",
+  "sources",
+  "entries"
+ ],
+ "properties": {
+  "schemaVersion": {
+   "const": "mxm.terms.historical-tariffs.v1"
+  },
+  "tableVersion": {
+   "$ref": "#/$defs/intString"
+  },
+  "devWindowUtcMs": {
+   "type": "object",
+   "required": [
+    "from",
+    "toExclusive"
+   ],
+   "properties": {
+    "from": {
+     "$ref": "#/$defs/intString"
+    },
+    "toExclusive": {
+     "$ref": "#/$defs/intString"
+    }
+   }
+  },
+  "symbols": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "sources": {
+   "type": "object",
+   "additionalProperties": {
+    "$ref": "#/$defs/source"
+   }
+  },
+  "entries": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/entry"
+   }
+  }
+ },
+ "$defs": {
+  "intString": {
+   "type": "string",
+   "pattern": "^(0|[1-9][0-9]*)$"
+  },
+  "decString": {
+   "type": "string",
+   "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "kind",
+    "sourceUrl",
+    "archive",
+    "archiveUrl",
+    "snapshotUtc",
+    "snapshotUtcMs",
+    "localFile",
+    "sha256"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "ARCHIVED_OFFICIAL_PAGE",
+      "LIVE_OFFICIAL_PAGE_NOT_ARCHIVED",
+      "OFFICIAL_PDF_NOT_ARCHIVE_VERIFIED",
+      "OFFICIAL_KID_PDFS_NOT_ARCHIVE_VERIFIED",
+      "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+      "ARCHIVED_OFFICIAL_PAGE_REFETCH_FAILED"
+     ]
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "commission": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "commissionRate",
+    "commissionBasis",
+    "commissionCurrency",
+    "lotSizeUnits",
+    "commissionSide",
+    "minCommissionPerSide"
+   ],
+   "properties": {
+    "commissionRate": {
+     "$ref": "#/$defs/decString"
+    },
+    "commissionBasis": {
+     "enum": [
+      "PER_MILLION_NOTIONAL_USD",
+      "PER_LOT",
+      "PER_UNIT",
+      "PERCENT_NOTIONAL"
+     ]
+    },
+    "commissionCurrency": {
+     "type": "string"
+    },
+    "lotSizeUnits": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "commissionSide": {
+     "enum": [
+      "PER_SIDE",
+      "ROUND_TURN"
+     ]
+    },
+    "minCommissionPerSide": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "amount",
+        "currency",
+        "basis"
+       ],
+       "properties": {
+        "amount": {
+         "$ref": "#/$defs/decString"
+        },
+        "currency": {
+         "type": "string"
+        },
+        "basis": {
+         "type": "string"
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  "financing": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "swapLong",
+    "swapShort",
+    "swapUnit",
+    "swapCurrency",
+    "tripleDay",
+    "cryptoWeekendRule",
+    "valueSource",
+    "rolloverLocalTime",
+    "rolloverTimezone"
+   ],
+   "properties": {
+    "swapLong": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "swapShort": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "swapUnit": {
+     "enum": [
+      "POINTS",
+      "ANNUAL_PERCENT",
+      "MONEY_PER_LOT"
+     ]
+    },
+    "swapCurrency": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tripleDay": {
+     "enum": [
+      "MONDAY",
+      "TUESDAY",
+      "WEDNESDAY",
+      "THURSDAY",
+      "FRIDAY",
+      "NONE",
+      null
+     ]
+    },
+    "cryptoWeekendRule": {
+     "type": "string"
+    },
+    "valueSource": {
+     "type": "string"
+    },
+    "rolloverLocalTime": {
+     "type": "string",
+     "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+    },
+    "rolloverTimezone": {
+     "type": "string"
+    }
+   }
+  },
+  "margin": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "retailMaxLeverage",
+    "retailMarginPercent",
+    "professionalTiers",
+    "tiersNotionalCurrency",
+    "accountCategory",
+    "valueSource"
+   ],
+   "properties": {
+    "retailMaxLeverage": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "retailMarginPercent": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "professionalTiers": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "fromNotional",
+         "toNotional",
+         "marginPercent"
+        ],
+        "properties": {
+         "fromNotional": {
+          "$ref": "#/$defs/decString"
+         },
+         "toNotional": {
+          "oneOf": [
+           {
+            "$ref": "#/$defs/decString"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "marginPercent": {
+          "$ref": "#/$defs/decString"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "tiersNotionalCurrency": {
+     "type": "string"
+    },
+    "accountCategory": {
+     "type": "string"
+    },
+    "valueSource": {
+     "type": "string"
+    }
+   }
+  },
+  "entry": {
+   "type": "object",
+   "required": [
+    "id",
+    "component",
+    "group",
+    "symbols",
+    "effectiveFromUtcMs",
+    "effectiveToUtcMs",
+    "status",
+    "provenance",
+    "central",
+    "stress"
+   ],
+   "properties": {
+    "component": {
+     "enum": [
+      "COMMISSION",
+      "FINANCING",
+      "MARGIN"
+     ]
+    },
+    "status": {
+     "enum": [
+      "VERIFIED_ARCHIVED_OFFICIAL",
+      "PROXY",
+      "UNKNOWN"
+     ]
+    },
+    "effectiveFromUtcMs": {
+     "$ref": "#/$defs/intString"
+    },
+    "effectiveToUtcMs": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/intString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "symbols": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "UNKNOWN"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "central": {
+        "type": "null"
+       },
+       "stress": {
+        "type": "null"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "VERIFIED_ARCHIVED_OFFICIAL",
+         "PROXY"
+        ]
+       },
+       "component": {
+        "const": "COMMISSION"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "central": {
+        "$ref": "#/$defs/commission"
+       },
+       "stress": {
+        "$ref": "#/$defs/commission"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "VERIFIED_ARCHIVED_OFFICIAL",
+         "PROXY"
+        ]
+       },
+       "component": {
+        "const": "FINANCING"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "central": {
+        "$ref": "#/$defs/financing"
+       },
+       "stress": {
+        "$ref": "#/$defs/financing"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "VERIFIED_ARCHIVED_OFFICIAL",
+         "PROXY"
+        ]
+       },
+       "component": {
+        "const": "MARGIN"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "central": {
+        "$ref": "#/$defs/margin"
+       },
+       "stress": {
+        "$ref": "#/$defs/margin"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
