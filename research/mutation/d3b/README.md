@@ -12,7 +12,7 @@ python research/mutation/d3b/run_mutants.py --out /tmp/d3b-mutants.json
 - `mutants.py` holds the definitions: T7-01..T7-16 (from audit a94fb7b7, section 8), N-01..N-26 (remediation
   mutants for 61e28e77) and A-06, A-06b, A-22 (reservations of audit 61e28e77). DL-01..DL-14 (dynamicLeverageStatus: status forced to OK, FAILED mapped to OK, raw error text leaked, empty
   tiers, completeness flag, consistency/enum checks, binding, log marker) and FX-01..FX-04 (N-b1 fxStatus: staleness
-  ignored, stale EURUSD price kept, validator check removed, boundary). In total that's 63 mutants. DL mutants may target
+  ignored, stale EURUSD price kept, validator check removed, boundary). AU-07..AU-I2 (17, AUDITOR #1306 follow-up: A-07/A-09/A-11/A-12 analogues, M-1 FX recompute, m-1 tier validity, m-2 empty symbols, m-4 legacy failure, I-6, consumer gate). In total that's 80 mutants. DL mutants may target
   research/mxm_wave2_readonly_collect.py (5th tuple element); every target is restored and sha256-checked.
 - Exit code 0 means the baseline is green and every mutant is applied and KILLED. 1 means at least one mutant
   SURVIVED or was NOT_APPLIED. 2 means the baseline is red. 3 means the restore failed.
