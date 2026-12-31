@@ -81,7 +81,7 @@ public static class NativeContinuationDecision
     internal static decimal RemainingDdBudgetEur(decimal? equity,decimal? peak)
     {
         if(equity is not decimal e||peak is not decimal pk||pk<=0m||!InRange(e)||!InRange(pk))return 0m;
-        try{return Math.Max(0m,e-0.70m*pk);}
+        try{return Math.Max(0m,e-Mxm.Core.CleanSlate.NativeContinuousRiskAllocator.HardDrawdownFloorEur(pk));}
         catch(OverflowException){return 0m;}
     }
     // MAI-4 B2: the 30% remaining-DD budget alone (~90 EUR on a 300 EUR book) does

@@ -220,6 +220,45 @@ EXACT_REMOVED |= {
     "if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
 }
 
+# Wave 1A (PR #1300, DIRECTOR ask-rhhwlx / ask-ih6div, audit M4): SINGLE Core economic authority in Wave2Eval. Declared line by line (no
+# pattern, no suppression): every added line is either a call of the single Core authority (NativeContinuousRiskAllocator.
+# EffectiveWorstCaseLossEur / ActiveManagementBudgetEur, CleanSlateFamilyCircuitBreaker.RealizedNetIr) replacing a parallel local formula
+# (max(stop, gap) WCL, 0.70 x peak floor, broker E - usedMargin APM budget, inline NET / sigma), or a --selftest witness (E329 fixture
+# that encoded the double deduction, m7 rotation discriminator, T2-SHARED literal oracle). DECISION-CHANGING by design (declared in the
+# PR body, synthetic delta measured by research/test_wave1a_single_authority_e2e.py); the D1 lint forbids the removed forms anywhere.
+EXACT_ADDED |= {
+    "ExpectedNetEdgeBps: 30d, ExpectedNetEdgeEur: 1.35m, RequiredMarginEur: 40m, RequiredRiskBudgetEur: 8m,",
+    "// Wave 1A (E329): advEur = 1.35 - 0.50 - 0.10 (close; candidate NET deducted once) = 0.75 < 2.0 * (0.10 + 0.30) = 0.80 -> Hold!",
+    "var rotAbove2x = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(apmPos with { CurrentSignalDirection = 1, HoldingBars = 4, ExpectedResidualEdgeEur = 0.50m, CurrentExpectedResidualEdgeBps = 5d }, new[] { sub2xCand with { ExpectedNetEdgeEur = 1.50m } }, FreeMarginEur: 0m, FreeRiskBudgetEur: 0m, Config: Wave2AntiChurnApmConfig)); // Wave 1A m7: 1.50 - 0.50 - 0.10 = 0.90 >= 0.80 rotates; the double deduction (0.60) would Hold",
+    "Check(rotAbove2x.InputValid && rotAbove2x.Action == ActivePositionAction.Close && rotAbove2x.RotatedToSymbol == \"XAUUSD\", \"W7_APM_ROTATION_SINGLE_DEDUCTION_DISCRIMINATES_M4\");",
+    "var t2Held = new CleanSlateExposure(\"T2E\", \"EURUSD\", \"FX_USD\", \"MH-TSR\", CleanSlateExposureKind.Held, 1000m, 1.1000m, 1.0900m, 0.0002m, 0.9m, 0.005m, true, 0.07m, 0m, 40m, 1.1000m); // Wave 1A T2-SHARED scenario (same literals as Mxm.Checks WAVE1A-T2-E2E)",
+    "var t2Budget = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(ContinuousRiskConfig.Canonical, 400m, 450m, new[] { t2Held }, true); // Wave 1A T2-SHARED: Wave2Eval APM budget authority",
+    "Check(t2Budget.UsedRiskEur == 29.05m && t2Budget.FreeMarginEur == 160m && t2Budget.FreeRiskBudgetEur == 46.95m && !t2Budget.FailClosed, \"WAVE1A_T2_SHARED_APM_BUDGET_LITERAL_ORACLE\");",
+    "closedIr.Add((at, CleanSlateFamilyCircuitBreaker.RealizedNetIr(net, p.SigmaEurAtEntry))); // Wave 1A: single Core breaker unit (NET / σ)",
+    "var reqRisk = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(allocator.Config, st.Factor, sig.Symbol, sMinU, sStop, sSlip, sb.MidC, scv, sGap, true, sExitComm * sMinU, sEntryComm * sMinU); // Wave 1A (E258): allocator effective Core WCL at the minimum lot",
+    "var (apmBook, apmBookComplete) = (new List<CleanSlateExposure>(positions.Count), true); // Wave 1A (E258 / D1 / E461, audit m4): APM budget = ONE Core function, same inputs as Replay / Cloud",
+    "foreach (var p in positions) if (lastH1.TryGetValue(p.Symbol, out var rb) && Fx(terms[p.Symbol].Contract.QuoteAsset) is not null && (p.Direction > 0 ? rb.BidC : rb.AskC) > 0m) apmBook.Add(Exposure(p, p.Direction > 0 ? rb.BidC : rb.AskC, closeTime)); else apmBookComplete = false; // Wave 1A m4: a held position without a live quote makes the budget fail-closed",
+    "var apmBudget = NativeContinuousRiskAllocator.ActiveManagementBudgetEur(allocator.Config, equityAtClose, allocator.PeakKnown ? peakEquity : null, apmBook, apmBookComplete); // Wave 1A: single Core APM budget (0.50 E - usedMargin, E - F_t - Σ effective WCL)",
+    "return pcv > 0m ? apmBudget.RiskOf(p.Id) : 0m; // Wave 1A: effective Core WCL of the same book the allocator sums",
+    "var freeMarginForApm = apmBudget.FreeMarginEur; // Wave 1A (E461): 50% margin cap budget, never the broker E - usedMargin",
+    "var freeRiskForApm = usedRiskAtClose == apmBudget.UsedRiskEur ? apmBudget.FreeRiskBudgetEur : 0m; // Wave 1A: fail-closed unless the evaluated book IS the Core budget book",
+    "var riskUsedEur = apmBudget.RiskOf(p.Id);",
+    "(double)(pcv > 0m ? NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(allocator.Config, Exposure(p, lastH1.TryGetValue(p.Symbol, out var rb) && (p.Direction > 0 ? rb.BidC : rb.AskC) > 0m ? (p.Direction > 0 ? rb.BidC : rb.AskC) : p.EntryExec, closeTime)) : 0m)); // Wave 1A (E258): ranker risk = allocator effective Core WCL (same Exposure(...) as the FloorGuard)",
+    "var standaloneWclEur = (double)NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(allocator.Config, st.Factor, sig.Symbol, sMinU, sStop, sSlip, sb.MidC, scv, sGap, true, sExitComm * sMinU, sEntryComm * sMinU); // Wave 1A (E258): single Core WCL",
+}
+EXACT_REMOVED |= {
+    "ExpectedNetEdgeBps: 30d, ExpectedNetEdgeEur: 1.50m, RequiredMarginEur: 40m, RequiredRiskBudgetEur: 8m,",
+    "// totalRotationCost = 0.10 + 0.30 = 0.40; advEur = 1.50 - 0.50 - 0.40 = 0.60 < 2.0 * 0.40 (0.80) -> Hold!",
+    "closedIr.Add((at, p.SigmaEurAtEntry > 0m ? (double)(net / p.SigmaEurAtEntry) : 0d));",
+    "var reqRisk = (Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU;",
+    "return (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;",
+    "var freeMarginForApm = Math.Max(0m, equityAtClose - usedMarginAtClose);",
+    "var ddHeadroomEur = Math.Max(0m, equityAtClose - 0.70m * Math.Max(peakEquity, equityAtClose));",
+    "var freeRiskForApm = Math.Max(0m, ddHeadroomEur - usedRiskAtClose);",
+    "var riskUsedEur = (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;",
+    "(double)((Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv));",
+    "var standaloneWclEur = (double)((Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU);",
+}
 
 def _hunks(diff_text):
     hunks, hunk = [], None

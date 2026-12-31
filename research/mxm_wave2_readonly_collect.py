@@ -39,6 +39,15 @@ Safety:
   * every D1/D2 run also captures the D3 contract terms + account fields
     (ProtoOATraderReq / ProtoOAAssetListReq, both in the read-only allowlist) so one
     collection run is self-contained for the offline evaluation;
+  * D3b public_contract_terms (Dev): the strict D3 capture sealed exactly like D3 (the D3b-only extra captures
+    below land in the sealed contract_specs.json; the sealed collection-status.json carries NO account identifier:
+    forbidden public values are kept out of the status in a process-local list), plus ProtoOASymbol
+    distance/rollover fields, ProtoOALightSymbol baseAsset and ProtoOAGetDynamicLeverageByIDReq tiers (already
+    allowlisted), and ONE clear allowlist-only file public/public_contract_terms.json built and leak-guarded by
+    research.mxm_public_contract_terms (fail closed; account identifiers are forbidden values; their salted hashes
+    go to $RUNNER_TEMP for the check-tree step, never into --out). That clear file is uploaded inside the artifact
+    mxm-broker-readonly-collection.
+    The D3/D1/D2 lanes are byte-for-byte unchanged in behaviour;
   * known limits: see research/WAVE2_HOOKS_DISCLOSURES.md (300-minute workflow timeout,
     <= 400-day tick chunks, D1-only OOS evaluation, BTC/ETH swap exclusion).
 """
@@ -74,6 +83,9 @@ ACCEPTED_LEAVES = ("VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES")
 TERMS_STATUS_CAPTURED = "TERMS_CAPTURED"
 TERMS_STATUS_INCOMPLETE = "TERMS_INCOMPLETE"
 TERMS_STATUS_UNAVAILABLE = "TERMS_UNAVAILABLE_AT_CAPTURE"
+STRICT_TERMS_MODES = ("contract_specs", "public_contract_terms")
+D3B_EXTRA_FIELDS = ["slDistance", "tpDistance", "gslDistance", "gslCharge", "distanceSetIn", "maxExposure",
+                    "guaranteedStopLoss", "rolloverCommission", "rolloverCommission3Days", "skipRolloverDays"]
 REQUIRED_CONTRACT_FIELDS = (
     "digits",
     "pipPosition",
@@ -89,6 +101,54 @@ REQUIRED_CONTRACT_FIELDS = (
 
 class CollectionFailure(Exception):
     """Fail-closed collection error carrying a public, non-sensitive code."""
+
+
+class DynamicLeverageFailure(Exception):
+    """Dynamic-leverage capture failure carrying ONLY a closed code (never server or exception text)."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def dynamic_leverage_failure_status(exc: BaseException) -> str:
+    """Exception -> closed FAILED_<code> public status. Raw exception text is never used."""
+    from research.mxm_public_contract_terms import dynamic_leverage_failed
+    if isinstance(exc, DynamicLeverageFailure):
+        return dynamic_leverage_failed(exc.code)
+    if isinstance(exc, TimeoutError):
+        return dynamic_leverage_failed("TIMEOUT")
+    try:
+        from research.guard import CaptureContractError  # type: ignore
+        if isinstance(exc, CaptureContractError):
+            return dynamic_leverage_failed("GUARD")
+    except Exception:
+        pass
+    if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError, IndexError)):
+        return dynamic_leverage_failed("PARSE")
+    return dynamic_leverage_failed("UNKNOWN")
+
+
+def dynamic_leverage_capture(lev_fn, leverage_id) -> tuple:
+    """One read-only tier capture -> (tiers | None, closed public status)."""
+    from research.mxm_public_contract_terms import DYN_LEV_OK, dynamic_leverage_failed, dynamic_leverage_tiers_valid
+    if lev_fn is None:
+        return None, dynamic_leverage_failed("UNSUPPORTED")
+    try:
+        res = lev_fn(leverage_id)
+        tiers = res.get("tiers") if isinstance(res, dict) else None
+        if not isinstance(tiers, list):
+            return None, dynamic_leverage_failed("PARSE")
+        if not tiers:
+            return None, dynamic_leverage_failed("EMPTY")
+        if not all(isinstance(t, dict) for t in tiers):
+            return None, dynamic_leverage_failed("PARSE")
+        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))
+        if not dynamic_leverage_tiers_valid(tiers, wire=True):  # m-1: null/<=0/duplicate tiers are never OK
+            return None, dynamic_leverage_failed("PARSE")
+        return tiers, DYN_LEV_OK
+    except Exception as exc:
+        return None, dynamic_leverage_failure_status(exc)
 
 
 def sha256_file(path: Path) -> str:
@@ -123,7 +183,7 @@ def load_plan(args) -> dict:
                 "startMs": ts(args.start_utc), "endMs": ts(args.end_utc), "readOnly": True}
     if plan.get("readOnly") is not True:
         raise SystemExit("MXM_WAVE2_PLAN_NOT_READ_ONLY")
-    if plan.get("mode") not in ("contract_specs", "h1_m5_bid_ask", "full_session_ticks"):
+    if plan.get("mode") not in ("contract_specs", "public_contract_terms", "h1_m5_bid_ask", "full_session_ticks"):
         raise SystemExit("MXM_WAVE2_PLAN_MODE_INVALID")
     syms = plan.get("symbols") or []
     if not (1 <= len(syms) <= 25) or len(set(syms)) != len(syms):
@@ -154,6 +214,7 @@ class ReadOnlyBroker:
         self.requests = 0
         self.account = None
         self.quote_asset_ids = {}
+        self.base_asset_ids = {}
 
     def connect(self):
         self.t.connect() if hasattr(self.t, "connect") and not getattr(self.t, "connected", False) else None
@@ -191,6 +252,7 @@ class ReadOnlyBroker:
         res = self.request(self.m.ProtoOASymbolsListReq(ctidTraderAccountId=self.account, includeArchivedSymbols=False))
         self.need(type(res) is self.m.ProtoOASymbolsListRes, "ROSTER_UNAVAILABLE")
         self.quote_asset_ids = {s.symbolName: s.quoteAssetId for s in res.symbol if s.HasField("quoteAssetId")}
+        self.base_asset_ids = {s.symbolName: s.baseAssetId for s in res.symbol if s.HasField("baseAssetId")}
         return {s.symbolName: s.symbolId for s in res.symbol}
 
     def assets(self) -> dict:
@@ -206,6 +268,24 @@ class ReadOnlyBroker:
                 "moneyDigits": tr.moneyDigits if tr.HasField("moneyDigits") else None,
                 "swapFree": tr.swapFree if tr.HasField("swapFree") else None,
                 "depositAssetId": tr.depositAssetId}
+
+    def dynamic_leverage(self, leverage_id) -> dict:
+        """Read-only ProtoOAGetDynamicLeverageByIDReq (D3b only): raw wire tiers for one leverageId."""
+        from research.mxm_public_contract_terms import dynamic_leverage_broker_code
+        res = self.request(self.m.ProtoOAGetDynamicLeverageByIDReq(ctidTraderAccountId=self.account,
+                                                                   leverageId=int(leverage_id)))
+        if type(res) is self.m.ProtoOAErrorRes:
+            raise DynamicLeverageFailure(dynamic_leverage_broker_code(getattr(res, "errorCode", "")))
+        if type(res) is not self.m.ProtoOAGetDynamicLeverageByIDRes:
+            raise DynamicLeverageFailure("UNEXPECTED_RESPONSE")
+        if res.leverage.leverageId != int(leverage_id):
+            raise DynamicLeverageFailure("BINDING")
+        return {"leverageId": res.leverage.leverageId,
+                "tiers": [{"volumeWire": t.volume, "leverageWire": t.leverage} for t in res.leverage.tiers]}
+
+    def forbidden_public_values(self) -> list:
+        """Account identifiers that must never appear in the clear D3b output."""
+        return [v for v in (self.account,) if v is not None]
 
     def symbol_details(self, ids):
         res = self.request(self.m.ProtoOASymbolByIdReq(ctidTraderAccountId=self.account, symbolId=list(ids)))
@@ -368,7 +448,8 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
     economic evaluation stays 100% fail-closed.
     """
     if strict is None:
-        strict = (plan.get("mode") == "contract_specs")
+        strict = (plan.get("mode") in STRICT_TERMS_MODES)
+    extended = plan.get("mode") == "public_contract_terms"
     capture_errors = []
 
     def _capture_step(step: str, fn, fallback):
@@ -406,9 +487,14 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
               "chargeSwapAtWeekends", "scheduleTimeZone", "tradingMode", "leverageId", "measurementUnits",
               "enableShortSelling", "pnlConversionFeeRate", "preciseMinCommission", "minCommissionAsset",
               "skipSWAPPeriods"]
+    if extended:
+        fields = fields + D3B_EXTRA_FIELDS
+    base_ids = getattr(b, "base_asset_ids", None) or {}
     for name, sid in ids.items():
         d = details.get(sid)
         row = {"symbol": name, "symbolId": sid, "quoteAsset": assets.get(b.quote_asset_ids.get(name))}
+        if extended:
+            row["baseAsset"] = assets.get(base_ids.get(name)) if base_ids.get(name) is not None else None
         missing_fields = []
         sym_errors = []
         if d is None:
@@ -459,6 +545,24 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
                     row["captureErrors"] = sym_errors
         specs["symbols"].append(row)
 
+    if extended:
+        # D3b only: dynamic leverage tiers. termsStatus is unchanged, but every row carries a closed public
+        # dynamicLeverageStatus (OK / FAILED_<code> / NOT_REQUESTED) and failures are counted top-level.
+        lev_errors, lev_cache = [], {}
+        lev_fn = getattr(b, "dynamic_leverage", None)
+        for row in specs["symbols"]:
+            lid = row.get("leverageId")
+            if lid is None:
+                row["dynamicLeverageTiersWire"] = None
+                row["dynamicLeverageStatus"] = "NOT_REQUESTED"
+                continue
+            if lid not in lev_cache:
+                lev_cache[lid] = dynamic_leverage_capture(lev_fn, lid)
+                if lev_cache[lid][1] != "OK":
+                    lev_errors.append({"leverageId": lid, "code": lev_cache[lid][1]})
+            row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]
+        specs["dynamicLeverageCaptureErrors"] = lev_errors
+
     captured_syms = [r["symbol"] for r in specs["symbols"] if r["status"] == "CAPTURED"]
     incomplete_syms = [r["symbol"] for r in specs["symbols"] if r["status"] != "CAPTURED"]
     if not incomplete_syms and not account_missing and not capture_errors:
@@ -486,6 +590,36 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
         "incompleteSymbols": incomplete_syms,
         "captureErrors": len(capture_errors),
     }
+
+
+_FORBIDDEN_PUBLIC_VALUES: list = []
+
+
+def write_public_terms(plain: Path, out: Path, forbidden) -> dict:
+    """D3b: allowlist-only clear contract terms; leak guard runs BEFORE anything is written (fail closed)."""
+    from research.mxm_public_contract_terms import (PUBLIC_TERMS_FILE, PublicTermsLeak, build_public_terms,
+                                                    default_forbidden_hashes_path, derive_forbidden_values,
+                                                    dynamic_leverage_marker, record_forbidden_values,
+                                                    validate_public_terms)
+    src = plain / "contract_specs.json"
+    if not src.is_file():
+        raise CollectionFailure("MXM_PUBLIC_TERMS_SOURCE_MISSING")
+    specs = json.loads(src.read_text())
+    forbidden = sorted({str(x) for x in forbidden} | set(derive_forbidden_values(specs)))
+    doc = build_public_terms(specs)
+    try:
+        validate_public_terms(doc, forbidden)
+    except PublicTermsLeak as exc:
+        raise CollectionFailure("MXM_PUBLIC_TERMS_LEAK_GUARD:" + str(exc)) from None
+    hashes = default_forbidden_hashes_path()
+    if hashes is not None:  # salted hashes for the check-tree step; outside --out, never uploaded
+        record_forbidden_values(forbidden, hashes)
+    dst = out / PUBLIC_TERMS_FILE
+    write_json(dst, doc)
+    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)  # enum-only, visible in the run log
+    return {"file": PUBLIC_TERMS_FILE, "sha256": sha256_file(dst), "schema": doc["schema"],
+            "symbols": len(doc["symbols"]), "dynamicLeverageComplete": doc.get("dynamicLeverageComplete"),
+            "dynamicLeverageStatusCounts": doc.get("dynamicLeverageStatusCounts")}
 
 
 def split_collection_chunks(start_ms: int, end_ms: int, max_days: int = 60) -> list[tuple[int, int]]:
@@ -645,12 +779,15 @@ def run_collection(args, plan, out: Path, plain: Path) -> dict:
             raise CollectionFailure("MXM_WAVE2_SYMBOLS_NOT_IN_BROKER_ROSTER:" + ",".join(missing))
         ids = {s: roster[s] for s in plan["symbols"]}
         status["symbolIds"] = ids
-        if plan.get("skipContractSpecs") is True and plan["mode"] != "contract_specs":
+        if plan.get("skipContractSpecs") is True and plan["mode"] not in STRICT_TERMS_MODES:
             status["contractSpecs"] = {"skipped": True, "reason": "CAPTURED_ONCE_PER_SESSION"}
         else:
             status["contractSpecs"] = collect_contract_specs(
-                broker, plan, ids, plain, strict=(plan["mode"] == "contract_specs")
+                broker, plan, ids, plain, strict=(plan["mode"] in STRICT_TERMS_MODES)
             )
+        if plan["mode"] == "public_contract_terms":
+            # INF-1: identifiers never enter the (sealed) status; kept process-local for the public leak guard only
+            _FORBIDDEN_PUBLIC_VALUES[:] = list(getattr(broker, "forbidden_public_values", lambda: [])())
         if plan["mode"] == "h1_m5_bid_ask":
             status["result"] = collect_bars_from_ticks(broker, plan, ids, plain, budget)
         elif plan["mode"] == "full_session_ticks":
@@ -732,8 +869,13 @@ def main(argv=None) -> int:
     _ACTIVE_PLAIN.append(plain)
     install_signal_handlers()
     keep = args.keep_plain or args.no_seal
+    _FORBIDDEN_PUBLIC_VALUES.clear()
     try:
         status = run_collection(args, plan, out, plain)
+        status.pop("forbiddenPublicValues", None)
+        forbidden = list(_FORBIDDEN_PUBLIC_VALUES)
+        if plan["mode"] == "public_contract_terms":
+            status["publicTerms"] = write_public_terms(plain, out, forbidden)
         if args.no_seal:
             manifest = {p.relative_to(plain).as_posix(): sha256_file(p) for p in sorted(plain.rglob("*")) if p.is_file()}
             write_json(out / "manifest.json", {"sealed": False, "files": manifest})
@@ -744,6 +886,7 @@ def main(argv=None) -> int:
     except BaseException as exc:  # B6: wipe plaintext on ANY failure, then fail non-zero
         wipe(plain)
         wipe(out / "sealed")  # partial sealed sets are never published as if complete
+        wipe(out / "public")  # D3b: never publish clear terms from a failed run
         code = public_code(exc)
         write_json(out / "collection-failed.json", {"status": "FAILED_CLOSED", "code": code, "plaintextWiped": True,
                                                     "readOnly": True, "orders": 0})

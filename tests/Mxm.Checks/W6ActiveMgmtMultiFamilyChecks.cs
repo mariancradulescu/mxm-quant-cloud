@@ -219,18 +219,19 @@ internal static class W6ActiveMgmtMultiFamilyChecks
                 RotationRoundTripCostEur: 0.25m,
                 EntryCostBps: 3d);
 
-            // Constrained + advantage = 2.50 - 1.20 - (0.10 + 0.25) = 0.95 > 0.10 -> Close & Rotate.
+            // Wave 1A (E329): ExpectedNetEdgeEur is already NET of the candidate round trip -> deducted once only.
+            // Constrained + advantage = 2.50 - 1.20 - 0.10 (position close) = 1.20 > 0.10 -> Close & Rotate.
             var rot = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
                 basePos, new[] { superior }, FreeMarginEur: 10m, FreeRiskBudgetEur: 5m));
             check(rot.InputValid && rot.Action == ActivePositionAction.Close &&
                   !rot.IsPartialReduction &&
                   rot.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation &&
                   rot.RotatedToSymbol == "XAUUSD" &&
-                  rot.BestOpportunityAdvantageEur == 0.95m,
+                  rot.BestOpportunityAdvantageEur == 1.20m,
                 "W6_SEM_M1_OPPORTUNITY_ROTATION_CLOSES_WHEN_NET_ADVANTAGE_EXCEEDS_COST");
 
-            // Advantage does NOT cover rotation cost + buffer: 1.50 - 1.20 - 0.35 = -0.05 <= 0.10 -> Hold.
-            var marginal = superior with { ExpectedNetEdgeEur = 1.50m, ExpectedNetEdgeBps = 20d };
+            // Advantage does NOT cover the close cost + buffer: 1.25 - 1.20 - 0.10 = -0.05 <= 0.10 -> Hold.
+            var marginal = superior with { ExpectedNetEdgeEur = 1.25m, ExpectedNetEdgeBps = 20d };
             var holdNotCovered = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
                 basePos, new[] { marginal }, FreeMarginEur: 10m, FreeRiskBudgetEur: 5m));
             check(holdNotCovered.InputValid && holdNotCovered.Action == ActivePositionAction.Hold &&

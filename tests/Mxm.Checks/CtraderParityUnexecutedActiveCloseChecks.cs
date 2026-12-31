@@ -59,7 +59,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         AdverseSlippagePrice: b.AdverseSlippagePrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
         MinVolumeUnits: b.MinVolumeUnits, VolumeStepUnits: b.VolumeStepUnits, MaxVolumeUnits: b.MaxVolumeUnits,
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
-        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
+        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open,
+        DynamicLeverageTiers: b.DynamicLeverageTiers, AccountPreciseLeverage: b.AccountPreciseLeverage);
 
     // Ledger observation instant. PostFillClose: ledger built from Replay state AFTER StepTimestamp(ts) (positions closed at the
     // open of bar ts are already gone). PreFillOpen: ledger built from Replay state BEFORE StepTimestamp(ts), i.e. the broker book
@@ -80,7 +81,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream, LedgerAt ledgerAt = LedgerAt.PostFillClose,
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
-        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false)
+        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
+        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -130,14 +132,15 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
                     p.EntryPrice, p.StopPrice, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose,
-                    0m, 0m, 0m, 0m, p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
+                    0m, brokerCommissionsOnLedger ? p.VolumeUnits * b.CloseCostPerUnitEur : 0m, brokerCommissionsOnLedger ? b.MinimumCommissionEur : 0m, 0m,
+                    p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
             }).ToList();
             var bal = Equity + deals.Sum(d => d.NetProfitEur);
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };
             var m = pos.Sum(p => p.MarginEur);
             var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(ToCloud).ToList(), led, nextBarOpenBySymbol: nextOpen);
+            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
             {
                 // Real cBot order: the decision close D is evaluated at the open of F; the fill bar F is evaluated at the close of F.
@@ -149,6 +152,50 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
 
         }
         return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt);
+    }
+
+    /// <summary>Wave 1A (audit M2 / T2): the Core APM budgets actually fed to the manager by the Replay session and by the Cloud
+    /// adapter on this same deterministic CPR9 scenario (normal decision path, nothing injected).</summary>
+    internal static (IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> Replay, IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> Cloud) Wave1aApmBudgetSessions()
+    {
+        var fx = Fixture();
+        // The broker ledger carries the real close commission and the per-side minimum (as cTrader reports them), so the Cloud book is the
+        // SAME Held + Pending book as Replay's and the two budgets are comparable exactly (T2-32).
+        return (RunReplay(fx).ActiveManagementBudgets, RunCloud(fx, brokerCommissionsOnLedger: true).Cloud.ActiveManagementBudgets);
+    }
+
+    /// <summary>Wave 1A (E488): the shared Replay session (same fixture as T2-28 / T2-32) for the existing-notional basis evidence.</summary>
+    internal static CleanSlateCoreSession Wave1aReplaySession(bool portfolioRanking = false)
+    {
+        // Same stream, with broker tiered DynamicLeverage terms so every admitted candidate reaches the post-sizing margin check;
+        // optionally through the portfolio candidate ranker (audit M3c session evidence).
+        var tiers = new[] { new DynamicLeverageTierSpec(1_000_000m, 30m) };
+        var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
+            RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()) with { UsePortfolioCandidateRanking = portfolioRanking, SignalMode = portfolioRanking ? ExecutiveSignalMode.LegacyMhTsr : ExecutiveSignalMode.NativeExecutiveAuthority });
+        foreach (var row in Fixture())
+            r.StepTimestamp(row[0].TimestampUtcMs, row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = 30m }).ToList());
+        return r;
+    }
+
+    /// <summary>Wave 1A follow-up (m-N2 / A5): the CPR9 stream with broker tiered DynamicLeverage terms on every bar, run through the
+    /// Replay session and through the Cloud adapter fed with the Replay-derived broker ledger (same book). Returns the Replay decisions
+    /// (ReservedMarginEur = the margin each admitted decision consumed = its position MarginEur), the Replay post-sizing existing-notional
+    /// records (to pair in evaluation order), the bars by (timestamp, symbol), and every Cloud decision (ReservedMarginEur = consumed).</summary>
+    internal static (IReadOnlyList<CleanSlateReplayDecisionRecord> ReplayDecisions,
+        List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> PostSizing,
+        Dictionary<(long, string), CleanSlateReplayBar> Bars, List<CloudEvaluatedDecision> CloudDecisions)
+        Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var r = RunReplay(fx);
+        var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
+        var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
+        foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
+        // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
+        // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
+        // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
+        var cloud = RunCloud(fx, intrabarRangeObserved: true);
+        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>

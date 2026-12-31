@@ -239,6 +239,27 @@ public static class CleanSlateSignalCandidateBuilder
         TryBuildCandidateFromSignal(market, sig, out var candidate, out _) ? candidate : null;
 
     /// <summary>
+    /// Wave 1A (E488): the ONLY basis of the existing same-symbol notional fed to the tiered DynamicLeverage margin, used
+    /// identically by the pre-admission DynamicUniverse gate and by the post-sizing margin verification (Replay and the Cloud
+    /// adapter). Sum over the SAME Held + Pending book the allocator admits against (CleanSlateExposure: Held at the current
+    /// close-side mark, Pending at its worst admissible price, each with the book's EurPerUnitPerPrice) of
+    /// |VolumeUnits| x ReferencePrice x EurPerUnitPerPrice. Before Wave 1A the Replay gate priced the same position at its ENTRY
+    /// price / entry FX and the post-sizing check at the candidate's current price / FX (two bases in one step).
+    /// </summary>
+    public static decimal ExistingSymbolNotionalEur(IReadOnlyList<CleanSlateExposure>? book, string symbol)
+    {
+        decimal notional = 0m;
+        if (book is null) return notional;
+        for (var i = 0; i < book.Count; i++)
+        {
+            var e = book[i];
+            if (e is not null && string.Equals(e.Symbol, symbol, StringComparison.Ordinal))
+                notional = checked(notional + Math.Abs(e.VolumeUnits) * e.ReferencePrice * e.EurPerUnitPerPrice);
+        }
+        return notional;
+    }
+
+    /// <summary>
     /// Computes exact tiered DynamicLeverage margin in EUR for a final sized volume.
     /// Tiers are sorted by VolumeThresholdEur ascending (progressive notional brackets);
     /// effective leverage in each bracket is min(tier.Leverage, accountPreciseLeverage).
@@ -298,6 +319,38 @@ public static class CleanSlateSignalCandidateBuilder
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Wave 1A follow-up m-N2 (E488 in Cloud): the ONE order-margin basis of post-sizing and of fill revalidation in Replay, in the Cloud
+    /// adapter and in the cBot fill path: the Core tiered marginal margin over the existing same-symbol notional
+    /// (ExistingSymbolNotionalEur, the same value the DynamicUniverse gate uses). The broker estimate (cTrader Symbol.GetEstimatedMargin)
+    /// is only a conservative floor: its official documentation does not state whether it accounts for the existing exposure on the
+    /// symbol live (it states that in backtesting / optimisation it does NOT), so it never replaces the Core basis.
+    /// Fail-closed (null): invalid inputs, a supplied broker estimate that is missing / non-positive, or no Core leverage terms while the
+    /// symbol already carries exposure (the existing notional cannot be priced). Without Core terms and without existing exposure the
+    /// broker estimate for the new volume alone is the margin (nothing else to account for).
+    /// </summary>
+    public static decimal? UnifiedOrderMarginEur(
+        decimal volumeUnits,
+        decimal referencePrice,
+        decimal eurPerUnitPerPrice,
+        IReadOnlyList<DynamicLeverageTierSpec>? tiers,
+        decimal? accountPreciseLeverage,
+        decimal existingSymbolNotionalEur,
+        decimal? brokerEstimatedMarginEur,
+        bool brokerEstimateSupplied)
+    {
+        if (volumeUnits <= 0m || existingSymbolNotionalEur < 0m)
+            return null;
+        if (brokerEstimateSupplied && brokerEstimatedMarginEur is not > 0m)
+            return null;
+        var core = accountPreciseLeverage is decimal lev && lev > 0m
+            ? ComputeTieredDynamicLeverageMarginEur(volumeUnits, referencePrice, eurPerUnitPerPrice, tiers, lev, existingSymbolNotionalEur)
+            : null;
+        if (core is not decimal c)
+            return brokerEstimateSupplied && existingSymbolNotionalEur == 0m ? brokerEstimatedMarginEur : null;
+        return brokerEstimateSupplied && brokerEstimatedMarginEur is decimal b && b > c ? b : c;
     }
 
     private static decimal? ComputeCumulativeTieredMarginEur(

@@ -1,0 +1,129 @@
+"""Mutant definitions for research/mxm_public_contract_terms.py (PR #1303 audit remediation).
+
+Each mutant: (id, finding, old_text, new_text). old_text must occur at least once in the target; every occurrence
+is replaced. T7-xx follow internal-audit-pr1303-a94fb7b7.md section 8, N-xx are the remediation mutants added for
+61e28e77, A-06 / A-22 are the reservations of internal-audit-pr1303-61e28e77.md.
+"""
+TARGET = "research/mxm_public_contract_terms.py"
+TEST_MODULE = "research.test_mxm_public_contract_terms"
+
+_M = [
+ ("T7-01", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n            _fail("DEV_BARS_OOS_TIMESTAMP")', 'if o > DEV_END_MS:\n            _fail("DEV_BARS_OOS_TIMESTAMP")'),
+ ("T7-02", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")', 'if o > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")'),
+ ("T7-03", 'if o >= DEV_END_MS or o + HOUR_MS > DEV_END_MS:\n                            _fail("OOS_BAR_IN_SOURCE")', 'if False:\n                            _fail("OOS_BAR_IN_SOURCE")'),
+ ("T7-04", '_fail("CONFLICTING_DUPLICATE_BAR")', 'pass'),
+ ("T7-05", 'if env.get("recipient") != expected_recipient:\n                    _fail("ENVELOPE_RECIPIENT_MISMATCH")', 'pass'),
+ ("T7-06", '''        if derive_recipient(key)[1] != expected_recipient:
+            _fail("INSTALLED_KEY_RECIPIENT_MISMATCH")
+        staged''', '''        staged'''),
+ ("T7-07", 'if digest != meta.get("plainSha256"):\n                    _fail("PLAIN_SHA256_MISMATCH")', 'pass'),
+ ("T7-08", 'if pinned_plain and digest != pinned_plain:\n                    _fail("PLAIN_SHA256_HARDCODED_MISMATCH")', 'pass'),
+ ("T7-09", 'if stray:\n            _fail("UNEXPECTED_FILE_IN_UPLOAD_TREE")', 'pass'),
+ ("T7-10", '                p.unlink(missing_ok=True)', '                pass'),
+ ("T7-11", '_fail("KEY_NOT_ALLOWLISTED:symbol")', 'pass'),
+ ("T7-12", 'if v in forbidden_ints:', 'if False:'),
+ ("T7-13", 'if not isinstance(specs, dict) or specs.get("termsStatus") != "TERMS_CAPTURED":', 'if not isinstance(specs, dict):'),
+ ("T7-14", 'if r[0] != expected_symbol or r[0] not in DEV_BARS_SYMBOLS:', 'if False:'),
+ ("T7-15", 'if o + HOUR_MS < ref_ms:  # closed strictly before ref_date', 'if True:'),
+ ("T7-16", '"rawBarsPublished": False,\n               "devBarsSealed"', '"rawBarsPublished": bool(emit_dev_bars),\n               "devBarsSealed"'),
+ ("N-01 zip digest pin removed", 'if not _HEX64.fullmatch(str(pin.get("digest", ""))) or _sha256_file(Path(zip_path)) != pin["digest"]:', 'if False:'),
+ ("N-02 unpinned id accepted", 'if pin is None:\n        _fail("ARTIFACT_NOT_PINNED")', 'if pin is None:\n        return {"runId": 0}'),
+ ("N-03 purpose check removed", 'if pin.get("purpose") != purpose:', 'if False:'),
+ ("N-04 API name check removed", '(art.get("name") == pin["name"], "ARTIFACT_NAME"),', '(True, "ARTIFACT_NAME"),'),
+ ("N-05 API head_branch check removed", '(wr.get("head_branch") == pin["headBranch"] == "main", "ARTIFACT_HEAD_BRANCH"),', '(True, "ARTIFACT_HEAD_BRANCH"),'),
+ ("N-06 run workflow path removed", '(run.get("path") == WORKFLOW_PATH, "RUN_WORKFLOW_PATH"),', '(True, "RUN_WORKFLOW_PATH"),'),
+ ("N-07 fork head_repository removed", '((run.get("head_repository") or {}).get("full_name") == repo, "RUN_HEAD_REPOSITORY"),', '(True, "RUN_HEAD_REPOSITORY"),'),
+ ("N-08 manifest run pin removed (decrypt)", 'if run_id != str(pin["runId"]):\n                    _fail("MANIFEST_RUN_ID_PIN_MISMATCH")\n                blob', 'blob'),
+ ("N-09 check_tree except narrowed (MIN-1)", 'except Exception as exc:  # MIN-1', 'except (PublicTermsLeak, ValueError) as exc:  # MIN-1'),
+ ("N-10 derive_forbidden_values empty (MIN-3)", '    return sorted(out)\n\n\ndef record_forbidden_values', '    return []\n\n\ndef record_forbidden_values'),
+ ("N-11 hash scan disabled (MIN-3 tree)", '    if not hashes:\n        return\n    stack = [doc]', '    return\n    stack = [doc]'),
+ ("N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", 'if hashes is None:\n                    _fail("FORBIDDEN_VALUES_UNAVAILABLE")', 'pass'),
+ ("N-13 bid>ask removed (MIN-4)", 'if any(v[i] > v[i + 4] for i in range(4)):', 'if False:'),
+ ("N-14 strictly-increasing removed (MIN-4)", 'if prev is not None and o <= prev:', 'if False:'),
+ ("N-15 hour alignment removed (MIN-4)", 'if o % HOUR_MS:', 'if False:'),
+ ("N-16 OHLC consistency removed (MIN-4)", 'if sh < max(so, sc, sl) or sl > min(so, sc):', 'if False:'),
+ ("N-17 unicode-digit int check reverted (P1f)", 'if not all(_ASCII_INT.fullmatch(r[i]) for i in (1, 2, 11, 12)):', 'if not all(r[i].isdigit() for i in (1, 2, 11, 12)):'),
+ ("N-18 crossed source quote removed", 'if not (math.isfinite(bc) and math.isfinite(ac) and 0 < bc <= ac):', 'if False:'),
+ ("N-19 sealed envelope head check removed", '    if head != b\'{"ciphertext": "\':\n        _fail("SEALED_FILE_NOT_ENVELOPE")', '    pass'),
+ ("N-20 strict sealed recipient removed", 'or env.get("recipient") != expected_recipient or not _ASCII_INT', 'or not _ASCII_INT'),
+ ("N-21 public-upload allowlist opened", 'r"revision\\.txt", r"SHA256SUMS",', 'r".*", r"SHA256SUMS",'),
+ ("N-22 LONG_RUN removed (MIN-6)", 'or _TOKEN_WORDS.search(v) or _LONG_RUN.search(v):', 'or _TOKEN_WORDS.search(v):'),
+ ("N-23 NaN NUM check removed (INF-4)", 'if type(v) is float and not math.isfinite(v):\n            _fail("NON_FINITE:" + key)', 'pass'),
+ ("N-24 margin decimal finite removed", '    if not d.is_finite():\n        _fail("NON_FINITE:" + key)', '    pass'),
+ ("N-25 RAW_BARS flag validator removed", 'if doc.get("rawBarsPublished") is not False:', 'if False:'),
+ ("N-26 dev bars written in clear instead of sealed", 'blob = seal_new(pb, public, seal_run)', 'blob = pb'),
+ ("A-06 key read before provenance pin (decrypt_existing)", '''    pin = pinned_zip_gate(artifact_id, "contract_specs", zip_path, pins)  # MAJ-1: provenance gate BEFORE any key use
+    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+''', '''    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+    pin = pinned_zip_gate(artifact_id, "contract_specs", zip_path, pins)  # MAJ-1: provenance gate BEFORE any key use
+'''),
+ ("A-06b key read before provenance pin (market_summary)", '''    pinmap = {str(a): pinned_zip_gate(a, "market_summary", zp, pins) for a, zp in zips}  # MAJ-1 gate first
+    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+''', '''    key = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode()
+    if not key:
+        _fail("CUSTODY_KEY_MISSING")
+    pinmap = {str(a): pinned_zip_gate(a, "market_summary", zp, pins) for a, zp in zips}  # MAJ-1 gate first
+'''),
+ ("A-22 public-upload SHA256SUMS check skipped", '                _check_sha256sums(p, root)', '                pass'),
+]
+MUTANTS = [(m[0].split(" ")[0], m[0], m[1], m[2]) for m in _M]
+
+
+# dynamicLeverageStatus (pre-(d)) mutants; 5th element = target file.
+_C = "research/mxm_wave2_readonly_collect.py"
+_DL = [
+ ("DL-01 status forced to OK (collector rows)", 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]', 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid][0], "OK"', _C),
+ ("DL-02 status forced to OK (public build)", '        row["dynamicLeverageStatus"] = st\n', '        row["dynamicLeverageStatus"] = "OK"\n', TARGET),
+ ("DL-03 FAILED mapped to OK (closed mapping)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "OK"', TARGET),
+ ("DL-04 FAILED mapped to OK (capture exception)", '        return None, dynamic_leverage_failure_status(exc)', '        return None, "OK"', _C),
+ ("DL-05 empty tiers accepted as OK", '        if not tiers:\n            return None, dynamic_leverage_failed("EMPTY")\n', '', _C),
+ ("DL-06 raw error text leaked (exception)", '    return dynamic_leverage_failed("UNKNOWN")\n\n\ndef dynamic_leverage_capture', '    return "FAILED_" + str(exc)\n\n\ndef dynamic_leverage_capture', _C),
+ ("DL-07 raw error text leaked (closed mapping removed)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "FAILED_" + str(code)', TARGET),
+ ("DL-08 raw error text leaked (broker errorCode echoed)", '    return error_code if isinstance(error_code, str) and error_code in DYN_LEV_BROKER_CODES else "BROKER_ERROR"', '    return str(error_code)', TARGET),
+ ("DL-09 completeness flag forced true", '        doc["dynamicLeverageComplete"] = complete', '        doc["dynamicLeverageComplete"] = True', TARGET),
+ ("DL-10 consistency check removed", '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)\n    _check_dynamic_leverage_consistency(doc)', '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)', TARGET),
+ ("DL-11 status enum check removed", '             "dynamicLeverageStatus": DYN_LEV_STATUSES}', '}', TARGET),
+ ("DL-12 binding check removed", '        if res.leverage.leverageId != int(leverage_id):\n            raise DynamicLeverageFailure("BINDING")\n', '', _C),
+ ("DL-13 tiers kept on FAILED", '        if st != DYN_LEV_OK:\n            row.pop("dynamicLeverageTiers", None)\n', '', TARGET),
+ ("DL-14 log marker dropped", '    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)', '    pass', _C),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _DL]
+
+
+# N-b1 FX freshness mutants (target: mxm_public_contract_terms.py).
+_FX = [
+ ("FX-01 staleness ignored", '        elif fx_age > FX_MAX_AGE_MS:\n            fx_status = "STALE"', '        elif False:\n            fx_status = "STALE"'),
+ ("FX-02 stale EURUSD price kept", '            for k in FX_PRICE_FIELDS:\n                fx.pop(k, None)', '            pass'),
+ ("FX-03 validator freshness check removed", '    _check_fx_freshness(doc)\n', ''),
+ ("FX-04 stale only at >= instead of >", '        elif fx_age > FX_MAX_AGE_MS:', '        elif fx_age >= FX_MAX_AGE_MS:'),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], TARGET) for m in _FX]
+
+
+# AUDITOR #1306 (a96977a3) follow-up mutants: A-07/A-09/A-11/A-12 analogues + M-1, m-1, m-2, m-4, I-6, I-1 guards.
+_AU = [
+ ("AU-07 validator OK<=>tiers check removed", '        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):\n            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")\n', '', TARGET),
+ ("AU-07b validator tier-content check removed", '        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):\n            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")', '        pass', TARGET),
+ ("AU-07c tier validity accepts <=0 values", 'v <= prev or lev <= 0:', 'v < prev or lev < -10**9:', TARGET),
+ ("AU-09 STALE accepted with age <= threshold", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    if st != derived and st != "STALE":\n        _fail("FX_STATUS_NOT_DERIVED")', TARGET),
+ ("AU-09b declared fxStatus trusted (not derived)", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    pass', TARGET),
+ ("AU-09c declared fxRefAgeMs trusted", '    if age != true_age:\n        _fail("FX_AGE_MISMATCH")', '    pass', TARGET),
+ ("AU-09d negative age accepted", '        if true_age < 0:\n            _fail("FX_REF_BAR_AFTER_REF_DATE")', '        pass', TARGET),
+ ("AU-11 FX reference symbol not checked", '    if doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:\n        _fail("FX_REFERENCE_SYMBOL_MISMATCH")', '    pass', TARGET),
+ ("AU-12 counts enum keys not checked", '                if ck not in DYN_LEV_STATUSES:\n                    _fail("ENUM_VALUE:" + k)', '                pass', TARGET),
+ ("AU-m2 empty-symbols claim accepted", '        if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:\n            _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")', '        pass', TARGET),
+ ("AU-m4 legacy failure labelled NOT_REQUESTED", '                st = dynamic_leverage_failed(None)  # m-4', '                st = DYN_LEV_NOT_REQUESTED  # m-4', TARGET),
+ ("AU-m1b builder keeps degenerate tiers as OK", '        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):\n            st = dynamic_leverage_failed("PARSE")', '        elif False:\n            pass', TARGET),
+ ("AU-m1c collector accepts degenerate tiers", '        if not dynamic_leverage_tiers_valid(tiers, wire=True):', '        if False:', _C),
+ ("AU-m1d collector does not sort tiers", '        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))\n', '', _C),
+ ("AU-I6 counts values skip forbidden ints", '                if cv in forbidden_ints:  # I-6', '                if False:  # I-6', TARGET),
+ ("AU-I1 consumer gate ignores FX status", '    if summary_doc.get("fxStatus") != "OK" or summary_doc.get("eurUsdForConversion") is None:', '    if False:', TARGET),
+ ("AU-I2 consumer gate ignores contemporaneity", 'abs(obs - ref) > FX_MAX_AGE_MS:', 'False:', TARGET),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _AU]
