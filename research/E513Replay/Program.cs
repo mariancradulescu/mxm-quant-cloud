@@ -21,6 +21,8 @@ public sealed class Q
     public decimal FeePerUnit { get; set; }
     public decimal FeeFloor { get; set; }
     public decimal SlippagePerSide { get; set; }
+    // m5 / A6: comisionul pe latura sell (NativeFundedLedger.SellFeePerUnit). null (absent) => fallback ExitFeePerUnit (= FeePerUnit), identic cu Core.
+    public decimal? SellFeePerUnit { get; set; }
     public bool FxValid { get; set; } = true;
 }
 

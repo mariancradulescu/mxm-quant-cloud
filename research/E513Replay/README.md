@@ -140,3 +140,17 @@ Fără tick-uri, fără cotații, fără plaintext de intrare. Evenimentele PROD
   - Sensibilitate în afara H0. NET-ul SCENARIO nu este modificat, iar criteriul H0 rămâne neschimbat.
 - Fail-closed explicit: dacă GlobalProtectionEvents lipsește, status = GLOBAL_PROTECTION_MARK_UNAVAILABLE, iar wouldClose = null pentru fiecare ID. Nu se face marcaj tăcut și nu se deduce din GlobalProtectionAt per ciclu.
 - GlobalProtectionAt (per ciclu) rămâne folosit doar de PRODUCTION_LIKE, pentru G_PROT.
+
+
+## Comisionul pe latura sell (m5, amendament A6, review PR #1304 minor m5)
+- Preregistrarea aplicabilă după acest amendament: v7 (v6 8686c355 + A6).
+- Constatare m5: extractorul mapează FeePerUnit = ExitFeePerUnit, iar harness-ul m4 nu transmitea SellFeePerUnit. În Mxm.Core, NativeFundedLedger.Fee (NativeFundedLedger.cs L153–154) aplică pe latura sell (executionSide < 0) SellFeePerUnit ?? ExitFeePerUnit, iar pe latura buy ExitFeePerUnit. Floor-ul ExitFeeFloor se aplică pe ambele laturi.
+- Câmp nou, opțional, pe fiecare cotație (EntryQuote și Quotes[]) din e513-replay-input.json: SellFeePerUnit (decimal sau null).
+  - Absent sau null: fallback ExitFeePerUnit (= FeePerUnit), identic cu Core. Un input vechi, fără câmp, dă exact rezultatele harness-ului m4 (manifest 4e6d4193). Self-testul verifică acest lucru prin hash pe o cohortă sintetică de 24 de cicluri, cu și fără GlobalProtectionEvents, după eliminarea blocului nou sellFeeInput.
+  - SellFeePerUnit < 0: cotația este invalidă, ca în LedgerQuote.HasExecutableMonetaryOperands (NativeFundedLedger.cs L20). Zero este valid.
+- Transmitere: Engine.ToLedger copiază SellFeePerUnit în LedgerQuote, deci NativeFundedLedger.Fee îl folosește direct. Copia lq din SCENARIO (STOP/TARGET la nivelul de ieșire) păstrează SellFeePerUnit al cotației de referință.
+- Execuții afectate: ieșirea unui long și intrarea unui short.
+- Bloc nou în output, sellFeeInput (telemetrie de input, nu modifică NET-ul, verdictul primar sau H0):
+  - sellFeeInput = PRESENT sau ABSENT; status; quotesTotal; quotesWithSellFeePresent; quotesWithNegativeSellFee;
+  - affectedIds: pentru fiecare ciclu, sellLeg (LONG_EXIT sau SHORT_ENTRY), pentru short prezența și valoarea SellFeePerUnit la intrare, iar pentru long, pe fiecare braț contrafactual (SCENARIO stop-first, SCENARIO target-first, PRODUCTION_LIKE), cotatia de ieșire folosită și dacă aceasta poartă SellFeePerUnit.
+- Dacă extractorul COORDINATOR nu emite SellFeePerUnit, rezultatul rămâne cel m4, iar blocul raportează ABSENT. Diferențele numărate de sellFeeDiffersFromExitFee în job rămân de verificat în custodie.

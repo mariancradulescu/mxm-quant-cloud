@@ -307,6 +307,155 @@ public static class SelfTest
             Check((decimal)row1["delta"]! == (decimal)row2["delta"]! && (string)r1["verdictPrimary"]! == (string)r2["verdictPrimary"]!, "GP_MARK_DOES_NOT_CHANGE_PRIMARY");
         }
 
+        // 15. m5/A6: SellFeePerUnit pe latura sell.
+        {
+            object? Prop(object o, string n) => o.GetType().GetProperty(n)!.GetValue(o);
+            string Ser(object o) => System.Text.Json.JsonSerializer.Serialize(o, Program.JsonOut);
+
+            // (a) absenta campului: rezultatele analizei raman bit-identice cu harness-ul m4 (manifest 4e6d4193),
+            // dupa eliminarea blocului nou sellFeeInput. Hash-urile de referinta au fost calculate cu binarul m4 pe aceasta cohorta sintetica.
+            {
+                Input DumpInput(bool gp)
+                {
+                    var input = new Input { Schema = "mxm.e513.replay-input.v1" };
+                    string[] reasons = { "CURRENT_MONETARY_SOURCE_UNKNOWN", "ECONOMIC_CONTINUATION", "FORECAST_MONETARY_TARGET_REACHED", "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION" };
+                    int k = 0;
+                    foreach (var rs in reasons) foreach (int side in new[] { 1, -1 }) foreach (int variant in new[] { 0, 1, 2 })
+                    {
+                        var c = Base("D" + (k++), rs, side);
+                        c.EntryQuote.FeePerUnit = 0.00003m; c.EntryQuote.SlippagePerSide = 0.00001m;
+                        var early = Quote(T0 + 600000, side > 0 ? 1.0990m : 1.1010m, side > 0 ? 1.0992m : 1.1012m);
+                        early.FeePerUnit = 0.00003m;
+                        AddManaged(c, early, rs);
+                        if (variant == 0) c.M15 = new() { B15(T0, 1.1000m, 1.1005m, 1.0985m, 1.0990m), B15(T0 + 1800000, 1.0990m, 1.1025m, 1.0988m, 1.1020m) };
+                        if (variant == 1) c.M15 = new() { B15(T0, 1.1000m, 1.1060m, 1.0940m, 1.1000m) };
+                        if (variant == 2) c.M15 = new() { B15(T0, 1.1000m, 1.1020m, 1.0995m, 1.1015m), B15(T0 + 900000, 1.1015m, 1.1055m, 1.0945m, 1.1050m) };
+                        var q1 = Quote(T0 + 900000, 1.1050m, 1.1052m); q1.FeePerUnit = 0.00002m; q1.FeeFloor = 0.01m;
+                        var q2 = Quote(T0 + 3600000, 1.1020m, 1.1022m); q2.FeePerUnit = 0.00004m;
+                        c.Quotes = new() { Quote(T0, 1.1000m, 1.1002m), early, Quote(T0 + 700000, 1.0990m, 1.0992m, fxValid: false), q1, q2, Quote(T0 + 3700000, 1.1021m, 1.1023m) };
+                        c.H1 = new() { BH1(T0, 1.1000m, 1.1025m, 1.0985m, 1.1020m) };
+                        if (rs.StartsWith("PROJECTED")) c.GlobalProtectionAt = T0 + 1200000;
+                        input.Cycles.Add(c);
+                    }
+                    if (gp) input.GlobalProtectionEvents = new() { new GlobalProtectionEvent { At = T0 + 1800000, Reason = "FLOOR_GUARD" } };
+                    return input;
+                }
+                string Stripped(Input inp)
+                {
+                    var node = System.Text.Json.Nodes.JsonNode.Parse(Ser(Analysis.Run(inp, expectRealCohort: false)))!.AsObject();
+                    node.Remove("sellFeeInput");
+                    return node.ToJsonString(Program.JsonOut) + "\n"; // Console.WriteLine al binarului m4 adauga newline final
+                }
+                string H(string t) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(t))).ToLowerInvariant();
+                string h0 = H(Stripped(DumpInput(false))), h1 = H(Stripped(DumpInput(true)));
+                Check(h0 == "eae13b0f71229805dcf80cfb99380ad51e868642b886eb44aeff03c1b54efe92", "SELLFEE_ABSENT_BIT_IDENTICAL_M4 " + h0);
+                Check(h1 == "29fd9910804b295f31b908dc380a4987926662bc17f6b1c8d61b4e1aad7b87e7", "SELLFEE_ABSENT_BIT_IDENTICAL_M4_GP " + h1);
+
+                var res = Analysis.Run(DumpInput(false), expectRealCohort: false);
+                var blk = res["sellFeeInput"]!;
+                Check((string)Prop(blk, "sellFeeInput")! == "ABSENT", "SELLFEE_TELEMETRY_ABSENT");
+                Check((string)Prop(blk, "status")! == "SELL_FEE_INPUT_ABSENT (fallback ExitFeePerUnit, identic cu Core)", "SELLFEE_TELEMETRY_ABSENT_STATUS");
+                Check((int)Prop(blk, "quotesWithSellFeePresent")! == 0, "SELLFEE_TELEMETRY_ABSENT_COUNT");
+                Check((string)res["status"]! == "OK", "SELLFEE_ABSENT_NOT_ERROR");
+                var aff = ((System.Collections.IEnumerable)Prop(blk, "affectedIds")!).Cast<object>().ToList();
+                Check(aff.Count == 24 && aff.Count(a => (string)Prop(a, "sellLeg")! == "LONG_EXIT") == 12 && aff.Count(a => (string)Prop(a, "sellLeg")! == "SHORT_ENTRY") == 12, "SELLFEE_AFFECTED_IDS_LISTED " + aff.Count);
+            }
+
+            // JSON vechi fara camp => null; JSON cu camp => valoare.
+            {
+                var qOld = System.Text.Json.JsonSerializer.Deserialize<Q>("{\"At\":1,\"Bid\":1.1,\"Ask\":1.2,\"FeePerUnit\":0.00003}", Program.JsonIn)!;
+                var qNew = System.Text.Json.JsonSerializer.Deserialize<Q>("{\"At\":1,\"Bid\":1.1,\"Ask\":1.2,\"FeePerUnit\":0.00003,\"sellFeePerUnit\":0.00007}", Program.JsonIn)!;
+                Check(qOld.SellFeePerUnit is null && qNew.SellFeePerUnit == 0.00007m, "SELLFEE_JSON_OLD_AND_NEW");
+            }
+
+            // (b) long: intrarea (buy) foloseste ExitFeePerUnit, iesirea (sell) foloseste SellFeePerUnit.
+            // FeePerUnit=0.00003, SellFee=0.0001, 1000 unitati => intrare 0.03, iesire 0.10, total 0.13 (fara m5: 0.06).
+            {
+                var c = Base("SFL", "CURRENT_MONETARY_SOURCE_UNKNOWN", 1);
+                c.EntryQuote.FeePerUnit = 0.00003m; c.EntryQuote.SellFeePerUnit = 0.0005m; // sell fee pe cotatia de intrare NU se aplica la intrarea long
+                var x = Quote(T0 + 1000, 1.1030m, 1.1033m); x.FeePerUnit = 0.00003m; x.SellFeePerUnit = 0.0001m;
+                var m = Engine.Value(c, c.Units, x, 0m)!;
+                Check(Math.Abs(m.Commissions - 0.13m) <= Program.Tol, $"SELLFEE_LONG_EXIT_USES_SELLFEE_ENTRY_USES_EXITFEE cm={m.Commissions}");
+                decimal id = m.Gross - m.Spread - m.Commissions - m.Slippage - m.Conversion + m.Swap;
+                Check(Math.Abs(id - m.Net) <= Program.Tol, $"SELLFEE_LONG_NET_IDENTITY residual={id - m.Net}");
+                var e = Engine.ToLedger(c.EntryQuote, c.Symbol); var xl = Engine.ToLedger(x, c.Symbol);
+                Check(Mxm.Core.NativeFundedLedger.Fee(e, c.Units, 1) == 0.03m && Mxm.Core.NativeFundedLedger.Fee(xl, c.Units, -1) == 0.10m, "SELLFEE_LONG_LEGS_CORE");
+            }
+
+            // (c) short simetric: intrarea (sell) foloseste SellFeePerUnit al cotatiei de intrare, iesirea (buy) foloseste ExitFeePerUnit.
+            // intrare SellFee=0.0001 => 0.10; iesire FeePerUnit=0.00003 (SellFee 0.0005 ignorat pe buy) => 0.03; total 0.13.
+            {
+                var c = Base("SFS", "CURRENT_MONETARY_SOURCE_UNKNOWN", -1);
+                c.EntryQuote.FeePerUnit = 0.00003m; c.EntryQuote.SellFeePerUnit = 0.0001m;
+                var x = Quote(T0 + 1000, 1.0970m, 1.0973m); x.FeePerUnit = 0.00003m; x.SellFeePerUnit = 0.0005m;
+                var m = Engine.Value(c, c.Units, x, 0m)!;
+                Check(Math.Abs(m.Commissions - 0.13m) <= Program.Tol, $"SELLFEE_SHORT_ENTRY_USES_SELLFEE_EXIT_USES_EXITFEE cm={m.Commissions}");
+                decimal id = m.Gross - m.Spread - m.Commissions - m.Slippage - m.Conversion + m.Swap;
+                Check(Math.Abs(id - m.Net) <= Program.Tol, $"SELLFEE_SHORT_NET_IDENTITY residual={id - m.Net}");
+            }
+
+            // (d) floor-ul se aplica in continuare pe latura sell: SellFee*units = 0.001 < FeeFloor 0.02 => 0.02; intrare long 0.03; total 0.05.
+            {
+                var c = Base("SFF", "CURRENT_MONETARY_SOURCE_UNKNOWN", 1);
+                c.EntryQuote.FeePerUnit = 0.00003m;
+                var x = Quote(T0 + 1000, 1.1030m, 1.1033m); x.FeePerUnit = 0.00003m; x.SellFeePerUnit = 0.000001m; x.FeeFloor = 0.02m;
+                var m = Engine.Value(c, c.Units, x, 0m)!;
+                Check(Math.Abs(m.Commissions - 0.05m) <= Program.Tol, $"SELLFEE_FLOOR_STILL_APPLIED cm={m.Commissions}");
+                var cs = Base("SFFS", "CURRENT_MONETARY_SOURCE_UNKNOWN", -1);
+                cs.EntryQuote.FeePerUnit = 0.00003m; cs.EntryQuote.SellFeePerUnit = 0.000001m; cs.EntryQuote.FeeFloor = 0.02m;
+                var xs = Quote(T0 + 1000, 1.0970m, 1.0973m); xs.FeePerUnit = 0.00003m;
+                var ms = Engine.Value(cs, cs.Units, xs, 0m)!;
+                Check(Math.Abs(ms.Commissions - 0.05m) <= Program.Tol, $"SELLFEE_FLOOR_STILL_APPLIED_SHORT_ENTRY cm={ms.Commissions}");
+            }
+
+            // (e) SellFeePerUnit negativ => cotatie invalida (ca in Core); zero este valid.
+            {
+                var x = Quote(T0 + 1000, 1.1030m, 1.1033m); x.SellFeePerUnit = -0.00001m;
+                var c = Base("SFN", "CURRENT_MONETARY_SOURCE_UNKNOWN", 1);
+                Check(!Engine.Valid(x), "SELLFEE_NEGATIVE_QUOTE_INVALID");
+                Check(Engine.Value(c, c.Units, x, 0m) is null, "SELLFEE_NEGATIVE_EXIT_UNVALUED");
+                var cn = Base("SFN2", "CURRENT_MONETARY_SOURCE_UNKNOWN", -1); cn.EntryQuote.SellFeePerUnit = -1m;
+                Check(Engine.Value(cn, cn.Units, Quote(T0 + 1000, 1.0970m, 1.0973m), 0m) is null, "SELLFEE_NEGATIVE_ENTRY_UNVALUED");
+                var z = Quote(T0 + 1000, 1.1030m, 1.1033m); z.SellFeePerUnit = 0m;
+                Check(Engine.Valid(z), "SELLFEE_ZERO_VALID");
+                var mz = Engine.Value(c, c.Units, z, 0m)!;
+                Check(mz.Commissions == 0m, $"SELLFEE_ZERO_LONG_EXIT_FREE cm={mz.Commissions}");
+            }
+
+            // (f) propagarea prin copia lq din SCENARIO (STOP/TARGET, nu TERMINAL), long si short.
+            {
+                var c = Base("SFLQ", "FORECAST_MONETARY_TARGET_REACHED", 1);
+                c.EntryQuote.FeePerUnit = 0.00003m;
+                c.M15 = new() { B15(T0, 1.1000m, 1.1020m, 1.0995m, 1.1015m), B15(T0 + 900000, 1.1015m, 1.1055m, 1.1010m, 1.1050m) };
+                var tq = Quote(T0 + 900000, 1.1050m, 1.1052m); tq.FeePerUnit = 0.00003m; tq.SellFeePerUnit = 0.0001m;
+                c.Quotes = new() { Quote(T0, 1.1000m, 1.1002m), tq }; // fara cotatie valida ulterioara: tq invalid => nicio referinta => nevaluat
+                var s = Engine.Scenario(c);
+                Check(s.ExitCause == "SCENARIO_TARGET" && Math.Abs(s.Money.Commissions - 0.13m) <= Program.Tol, $"SELLFEE_SCENARIO_LQ_COPY_LONG {s.ExitCause} cm={s.Money.Commissions}");
+
+                var d = Base("SFLQS", "CURRENT_MONETARY_SOURCE_UNKNOWN", -1);
+                d.EntryQuote.FeePerUnit = 0.00003m; d.EntryQuote.SellFeePerUnit = 0.0001m;
+                d.M15 = new() { B15(T0, 1.1000m, 1.1005m, 1.0945m, 1.0950m) };
+                var dq = Quote(T0 + 300000, 1.0948m, 1.0950m); dq.FeePerUnit = 0.00003m; dq.SellFeePerUnit = 0.0005m;
+                dq.At = T0; // cotatia de referinta a nivelului = prima cotatie valida >= inceputul barei de iesire (T0)
+                d.Quotes = new() { dq, Quote(T0 + 300000, 1.0948m, 1.0950m), Quote(T0 + 3600000, 1.0960m, 1.0962m) };
+                var s2 = Engine.Scenario(d);
+                Check(s2.ExitCause == "SCENARIO_TARGET" && Math.Abs(s2.Money.Commissions - 0.13m) <= Program.Tol, $"SELLFEE_SCENARIO_LQ_SHORT_ENTRY {s2.ExitCause} cm={s2.Money.Commissions}");
+
+                // negativ pe cotatia de referinta a nivelului => lq invalid => nevaluat
+                tq.SellFeePerUnit = -0.0001m;
+                var s3 = Engine.Scenario(c);
+                Check(s3.Censored && s3.ExitCause.EndsWith("_UNVALUED"), "SELLFEE_SCENARIO_LQ_NEGATIVE_UNVALUED " + s3.ExitCause);
+                tq.SellFeePerUnit = 0.0001m;
+
+                // telemetrie PRESENT si ID-uri afectate
+                AddManaged(c, tq, "FORECAST_MONETARY_TARGET_REACHED");
+                AddManaged(d, dq, "CURRENT_MONETARY_SOURCE_UNKNOWN");
+                var res = Analysis.Run(new Input { Schema = "mxm.e513.replay-input.v1", Cycles = { c, d } }, expectRealCohort: false);
+                var blk = res["sellFeeInput"]!;
+                Check((string)Prop(blk, "sellFeeInput")! == "PRESENT" && (int)Prop(blk, "quotesWithSellFeePresent")! == 3, "SELLFEE_TELEMETRY_PRESENT " + Prop(blk, "quotesWithSellFeePresent"));
+            }
+        }
+
         Console.WriteLine($"SELFTEST passes={passes} fails={fails}");
         return fails == 0 ? 0 : 1;
     }

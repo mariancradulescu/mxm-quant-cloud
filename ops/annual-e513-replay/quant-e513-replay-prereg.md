@@ -308,3 +308,39 @@ H0/H1 (§3), metricile (§4), brațele (SCENARIO primar; PRODUCTION_LIKE secunda
 |---|---|---|
 | v5 (A4) | `21e92af756d6432a77289580385575a7f06577ccac48b37ece24379efcdab05b` | §13. Copie: `/workspace/mxm-work/mqr75-e513/quant-e513-replay-prereg.v5-21e92af7.md`. |
 | v6 (A5) | sha256-ul acestui fișier, raportat separat | §14: marcaj protecție globală, manifest nou, regula M1. v5 prefix neschimbat. |
+
+---
+
+## 15. Amendament A6 — comisionul pe latura sell, SellFeePerUnit (m5) (2026-12-31 ~15:05 EET)
+
+- Origine: review QUANT PR #1304 ab5885bc, minor m5: `to_q` mapează `FeePerUnit = ExitFeePerUnit`, iar harness-ul nu transmitea `SellFeePerUnit`. m5 este remediat de QUANT în harness.
+- Stare: **PREREGISTRAT, NERULAT.** Scris înainte de orice rulare pe date reale. Regula #0: `/workspace/mxm-work/OWNER_SUSPEND.lock` absent la scriere (reluare OWNER t286u, 2026-12-31 14:52 EET).
+- v6 (A5, sha256 `8686c3556fccb090197aa51f030ab6975863859fcc7b7c0c6cd5793cbae98365`) este păstrată ca prefix neschimbat și ca copie la `/workspace/mxm-work/mqr75-e513/m5-resume/quant-e513-replay-prereg.v6-8686c355.md`.
+- H0/H1, metrica primară, criteriul §5, placebo-ul, toleranța, bootstrap-ul, brațele și A2/A3/A4/A5 rămân neschimbate.
+
+### 15.1 Regula Core
+- `NativeFundedLedger.Fee` (NativeFundedLedger.cs L153–154): pe latura sell (`executionSide < 0`) se aplică `SellFeePerUnit ?? ExitFeePerUnit`; pe latura buy se aplică `ExitFeePerUnit`. `max(..., ExitFeeFloor)` se aplică pe ambele laturi.
+- `LedgerQuote.HasExecutableMonetaryOperands` (L20): `SellFeePerUnit < 0` face cotația invalidă.
+- Execuții pe latura sell: ieșirea unui long și intrarea unui short.
+
+### 15.2 Input și comportament harness
+- Câmp nou, opțional, pe fiecare cotație (EntryQuote, Quotes[]): `SellFeePerUnit` (decimal sau null).
+- Absent/null ⇒ fallback `ExitFeePerUnit` (= FeePerUnit), identic cu Core. Un input fără câmp trebuie să dea rezultate bit-identice cu harness-ul m4 (manifest `4e6d4193…`), cu excepția blocului nou de telemetrie.
+- `SellFeePerUnit < 0` ⇒ cotație invalidă (aceleași consecințe ca orice cotație invalidă: sărită de FirstValid/LastValid sau ieșire nevaluată). Zero este valid.
+- `Engine.ToLedger` transmite câmpul către `LedgerQuote`; copia lq din SCENARIO (STOP/TARGET la nivelul de ieșire) îl păstrează.
+- Telemetrie `sellFeeInput` în output: PRESENT/ABSENT, numărul de cotații cu câmpul prezent și cu valoare negativă, lista ID-urilor cu latura sell (LONG_EXIT / SHORT_ENTRY) și cotația de ieșire folosită de fiecare braț contrafactual pentru long. Telemetrie de input; nu modifică NET-ul, verdictul primar sau H0. Absența câmpului nu este eroare.
+- Dacă extractorul din custodie nu emite `SellFeePerUnit`, rezultatul este cel m4 și telemetria raportează ABSENT. Numărul `sellFeeDiffersFromExitFee` din job rămâne de verificat în custodie; dacă este > 0 și câmpul lipsește, costul pe latura sell poate diferi de Core, iar acest lucru se raportează.
+
+### 15.3 Verificare (sintetică)
+- Build Release: 0 warning, 0 erori.
+- Self-test: 69 PASS, 0 FAIL (45 anterioare + 24 noi SELLFEE_*), inclusiv bit-identitatea cu m4 (eae13b0f… fără GP, 29fd9910… cu GP).
+- Mutanți manuali: (A) ToLedger nu transmite SellFeePerUnit ⇒ 7 FAIL; (B) copia lq din SCENARIO pierde SellFeePerUnit ⇒ 1 FAIL. Ambii uciși.
+
+### 15.4 Manifest
+- Noul manifest: `/workspace/mxm-work/mqr75-e513/replay/MANIFEST.sha256`, sha256 `2e045accb8a9488b3d580862e059efc87ba8e95f999a5511f7dd44a9603dd87b`. Înlocuiește `4e6d4193…`.
+
+## Istoric amendamente (continuare)
+| Versiune | sha256 | Conținut |
+|---|---|---|
+| v6 (A5) | `8686c3556fccb090197aa51f030ab6975863859fcc7b7c0c6cd5793cbae98365` | §14: marcaj protecție globală, manifest nou, regula M1. Copie: `/workspace/mxm-work/mqr75-e513/m5-resume/quant-e513-replay-prereg.v6-8686c355.md`. |
+| v7 (A6) | sha256-ul acestui fișier, raportat separat | §15: SellFeePerUnit pe latura sell (m5), manifest nou. v6 prefix neschimbat. |

@@ -6,9 +6,11 @@ public static class Engine
 {
     public static LedgerQuote ToLedger(Q q, string symbol) =>
         new(symbol, q.At, q.Bid, q.Ask, q.EurCredit, q.EurDebit, q.FeePerUnit, q.FeeFloor, 0m)
-        { LiquidationSlippagePerSide = q.SlippagePerSide };
+        { LiquidationSlippagePerSide = q.SlippagePerSide, SellFeePerUnit = q.SellFeePerUnit };
 
-    public static bool Valid(Q q) => q.Bid > 0m && q.Ask >= q.Bid && q.FxValid && q.EurCredit > 0m && q.EurDebit >= q.EurCredit;
+    // m5 / A6: SellFeePerUnit < 0 => cotatie invalida, ca in LedgerQuote.HasExecutableMonetaryOperands (NativeFundedLedger.cs L20).
+    public static bool Valid(Q q) => q.Bid > 0m && q.Ask >= q.Bid && q.FxValid && q.EurCredit > 0m && q.EurDebit >= q.EurCredit
+        && q.SellFeePerUnit is not < 0m;
 
     public static decimal EntryPrice(Cycle c) =>
         c.EntryPrice ?? NativeExecutableEconomics.EntryPrice(ToLedger(c.EntryQuote, c.Symbol), c.Side, c.EntryQuote.SlippagePerSide);
@@ -138,7 +140,8 @@ public static class Engine
         {
             decimal spread = q.Ask - q.Bid;
             var lq = new Q { At = q.At, Bid = levelBid, Ask = levelBid + spread, EurCredit = q.EurCredit, EurDebit = q.EurDebit,
-                FeePerUnit = q.FeePerUnit, FeeFloor = q.FeeFloor, SlippagePerSide = q.SlippagePerSide, FxValid = q.FxValid };
+                FeePerUnit = q.FeePerUnit, FeeFloor = q.FeeFloor, SlippagePerSide = q.SlippagePerSide, FxValid = q.FxValid,
+                SellFeePerUnit = q.SellFeePerUnit };
             r.LevelBid = levelBid;
             m = Value(c, c.Units, lq, 0m);
         }

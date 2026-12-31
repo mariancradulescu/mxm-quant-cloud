@@ -57,11 +57,12 @@ class PinnedBindingTests(unittest.TestCase):
         self.assertEqual(e513.BINDING_SHA256, "4f82585d554ee137f1cbd81853470e13fd367bf0da26442254e2c7af6d4a1d89")
         self.assertEqual(e513.EXPECTED_FILES["annual-ticks.bin.gz"],
                          "58be284042a78db9e50692d40fce862b8616b45532b7cb76550b5e6c9d40d306")
-        self.assertEqual(e513.PREREG_SHA256, "8686c3556fccb090197aa51f030ab6975863859fcc7b7c0c6cd5793cbae98365")  # v6 (A5)
+        self.assertEqual(e513.PREREG_SHA256, "bc60b908010635e67ef58bf9b2b1d6ad6b8522a5836024b71b72a60947313e12")  # v7 (A6)
         self.assertEqual(e513.PREREG_HISTORY["v5"][:8], "21e92af7")
+        self.assertEqual(e513.PREREG_HISTORY["v6"][:8], "8686c355")
         e513.verify_prereg(ROOT)
         e513.verify_harness(ROOT)
-        self.assertEqual(e513.HARNESS_MANIFEST_SHA256, "4e6d4193bcf7e156ba336816d3e2f458d613086e49837b926e8bc621a699ea69")
+        self.assertEqual(e513.HARNESS_MANIFEST_SHA256, "2e045accb8a9488b3d580862e059efc87ba8e95f999a5511f7dd44a9603dd87b")
 
     def test_binding_copy_tamper_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
@@ -832,20 +833,46 @@ class StopTickAndSellFeeTests(unittest.TestCase):
         self.assertTrue(row["Bid"] > 0 and row["Ask"] >= row["Bid"])
         self.assertEqual(info["rowsAdded"], 1)
 
-    def test_vendored_harness_has_no_sell_fee_input_so_it_is_declared_not_passed(self):
+    def test_vendored_harness_accepts_sell_fee_and_it_is_passed_unchanged(self):
         from research import e513_extract as x
-        self.assertFalse(x.harness_accepts_sell_fee(ROOT))
+        self.assertTrue(x.harness_accepts_sell_fee(ROOT))                  # manifest 2e045acc (A6)
         q = _q(at=10)
         q["SellFeePerUnit"] = "0.00009"
-        self.assertNotIn("SellFeePerUnit", x.to_q(q))
+        self.assertEqual(x.to_q(q, sell_fee=True)["SellFeePerUnit"], Decimal("0.00009"))
+        self.assertNotIn("SellFeePerUnit", x.to_q(_q(at=10), sell_fee=True))   # absent source => null in the harness
+        q["SellFeePerUnit"] = None
+        self.assertNotIn("SellFeePerUnit", x.to_q(q, sell_fee=True))           # never invented
         with tempfile.TemporaryDirectory() as td:
             d = Path(td) / "research" / "E513Replay"
             d.mkdir(parents=True)
             src = (ROOT / "research" / "E513Replay" / "Program.cs").read_text()
-            d.joinpath("Program.cs").write_text(src.replace("public decimal FeePerUnit { get; set; }",
-                                                            "public decimal FeePerUnit { get; set; }\n    public decimal? SellFeePerUnit { get; set; }", 1))
-            self.assertTrue(x.harness_accepts_sell_fee(Path(td)))
-        self.assertEqual(x.to_q(q, sell_fee=True)["SellFeePerUnit"], Decimal("0.00009"))
+            d.joinpath("Program.cs").write_text(re.sub(r"\n[^\n]*public decimal\? SellFeePerUnit \{ get; set; \}", "", src, count=1))
+            self.assertFalse(x.harness_accepts_sell_fee(Path(td)))
+
+    def test_sell_side_exit_uses_sell_fee_when_present_and_exit_fee_when_absent(self):
+        """Long cycle: exits are sell executions. Rows whose captured quote carries SellFeePerUnit pass it to Q (Core:
+        SellFeePerUnit ?? ExitFeePerUnit); rows without it carry no field, so the harness uses ExitFeePerUnit."""
+        import json
+        from research import e513_extract as x
+        t = ReplayInputAssemblyTests()
+        rr = t._rerun()
+        known = [row for row in rr["capture"]["Quotes"] if row["Known"]]
+        known[1]["Quote"] = dict(known[1]["Quote"], SellFeePerUnit="0.00009")     # At=30 has a sell fee; 10 and 50 do not
+        c, st = t._cycle(), {}
+        x.attach_rerun([c], rr, st, sell_fee=True)
+        by_at = {q["At"]: q for q in c["Quotes"]}
+        self.assertEqual(by_at[30]["SellFeePerUnit"], Decimal("0.00009"))
+        self.assertEqual(by_at[30]["FeePerUnit"], Decimal("0.00003"))           # ExitFeePerUnit kept for the buy side
+        self.assertNotIn("SellFeePerUnit", by_at[50])
+        self.assertNotIn("SellFeePerUnit", c["EntryQuote"])                      # long entry = buy side
+        with tempfile.TemporaryDirectory() as td:
+            pth = Path(td) / "in.json"
+            x.write_replay_input(pth, [dict(c, M15=[], H1=[])], {}, 1320)
+            doc = json.loads(pth.read_text(), parse_float=Decimal)
+        q = {r["At"]: r for r in doc["Cycles"][0]["Quotes"]}
+        self.assertEqual(q[30]["SellFeePerUnit"], Decimal("0.00009"))
+        self.assertNotIn("SellFeePerUnit", q[50])
+        self.assertEqual(st["_sellFeeIds"], {"P00100"})
 
     def test_sell_side_fee_differences_are_counted_per_side(self):
         from research import e513_extract as x
@@ -863,6 +890,7 @@ class StopTickAndSellFeeTests(unittest.TestCase):
 class ResultUploadGuardTests(unittest.TestCase):
     def _body(self):
         return {"intrabarAmbiguity": {}, "rollover": {}, "provenance": {}, "globalProtection": {"status": "OK", "count": 0},
+                "sellFeeInput": {"status": "OK", "quotesWithSellFeePresent": 1, "perId": [{"sellFeePerUnit": 0.00009}]},
                 "perId": [{"id": "P1", "globalProtectionWouldClose": {"status": "OK", "wouldClose": False}}]}
 
     def test_a5_blocks_pass_and_input_structures_are_blocked(self):

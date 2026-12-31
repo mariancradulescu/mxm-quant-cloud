@@ -242,6 +242,7 @@ public static class Analysis
             ["intrabarAmbiguity"] = AmbiguityBlock(rows, primary, gapPrimary),
             ["rollover"] = RolloverBlock(rows, primary, gapPrimary, input),
             ["globalProtection"] = GlobalBlock(rows, primary, gapPrimary, input),
+            ["sellFeeInput"] = SellFeeBlock(cycles),
             ["productionLikeSecondaryDescriptive"] = new
             {
                 label = ProductionLikeLabel,
@@ -254,6 +255,52 @@ public static class Analysis
                 bootstrapCycles95GapProd = new { lo = gapProdCi.lo, hi = gapProdCi.hi },
             },
             ["perId"] = rows,
+        };
+    }
+
+    // m5 / A6: telemetrie de input pentru SellFeePerUnit. Absenta campului NU este eroare: fallback ExitFeePerUnit, identic cu Core.
+    // "Afectat de latura sell" = ciclul are o executie sell: iesirea unui long sau intrarea unui short (executionSide < 0 in NativeFundedLedger.Fee).
+    // Pentru fiecare brat contrafactual se raporteaza cotatia de iesire folosita si daca aceasta poarta SellFeePerUnit.
+    static object SellFeeBlock(List<Cycle> cycles)
+    {
+        var quotes = cycles.SelectMany(c => c.Quotes.Prepend(c.EntryQuote)).ToList();
+        int present = quotes.Count(q => q.SellFeePerUnit is not null);
+        int negative = quotes.Count(q => q.SellFeePerUnit is < 0m);
+        var ids = new List<object>();
+        foreach (var c in cycles)
+        {
+            var scen = Engine.Scenario(c);
+            var scenTf = Engine.Scenario(c, targetFirst: true);
+            var prod = Engine.ProductionLike(c);
+            object ExitInfo(ArmResult a)
+            {
+                Q? xq = a.ExitAt is long t ? c.Quotes.FirstOrDefault(q => q.At == t) : null;
+                return new { exitAt = a.ExitAt, exitCause = a.ExitCause, sellFeePresent = xq?.SellFeePerUnit is not null, sellFeePerUnit = xq?.SellFeePerUnit };
+            }
+            ids.Add(new
+            {
+                id = c.Id,
+                side = c.Side,
+                sellLeg = c.Side > 0 ? "LONG_EXIT" : "SHORT_ENTRY",
+                entrySellFeePresent = c.Side < 0 && c.EntryQuote.SellFeePerUnit is not null,
+                entrySellFeePerUnit = c.Side < 0 ? c.EntryQuote.SellFeePerUnit : null,
+                scenario = c.Side > 0 ? ExitInfo(scen) : null,
+                scenarioTargetFirst = c.Side > 0 ? ExitInfo(scenTf) : null,
+                productionLike = c.Side > 0 ? ExitInfo(prod) : null,
+            });
+        }
+        return new
+        {
+            sellFeeInput = present > 0 ? "PRESENT" : "ABSENT",
+            status = present > 0 ? "OK" : "SELL_FEE_INPUT_ABSENT (fallback ExitFeePerUnit, identic cu Core)",
+            quotesTotal = quotes.Count,
+            quotesWithSellFeePresent = present,
+            quotesWithNegativeSellFee = negative,
+            rule = "NativeFundedLedger.Fee: latura sell (executionSide<0) foloseste SellFeePerUnit ?? ExitFeePerUnit; latura buy foloseste ExitFeePerUnit. Floor-ul ExitFeeFloor se aplica pe ambele laturi. SellFeePerUnit<0 => cotatie invalida.",
+            affectedRule = "executii pe latura sell: iesirile long (SCENARIO, SCENARIO target-first, PRODUCTION_LIKE) si intrarile short",
+            affectedCount = ids.Count,
+            affectedIds = ids,
+            note = "Telemetrie de input. Nu modifica NET-ul, verdictul primar sau H0.",
         };
     }
 

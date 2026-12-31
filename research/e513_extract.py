@@ -382,11 +382,11 @@ def global_protection_events(cap: dict, cycles: list[dict]) -> tuple[list | None
 
 
 def harness_accepts_sell_fee(repo: Path) -> bool:
-    """m5: True only if the vendored harness input class Q declares SellFeePerUnit (it does not at manifest 4e6d4193)."""
+    """m5 / A6: True iff the vendored harness input class Q declares SellFeePerUnit (it does from manifest 2e045acc; 4e6d4193 did not)."""
     import re
     src = (repo / "research" / "E513Replay" / "Program.cs").read_text(encoding="utf-8")
     m = re.search(r"public sealed class Q\s*\{(.*?)\n\}", src, re.S)
-    return bool(m and re.search(r"\bSellFeePerUnit\b", m.group(1)))
+    return bool(m and re.search(r"public\s+decimal\??\s+SellFeePerUnit\s*\{\s*get;\s*set;\s*\}", m.group(1)))
 
 
 def gates() -> list[dict]:
@@ -545,10 +545,14 @@ def extract(repo: Path, inputs: Path, evdir: Path, out_json: Path, status_path: 
         sell_ids = sorted(status.pop("_sellFeeIds", set()))
         status["sellFee"] = {"harnessAcceptsSellFeePerUnit": sell_fee, "passedToHarness": sell_fee,
                              "idsWhereSellSideFeeDiffersFromExitFee": sell_ids, "count": len(sell_ids),
-                             "note": "Mxm.Core NativeFundedLedger.Fee uses SellFeePerUnit ?? ExitFeePerUnit on sell executions; "
-                                     "the vendored harness Q has no SellFeePerUnit (Engine.ToLedger sets none), so for these IDs "
-                                     "its commissions use ExitFeePerUnit on the sell side (declared fidelity limitation, m5)"
-                                     if not sell_fee else "SellFeePerUnit emitted on every captured quote row"}
+                             "quoteRowsWithSellFee": sum(1 for c in cycles for q in [c["EntryQuote"]] + c["Quotes"]
+                                                         if q.get("SellFeePerUnit") is not None),
+                             "note": "A6: SellFeePerUnit is copied unchanged from the captured env.Quote / sealed OPEN_FILL "
+                                     "LedgerQuote into Q.SellFeePerUnit; where the source field is absent it stays null and the "
+                                     "harness falls back to ExitFeePerUnit (SELL_FEE_INPUT_ABSENT), identical to Core. Nothing is "
+                                     "invented." if sell_fee else
+                                     "the vendored harness Q has no SellFeePerUnit: sell-side commissions use ExitFeePerUnit "
+                                     "(fidelity limitation)"}
         vol = volume_terms(inputs / "terms.json", set(symbols))
         for c in cycles:
             c["MinVolumeUnits"], c["VolumeStepUnits"] = vol[c["Symbol"]]
