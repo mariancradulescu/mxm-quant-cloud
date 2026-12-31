@@ -82,7 +82,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
-        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false)
+        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false, bool brokerHistoryFields = false)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -110,6 +110,13 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                     var closeT = d.TimestampUtcMs; // Replay exit timestamp of a next-open fill is the fill-bar open = broker ClosingTime
                     if (historyClosing && dropBeforeFillId is not null && cyc is not null && cyc.PositionId == dropBeforeFillId && cyc.ExitTimeUtcMs == dropAtTs && dropClosingTimeMs is long dct)
                         closeT = dct;
+                    // brokerHistoryFields (#501 root-cause, class b): the broker History a cBot reads, mirrored exactly as the IA-CP-i2
+                    // parity harness does (Gate1IaCpI2IntrabarPeakChecks): execution instant = bar close (Replay stamps the bar open) and
+                    // side / volume / entry time / entry and closing price of the closed cycle. Without them a deal closed AT the bar close
+                    // (e.g. HORIZON_EXIT at the close mark) cannot enter the Cloud simultaneous intrabar peak that Replay observes.
+                    if (brokerHistoryFields)
+                        return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + HourMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
+                            EntryTimeUtcMs: cyc?.EntryTimeUtcMs, EntryPrice: cyc?.EntryPrice, ClosingPrice: cyc?.ExitPrice, Direction: cyc?.Direction, VolumeUnits: cyc?.VolumeUnits);
                     return new CloudBrokerDealRaw(d.DealId + 1, closeT, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
                         EntryTimeUtcMs: historyClosing && !omitClosingEvidence && cyc is not null ? cyc.EntryTimeUtcMs : null);
                 }).ToList();
@@ -194,7 +201,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
         // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
         // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
-        var cloud = RunCloud(fx, intrabarRangeObserved: true);
+        var cloud = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true);
         return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
     }
 
