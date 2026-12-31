@@ -494,6 +494,62 @@ class Suppression(unittest.TestCase):
         self.assertEqual(m["inputs"]["H1"], {"rows": 2, "symbols": 2, "minOpenMs": 3, "maxOpenMs": 9})
 
 
+class PublicProjection(unittest.TestCase):
+    """AUDITOR M-A / DIRECTOR M-10: every sealed item of the internal document is removed (or neutralized) by the projection."""
+    @staticmethod
+    def internal():
+        cost_rt = {k: 1.0 for k in ("spreadP50Bps", "spreadP90Bps", "commRtBps", "slipRtBps", "crt50Bps", "crt90Bps", "slipRtBpsCore",
+                                    "crt50BpsCore", "crt90BpsCore", "spreadTimeFracGt25Bps", "spreadTimeFracGt50Bps")}
+        cost_rt.update(commSource="CORE_NATIVE_BROKER_COSTS_MIN_LOT_ANNUAL_REF", slipSource="S", slipSourceCore="C")
+        cell = {"symbols": ["X"], "passesMinLot": {"X": {"default": True}}, "byPeriod": {}, "minPairN": 200}
+        return {
+            "symbols": {"X": {"termsStatus": "COMMISSION_FLOOR_ONLY", "economics": {"swap": {"status": "SWAP_FREE_ACCT"}, "marginPerUnitEur": 1.0},
+                              "passesMinLot": {"default": True}, "passesMinLotByH": {"H1": True}, "tierStatus": "LEVERAGE_TIERS_NOT_COLLECTED",
+                              "costThresholds": {"crt50": 1.0}, "costRt": cost_rt, "coverage": {"days": 1}}},
+            "records": [{"symbol": "X", "fracAbsRetGtKxCostRt": {}, "swapPerNight": {"long": 0.1}, "volumes": {}, "volumesAtMarginPctOf300": {},
+                         "passesMinLot": {"default": True},
+                         "costRtBps": {"spread": 1.0, "commission": 2.0, "slippage": 0.5, "total": 3.5, "slippageCore": 0.6, "totalCore": 3.6}}],
+            "rules": {"passesMinLot": {"maxMarginEur": 150}, "marginPctOf300": [10], "ddEffFloorFractions": [0.1], "minPairN": 200},
+            "provenance": {"coreSources": {"commission": "src/Mxm.Core/A.cs", "swap": "src/Mxm.Core/B.cs", "minLotLimits": "src/Mxm.Core/C.cs",
+                                           "tierConversion": "src/Mxm.Cloud/D.cs", "gapFloor": "src/Mxm.Core/E.cs"},
+                           "declaredDivergences": ["LEVERAGE_TIERS_NOT_COLLECTED_LINEAR_MARGIN_D13", "PASSES_MIN_LOT_SYMBOL_LEVEL_H1_1SIGMA",
+                                                   "DD_BLOCAJ_CORE_A2", "TIER_CONVERSION_REPLICA", "FX_QUARTERLY_REFERENCE_MID_NOT_CAUSAL_BID_ASK"]},
+            "correlation": {"universe": "PASSES_MIN_LOT_DEFAULT_OR_EXPC1", "minPairN": 200, "H1": copy.deepcopy(cell)},
+            "correlationAllSymbols": {"universe": "ALL_SYMBOLS_LABELLED_SECONDARY", "minPairN": 200, "H1": copy.deepcopy(cell)},
+            "gapsToFill": [{"code": "ECONOMICS_UNAVAILABLE_COMMISSION_MISSING", "symbol": "X"}, {"code": "COVERAGE_INCOMPLETE", "symbol": "X"}],
+            "barDivergence": {"symbols": {"X": {"tf": {"H1": {"cost": {"core": {"n": 1}}, "counts": {"n": 1}}}}},
+                              "errors": [{"code": "COMMISSION_USD_FX_UNAVAILABLE"}, {"code": "BAR_GAP"}]},
+        }
+
+    def test_projection_removes_every_sealed_item(self):
+        doc = self.internal()
+        self.assertTrue(r0.sealed_hits(doc))
+        r0.public_projection(doc)
+        self.assertEqual(r0.sealed_hits(doc), [])
+        blk = doc["symbols"]["X"]
+        self.assertEqual(set(blk), {"termsStatus", "costRt", "coverage"})
+        self.assertEqual(blk["termsStatus"], "CAPTURED")
+        self.assertEqual(set(blk["costRt"]), set(r0.COST_RT_PUBLIC))
+        self.assertEqual(doc["records"][0], {"symbol": "X", "costRtBps": {"spread": 1.0, "slippage": 0.5, "slippageCore": 0.6}})
+        self.assertEqual(doc["rules"], {"minPairN": 200})
+        self.assertEqual(doc["provenance"]["coreSources"], {"gapFloor": "src/Mxm.Core/E.cs"})
+        self.assertEqual(doc["provenance"]["declaredDivergences"], ["FX_QUARTERLY_REFERENCE_MID_NOT_CAUSAL_BID_ASK", r0.SEALED_POLICY_LABEL])
+        self.assertNotIn("correlationAllSymbols", doc)
+        self.assertEqual(doc["correlation"], {"universe": "ALL_SYMBOLS", "minPairN": 200, "H1": {"symbols": ["X"], "byPeriod": {}, "minPairN": 200}})
+        self.assertEqual(doc["gapsToFill"], [{"code": "COVERAGE_INCOMPLETE", "symbol": "X"}])
+        self.assertEqual(doc["barDivergence"]["symbols"]["X"]["tf"]["H1"], {"counts": {"n": 1}})
+        self.assertEqual(doc["barDivergence"]["errors"], [{"code": "BAR_GAP"}])
+
+    def test_evaluate_projects_before_finalize_and_write(self):
+        """The projection runs inside evaluate between the barDivergence merge and finalize/validate/write."""
+        import inspect
+        src = inspect.getsource(r0.evaluate)
+        i_bd, i_pp = src.index('doc["barDivergence"] = bar_divergence('), src.index("    public_projection(doc)")
+        self.assertLess(i_bd, i_pp)
+        self.assertLess(i_pp, src.index("finalize(doc,"))
+        self.assertLess(i_pp, src.index("write_json(agg_tmp, doc)"))
+
+
 class PlanPinsAndManifest(unittest.TestCase):
     @staticmethod
     def metadata():
