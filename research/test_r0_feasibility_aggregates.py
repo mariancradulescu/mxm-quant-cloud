@@ -1,0 +1,279 @@
+"""R0 feasibility aggregates (D31+D06+D32) + D31 barDivergence Level 1 witnesses. SYNTHETIC data only, no network.
+
+Run from the repository root with dotnet 10 on PATH, after building research/R0Aggregates (Release):
+    python -m unittest research.test_r0_feasibility_aggregates -v
+"""
+from __future__ import annotations
+
+import copy
+import csv
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from research import r0_feasibility_aggregates as r0  # noqa: E402
+from research import mxm_wave2_custody_eval as ev  # noqa: E402
+from research import test_mxm_wave2_hooks as T  # noqa: E402
+
+# research/fixtures/d31_bar_divergence_expected_synthetic_seed11.json was produced by CTRADER on
+# gen_records(days=70, seed=11) -> aggregate_ticks; these are the fixture digests recorded next to it (fixture_meta.json).
+FIXTURE_H1_SHA = "5e92730aa442b42d6cee4d3bf460a056f7281ee2a6040dc07d40295cf2f7ed3f"
+FIXTURE_M5_SHA = "1ddde2d2b2073e21cc7d7bd0bcb5ebb1a85f06b8c92cefa08a245aa9ef84ae17"
+FIXTURE_TERMS_SHA = "ade0ae94e3e46be857c804873621dc65916671dc1922b9544c9ac3f7cc337eef"
+FIXTURE_DAYS, FIXTURE_SEED = 70, 11
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def tool(*args) -> subprocess.CompletedProcess:
+    return subprocess.run(["dotnet", str(r0.TOOL_DLL), *args], capture_output=True, text=True, timeout=1800)
+
+
+def strip_spread(src: Path, dst: Path) -> None:
+    with open(src, newline="") as f, open(dst, "w", newline="") as g:
+        rd = csv.reader(f)
+        hdr = next(rd)
+        assert hdr[-2:] == ["spread_mean_bps", "spread_max_bps"], hdr
+        g.write(",".join(hdr[:-2]) + "\n")
+        for row in rd:
+            g.write(",".join(row[:-2]) + "\n")
+
+
+class SyntheticFixture:
+    _dir = None
+
+    @classmethod
+    def get(cls) -> Path:
+        if cls._dir is None:
+            d = Path(tempfile.mkdtemp(prefix="r0-d31-fixture-"))
+            T.write_ticks(d / "ticks.bin.gz", T.gen_records(days=FIXTURE_DAYS, seed=FIXTURE_SEED))
+            ev.aggregate_ticks([d / "ticks.bin.gz"], T.SY, d / "h1.csv", d / "m5.csv")
+            T.norm_file(d / "terms.json", T.custody_terms())
+            cls._dir = d
+        return cls._dir
+
+
+class CSharpTool(unittest.TestCase):
+    def test_selftest(self):
+        p = tool("--selftest")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("R0_SELFTEST_OK", p.stdout)
+
+    def test_bar_parity_gate_and_negative(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            T.write_ticks(td / "t.bin.gz", T.gen_records(days=3, seed=5))
+            res = r0.bar_parity(td / "t.bin.gz", list(T.SY), td)
+            self.assertEqual(res["status"], "IDENTICAL", res)
+            a, b = td / "a.csv", td / "b.csv"
+            a.write_text("x\ny\nz\n")
+            b.write_text("x\ny\nZ\n")
+            self.assertEqual(r0.first_diff_line(a, b), 3)
+            b.write_text("x\ny\n")
+            self.assertEqual(r0.first_diff_line(a, b), 3)
+            self.assertEqual(r0.first_diff_line(a, a), -1)
+
+    def test_bar_parity_mismatch_is_reported(self):
+        from unittest import mock
+        real = ev.aggregate_ticks
+
+        def skewed(files, syms, h1, m5):
+            real(files, syms, h1, m5)
+            lines = Path(h1).read_bytes().splitlines(keepends=True)
+            lines[5] = lines[5].replace(b",", b";", 1)
+            Path(h1).write_bytes(b"".join(lines))
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(ev, "aggregate_ticks", skewed):
+            td = Path(td)
+            T.write_ticks(td / "t.bin.gz", T.gen_records(days=2, seed=3))
+            res = r0.bar_parity(td / "t.bin.gz", list(T.SY), td)
+            self.assertEqual((res["status"], res["h1FirstDiffLine"], res["m5FirstDiffLine"]), ("MISMATCH", 6, -1), res)
+
+    def test_unknown_mode_is_usage(self):
+        self.assertEqual(tool("nope").returncode, 64)
+
+
+class D31Reference(unittest.TestCase):
+    def test_vendored_reference_hashes(self):
+        self.assertEqual(sha(r0.REFERENCE_MODULE), r0.REFERENCE_SHA256)
+        self.assertEqual(sha(r0.EXPECTED_SYNTHETIC), r0.EXPECTED_SYNTHETIC_SHA256)
+
+    def test_reference_hash_guard(self):
+        from unittest import mock
+        with mock.patch.object(r0, "REFERENCE_SHA256", "0" * 64), self.assertRaises(SystemExit):
+            r0._reference()
+
+    def test_fixture_is_ctrader_fixture(self):
+        d = SyntheticFixture.get()
+        self.assertEqual((sha(d / "h1.csv"), sha(d / "m5.csv"), sha(d / "terms.json")), (FIXTURE_H1_SHA, FIXTURE_M5_SHA, FIXTURE_TERMS_SHA))
+
+    def test_core_port_bars_reproduce_expected_synthetic_exactly(self):
+        """The job path (Core-port C# aggregation -> DivergenceEmitter -> per-symbol vendored reference -> merge) must equal
+        CTRADER's expected_synthetic.json exactly (Decimal strings), with the intrabar tick spread columns removed because the
+        expected file was produced without them. Includes one shuffled re-run (shuffle invariance of this section)."""
+        d = SyntheticFixture.get()
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            emit, stripped = td / "emit", td / "stripped"
+            p = tool("divergence-csv", "--ticks", str(d / "ticks.bin.gz"), "--symbols", ",".join(T.SY), "--from", str(r0.DEV_FROM_MS),
+                     "--to", str(r0.DEV_UNTIL_MS), "--terms", str(d / "terms.json"), "--out-dir", str(emit))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            stripped.mkdir()
+            for f in emit.glob("*-*.csv"):
+                strip_spread(f, stripped / f.name)
+            jobs = [(str(stripped / (s + "-H1.csv")), str(stripped / (s + "-M5.csv")), str(d / "terms.json"), None, list(T.SY), i == 0)
+                    for i, s in enumerate(sorted(T.SY))]
+            import concurrent.futures as cf
+            with cf.ProcessPoolExecutor() as ex:
+                outs = list(ex.map(r0._ref_one, jobs))
+            got = r0.merge_reference_outputs(outs)
+            expected = json.loads(r0.EXPECTED_SYNTHETIC.read_text())
+            self.assertEqual(json.dumps(got, sort_keys=True, indent=1), json.dumps(expected, sort_keys=True, indent=1))
+            # spread columns present -> the full job section (with COORDINATOR suppression) is well-formed and validates
+            full = r0.bar_divergence(emit, d / "terms.json", list(T.SY), list(T.SY))
+            r0._check_suppression(full, "$.barDivergence")
+            self.assertEqual(set(full["symbols"]), set(T.SY))
+            some = full["symbols"]["EURUSD"]["tf"]["H1"]
+            self.assertEqual(some["intrabarSpreadMeanBps"]["n"], some["spreadCloseBps"]["n"])
+
+
+class EmitterRows(unittest.TestCase):
+    def test_one_sided_rows_and_intrabar_spread(self):
+        """Hand-built EURUSD ticks: hour 0 both sides with a varying spread (mean < max), hour 2 BID only (count-only bucket)."""
+        o = list(T.SY).index("EURUSD")
+        t0 = r0.DEV_FROM_MS
+        recs = []
+        for m, spr in enumerate((10, 50, 10, 10)):
+            at = t0 + m * 60_000 + 500
+            recs += [(at, o, 0, 108000), (at + 1, o, 1, 108000 + spr)]
+        for m in range(3):
+            recs.append((t0 + 2 * 3_600_000 + m * 60_000 + 7, o, 0, 108100 + m))
+        recs.sort()
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            T.write_ticks(td / "t.bin.gz", recs)
+            T.norm_file(td / "terms.json", T.custody_terms())
+            p = tool("divergence-csv", "--ticks", str(td / "t.bin.gz"), "--symbols", ",".join(T.SY), "--from", str(r0.DEV_FROM_MS),
+                     "--to", str(r0.DEV_UNTIL_MS), "--terms", str(td / "terms.json"), "--out-dir", str(td / "div"))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            with open(td / "div" / "EURUSD-H1.csv", newline="") as f:
+                rows = {int(r["open_ms"]): r for r in csv.DictReader(f)}
+            self.assertEqual(sorted(rows), [t0, t0 + 2 * 3_600_000])
+            both, bid_only = rows[t0], rows[t0 + 2 * 3_600_000]
+            self.assertEqual((bid_only["bid_c"], bid_only["ask_c"], bid_only["bid_ticks"], bid_only["ask_ticks"]), ("1.08102", "", "3", ""))
+            self.assertEqual((bid_only["spread_mean_bps"], bid_only["spread_max_bps"]), ("", ""))
+            self.assertLess(float(both["spread_mean_bps"]), float(both["spread_max_bps"]))
+            self.assertAlmostEqual(float(both["spread_max_bps"]), 50 / 108025 * 1e4, delta=0.05)
+
+
+class EndToEnd(unittest.TestCase):
+    def test_aggregate_plus_bar_divergence_validates_and_is_shuffle_free(self):
+        """Ticks-only synthetic plan through the real aggregate mode + barDivergence, then the strict validator."""
+        d = SyntheticFixture.get()
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            plan = {"schema": r0.PLAN_SCHEMA, "fromMs": r0.DEV_FROM_MS, "toMs": r0.DEV_UNTIL_MS, "tickFile": str(d / "ticks.bin.gz"),
+                    "tickSymbols": list(T.SY), "barSources": [], "terms": str(d / "terms.json"),
+                    "parity": {"status": "IDENTICAL", "symbols": len(T.SY), "h1FirstDiffLine": 0, "m5FirstDiffLine": 0,
+                               "h1Sha256Py": "0" * 64, "h1Sha256Cs": "0" * 64, "m5Sha256Py": "0" * 64, "m5Sha256Cs": "0" * 64},
+                    "slippageBpsPerSide": r0.SLIPPAGE_BPS_PER_SIDE,
+                    "dataProvenance": {"tickFileSha256": sha(d / "ticks.bin.gz"), "supplementalManifestSha256": "0" * 64,
+                                       "termsSourceSha256": sha(d / "terms.json"), "evidenceBranchCommits": {}, "supplementalArtifacts": {},
+                                       "pinNegativeControl": "NOT_RUN", "baseCacheRunId": 1},
+                    "codeProvenance": r0.code_provenance(), "exoticExcluded": [], "divergenceDir": str(td / "div")}
+            (td / "plan.json").write_text(json.dumps(plan))
+            p = tool("aggregate", "--plan", str(td / "plan.json"), "--out", str(td / "agg.json"))
+            self.assertEqual(p.returncode, 0, p.stderr)
+            doc = json.loads((td / "agg.json").read_text())
+            doc["barDivergence"] = r0.bar_divergence(td / "div", d / "terms.json", sorted(doc["symbols"]), list(T.SY))
+            r0.validate(doc)
+            bad = copy.deepcopy(doc)
+            bad["barDivergence"]["suppressionPolicy"]["p99BelowN"] = 30
+            with self.assertRaises(SystemExit):
+                r0.validate(bad)
+            for key, val in (("oos_rows_seen", 1), ("prefix_rows_used", 1), ("usableForR0", not doc["usableForR0"]), ("parityStatus", "MISMATCH")):
+                bad = copy.deepcopy(doc)
+                bad[key] = val
+                with self.assertRaises(SystemExit, msg=key):
+                    r0.validate(bad)
+            # whole-tree upload allowlist (same layout the workflow writes: revision.txt + sha256sum ./name)
+            def tree(extra: bool) -> Path:
+                t = td / ("tree-extra" if extra else "tree")
+                t.mkdir()
+                r0.write_json(t / r0.AGG_NAME, doc)
+                r0.write_json(t / r0.RECEIPT_NAME, r0.receipt(doc, sha(t / r0.AGG_NAME)))
+                (t / "revision.txt").write_text("a" * 40 + "\n")
+                if extra:
+                    (t / "bars.csv").write_text("x\n")
+                names = sorted(p.name for p in t.iterdir())
+                (t / "SHA256SUMS").write_text("".join("%s  ./%s\n" % (sha(t / n), n) for n in names))
+                return t
+            self.assertEqual(r0.check_tree(tree(False)), 0)
+            t = tree(True)
+            with self.assertRaises(SystemExit):
+                r0.check_tree(t)
+            self.assertFalse(t.exists())
+
+
+class Suppression(unittest.TestCase):
+    def test_policy(self):
+        node = {"a": {"n": 29, "p50": "1", "p90": "2", "p99": "3", "max": "4", "firstOpenMsOnlyFirst": 1},
+                "b": {"n": 99, "p90": "2", "p99": "3", "max": "4"}, "c": {"n": 100, "p99": "3", "max": "4"},
+                "d": {"n": 0, "max": None}}
+        out = r0.apply_suppression(copy.deepcopy(node))
+        S = r0.SUPPRESSED
+        self.assertEqual(out["a"], {"n": 29, "p50": "1", "p90": S, "p99": S, "max": S, "firstOpenMsOnlyFirst": S})
+        self.assertEqual(out["b"], {"n": 99, "p90": "2", "p99": S, "max": "4"})
+        self.assertEqual(out["c"], node["c"])
+        self.assertEqual(out["d"], {"n": 0, "max": None})
+        r0._check_suppression(out, "$")
+        for bad in ({"n": 99, "p99": "1"}, {"n": 29, "p90": "1"}, {"n": 5, "max": "1"}, {"n": 5, "firstOpenMsOnlySecond": 7}):
+            with self.assertRaises(SystemExit):
+                r0._check_suppression({"x": [bad]}, "$")
+
+    def test_merge_rejects_duplicates_and_empty(self):
+        o = {"schema": "s", "symbols": {"A": {}}, "errors": [], "inputs": {"H1": {"rows": 1, "symbols": 1, "minOpenMs": 5, "maxOpenMs": 9}}}
+        with self.assertRaises(SystemExit):
+            r0.merge_reference_outputs([o, copy.deepcopy(o)])
+        with self.assertRaises(SystemExit):
+            r0.merge_reference_outputs([])
+        o2 = copy.deepcopy(o)
+        o2["symbols"] = {"B": {}}
+        o2["inputs"]["H1"].update(minOpenMs=3, maxOpenMs=7)
+        m = r0.merge_reference_outputs([o, o2])
+        self.assertEqual(m["inputs"]["H1"], {"rows": 2, "symbols": 2, "minOpenMs": 3, "maxOpenMs": 9})
+
+
+class ValidatorNegatives(unittest.TestCase):
+    def test_bar_divergence_open_ms_outside_dev_rejected(self):
+        for v in (r0.DEV_UNTIL_MS, r0.DEV_FROM_MS - 1):
+            with self.assertRaises(SystemExit):
+                r0._walk({"firstOpenMsOnlyFirst": v}, "$.barDivergence.symbols.X", "", False)
+        r0._walk({"firstOpenMsOnlyFirst": r0.DEV_FROM_MS}, "$.barDivergence.symbols.X", "", False)
+
+    def test_ticks_key_only_as_stats_block(self):
+        for bad in ([1, 2, 3], {"n": 3, "open_ms": 1}, 7):
+            with self.assertRaises(SystemExit):
+                r0._walk({"ticks": bad}, "$.barDivergence.symbols.X", "", False)
+        with self.assertRaises(SystemExit):
+            r0._walk({"rows": [1, 2]}, "$.barDivergence.symbols.X", "", False)
+        with self.assertRaises(SystemExit):
+            r0._walk({"ticks": {"n": 3}}, "$.symbols.X", "", False)
+        r0._walk({"ticks": {"n": 3, "mean": 1.0}, "rows": 4}, "$.barDivergence.symbols.X", "", False)
+
+    def test_code_ref_must_be_hex(self):
+        with self.assertRaises(SystemExit):
+            r0._walk({"codeRef": "not hex at all"}, "$.barDivergence", "", False)
+
+
+if __name__ == "__main__":
+    unittest.main()
