@@ -75,11 +75,38 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         return s2;
     }
 
-    private static CleanSlateCoreSession RunReplay(List<List<CleanSlateReplayBar>> stream)
+    /// <summary>F-08/F-09 fixture only (#1309 x #1311 interaction): the CPR9 stream trips the NET/sigma family breaker, which clamps
+    /// every later admission to the broker minimum volume; at 100u the existing + new EURUSD notional stays far below the 1500 EUR tier,
+    /// so the tiered marginal margin equals the zero-notional basis and the oracle loses its discriminating power (0 of 14). The margin
+    /// oracle is about the tier basis, not about the breaker, so THIS fixture runs with an explicitly NEUTRAL breaker: Replay's breaker
+    /// cycle series is emptied before every step (fewer than MinimumCycles = 8 cycles => not tripped), and the Cloud adapter receives the
+    /// explicit neutral breaker state (an explicit breaker wins over the stateless reconstruction; tests-only parameter). Production code
+    /// is untouched; every other CPR9 / breaker check keeps the real breaker.</summary>
+    private static bool NeutralBreakerFixture;
+
+    private static readonly CleanSlateBreakerState NeutralBreaker = new(false, double.NaN, 0);
+
+    /// <summary>Replay breaker state at the end of the last neutral-breaker tiered session (must stay not tripped).</summary>
+    internal static CleanSlateBreakerState? NeutralFixtureReplayBreaker { get; private set; }
+
+    /// <summary>Empties the Replay breaker cycle series before a step; false if the exposed series is not the mutable backing list.</summary>
+    private static bool ClearReplayBreakerCycles(CleanSlateCoreSession r)
+    {
+        if (r.FamilyBreakerCycles is not List<(long CloseUnixMs, double NetIr)> cycles) return false;
+        cycles.Clear();
+        return true;
+    }
+
+    private static CleanSlateCoreSession RunReplay(List<List<CleanSlateReplayBar>> stream, bool neutralBreaker = false)
     {
         var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
             RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()));
-        foreach (var row in stream) r.StepTimestamp(row[0].TimestampUtcMs, row);
+        foreach (var row in stream)
+        {
+            if (neutralBreaker && !ClearReplayBreakerCycles(r))
+                throw new InvalidOperationException("F-08 neutral-breaker fixture: Replay FamilyBreakerCycles is not the mutable backing list.");
+            r.StepTimestamp(row[0].TimestampUtcMs, row);
+        }
         return r;
     }
 
@@ -131,6 +158,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         {
             var ts = row[0].TimestampUtcMs;
             var pre = replay.OpenPositionViews.ToList();
+            if (NeutralBreakerFixture && !ClearReplayBreakerCycles(replay))
+                throw new InvalidOperationException("F-08 neutral-breaker fixture: Replay FamilyBreakerCycles is not the mutable backing list.");
             replay.StepTimestamp(ts, row);
             var eq = replay.ExecutiveDecisions[^1].Partition.EquityEur;
             var cycles = replay.BuildResult().ClosedCycles;
@@ -176,7 +205,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var m = pos.Sum(p => p.MarginEur);
             var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
+            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen,
+                breaker: NeutralBreakerFixture ? NeutralBreaker : null);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
             {
                 // Real cBot order: the decision close D is evaluated at the open of F; the fill bar F is evaluated at the close of F.
@@ -223,15 +253,25 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
     {
         var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
-        var r = RunReplay(fx);
-        var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
-        var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
-        foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
-        // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
-        // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
-        // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
-        var cloud = RunCloud(fx, intrabarRangeObserved: true);
-        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
+        // Neutral breaker ONLY in this F-08/F-09 fixture (see NeutralBreakerFixture); restored in finally.
+        NeutralBreakerFixture = true;
+        try
+        {
+            var r = RunReplay(fx, neutralBreaker: true);
+            NeutralFixtureReplayBreaker = r.LastFamilyBreaker;
+            var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
+            var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
+            foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
+            // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
+            // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
+            // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
+            var cloud = RunCloud(fx, intrabarRangeObserved: true);
+            return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
+        }
+        finally
+        {
+            NeutralBreakerFixture = false;
+        }
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
