@@ -104,3 +104,26 @@ _FX = [
  ("FX-04 stale only at >= instead of >", '        elif fx_age > FX_MAX_AGE_MS:', '        elif fx_age >= FX_MAX_AGE_MS:'),
 ]
 MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], TARGET) for m in _FX]
+
+
+# AUDITOR #1306 (a96977a3) follow-up mutants: A-07/A-09/A-11/A-12 analogues + M-1, m-1, m-2, m-4, I-6, I-1 guards.
+_AU = [
+ ("AU-07 validator OK<=>tiers check removed", '        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):\n            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")\n', '', TARGET),
+ ("AU-07b validator tier-content check removed", '        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):\n            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")', '        pass', TARGET),
+ ("AU-07c tier validity accepts <=0 values", 'v <= prev or lev <= 0:', 'v < prev or lev < -10**9:', TARGET),
+ ("AU-09 STALE accepted with age <= threshold", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    if st != derived and st != "STALE":\n        _fail("FX_STATUS_NOT_DERIVED")', TARGET),
+ ("AU-09b declared fxStatus trusted (not derived)", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    pass', TARGET),
+ ("AU-09c declared fxRefAgeMs trusted", '    if age != true_age:\n        _fail("FX_AGE_MISMATCH")', '    pass', TARGET),
+ ("AU-09d negative age accepted", '        if true_age < 0:\n            _fail("FX_REF_BAR_AFTER_REF_DATE")', '        pass', TARGET),
+ ("AU-11 FX reference symbol not checked", '    if doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:\n        _fail("FX_REFERENCE_SYMBOL_MISMATCH")', '    pass', TARGET),
+ ("AU-12 counts enum keys not checked", '                if ck not in DYN_LEV_STATUSES:\n                    _fail("ENUM_VALUE:" + k)', '                pass', TARGET),
+ ("AU-m2 empty-symbols claim accepted", '        if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:\n            _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")', '        pass', TARGET),
+ ("AU-m4 legacy failure labelled NOT_REQUESTED", '                st = dynamic_leverage_failed(None)  # m-4', '                st = DYN_LEV_NOT_REQUESTED  # m-4', TARGET),
+ ("AU-m1b builder keeps degenerate tiers as OK", '        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):\n            st = dynamic_leverage_failed("PARSE")', '        elif False:\n            pass', TARGET),
+ ("AU-m1c collector accepts degenerate tiers", '        if not dynamic_leverage_tiers_valid(tiers, wire=True):', '        if False:', _C),
+ ("AU-m1d collector does not sort tiers", '        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))\n', '', _C),
+ ("AU-I6 counts values skip forbidden ints", '                if cv in forbidden_ints:  # I-6', '                if False:  # I-6', TARGET),
+ ("AU-I1 consumer gate ignores FX status", '    if summary_doc.get("fxStatus") != "OK" or summary_doc.get("eurUsdForConversion") is None:', '    if False:', TARGET),
+ ("AU-I2 consumer gate ignores contemporaneity", 'abs(obs - ref) > FX_MAX_AGE_MS:', 'False:', TARGET),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _AU]

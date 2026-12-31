@@ -91,6 +91,22 @@ def dynamic_leverage_failed(code) -> str:
     return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")
 
 
+def dynamic_leverage_tiers_valid(tiers, wire: bool = False) -> bool:
+    """m-1: a non-empty list of tiers, each with int volume > 0 and int leverage > 0, volumes strictly increasing."""
+    vk, lk = ("volumeWire", "leverageWire") if wire else ("volume", "leverage")
+    if not isinstance(tiers, list) or not tiers:
+        return False
+    prev = 0
+    for t in tiers:
+        if not isinstance(t, dict):
+            return False
+        v, lev = t.get(vk), t.get(lk)
+        if type(v) is not int or type(lev) is not int or v <= prev or lev <= 0:
+            return False
+        prev = v
+    return True
+
+
 def dynamic_leverage_broker_code(error_code) -> str:
     """ProtoOAErrorRes.errorCode -> closed code (the server string itself is never echoed unless allowlisted)."""
     return error_code if isinstance(error_code, str) and error_code in DYN_LEV_BROKER_CODES else "BROKER_ERROR"
@@ -236,6 +252,8 @@ def validate_public_terms(doc, forbidden_values=()) -> None:
                     _fail("ENUM_VALUE:" + k)
                 if type(cv) is not int or cv < 1:
                     _fail("TYPE:" + k)
+                if cv in forbidden_ints:  # I-6
+                    _fail("FORBIDDEN_IDENTITY_VALUE:" + k)
         else:
             _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)
     _check_dynamic_leverage_consistency(doc)
@@ -244,7 +262,9 @@ def validate_public_terms(doc, forbidden_values=()) -> None:
 def _check_dynamic_leverage_consistency(doc) -> None:
     """OK <=> non-empty tiers; counts and the completeness flag must match the rows (a FAILED_* row is never hidden)."""
     rows = doc.get("symbols") or []
-    if not rows:
+    if not rows:  # m-2: no rows -> no completeness claim at all
+        if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:
+            _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")
         return
     counts = {}
     complete = True
@@ -253,8 +273,10 @@ def _check_dynamic_leverage_consistency(doc) -> None:
         if st not in DYN_LEV_STATUSES:
             _fail("DYNAMIC_LEVERAGE_STATUS_MISSING")
         tiers = row.get("dynamicLeverageTiers")
-        if (st == DYN_LEV_OK) != bool(tiers):
+        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):
             _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")
+        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):
+            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")
         if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
             complete = False
         counts[st] = counts.get(st, 0) + 1
@@ -267,6 +289,7 @@ def _check_dynamic_leverage_consistency(doc) -> None:
 def build_public_terms(specs: dict) -> dict:
     """Build the clear document field-by-field from the allowlist (never copies unknown keys)."""
     acct = specs.get("account") or {}
+    failed_lids = {e.get("leverageId") for e in specs.get("dynamicLeverageCaptureErrors") or [] if isinstance(e, dict)}
     rows = []
     for r in specs.get("symbols", []):
         row = {"symbolName": r.get("symbol"), "symbolId": r.get("symbolId")}
@@ -286,12 +309,19 @@ def build_public_terms(specs: dict) -> dict:
         if isinstance(m, dict):
             row["expectedMarginAtMinVolume"] = {ik: m.get(ik) for ik in MARGIN_FIELDS}
         st = r.get("dynamicLeverageStatus")
-        if st is None:  # legacy specs without a status: tiers present -> OK, else capture was not requested
-            st = DYN_LEV_OK if row.get("dynamicLeverageTiers") else DYN_LEV_NOT_REQUESTED
+        if st is None:  # legacy specs without a status
+            if row.get("dynamicLeverageTiers"):
+                st = DYN_LEV_OK
+            elif r.get("leverageId") is not None and r.get("leverageId") in failed_lids:
+                st = dynamic_leverage_failed(None)  # m-4: capture attempted and failed -> never NOT_REQUESTED
+            else:
+                st = DYN_LEV_NOT_REQUESTED
         elif st not in DYN_LEV_STATUSES:
             st = dynamic_leverage_failed(None)
         if st == DYN_LEV_OK and not row.get("dynamicLeverageTiers"):
             st = dynamic_leverage_failed("EMPTY")
+        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):
+            st = dynamic_leverage_failed("PARSE")  # m-1: degenerate tiers are never OK
         if st != DYN_LEV_OK:
             row.pop("dynamicLeverageTiers", None)
         row["dynamicLeverageStatus"] = st
@@ -836,12 +866,29 @@ def validate_market_summary(doc) -> None:
 def _check_fx_freshness(doc) -> None:
     """N-b1: a stale or missing EURUSD reference can never be published as a usable EUR conversion."""
     st = doc.get("fxStatus")
-    if st not in FX_STATUSES or doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:
+    if st not in FX_STATUSES:
         _fail("FX_STATUS_MISSING")
+    if doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:
+        _fail("FX_REFERENCE_SYMBOL_MISMATCH")
     if doc.get("fxStale") is not (st == "STALE") or doc.get("fxMaxAgeMs") != FX_MAX_AGE_MS:
         _fail("FX_FLAG_MISMATCH")
     fx = {r.get("symbolName"): r for r in doc.get("symbols") or [] if isinstance(r, dict)}.get(FX_REFERENCE_SYMBOL)
     age, eur = doc.get("fxRefAgeMs"), doc.get("eurUsdForConversion")
+    # M-1: never trust the declared status/age; recompute both from refDateMs and the EURUSD reference bar.
+    ref_ms, bar_ms = doc.get("refDateMs"), (fx or {}).get("refBarOpenMs")
+    if type(bar_ms) is not int:
+        derived, true_age = "MISSING", None
+    else:
+        if type(ref_ms) is not int:
+            _fail("FX_REF_DATE_MISSING")
+        true_age = ref_ms - (bar_ms + HOUR_MS)
+        if true_age < 0:
+            _fail("FX_REF_BAR_AFTER_REF_DATE")
+        derived = "OK" if true_age <= FX_MAX_AGE_MS else "STALE"
+    if age != true_age:
+        _fail("FX_AGE_MISMATCH")
+    if st != derived:
+        _fail("FX_STATUS_NOT_DERIVED")
     if st == "OK":
         if (type(age) is not int or age < 0 or age > FX_MAX_AGE_MS or fx is None or eur is None
                 or eur != fx.get("refClose")):
@@ -851,6 +898,20 @@ def _check_fx_freshness(doc) -> None:
             _fail("FX_STALE_PRICE_PUBLISHED")
         if st == "STALE" and (type(age) is not int or age <= FX_MAX_AGE_MS):
             _fail("FX_STALE_INCONSISTENT")
+
+
+def consumer_gate(terms_doc: dict, summary_doc: dict) -> list:
+    """I-1/I-2: closed blocking codes any future funding consumer MUST honour (empty list = usable together).
+    Contemporaneity: tiers observed more than FX_MAX_AGE_MS away from the price refDate are not contemporaneous."""
+    codes = []
+    if summary_doc.get("fxStatus") != "OK" or summary_doc.get("eurUsdForConversion") is None:
+        codes.append("FX_NOT_OK")
+    if terms_doc.get("dynamicLeverageComplete") is not True:
+        codes.append("DYNAMIC_LEVERAGE_INCOMPLETE")
+    obs, ref = terms_doc.get("observedAtMs"), summary_doc.get("refDateMs")
+    if type(obs) is not int or type(ref) is not int or abs(obs - ref) > FX_MAX_AGE_MS:
+        codes.append("TERMS_NOT_CONTEMPORANEOUS")
+    return codes
 
 
 def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_recipient: str = EXPECTED_RECIPIENT,

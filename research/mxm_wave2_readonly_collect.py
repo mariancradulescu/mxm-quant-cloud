@@ -131,7 +131,7 @@ def dynamic_leverage_failure_status(exc: BaseException) -> str:
 
 def dynamic_leverage_capture(lev_fn, leverage_id) -> tuple:
     """One read-only tier capture -> (tiers | None, closed public status)."""
-    from research.mxm_public_contract_terms import DYN_LEV_OK, dynamic_leverage_failed
+    from research.mxm_public_contract_terms import DYN_LEV_OK, dynamic_leverage_failed, dynamic_leverage_tiers_valid
     if lev_fn is None:
         return None, dynamic_leverage_failed("UNSUPPORTED")
     try:
@@ -141,6 +141,11 @@ def dynamic_leverage_capture(lev_fn, leverage_id) -> tuple:
             return None, dynamic_leverage_failed("PARSE")
         if not tiers:
             return None, dynamic_leverage_failed("EMPTY")
+        if not all(isinstance(t, dict) for t in tiers):
+            return None, dynamic_leverage_failed("PARSE")
+        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))
+        if not dynamic_leverage_tiers_valid(tiers, wire=True):  # m-1: null/<=0/duplicate tiers are never OK
+            return None, dynamic_leverage_failed("PARSE")
         return tiers, DYN_LEV_OK
     except Exception as exc:
         return None, dynamic_leverage_failure_status(exc)
