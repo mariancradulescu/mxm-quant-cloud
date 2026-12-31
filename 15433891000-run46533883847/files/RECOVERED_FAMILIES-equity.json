@@ -1,0 +1,68 @@
+{
+  "Study": "OWNER_HELD_EQUITY_RECOVERY_1",
+  "Id": "RECOVERED_FAMILIES",
+  "stress": 0.5,
+  "OriginalReportSha256": "9a231e19cc4713ef1ffd024df267dc306177bff8310d984c95aab3e4b71faef1",
+  "CheckpointSha256": "c9f71b1b257c4376dc2a8ff427aeeb88a413cf311e5e94e9d024022b981a1cc7",
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "OriginalEquityPoints": 10221,
+  "UnknownBefore": 150,
+  "UnknownAfter": 144,
+  "RecoveredEquityPoints": 6,
+  "NewlyMeasurableMarginPoints": 6,
+  "NewlyObservedMarginAbove70Percent": 0,
+  "MaximumMeasuredHeldPendingMarginFraction": 0.6806855139705665732661234135,
+  "SampledDrawdownWithRecoveredMarks": 0.2404927253896619789034243269,
+  "CashEur": 233.84210833947748940792913018,
+  "EventChainHash": "2d38408967e3df75d82dfb022bbf4adea5dd0760f0b5cd515b0016e5965da1c6",
+  "NewAdmissions": 0,
+  "AdmissionPolicyReevaluated": false,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "Changes": [
+    {
+      "At": 1794436815000,
+      "EquityEur": 250.84230729256596586620826160,
+      "UsedMarginEur": 105.820000,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794522315000,
+      "EquityEur": 253.01960848160521924718694971,
+      "UsedMarginEur": 33.335000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1794524115000,
+      "EquityEur": 252.99121153441529582654211034,
+      "UsedMarginEur": 33.335000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1795040115000,
+      "EquityEur": 258.31693117270183115549919778,
+      "UsedMarginEur": 103.450000,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1795127115000,
+      "EquityEur": 260.67627771418737713198316825,
+      "UsedMarginEur": 104.695000,
+      "Held": 4,
+      "Pending": 0
+    },
+    {
+      "At": 1795648215000,
+      "EquityEur": 232.33004124982096131020100432,
+      "UsedMarginEur": 85.74000,
+      "Held": 3,
+      "Pending": 0
+    }
+  ]
+}

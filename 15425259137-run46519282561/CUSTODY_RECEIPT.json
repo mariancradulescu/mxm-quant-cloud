@@ -1,0 +1,39 @@
+{
+  "artifact_id": 15425259137,
+  "name": "pav1-source-factorial-S2-public",
+  "digest": "sha256:9db83d17612eba6fe21a876a978e54954ba3a94769ce8f8856fb2f00e8f96da0",
+  "size_in_bytes": 3189078,
+  "workflow_run_id": 46519282561,
+  "workflow_path": ".github/workflows/owner-pav1-source-factorial.yml",
+  "head_sha": "5e42958c62f1dddac55dad3884a7673c7cac42e7",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T21:40:57Z",
+  "downloaded_at": "2026-12-31T13:34:18Z",
+  "files": [
+    {
+      "sha256": "677a25ce03f420a1fcc1b508aa433770b8d42ebcd8ffdf2591b6b47e2ad399d3",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "64b43c17e7a15cccc76a209f22c9b5c327f4402ba84131877cf6eeaf102ef9e2",
+      "path": "paired-transition-evidence.json"
+    },
+    {
+      "sha256": "c58bb26e2c2e15da0baab29b96fe9d66f9f2c4b9afa38d630e3c3cbaa4b35ec7",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "dd9d4a462e60a32c8049907db59feb5450afdbd199e9905d8869dd7edce9d80a",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "d5e2982cb9c002f43f4b6f7b11f0621a62f3efa6b288d2da1139913bd085cf2f",
+      "path": "result.json"
+    },
+    {
+      "sha256": "554a93ee932cb325ca19e28cfcaed5c0601f0ac5b162b4ce1c82c3cb356931ba",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

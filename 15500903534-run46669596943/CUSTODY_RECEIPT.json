@@ -1,0 +1,43 @@
+{
+  "artifact_id": 15500903534,
+  "name": "resource-frontier-S1-public",
+  "digest": "sha256:7eb27cb6c4b73228da47669c37c034d4b607266605cbe669086d455ffb15ec3b",
+  "size_in_bytes": 2220799,
+  "workflow_run_id": 46669596943,
+  "workflow_path": ".github/workflows/owner-resource-frontier.yml",
+  "head_sha": "3f035ec2e233b11250772f0312d1e09b4798b1f8",
+  "head_branch": "main",
+  "expires_at": "2027-03-01T14:37:53Z",
+  "downloaded_at": "2026-12-31T13:34:25Z",
+  "files": [
+    {
+      "sha256": "77f78efa71d160fc7206262e32cd9477db7eb449b2e409f5be7436f20fc766f1",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "8b55f7301316b6cd250231af879f67e6dcb90fe110cf0f4c20ee9715823e3430",
+      "path": "persistent-risk-audit.json"
+    },
+    {
+      "sha256": "8a44a481fe7037d30028cb822edbf3b86777e02e1a5bfcd69087570de77b3cc9",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "a202862db5c92ce48a8aa023d734ea647e228e2aa77f6b1c490e9253c3970e91",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "d080c079343b3ab46dd964a2609ee3140402e6c358d8094243fd2176583a1e1b",
+      "path": "resource-frontier-evidence.json"
+    },
+    {
+      "sha256": "7f3ab1d892642208a720c2757e65ee94300e0439b573cd697bc6e25e463f4ccd",
+      "path": "result.json"
+    },
+    {
+      "sha256": "edd25a6f608900958c837e385c8054dfc946e3b71c5f182992d583333e4debd3",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

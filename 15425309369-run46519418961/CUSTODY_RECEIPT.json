@@ -1,0 +1,35 @@
+{
+  "artifact_id": 15425309369,
+  "name": "predictive-signal-sources-S0-public",
+  "digest": "sha256:5ce283ec52b5d9b51fa0228f8de8099a58a0f6ed32aeee490df30a134d9565e2",
+  "size_in_bytes": 1142782,
+  "workflow_run_id": 46519418961,
+  "workflow_path": ".github/workflows/owner-predictive-signal-sources.yml",
+  "head_sha": "f76f2c82b124ac2238b6bb1e0c6e427924a43e0b",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T21:41:44Z",
+  "downloaded_at": "2026-12-31T13:34:18Z",
+  "files": [
+    {
+      "sha256": "b3bb0eaf80c713b9a54974fa67031940316c03fd5c541e423119856553db68b9",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "b5cdedef538030785b75c5c501e0c9dcabc21040ca2ef41cb08a6b6fd26baade",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "d176f71ec7e767cebb7fb2bd1572701451418927c1507ea30575411f10096807",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "df5f26d0604b6c16070edcc4019912b8f4816ede13a5adad70aafe6360f73296",
+      "path": "result.json"
+    },
+    {
+      "sha256": "0a7eb12cb227ac7486ff25c5809409fb6916efcb22bc40738ba2e5b754d27a36",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

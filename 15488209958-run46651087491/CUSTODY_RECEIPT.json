@@ -1,0 +1,27 @@
+{
+  "artifact_id": 15488209958,
+  "name": "adaptive-source-selection-public",
+  "digest": "sha256:78fd932fd9ea952e8a64b481f8b6b4ef8ad7a3f06e136e7e945c854434ae6d25",
+  "size_in_bytes": 912195,
+  "workflow_run_id": 46651087491,
+  "workflow_path": ".github/workflows/owner-adaptive-source-selection.yml",
+  "head_sha": "6723276474a6a24cd8eb4c5512cadb8e9894cc52",
+  "head_branch": "main",
+  "expires_at": "2027-03-01T12:55:57Z",
+  "downloaded_at": "2026-12-31T13:34:25Z",
+  "files": [
+    {
+      "sha256": "7d00370aec8984cda1a65a48008aa727a8b5511547e1249cac76368985a848b0",
+      "path": "information.json"
+    },
+    {
+      "sha256": "a6bde6254bce00208a7b52f8db406270a956ad0d869a787dfbbdea15034ae483",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "3713f9fae90be1411aa31636537130a5d1e8d6fe22c4ef79154051d98c934ddc",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

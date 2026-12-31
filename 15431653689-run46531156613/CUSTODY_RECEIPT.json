@@ -1,0 +1,39 @@
+{
+  "artifact_id": 15431653689,
+  "name": "range-source-geometry-S1-public",
+  "digest": "sha256:55f94e838c562f24d2052755d92789e837b72ddb22a4d7740a1c3e2ff5bb1abc",
+  "size_in_bytes": 582357,
+  "workflow_run_id": 46531156613,
+  "workflow_path": ".github/workflows/owner-range-source-geometry.yml",
+  "head_sha": "f1c769365178bb4af4e5d982e2c71926925446d7",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T22:51:20Z",
+  "downloaded_at": "2026-12-31T13:34:23Z",
+  "files": [
+    {
+      "sha256": "6a3f7af20b916eef2f3fd847c13d2f013c9d2881d7aac5d13ec824a9a16e05ee",
+      "path": "clock-trace-benchmark.json"
+    },
+    {
+      "sha256": "a480623abad1cd460ecb67196cd518d05a68f74bde8edd9e93e34bebd8212e13",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "57c6e2627bde697119a4144f43853a6be69ad6d275b49d4dfecba210c541f10b",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "7e98ff5d0b1a6a1ae20135fdf3a2c24408a0f4fb6a45d4a7a458bf968af73a81",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "c165cd9c1c6bb168836a304faf9e151f9ce604557ee46696ed90790f16b5b78e",
+      "path": "result.json"
+    },
+    {
+      "sha256": "8f3280c0f53891a2275d50916ea7a6e9cdaa0859d92d921e278be43e2ef2becc",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

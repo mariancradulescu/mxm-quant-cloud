@@ -1,0 +1,47 @@
+{
+  "artifact_id": 15433178940,
+  "name": "covered-side-restatement-S0-public",
+  "digest": "sha256:2787e58a03ad950a633f28cc30e01584215386fc89c76d93c9a38f0dfa0fae79",
+  "size_in_bytes": 13770,
+  "workflow_run_id": 46533883847,
+  "workflow_path": ".github/workflows/owner-covered-side-restatement.yml",
+  "head_sha": "a6487e5889d05551535f765441f77c64ef0e90b2",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T23:08:43Z",
+  "downloaded_at": "2026-12-31T13:34:24Z",
+  "files": [
+    {
+      "sha256": "187fed18c6e64f823fcce015e87c8e5710ad78d25573d1f605a9722306df6a5c",
+      "path": "ORIGINAL_FAMILIES-equity.json"
+    },
+    {
+      "sha256": "c057a634c10df467d824b30e587f5acb02c27434772502ed551e8800b930755a",
+      "path": "RECOVERED_DISTRIBUTION-equity.json"
+    },
+    {
+      "sha256": "24d65e03e8e99de741cecb5a4a26eee82e8dd1b339fb2d2b5a2810203c068903",
+      "path": "RECOVERED_FAMILIES-equity.json"
+    },
+    {
+      "sha256": "1016b7d78074e22a78e04ca08e2081e39fd202561d952224c7988d317b903f14",
+      "path": "RECOVERED_TARGET_15-equity.json"
+    },
+    {
+      "sha256": "f1387e942363ce4f5e38637dd5845951cbc094a3b3dd98a1ebbfc594a3bbd9d0",
+      "path": "binding-receipt.json"
+    },
+    {
+      "sha256": "75560083cffdc222ee11fba5633a396d348da8fb10e300be158396d1fb17249d",
+      "path": "covered-side-summary.json"
+    },
+    {
+      "sha256": "b5ce8e054f831aa6bb211e37c7ef62c3e9c929f64efc090494f630990ac5b419",
+      "path": "final-phase-receipt.json"
+    },
+    {
+      "sha256": "472d24bf4682c97dc26bf300440f36d19a4dcac16aed97f0c290bcc29fcb8240",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

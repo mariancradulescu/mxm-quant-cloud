@@ -1,0 +1,47 @@
+{
+  "artifact_id": 15430872051,
+  "name": "complementary-sources-S0-public",
+  "digest": "sha256:d3de38a11b203d3a17c7b0960ab3d7315a8755101895c65dbdbee84d2e1ed3fb",
+  "size_in_bytes": 2314492,
+  "workflow_run_id": 46527384755,
+  "workflow_path": ".github/workflows/owner-complementary-sources.yml",
+  "head_sha": "4e37de05de85ed89bf0c426c42bb4e85416cad59",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T22:28:07Z",
+  "downloaded_at": "2026-12-31T13:34:22Z",
+  "files": [
+    {
+      "sha256": "c0cd93feb5edeac1b4011b246932f7fb097f92375979250c13109eda469df2bc",
+      "path": "clock-trace-benchmark.json"
+    },
+    {
+      "sha256": "a9ea73fba9c4068d8052580199f63d74a128098f84ff3f873d7f2a2fa8b54750",
+      "path": "economics.log"
+    },
+    {
+      "sha256": "bbb5ade56b4cde5ce9e4417b8cc72467a6e54169581e0492e400f8b026dada24",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "59043c141a8924205ee4d7a3620599b6e2027955a56d9ef42d5463c6ce897138",
+      "path": "information.json"
+    },
+    {
+      "sha256": "a6bde6254bce00208a7b52f8db406270a956ad0d869a787dfbbdea15034ae483",
+      "path": "information.log"
+    },
+    {
+      "sha256": "60d33f56f1f92a0ff2ea767af7cfee4a668dcb090ea900e3b829a4a925b469d2",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "5366b47f7716ae06e3009ec852d6847a9d7a995ab5b8beaa6e130075328794a6",
+      "path": "result.json"
+    },
+    {
+      "sha256": "beca6e43bc01996dadb49c9313fb9cae7fb51cba340d80a08887174625b999da",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

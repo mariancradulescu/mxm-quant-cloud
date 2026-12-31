@@ -1,0 +1,24 @@
+{
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ProtocolSha256": "7e98ff5d0b1a6a1ae20135fdf3a2c24408a0f4fb6a45d4a7a458bf968af73a81",
+  "Quotes": {
+    "Queries": 346000,
+    "Indexes": 63,
+    "BinaryMilliseconds": 11.1297,
+    "CursorMilliseconds": 2.9672,
+    "ExactReferenceParity": true,
+    "ActualEconomicQueryOrder": true,
+    "EndToEndSpeedupCertified": false
+  },
+  "Funding": {
+    "Queries": 804,
+    "Indexes": 3,
+    "BinaryMilliseconds": 0.011,
+    "CursorMilliseconds": 0.009300000000000001,
+    "ExactReferenceParity": true,
+    "ActualEconomicQueryOrder": true,
+    "EndToEndSpeedupCertified": false
+  },
+  "Orders": 0,
+  "CloudActivated": false
+}
