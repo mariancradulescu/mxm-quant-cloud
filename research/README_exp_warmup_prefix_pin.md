@@ -61,7 +61,16 @@ Rezerva m-3: `headSources` se auto-certifica, iar `reason` era decorativ (orice 
 - raportul citat se comite **byte-identic** sub `research/audit/<raport>.md`. Alegerea: directorul `team/` nu există pe runner-ul CI, deci testul verifică raportul în `research/audit/`, după numele din citare;
 - testul (`_load_off_source_pin`, rulat de `research.test_exp_warmup_prefix` în CI) verifică formatul, existența `research/audit/<raport>.md` și că sha256-ul lui este egal cu cel citat. Lipsa citării dă `HEAD_SOURCES_AUDIT_CITATION_MISSING`, fișierul lipsă `HEAD_SOURCES_AUDIT_REPORT_MISSING`, sha diferit `HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH`;
 - allowlist-ul lint `research/expq1_diff_lint.py` (`EXACT_ADDED`, `EXACT_REMOVED`): manifestul `research/expq1_diff_lint_allowlist_audit.json` îngheață intrările existente la main `032b95c0` (după #1299), prin sha256 pe fiecare linie. Orice intrare nouă trebuie declarată în `citedEntries` ca `{"kind": "EXACT_ADDED"|"EXACT_REMOVED", "line": "<linia exactă>", "citation": "audit: team/<raport>.md sha256:<64 hex>"}`, cu aceeași verificare. O intrare nouă fără citare dă `LINT_ALLOWLIST_ENTRY_WITHOUT_AUDIT_CITATION`. Allowlist-ul este citit static (AST), fără execuție;
-- intrarea #1299 citează `team/internal-audit-pr1299-8545e29a.md`, sha256 `222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337`.
+- intrarea #1299 citează addendumul de legare `team/internal-audit-pr1299-8545e29a-binding.md`, sha256 `666912699793d0622bd68d1ea5389f0bcea9ee2bc40aa5366db35434969855bd`, care trimite la raportul de bază `internal-audit-pr1299-8545e29a.md` (sha256 `222367d9…`).
+
+### Legare, verdict și înghețare (audit intern PR #1318 @ 57ebe0ca, REQUEST_CHANGES; ultima rundă de întărire)
+
+- **Legare:** raportul citat de o intrare `headSources` trebuie să conțină textual sha256-ul declarat și calea declarată. Formatul recomandat pentru rapoartele viitoare este `BIND: <cale> sha256:<64 hex>`. Pentru `citedEntries`, raportul trebuie să conțină linia citată sau sha256-ul ei. Altfel: `AUDIT_REPORT_NOT_BOUND`.
+- **Verdict:** raportul trebuie să conțină `APPROVE` sau `APPROVE WITH RESERVATIONS` și să nu conțină `REQUEST_CHANGES`. Altfel: `AUDIT_VERDICT_NOT_APPROVE` sau `AUDIT_VERDICT_REQUEST_CHANGES`.
+- **Manifest înghețat:** sha256-ul `research/expq1_diff_lint_allowlist_audit.json` este fixat ca o constantă în test (`6a77667c…`), la fel ca `baselineRef` (`032b95c0`) și valorile de baseline din `diskOnlySources`. Orice modificare a manifestului comis dă `MANIFEST_SHA_CHANGED`. O intrare nouă legitimă cere actualizarea constantei, revizuită în diff.
+- **AST:** în `research/expq1_diff_lint.py`, `EXACT_ADDED` și `EXACT_REMOVED` pot fi doar atribuiri literale sau `|=` literale la nivel de modul. Citirea e permisă doar în teste de apartenență. Orice altă utilizare (.update, .add, reasignare, alias, del, numele dat ca string) dă `ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS`.
+- **Symlink (m-6):** un raport citat care e symlink e respins (`AUDIT_REPORT_SYMLINK`).
+- **Limite:** un raport fabricat integral, cu verdict APPROVE și linia BIND, nu poate fi detectat mecanic; rămâne acoperit de auditul uman al diff-ului. m-4 (teste dependente de starea curentă) nu a fost modificat; controalele pozitive pentru schimbări declarate noi folosesc rapoarte fixture temporare, necomise.
 
 ### PROCEDURA pentru orice schimbare în `headSources` sau în allowlist-ul lint
 

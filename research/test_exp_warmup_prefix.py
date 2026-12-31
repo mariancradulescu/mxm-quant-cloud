@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import os
+import ast
 import re
 import shutil
 import subprocess
@@ -521,9 +522,13 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_REASON_MISSING:" + k
                                  + " (declaring a head source change requires a non-empty reason)")
         # m-3 (audit intern PR #1299, 8545e29a): reason must cite a committed internal audit report.
-        cite_problem = _audit_citation_problem(v["reason"])
+        # Binding (audit intern PR #1318, M-1): the cited report must contain the declared head sha and the path.
+        cite_problem = _audit_binding_problem(v["reason"], (v["sha256"], k))
         if cite_problem:
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_" + cite_problem + ":" + k)
+    for k, want in DISK_ONLY_BASELINE_SHA256.items():
+        if extra.get(k) != want:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":BASELINE:DISK_ONLY_BASELINE_REWRITTEN:" + k)
     for problem in _allowlist_audit_problems():
         raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":LINT_ALLOWLIST_" + problem)
     return pin
@@ -535,6 +540,29 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
 AUDIT_CITATION_RE = re.compile(r"audit: team/([A-Za-z0-9][A-Za-z0-9._-]*\.md) sha256:([0-9a-f]{64})(?![0-9A-Za-z])")
 AUDIT_REPORT_DIR = ROOT / "research" / "audit"
 ALLOWLIST_AUDIT_PATH = ROOT / "research" / "expq1_diff_lint_allowlist_audit.json"
+# M-3a: the frozen allowlist manifest is itself pinned by sha256 (constant here).
+ALLOWLIST_AUDIT_SHA256 = "6a77667c6d389500143902994d0c8b548dd86eb0be3f2b6610d6d611d2567fe8"
+ALLOWLIST_BASELINE_REF = "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5"
+def _fixture_audit_dir(tmp, bindings):
+    """Test fixture (temporary, never committed): copy of research/audit plus one APPROVE report per binding
+    (path, sha) so that positive controls of declared changes can carry a citation bound to that change.
+    Returns (audit_dir, {binding: citation})."""
+    d = Path(tmp) / "fixture-audit"
+    if not d.exists():
+        shutil.copytree(AUDIT_REPORT_DIR, d)
+    out = {}
+    for i, (path, sha) in enumerate(bindings):
+        name = "fixture-binding-%d.md" % i
+        f = d / name
+        f.write_text("VERDICT: APPROVE WITH RESERVATIONS\nBIND: %s sha256:%s\n" % (path, sha))
+        out[(path, sha)] = "audit: team/%s sha256:%s" % (name, hashlib.sha256(f.read_bytes()).hexdigest())
+    return d, out
+
+
+# Baseline diskOnlySources values, pinned as constants (cannot be rewritten by a PR).
+DISK_ONLY_BASELINE_SHA256 = {
+    "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d",
+}
 
 
 def _audit_citation_problem(reason, audit_dir=None):
@@ -547,13 +575,45 @@ def _audit_citation_problem(reason, audit_dir=None):
     if len(set(found)) != 1:
         return "AUDIT_CITATION_AMBIGUOUS"
     name, want = found[0]
-    f = Path(audit_dir or AUDIT_REPORT_DIR) / name
+    d = Path(audit_dir or AUDIT_REPORT_DIR)
+    f = d / name
+    # m-6: a committed report must be a regular file inside research/audit, never a symlink.
+    if f.is_symlink() or d.is_symlink():
+        return "AUDIT_REPORT_SYMLINK:research/audit/" + name
     if not f.is_file():
         return "AUDIT_REPORT_MISSING:research/audit/" + name
-    got = hashlib.sha256(f.read_bytes()).hexdigest()
+    data = f.read_bytes()
+    got = hashlib.sha256(data).hexdigest()
     if got != want:
         return "AUDIT_REPORT_SHA_MISMATCH:research/audit/%s cited %s actual %s" % (name, want[:12], got[:12])
+    return _audit_report_content_problem(data.decode("utf-8", errors="replace"), name)
+
+
+def _audit_report_content_problem(text, name, must_contain=()):
+    """Verdict and binding checks on the cited report text.
+
+    The report must carry an approving verdict (APPROVE or APPROVE WITH RESERVATIONS, e.g. 'Clasificare: APPROVE ...')
+    and no REQUEST_CHANGES verdict. It must textually contain every string in must_contain (declared sha, path,
+    cited allowlist line or its sha256).
+    """
+    if re.search(r"REQUEST_CHANGES", text):
+        return "AUDIT_VERDICT_REQUEST_CHANGES:research/audit/" + name
+    if not re.search(r"\bAPPROVE(?:D)?\b(?:\s+WITH\s+RESERVATIONS\b)?", text):
+        return "AUDIT_VERDICT_NOT_APPROVE:research/audit/" + name
+    for needle in must_contain:
+        if needle not in text:
+            return "AUDIT_REPORT_NOT_BOUND:%s missing %r" % (name, needle[:80])
     return None
+
+
+def _audit_binding_problem(reason, must_contain, audit_dir=None):
+    """Citation check plus binding: the cited report must contain each string in must_contain."""
+    cp = _audit_citation_problem(reason, audit_dir)
+    if cp:
+        return cp
+    name = AUDIT_CITATION_RE.findall(reason)[0][0]
+    text = (Path(audit_dir or AUDIT_REPORT_DIR) / name).read_text(encoding="utf-8", errors="replace")
+    return _audit_report_content_problem(text, name, must_contain)
 
 
 def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None):
@@ -565,6 +625,8 @@ def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None
     mp = Path(manifest_path or ALLOWLIST_AUDIT_PATH)
     if not mp.is_file():
         return ["MANIFEST_MISSING:" + str(mp)]
+    if manifest_path is None and hashlib.sha256(mp.read_bytes()).hexdigest() != ALLOWLIST_AUDIT_SHA256:
+        problems.append("MANIFEST_SHA_CHANGED:" + hashlib.sha256(mp.read_bytes()).hexdigest()[:12])
     try:
         man = json.loads(mp.read_text())
     except ValueError:
@@ -578,13 +640,22 @@ def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None
     cited = man.get("citedEntries")
     if not isinstance(cited, list):
         return ["MANIFEST_INVALID:citedEntries"]
+    if man.get("baselineRef") != ALLOWLIST_BASELINE_REF:
+        problems.append("MANIFEST_BASELINE_REF_MISMATCH:%r" % (man.get("baselineRef"),))
     cited_ok = {"EXACT_ADDED": set(), "EXACT_REMOVED": set()}
     for e in cited:
         if not isinstance(e, dict) or sorted(e) != ["citation", "kind", "line"] or e["kind"] not in cited_ok \
                 or not isinstance(e["line"], str):
             problems.append("CITED_ENTRY_INVALID:" + repr(e)[:120])
             continue
+        lh = hashlib.sha256(e["line"].encode()).hexdigest()
         cp = _audit_citation_problem(e["citation"], audit_dir)
+        if not cp:
+            name = AUDIT_CITATION_RE.findall(e["citation"])[0][0]
+            text = (Path(audit_dir or AUDIT_REPORT_DIR) / name).read_text(encoding="utf-8", errors="replace")
+            cp = _audit_report_content_problem(text, name)
+            if not cp and e["line"].strip() not in text and lh not in text:
+                cp = "AUDIT_REPORT_NOT_BOUND:%s missing cited line or its sha256" % name
         if cp:
             problems.append("CITED_ENTRY_" + cp + ":" + e["kind"] + ":" + e["line"][:80])
             continue
@@ -621,12 +692,47 @@ def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None
     for t in current:
         if t not in seen:
             problems.append("ALLOWLIST_NOT_FOUND:" + t)
+    problems.extend(_allowlist_mutation_problems(tree))
     for kind, bkey in (("EXACT_ADDED", "baselineAdded"), ("EXACT_REMOVED", "baselineRemoved")):
         for line in sorted(current[kind]):
             hh = hashlib.sha256(line.encode()).hexdigest()
             if hh in base[bkey] or hh in cited_ok[kind]:
                 continue
             problems.append("ENTRY_WITHOUT_AUDIT_CITATION:" + kind + ":" + line.strip()[:120])
+    return problems
+
+
+ALLOWLIST_NAMES = ("EXACT_ADDED", "EXACT_REMOVED")
+
+
+def _allowlist_mutation_problems(tree):
+    """M-3b: EXACT_ADDED / EXACT_REMOVED may only be bound by module-level literal assignments
+    (EXACT_X = {...}) or literal updates (EXACT_X |= {...}). Any other use (.add, .update, other augmented
+    assignment, rebinding through another name, setattr, del, aliasing) is rejected."""
+    problems = []
+    allowed = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)                 and node.targets[0].id in ALLOWLIST_NAMES and isinstance(node.value, (ast.Set, ast.Dict)):
+            allowed.add(id(node.targets[0]))
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in ALLOWLIST_NAMES                 and isinstance(node.op, ast.BitOr) and isinstance(node.value, (ast.Set, ast.Dict)):
+            allowed.add(id(node.target))
+    parents = {}
+    for par in ast.walk(tree):
+        for ch in ast.iter_child_nodes(par):
+            parents[id(ch)] = par
+
+    def read_only_membership(n):
+        par = parents.get(id(n))
+        return isinstance(par, ast.Compare) and n in par.comparators and all(isinstance(o, (ast.In, ast.NotIn)) for o in par.ops)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in ALLOWLIST_NAMES and id(node) not in allowed \
+                and not (isinstance(node.ctx, ast.Load) and read_only_membership(node)):
+            problems.append("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS:%s line %d" % (node.id, node.lineno))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in ALLOWLIST_NAMES:
+            problems.append("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS:%s.%s line %d" % (node.value.id, node.attr, node.lineno))
+        elif isinstance(node, ast.Constant) and node.value in ALLOWLIST_NAMES:
+            problems.append("ALLOWLIST_NAME_AS_STRING line %d" % node.lineno)
     return problems
 
 
@@ -1330,7 +1436,16 @@ class TwoSidedHeadSourcesPin(unittest.TestCase):
     def test_mutant_iii_head_sources_differs_from_disk(self):
         pin = json.loads(json.dumps(self.pin))
         pin["headSources"][self.PROG]["sha256"] = "0" * 64
-        probs = self._problems(self._load(pin))
+        import sys
+        mod = sys.modules[__name__]
+        fd, cites = _fixture_audit_dir(self.tmp, [(self.PROG, "0" * 64)])
+        pin["headSources"][self.PROG]["reason"] = "declared sha differs; " + cites[(self.PROG, "0" * 64)]
+        saved = mod.AUDIT_REPORT_DIR
+        mod.AUDIT_REPORT_DIR = fd
+        try:
+            probs = self._problems(self._load(pin))
+        finally:
+            mod.AUDIT_REPORT_DIR = saved
         self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(headSources)" in x for x in probs), probs)
         self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
 
@@ -1396,8 +1511,8 @@ class M3AuditCitation(unittest.TestCase):
     under research/audit/<raport>.md because team/ is not present on the CI runner.
     """
 
-    REPORT = "internal-audit-pr1299-8545e29a.md"
-    REPORT_SHA = "222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"
+    REPORT = "internal-audit-pr1299-8545e29a-binding.md"
+    REPORT_SHA = "666912699793d0622bd68d1ea5389f0bcea9ee2bc40aa5366db35434969855bd"
     PROG = "research/wave2eval/Program.cs"
     NAN_LINE = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
 
@@ -1494,9 +1609,18 @@ class M3AuditCitation(unittest.TestCase):
         mp.write_text(json.dumps(man))
         probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
         self.assertTrue(any("CITED_ENTRY_AUDIT_CITATION_MISSING" in x for x in probs), probs)
+        # The #1299 reports do not mention this line, so a bound citation needs a report that contains it (fixture).
         man["citedEntries"][0]["citation"] = "audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA)
         mp.write_text(json.dumps(man))
-        self.assertEqual(_allowlist_audit_problems(lint_path=lp, manifest_path=mp), [])
+        probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
+        self.assertTrue(any("CITED_ENTRY_AUDIT_REPORT_NOT_BOUND" in x for x in probs), probs)
+        fd = self.tmp / "cited-audit"
+        shutil.copytree(AUDIT_REPORT_DIR, fd)
+        (fd / "fixture-cited.md").write_text("VERDICT: APPROVE WITH RESERVATIONS\n" + new_line + "\n")
+        man["citedEntries"][0]["citation"] = "audit: team/fixture-cited.md sha256:%s" % hashlib.sha256(
+            (fd / "fixture-cited.md").read_bytes()).hexdigest()
+        mp.write_text(json.dumps(man))
+        self.assertEqual(_allowlist_audit_problems(lint_path=lp, manifest_path=mp, audit_dir=fd), [])
 
     def test_mutant_auditor_ma2_off_change_plus_repin_plus_allowlist(self):
         # Auditor MA2: delete the NaN fail-closed continue (OFF path not exercised by the synthetic fixture),
@@ -1521,7 +1645,9 @@ class M3AuditCitation(unittest.TestCase):
         # Even with the honest citation copied from #1299, the lint entries still need their own citedEntries declaration:
         # copying the citation into reason alone does not whitelist new allowlist lines.
         pin["headSources"][self.PROG]["reason"] = self.pin["headSources"][self.PROG]["reason"]
-        self._load(pin)
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_NOT_BOUND", str(cm.exception))
         self.assertTrue(_allowlist_audit_problems(lint_path=lp))
 
 
@@ -1538,6 +1664,8 @@ class DiskOnlyHeadSources(unittest.TestCase):
     def setUp(self):
         self.pin = _load_off_source_pin()
         self.tmp = Path(tempfile.mkdtemp(prefix="wp-diskonly-"))
+        import sys
+        self.mod = sys.modules[__name__]
         self.base = self.tmp / "baseline"
         self.head = self.tmp / "head"
         for tree in (self.base, self.head):
@@ -1555,8 +1683,15 @@ class DiskOnlyHeadSources(unittest.TestCase):
         # Simulated legitimate head change of the diskOnly file (as #1301 will do), only inside this temp tree.
         (self.head / self.DISK).write_bytes((self.head / self.DISK).read_bytes() + b"\n# simulated opt-in diskOnly change\n")
         self.head_sha = hashlib.sha256((self.head / self.DISK).read_bytes()).hexdigest()
+        # The #1299 reports bind only Program.cs; a diskOnly declaration needs its own bound report (fixture here).
+        fd, cites = _fixture_audit_dir(self.tmp, [(self.DISK, self.head_sha), (self.DISK, "0" * 64)])
+        self.CITE = cites[(self.DISK, self.head_sha)]
+        self.CITE0 = cites[(self.DISK, "0" * 64)]
+        self.saved_audit = self.mod.AUDIT_REPORT_DIR
+        self.mod.AUDIT_REPORT_DIR = fd
 
     def tearDown(self):
+        self.mod.AUDIT_REPORT_DIR = self.saved_audit
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _problems(self, pin):
@@ -1602,7 +1737,7 @@ class DiskOnlyHeadSources(unittest.TestCase):
         self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING", str(cm.exception))
 
     def test_mutant_3_disk_only_head_sources_differs_from_disk(self):
-        probs = self._problems(self._load(self._declared(sha="0" * 64)))
+        probs = self._problems(self._load(self._declared(sha="0" * 64, reason="differs; " + self.CITE0)))
         self.assertTrue(any(x.startswith("HEAD file " + self.DISK) and "(headSources)" in x for x in probs), probs)
         self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
 
@@ -1617,6 +1752,123 @@ class DiskOnlyHeadSources(unittest.TestCase):
         with self.assertRaises(AssertionError) as cm:
             self._load(pin)
         self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_PINNED:research/not_pinned.py", str(cm.exception))
+
+
+class M3BindingAndFreeze(unittest.TestCase):
+    """Audit intern PR #1318 (REQUEST_CHANGES): citation bound to the declared change, verdict, frozen manifest,
+    AST allowlist mutations, symlink. Mutants are built on temporary copies (fixtures), not on the repo state."""
+
+    PROG = "research/wave2eval/Program.cs"
+    DISK = "research/mxm_wave2_custody_eval.py"
+    NAN_OLD = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+    NAN_NEW = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-m3b-"))
+        self.audit = self.tmp / "audit"
+        self.audit.mkdir()
+        self.pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+        self.sha = self.pin["headSources"][self.PROG]["sha256"]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _report(self, name, text):
+        f = self.audit / name
+        f.write_text(text)
+        return "audit: team/%s sha256:%s" % (name, hashlib.sha256(f.read_bytes()).hexdigest())
+
+    def _bound_report(self, name="audit-fixture.md", verdict="Clasificare: APPROVE WITH RESERVATIONS", extra=""):
+        return self._report(name, "# fixture\n%s\n%s\n%s\n%s\n%s\n" % (verdict, self.PROG, self.sha, self.NAN_OLD, self.NAN_NEW) + extra)
+
+    def _pin_with(self, citation, sha=None, path=None):
+        pin = json.loads(json.dumps(self.pin))
+        path = path or self.PROG
+        pin["headSources"][path] = {"sha256": sha or self.sha, "reason": "fixture; " + citation}
+        return pin
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _bind(self, citation, sha=None, path=None):
+        path = path or self.PROG
+        return _audit_binding_problem(citation, (sha or self.sha, path), self.audit)
+
+    def test_control_fixture_report_bound_and_approved_passes(self):
+        self.assertIsNone(self._bind(self._bound_report()))
+        self.assertEqual(_allowlist_audit_problems(), [])
+
+    def test_control_committed_pin_loads(self):
+        _load_off_source_pin()
+
+    def test_auditor_ma2_with_copied_1299_citation_killed(self):
+        src = (ROOT / self.PROG).read_text()
+        self.assertEqual(src.count(self.NAN_OLD), 1)
+        mut_sha = hashlib.sha256(src.replace(self.NAN_OLD, self.NAN_NEW, 1).encode()).hexdigest()
+        copied = self.pin["headSources"][self.PROG]["reason"]
+        problem = _audit_binding_problem(copied, (mut_sha, self.PROG))
+        self.assertIsNotNone(problem)
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", problem)
+
+    def test_auditor_fabricated_or_empty_report_killed(self):
+        empty = self._report("empty.md", "")
+        self.assertIn("AUDIT_VERDICT_NOT_APPROVE", self._bind(empty))
+        fabricated = self._report("fabricated.md", "# raport inventat\nVerdict: looks fine\n")
+        self.assertIn("AUDIT_VERDICT_NOT_APPROVE", self._bind(fabricated))
+
+    def test_auditor_request_changes_report_killed(self):
+        rc = self._report("rc.md", "Clasificare: APPROVE WITH RESERVATIONS\nVerdict final: REQUEST_CHANGES\n%s\n%s\n" % (self.PROG, self.sha))
+        self.assertIn("AUDIT_VERDICT_REQUEST_CHANGES", self._bind(rc))
+
+    def test_report_bound_to_other_sha_or_path_killed(self):
+        cit = self._bound_report()
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", self._bind(cit, sha="1" * 64))
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", self._bind(cit, path=self.DISK))
+
+    def test_auditor_baseline_injection_killed(self):
+        man = json.loads(ALLOWLIST_AUDIT_PATH.read_text())
+        man["baselineAdded"].append(hashlib.sha256(self.NAN_NEW.encode()).hexdigest())
+        mp = self.tmp / "allow.json"
+        mp.write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
+        self.assertNotEqual(hashlib.sha256(mp.read_bytes()).hexdigest(), ALLOWLIST_AUDIT_SHA256)
+        # the committed manifest path is pinned; a copy is checked by pointing the constant check at the real path only,
+        # so verify the constant itself detects any change of the committed file content.
+        self.assertEqual(hashlib.sha256(ALLOWLIST_AUDIT_PATH.read_bytes()).hexdigest(), ALLOWLIST_AUDIT_SHA256)
+        import research.test_exp_warmup_prefix as mod
+        saved = mod.ALLOWLIST_AUDIT_PATH
+        try:
+            mod.ALLOWLIST_AUDIT_PATH = mp
+            probs = _allowlist_audit_problems()
+        finally:
+            mod.ALLOWLIST_AUDIT_PATH = saved
+        self.assertTrue(any(x.startswith("MANIFEST_SHA_CHANGED") for x in probs), probs)
+
+    def test_auditor_runtime_update_killed(self):
+        lp = self.tmp / "lint.py"
+        t = (ROOT / "research" / "expq1_diff_lint.py").read_text()
+        anchor = 'if __name__ == "__main__":'
+        self.assertEqual(t.count(anchor), 1)
+        t = t.replace(anchor, "EXACT_ADDED.update({%r})\nEXACT_REMOVED.update({%r})\n\n" % (self.NAN_NEW, self.NAN_OLD) + anchor, 1)
+        lp.write_text(t)
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS") for x in probs), probs)
+
+    def test_auditor_symlink_report_killed(self):
+        real = self.tmp / "outside.md"
+        real.write_text("Clasificare: APPROVE\n%s\n%s\n" % (self.PROG, self.sha))
+        link = self.audit / "link.md"
+        link.symlink_to(real)
+        cit = "audit: team/link.md sha256:%s" % hashlib.sha256(real.read_bytes()).hexdigest()
+        self.assertIn("AUDIT_REPORT_SYMLINK", self._bind(cit))
+
+    def test_disk_only_baseline_rewrite_killed(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["diskOnlySources"][self.DISK] = "2" * 64
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("DISK_ONLY_BASELINE_REWRITTEN", str(cm.exception))
 
 
 if __name__ == "__main__":
