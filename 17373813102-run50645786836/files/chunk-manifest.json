@@ -1,0 +1,20 @@
+{
+  "lane": "D1_h1_m5_bid_ask",
+  "mode": "h1_m5_bid_ask",
+  "symbols": [
+    "AMD.US",
+    "JPN225-F",
+    "NatGas",
+    "HK50"
+  ],
+  "tokenLane": "primary_readonly",
+  "readOnly": true,
+  "orderExecutionAllowed": false,
+  "gapAuditDerivedFromH1M5": false,
+  "resumedFromPriorArtifact": false,
+  "plannedChunks": 13,
+  "completedChunks": 0,
+  "complete": false,
+  "failedChunkIndex": 0,
+  "chunks": []
+}

@@ -1,0 +1,31 @@
+{
+  "artifact_id": 17794455600,
+  "name": "wave2-custody-evaluation",
+  "digest": "sha256:33ebaa3779884329872836d132b1994a14b0e6ac52f2dcffac4c2fa5de8aaf66",
+  "size_in_bytes": 2759,
+  "workflow_run_id": 51646895130,
+  "workflow_path": ".github/workflows/mxm-wave2-custody-evaluation.yml",
+  "head_sha": "8657a76739a5ef3cf6f6d0ac5622ac069861cd50",
+  "head_branch": "main",
+  "expires_at": "2027-03-24T18:47:56Z",
+  "downloaded_at": "2026-12-31T13:36:23Z",
+  "files": [
+    {
+      "sha256": "4843a2ce81296b4bd127f0254cb9eeea6b9433922af6cd5cf165ad0d4239d0e0",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "ee0bc426343f869ada963d3e53604f5ebf83a3b653fdd0b6e66e25039b8ec633",
+      "path": "gate1-preflow-authentic-status.json"
+    },
+    {
+      "sha256": "d409df2f60dd1b978dad188bc2bdd647c5fdcc8eef3e739e51b7f496ffb6c158",
+      "path": "gate1-preflow-authentic.json"
+    },
+    {
+      "sha256": "25a5d126d66829ca12aa1179c30f48121c5f72b3da4ea7de46d08aab28f492cb",
+      "path": "revision.txt"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,31 @@
+{
+  "artifact_id": 17373813102,
+  "name": "mxm-broker-readonly-collection",
+  "digest": "sha256:cc54b61f5d2e0ec87f4bb5f412fe6eed6d58624a90992f232721ef85d3c80b90",
+  "size_in_bytes": 1145,
+  "workflow_run_id": 50645786836,
+  "workflow_path": ".github/workflows/mxm-broker-readonly-collection.yml",
+  "head_sha": "4c8fb6234a2841b7301e43c9da86d3ce948ae66e",
+  "head_branch": "main",
+  "expires_at": "2027-03-20T15:45:37Z",
+  "downloaded_at": "2026-12-31T13:36:18Z",
+  "files": [
+    {
+      "sha256": "efd14018090dc8395afee9971dd7bcfc98ca1c3a016c7db245505ae1c1d34229",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "938bc89c2d520f725cb521b8cd0561b0259d8794dba27f72b12bfc639538acb7",
+      "path": "chunk-000/collection-failed.json"
+    },
+    {
+      "sha256": "49af1a572bd85653368d7d3489d4fb546f1738a12bfb82949e217cef3cad4a16",
+      "path": "chunk-manifest.json"
+    },
+    {
+      "sha256": "8f63a8439689e42599ef3c0beebdb4d4d79539bd99a3b453c3c2e0b93c9bbc38",
+      "path": "revision.txt"
+    }
+  ],
+  "decrypted": false
+}

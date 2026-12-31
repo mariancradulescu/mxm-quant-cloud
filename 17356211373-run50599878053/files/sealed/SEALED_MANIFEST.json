@@ -1,0 +1,22 @@
+{
+  "files": {
+    "cycles.csv": {
+      "plainSha256": "793e31190400f162579b1472827b7caadd5adf1d1b4ff4a278815df1f8dd055f",
+      "sealed": "sealed/cycles.csv.sealed",
+      "sealedSha256": "290a7ddfe853f21d10b89000a9b1707a063ef52c2edca83efb237b2f5e7d2508"
+    },
+    "equity_daily.csv": {
+      "plainSha256": "1755cfddfc554a8929eb9ad5967dc14f040cf29e0b2e43dae11442bba8318ae5",
+      "sealed": "sealed/equity_daily.csv.sealed",
+      "sealedSha256": "d70e72f02d5ce16b17e8621b63d73bfada166dcfc0037fa18433fd5e974208dc"
+    },
+    "terms.normalized.json": {
+      "plainSha256": "0ae1452452f3dd1a148c9abf1f07b4bfec669982dc6f5176c756d40b4b2ef99d",
+      "sealed": "sealed/terms.normalized.json.sealed",
+      "sealedSha256": "043a209099b73d41b1efd256d844add0acc908a827f26c8478859021b0c56602"
+    }
+  },
+  "recipientSpkiSha256": "89ff6cd3fbc150cca22ab29ce69e912685ed708dac2fa1c6216463361a512a99",
+  "runId": "50599878053",
+  "schema": "mxm.wave2.sealed-ledgers.v1"
+}

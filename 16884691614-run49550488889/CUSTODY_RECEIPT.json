@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16884691614,
+  "name": "recent-estate-recipient",
+  "digest": "sha256:0232cba5bf9b6133add754a452c0b6f78b7124fd9ca77d4c473f422de199c916",
+  "size_in_bytes": 962,
+  "workflow_run_id": 49550488889,
+  "workflow_path": ".github/workflows/owner-recent-estate-increment.yml",
+  "head_sha": "2c3be0c964c04195033b194e74c71c64ca4a03fb",
+  "head_branch": "main",
+  "expires_at": "2027-03-15T13:24:54Z",
+  "downloaded_at": "2026-12-31T13:36:04Z",
+  "files": [
+    {
+      "sha256": "14891505128a6c5aff43b4457d7cc849e4b748d633be6371b4fc82416db89d05",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,1 @@
+{"historical_recipient_modified": false, "new_rsa_keypair_generated": false, "recipient_origin": "PUBLIC_DERIVED_FROM_EXISTING_INSTALLED_CUSTODY_PRIVATE", "rsa_public_spki_sha256": "89ff6cd3fbc150cca22ab29ce69e912685ed708dac2fa1c6216463361a512a99", "schema": "mxm.new-source-recipient.v2", "trading_authority": false, "workflow_run_id": "49550488889"}

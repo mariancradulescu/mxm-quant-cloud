@@ -1,0 +1,19 @@
+{
+  "artifact_id": 17352122161,
+  "name": "mxm-broker-readonly-collection",
+  "digest": "sha256:1768dedfb309de4eefb0480af2502ba8c75ba43959d5c3fe357e99873888f2cc",
+  "size_in_bytes": 179,
+  "workflow_run_id": 50591911606,
+  "workflow_path": ".github/workflows/mxm-broker-readonly-collection.yml",
+  "head_sha": "1008369f033f0f715f73c84049959dc894b2af66",
+  "head_branch": "main",
+  "expires_at": "2027-03-20T06:35:35Z",
+  "downloaded_at": "2026-12-31T13:36:18Z",
+  "files": [
+    {
+      "sha256": "24185da68e15f51906ff39197da905967f816a1661b5f9c9f43db682a437a084",
+      "path": "revision.txt"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,55 @@
+{
+  "artifact_id": 17337791580,
+  "name": "mxm-unified-custody-evaluation",
+  "digest": "sha256:bbe8bf933bda049273b7b996534e7da8fe18c979e12a14f9102748129a07ba82",
+  "size_in_bytes": 98591,
+  "workflow_run_id": 50556317382,
+  "workflow_path": ".github/workflows/mxm-custody-evaluation-and-research.yml",
+  "head_sha": "af17ad096ee8589b3b8124e9d10528ad0254ebaf",
+  "head_branch": "main",
+  "expires_at": "2027-03-19T23:54:55Z",
+  "downloaded_at": "2026-12-31T13:36:16Z",
+  "files": [
+    {
+      "sha256": "c4a283c79341764c5b222666ab89e57b70242574789876cc55555483a7907894",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "959729c897e07b55cc9ff522d4b43c044ec3fa1b61483c0044b9226d8093888a",
+      "path": "native_summary.json"
+    },
+    {
+      "sha256": "789c79df5f2fe04f5bcfecd0a025d29298792bf40569da8798c98c4cec80055b",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "4180a8b4d3863905acf73d735861a4466b91b35cbd9f717092468d1841e37862",
+      "path": "sealed/SEALED_MANIFEST.json"
+    },
+    {
+      "sha256": "f315ec97eb12062006919c7fae5a66de8f5b53629ace71d47fe1075aebd13767",
+      "path": "sealed/cycles.csv.sealed"
+    },
+    {
+      "sha256": "ca22c155a02d6acb75a3233baacf488a109197970a3c4e343bb1109f0681c955",
+      "path": "sealed/equity_daily.csv.sealed"
+    },
+    {
+      "sha256": "0d474123baed6ea15c51b7864b5611f7572b26b83d89d13cb8439e4bb72fc059",
+      "path": "sealed/terms.normalized.json.sealed"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "status.json"
+    },
+    {
+      "sha256": "f383f1ce9235873bfc62d5867d97a8d67517f3aecc4300374d31698f1944ac28",
+      "path": "wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "2b968119e4e1be49d888dc9708f3baa20790dab89aba261ff65bd908f8cf53c4",
+      "path": "wave2_custody_evaluation.md"
+    }
+  ],
+  "decrypted": false
+}

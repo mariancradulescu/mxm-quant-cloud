@@ -1,0 +1,352 @@
+{
+  "dynamicLeverageTierSemantics": "ProtoOADynamicLeverageTier wire values as sent by the server (volume = tier upper bound, leverage = applied leverage); not converted",
+  "marginAsset": "EUR",
+  "observedAtMs": 1798210677094,
+  "observedAtUtc": "2026-12-25T14:57:57Z",
+  "orders": 0,
+  "origin": "DECRYPTED_EXISTING_SEALED_CONTRACT_SPECS",
+  "readOnly": true,
+  "schema": "mxm.broker.public-contract-terms.v1",
+  "sourceArtifactId": 17854659082,
+  "sourceRunId": 51803212634,
+  "symbols": [
+    {
+      "chargeSwapAtWeekends": true,
+      "commission": 0,
+      "commissionType": 2,
+      "digits": 2,
+      "enableShortSelling": true,
+      "expectedMarginAtMinVolume": {
+        "buyMargin": "2.86",
+        "sellMargin": "2.84"
+      },
+      "holidays": [
+        {
+          "holidayDate": 20729,
+          "holidayId": 4776,
+          "isRecurring": false,
+          "name": "Break 01:00 - 03:00",
+          "scheduleTimeZone": "Europe/Moscow"
+        }
+      ],
+      "leverageId": 53589,
+      "lotSize": 100,
+      "lotUnits": "1",
+      "maxVolume": 200000,
+      "maxVolumeUnits": "2000",
+      "measurementUnits": "SOL",
+      "minCommission": 0,
+      "minCommissionAsset": "USD",
+      "minCommissionType": 1,
+      "minVolume": 10,
+      "minVolumeUnits": "0.1",
+      "pipPosition": 1,
+      "pnlConversionFeeRate": 0,
+      "preciseMinCommission": 0,
+      "preciseTradingCommissionRate": 0,
+      "quoteAsset": "USD",
+      "schedule": [
+        {
+          "endSecond": 61140,
+          "startSecond": 0
+        },
+        {
+          "endSecond": 147540,
+          "startSecond": 61260
+        },
+        {
+          "endSecond": 233940,
+          "startSecond": 147660
+        },
+        {
+          "endSecond": 320340,
+          "startSecond": 234060
+        },
+        {
+          "endSecond": 406740,
+          "startSecond": 320460
+        },
+        {
+          "endSecond": 492900,
+          "startSecond": 406860
+        },
+        {
+          "endSecond": 579540,
+          "startSecond": 493260
+        },
+        {
+          "endSecond": 604799,
+          "startSecond": 579660
+        }
+      ],
+      "scheduleTimeZone": "America/New_York",
+      "skipSWAPPeriods": 0,
+      "status": "CAPTURED",
+      "stepVolume": 10,
+      "stepVolumeUnits": "0.1",
+      "swapCalculationType": 1,
+      "swapLong": -3.0,
+      "swapPeriod": 24,
+      "swapRollover3Days": 0,
+      "swapShort": -5.0,
+      "swapTime": 1320,
+      "symbolId": 2083,
+      "symbolName": "SOLUSD",
+      "tradingMode": 0
+    },
+    {
+      "chargeSwapAtWeekends": true,
+      "commission": 0,
+      "commissionType": 2,
+      "digits": 4,
+      "enableShortSelling": true,
+      "expectedMarginAtMinVolume": {
+        "buyMargin": "3.82",
+        "sellMargin": "3.79"
+      },
+      "holidays": [
+        {
+          "holidayDate": 20729,
+          "holidayId": 4776,
+          "isRecurring": false,
+          "name": "Break 01:00 - 03:00",
+          "scheduleTimeZone": "Europe/Moscow"
+        }
+      ],
+      "leverageId": 53589,
+      "lotSize": 10000,
+      "lotUnits": "100",
+      "maxVolume": 1000000,
+      "maxVolumeUnits": "10000",
+      "measurementUnits": "XRP",
+      "minCommission": 0,
+      "minCommissionAsset": "USD",
+      "minCommissionType": 1,
+      "minVolume": 1000,
+      "minVolumeUnits": "10",
+      "pipPosition": 3,
+      "pnlConversionFeeRate": 0,
+      "preciseMinCommission": 0,
+      "preciseTradingCommissionRate": 0,
+      "quoteAsset": "USD",
+      "schedule": [
+        {
+          "endSecond": 61140,
+          "startSecond": 0
+        },
+        {
+          "endSecond": 147540,
+          "startSecond": 61260
+        },
+        {
+          "endSecond": 233940,
+          "startSecond": 147660
+        },
+        {
+          "endSecond": 320340,
+          "startSecond": 234060
+        },
+        {
+          "endSecond": 406740,
+          "startSecond": 320460
+        },
+        {
+          "endSecond": 492900,
+          "startSecond": 406860
+        },
+        {
+          "endSecond": 579540,
+          "startSecond": 493260
+        },
+        {
+          "endSecond": 604799,
+          "startSecond": 579660
+        }
+      ],
+      "scheduleTimeZone": "America/New_York",
+      "skipSWAPPeriods": 0,
+      "status": "CAPTURED",
+      "stepVolume": 100,
+      "stepVolumeUnits": "1",
+      "swapCalculationType": 1,
+      "swapLong": -6.5,
+      "swapPeriod": 24,
+      "swapRollover3Days": 0,
+      "swapShort": -1.5,
+      "swapTime": 1320,
+      "symbolId": 286,
+      "symbolName": "XRPUSD",
+      "tradingMode": 0
+    },
+    {
+      "chargeSwapAtWeekends": true,
+      "commission": 0,
+      "commissionType": 2,
+      "digits": 4,
+      "enableShortSelling": true,
+      "expectedMarginAtMinVolume": {
+        "buyMargin": "0.62",
+        "sellMargin": "0.60"
+      },
+      "holidays": [
+        {
+          "holidayDate": 20729,
+          "holidayId": 4776,
+          "isRecurring": false,
+          "name": "Break 01:00 - 03:00",
+          "scheduleTimeZone": "Europe/Moscow"
+        }
+      ],
+      "leverageId": 53589,
+      "lotSize": 10000,
+      "lotUnits": "100",
+      "maxVolume": 1000000,
+      "maxVolumeUnits": "10000",
+      "measurementUnits": "ADA",
+      "minCommission": 0,
+      "minCommissionAsset": "USD",
+      "minCommissionType": 1,
+      "minVolume": 1000,
+      "minVolumeUnits": "10",
+      "pipPosition": 3,
+      "pnlConversionFeeRate": 0,
+      "preciseMinCommission": 0,
+      "preciseTradingCommissionRate": 0,
+      "quoteAsset": "USD",
+      "schedule": [
+        {
+          "endSecond": 61140,
+          "startSecond": 0
+        },
+        {
+          "endSecond": 147540,
+          "startSecond": 61260
+        },
+        {
+          "endSecond": 233940,
+          "startSecond": 147660
+        },
+        {
+          "endSecond": 320340,
+          "startSecond": 234060
+        },
+        {
+          "endSecond": 406740,
+          "startSecond": 320460
+        },
+        {
+          "endSecond": 492900,
+          "startSecond": 406860
+        },
+        {
+          "endSecond": 579540,
+          "startSecond": 493260
+        },
+        {
+          "endSecond": 604799,
+          "startSecond": 579660
+        }
+      ],
+      "scheduleTimeZone": "America/New_York",
+      "skipSWAPPeriods": 0,
+      "status": "CAPTURED",
+      "stepVolume": 1000,
+      "stepVolumeUnits": "10",
+      "swapCalculationType": 1,
+      "swapLong": -5.5,
+      "swapPeriod": 24,
+      "swapRollover3Days": 0,
+      "swapShort": -6.5,
+      "swapTime": 1320,
+      "symbolId": 325,
+      "symbolName": "ADAUSD",
+      "tradingMode": 0
+    },
+    {
+      "chargeSwapAtWeekends": true,
+      "commission": 0,
+      "commissionType": 2,
+      "digits": 5,
+      "enableShortSelling": true,
+      "expectedMarginAtMinVolume": {
+        "buyMargin": "2.36",
+        "sellMargin": "2.32"
+      },
+      "holidays": [
+        {
+          "holidayDate": 20729,
+          "holidayId": 4776,
+          "isRecurring": false,
+          "name": "Break 01:00 - 03:00",
+          "scheduleTimeZone": "Europe/Moscow"
+        }
+      ],
+      "leverageId": 53589,
+      "lotSize": 100000,
+      "lotUnits": "1000",
+      "maxVolume": 5000000,
+      "maxVolumeUnits": "50000",
+      "measurementUnits": "DOGE",
+      "minCommission": 0,
+      "minCommissionAsset": "USD",
+      "minCommissionType": 1,
+      "minVolume": 10000,
+      "minVolumeUnits": "100",
+      "pipPosition": 4,
+      "pnlConversionFeeRate": 0,
+      "preciseMinCommission": 0,
+      "preciseTradingCommissionRate": 0,
+      "quoteAsset": "USD",
+      "schedule": [
+        {
+          "endSecond": 61140,
+          "startSecond": 0
+        },
+        {
+          "endSecond": 147540,
+          "startSecond": 61260
+        },
+        {
+          "endSecond": 233940,
+          "startSecond": 147660
+        },
+        {
+          "endSecond": 320340,
+          "startSecond": 234060
+        },
+        {
+          "endSecond": 406740,
+          "startSecond": 320460
+        },
+        {
+          "endSecond": 492900,
+          "startSecond": 406860
+        },
+        {
+          "endSecond": 579540,
+          "startSecond": 493260
+        },
+        {
+          "endSecond": 604799,
+          "startSecond": 579660
+        }
+      ],
+      "scheduleTimeZone": "America/New_York",
+      "skipSWAPPeriods": 0,
+      "status": "CAPTURED",
+      "stepVolume": 1000,
+      "stepVolumeUnits": "10",
+      "swapCalculationType": 1,
+      "swapLong": -7.5,
+      "swapPeriod": 24,
+      "swapRollover3Days": 0,
+      "swapShort": -4.5,
+      "swapTime": 1320,
+      "symbolId": 324,
+      "symbolName": "DOGEUSD",
+      "tradingMode": 0
+    }
+  ],
+  "termsStatus": "TERMS_CAPTURED",
+  "volumeUnits": "cTrader wire volumes are cents of units; fields ending in Units are converted units"
+}

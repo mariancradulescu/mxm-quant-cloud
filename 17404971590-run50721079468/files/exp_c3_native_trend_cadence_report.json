@@ -1,0 +1,1137 @@
+{
+  "arms": {
+    "arm0_control": {
+      "arm_id": "arm0_control",
+      "c3_telemetry": {
+        "cooldown_suppressed_count": 0,
+        "sub_hour_cadence_minutes": 60,
+        "symbol_cooldown_minutes": 0
+      },
+      "drawdown": {
+        "dd_a_le_dd_b": true,
+        "dd_a_pct": 7.5308,
+        "dd_b_pct": 7.5983,
+        "dd_certified_below_30pct": true
+      },
+      "equity": {
+        "final_balance_eur": 300.960949,
+        "initial_eur": 300.0,
+        "max_close_eur": 319.271116,
+        "min_adverse_eur": 284.109069
+      },
+      "equity_daily_rows": 366,
+      "gate": {
+        "checks": {},
+        "failed_checks": [],
+        "verdict": "CONTROL"
+      },
+      "hard21": {
+        "all_eligible_weeks_ge_21": false,
+        "economic_eligible_cycles": 99,
+        "eligible_weeks": 47,
+        "forced_trading": 0,
+        "hard21_eligible_cycles": 72,
+        "max_cycles_per_week": 21,
+        "min_cycles_per_week": 0,
+        "partial_reduction_cycles": 27,
+        "total_closed_cycles": 99,
+        "weeks_ge_21": 1,
+        "zero_cycle_weeks": 35
+      },
+      "intraday_structure_telemetry": null,
+      "label": "Arm 0 Control (CompactAlpha)",
+      "native_exit_code": 0,
+      "native_reported_intraday_arm": "Arm0ControlCompactAlpha",
+      "native_reported_signal_engine_mode": "CompactAlpha",
+      "native_status": "EVALUATED",
+      "oos_rows_seen": 0,
+      "per_symbol": {
+        "AMD.US": {
+          "commission_eur": 0.1723,
+          "cycles": 6,
+          "gross_mid_eur": 2.782583,
+          "hard21_eligible_cycles": 3,
+          "net_eur": 2.598553,
+          "slippage_eur": 0.00648,
+          "spread_cost_eur": 0.012448,
+          "swap_eur": 0.007199,
+          "win_rate": 1.0
+        },
+        "ETHUSD": {
+          "commission_eur": 0.0,
+          "cycles": 80,
+          "gross_mid_eur": 10.71157,
+          "hard21_eligible_cycles": 56,
+          "net_eur": 7.058644,
+          "slippage_eur": 0.307266,
+          "spread_cost_eur": 3.194538,
+          "swap_eur": -0.151121,
+          "win_rate": 0.625
+        },
+        "JPN225-F": {
+          "commission_eur": 0.0,
+          "cycles": 5,
+          "gross_mid_eur": -8.392511,
+          "hard21_eligible_cycles": 5,
+          "net_eur": -9.230754,
+          "slippage_eur": 0.116553,
+          "spread_cost_eur": 0.72169,
+          "swap_eur": 0.0,
+          "win_rate": 0.2
+        },
+        "SpotBrent": {
+          "commission_eur": 0.0,
+          "cycles": 5,
+          "gross_mid_eur": -0.51615,
+          "hard21_eligible_cycles": 5,
+          "net_eur": -0.243838,
+          "slippage_eur": 0.035465,
+          "spread_cost_eur": 0.093049,
+          "swap_eur": 0.400827,
+          "win_rate": 0.4
+        },
+        "SpotCrude": {
+          "commission_eur": 0.0,
+          "cycles": 3,
+          "gross_mid_eur": 0.762821,
+          "hard21_eligible_cycles": 3,
+          "net_eur": 0.778344,
+          "slippage_eur": 0.020978,
+          "spread_cost_eur": 0.070211,
+          "swap_eur": 0.106712,
+          "win_rate": 1.0
+        }
+      },
+      "pnl": {
+        "all_closed_net_eur": 0.960949,
+        "commission_eur": 0.1723,
+        "eligible_gross_eur": 5.348314,
+        "eligible_net_eur": 0.960949,
+        "full_exit_only_net_eur": -9.576536,
+        "gross_mid_eur": 5.348314,
+        "partial_reduction_count": 27,
+        "partial_reduction_net_eur": 10.537485,
+        "reconciliation_delta_eur": 0.0,
+        "slippage_eur": 0.486743,
+        "spread_cost_eur": 4.091937,
+        "swap_eur": 0.363616
+      },
+      "profit_factor": 1.025707,
+      "quarters": {
+        "all_closed": {
+          "Q1": {
+            "cycles": 84,
+            "net_eur": -0.077345
+          },
+          "Q2": {
+            "cycles": 11,
+            "net_eur": 2.057371
+          },
+          "Q3": {
+            "cycles": 3,
+            "net_eur": 1.075687
+          },
+          "Q4": {
+            "cycles": 1,
+            "net_eur": -2.094764
+          }
+        },
+        "economic_eligible": {
+          "Q1": {
+            "cycles": 84,
+            "net_eur": -0.077345
+          },
+          "Q2": {
+            "cycles": 11,
+            "net_eur": 2.057371
+          },
+          "Q3": {
+            "cycles": 3,
+            "net_eur": 1.075687
+          },
+          "Q4": {
+            "cycles": 1,
+            "net_eur": -2.094764
+          }
+        },
+        "hard21_only": {
+          "Q1": {
+            "cycles": 60,
+            "net_eur": -10.230489
+          },
+          "Q2": {
+            "cycles": 8,
+            "net_eur": 1.673031
+          },
+          "Q3": {
+            "cycles": 3,
+            "net_eur": 1.075687
+          },
+          "Q4": {
+            "cycles": 1,
+            "net_eur": -2.094764
+          }
+        },
+        "q_positive": 2
+      },
+      "reject_telemetry": {
+        "ADMIT": 25,
+        "ADMIT_BREAKER_MIN_VOLUME": 47,
+        "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 9,
+        "REJECT_GRANULARITY_FRONTIER": 2595,
+        "REJECT_NO_NET_EDGE": 7745,
+        "REJECT_XIXA_NET_TO_WCL_RATIO": 58,
+        "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 6,
+        "all_decisions": {
+          "ADMIT": 25,
+          "ADMIT_BREAKER_MIN_VOLUME": 47,
+          "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE": 145,
+          "REJECT_BREAKER_SCORE": 1533,
+          "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED": 269,
+          "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 9,
+          "REJECT_FACTOR_CAP": 13,
+          "REJECT_GRANULARITY_FRONTIER": 2595,
+          "REJECT_MARGIN_CAP": 4,
+          "REJECT_NO_NET_EDGE": 7745,
+          "REJECT_OPPOSITE_SYMBOL_DIRECTION": 13,
+          "REJECT_XIXA_NET_TO_WCL_RATIO": 58,
+          "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 6
+        },
+        "cooldownSuppressedCount": 0,
+        "executiveAdmittedSignals": 12755,
+        "executiveDecisionSets": 8583,
+        "notExecutableUniverseRejects": 57091,
+        "subHourCadenceMinutes": 60,
+        "subHourCadenceSteps": 0,
+        "symbolCooldownMinutes": 0
+      },
+      "role": "control",
+      "signal_engine_mode": "CompactAlpha",
+      "statistics": {
+        "ge_count": 495,
+        "n_blocks_48h": 28,
+        "n_cycles": 99,
+        "n_perm": 1000,
+        "observed_net_eur": 0.960949,
+        "p_emp": 0.4955045,
+        "role": "control"
+      }
+    },
+    "arm1_trend_m30": {
+      "arm_id": "arm1_trend_m30",
+      "c3_telemetry": {
+        "cooldown_suppressed_count": 0,
+        "sub_hour_cadence_minutes": 30,
+        "symbol_cooldown_minutes": 0
+      },
+      "drawdown": {
+        "dd_a_le_dd_b": true,
+        "dd_a_pct": 11.1525,
+        "dd_b_pct": 11.1647,
+        "dd_certified_below_30pct": true
+      },
+      "equity": {
+        "final_balance_eur": 290.883597,
+        "initial_eur": 300.0,
+        "max_close_eur": 301.194,
+        "min_adverse_eur": 267.566575
+      },
+      "equity_daily_rows": 366,
+      "gate": {
+        "checks": {
+          "all_closed_net_gt_15": false,
+          "dd_a_le_dd_b": true,
+          "dd_b_lt_25pct": true,
+          "eligible_net_gt_10": false,
+          "forced_trading_zero": true,
+          "gross_mid_gt_0": false,
+          "hard21_weeks_progress": false,
+          "hard21_zero_weeks_le_10": false,
+          "native_status_evaluated": true,
+          "oos_rows_seen_zero": true,
+          "p_emp_le_0_05": false,
+          "profit_factor_ge_1_15": false,
+          "q_bh_m3_le_0_05": false,
+          "q_positive_ge_3_of_4": false
+        },
+        "failed_checks": [
+          "gross_mid_gt_0",
+          "all_closed_net_gt_15",
+          "eligible_net_gt_10",
+          "profit_factor_ge_1_15",
+          "q_positive_ge_3_of_4",
+          "hard21_weeks_progress",
+          "hard21_zero_weeks_le_10",
+          "p_emp_le_0_05",
+          "q_bh_m3_le_0_05"
+        ],
+        "verdict": "KILL"
+      },
+      "hard21": {
+        "all_eligible_weeks_ge_21": false,
+        "economic_eligible_cycles": 195,
+        "eligible_weeks": 47,
+        "forced_trading": 0,
+        "hard21_eligible_cycles": 160,
+        "max_cycles_per_week": 12,
+        "min_cycles_per_week": 0,
+        "partial_reduction_cycles": 35,
+        "total_closed_cycles": 195,
+        "weeks_ge_21": 0,
+        "zero_cycle_weeks": 11
+      },
+      "intraday_structure_telemetry": {
+        "Arm": 4,
+        "AtrToCostRejects": 7783,
+        "CholeskyRejects": 0,
+        "CompressionRejects": 0,
+        "CooldownSuppressedCount": 0,
+        "EffectiveObsByHead": {
+          "CryptoCfd:H4:TREND": 50.06241001926002,
+          "CryptoCfd:H8:TREND": 25.031204572910344,
+          "EnergyCfd:H4:TREND": 50.062524749544465,
+          "EnergyCfd:H8:TREND": 25.031262374772233,
+          "EquityCfd:H4:TREND": 49.049164822774586,
+          "EquityCfd:H8:TREND": 24.524582411387293,
+          "FxMajor:H4:TREND": 50.062521587749046,
+          "FxMajor:H8:TREND": 25.031260793874523,
+          "FxMinorOrCross:H4:TREND": 49.67061768674109,
+          "FxMinorOrCross:H8:TREND": 24.835308843370544,
+          "IndexCfd:H4:TREND": 50.062525799032926,
+          "IndexCfd:H8:TREND": 25.031262898297225,
+          "MetalCfd:H4:TREND": 50.060264542309845,
+          "MetalCfd:H8:TREND": 25.03012090693174
+        },
+        "EmittedByClass": {
+          "CryptoCfd": 380,
+          "EnergyCfd": 519,
+          "EquityCfd": 35,
+          "FxMajor": 108,
+          "FxMinorOrCross": 2,
+          "IndexCfd": 422,
+          "MetalCfd": 94
+        },
+        "EmittedCandidates": 1560,
+        "EmittedLongCandidates": 759,
+        "EmittedRangeRegimeCandidates": 0,
+        "EmittedShortCandidates": 801,
+        "EmittedTrendRegimeCandidates": 1560,
+        "IgnoredFutureUpdates": 0,
+        "InvalidInputRejects": 0,
+        "LcbRejects": 52153,
+        "MinCholeskyDiagonalObserved": 3.872984810975028,
+        "MissingM5SnapshotRejects": 69,
+        "RegimeRejects": 153047,
+        "SymbolsTracked": 17,
+        "TotalRlsUpdates": 67655,
+        "WarmupRejects": 6599
+      },
+      "label": "Arm 1 (IntradayC3TrendM30)",
+      "native_exit_code": 0,
+      "native_reported_intraday_arm": "Arm4C3TrendM30",
+      "native_reported_signal_engine_mode": "IntradayC3TrendM30",
+      "native_status": "EVALUATED",
+      "oos_rows_seen": 0,
+      "per_symbol": {
+        "AAPL.US": {
+          "commission_eur": 0.234385,
+          "cycles": 6,
+          "gross_mid_eur": -0.269584,
+          "hard21_eligible_cycles": 6,
+          "net_eur": -0.640831,
+          "slippage_eur": 0.038417,
+          "spread_cost_eur": 0.093374,
+          "swap_eur": -0.005071,
+          "win_rate": 0.666667
+        },
+        "AMD.US": {
+          "commission_eur": 0.156338,
+          "cycles": 4,
+          "gross_mid_eur": -5.97195,
+          "hard21_eligible_cycles": 4,
+          "net_eur": -6.305573,
+          "slippage_eur": 0.014795,
+          "spread_cost_eur": 0.163546,
+          "swap_eur": 0.001056,
+          "win_rate": 0.75
+        },
+        "ETHUSD": {
+          "commission_eur": 0.0,
+          "cycles": 78,
+          "gross_mid_eur": 1.062729,
+          "hard21_eligible_cycles": 47,
+          "net_eur": -4.645599,
+          "slippage_eur": 0.459453,
+          "spread_cost_eur": 5.226994,
+          "swap_eur": -0.02188,
+          "win_rate": 0.628205
+        },
+        "SpotBrent": {
+          "commission_eur": 0.0,
+          "cycles": 55,
+          "gross_mid_eur": 6.368827,
+          "hard21_eligible_cycles": 51,
+          "net_eur": 7.792495,
+          "slippage_eur": 0.546658,
+          "spread_cost_eur": 1.876725,
+          "swap_eur": 3.847051,
+          "win_rate": 0.527273
+        },
+        "SpotCrude": {
+          "commission_eur": 0.0,
+          "cycles": 52,
+          "gross_mid_eur": -2.98175,
+          "hard21_eligible_cycles": 52,
+          "net_eur": -5.316895,
+          "slippage_eur": 0.525438,
+          "spread_cost_eur": 1.862032,
+          "swap_eur": 0.052325,
+          "win_rate": 0.442308
+        }
+      },
+      "pnl": {
+        "all_closed_net_eur": -9.116403,
+        "commission_eur": 0.390724,
+        "eligible_gross_eur": -1.791727,
+        "eligible_net_eur": -9.116403,
+        "full_exit_only_net_eur": -29.918222,
+        "gross_mid_eur": -1.791727,
+        "partial_reduction_count": 35,
+        "partial_reduction_net_eur": 20.801819,
+        "reconciliation_delta_eur": 0.0,
+        "slippage_eur": 1.584761,
+        "spread_cost_eur": 9.222671,
+        "swap_eur": 3.87348
+      },
+      "profit_factor": 0.873015,
+      "quarters": {
+        "all_closed": {
+          "Q1": {
+            "cycles": 29,
+            "net_eur": -21.02883
+          },
+          "Q2": {
+            "cycles": 66,
+            "net_eur": -9.727314
+          },
+          "Q3": {
+            "cycles": 87,
+            "net_eur": 21.801733
+          },
+          "Q4": {
+            "cycles": 13,
+            "net_eur": -0.161992
+          }
+        },
+        "economic_eligible": {
+          "Q1": {
+            "cycles": 29,
+            "net_eur": -21.02883
+          },
+          "Q2": {
+            "cycles": 66,
+            "net_eur": -9.727314
+          },
+          "Q3": {
+            "cycles": 87,
+            "net_eur": 21.801733
+          },
+          "Q4": {
+            "cycles": 13,
+            "net_eur": -0.161992
+          }
+        },
+        "hard21_only": {
+          "Q1": {
+            "cycles": 20,
+            "net_eur": -24.342955
+          },
+          "Q2": {
+            "cycles": 66,
+            "net_eur": -9.727314
+          },
+          "Q3": {
+            "cycles": 62,
+            "net_eur": 4.548013
+          },
+          "Q4": {
+            "cycles": 12,
+            "net_eur": -0.395966
+          }
+        },
+        "q_positive": 1
+      },
+      "reject_telemetry": {
+        "ADMIT": 28,
+        "ADMIT_BREAKER_MIN_VOLUME": 132,
+        "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 4,
+        "REJECT_GRANULARITY_FRONTIER": 18,
+        "REJECT_NO_NET_EDGE": 109,
+        "REJECT_XIXA_NET_TO_WCL_RATIO": 44,
+        "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 2,
+        "all_decisions": {
+          "ADMIT": 28,
+          "ADMIT_BREAKER_MIN_VOLUME": 132,
+          "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE": 49,
+          "REJECT_BREAKER_SCORE": 6,
+          "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED": 1,
+          "REJECT_CAUSAL_FRICTION_TO_VOLATILITY": 1,
+          "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 4,
+          "REJECT_FACTOR_CAP": 9,
+          "REJECT_GRANULARITY_FRONTIER": 18,
+          "REJECT_MARGIN_CAP": 2,
+          "REJECT_NO_NET_EDGE": 109,
+          "REJECT_OPPOSITE_SYMBOL_DIRECTION": 2,
+          "REJECT_XIXA_NET_TO_WCL_RATIO": 44,
+          "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 2
+        },
+        "cooldownSuppressedCount": 0,
+        "executiveAdmittedSignals": 408,
+        "executiveDecisionSets": 17156,
+        "notExecutableUniverseRejects": 995,
+        "subHourCadenceMinutes": 30,
+        "subHourCadenceSteps": 8573,
+        "symbolCooldownMinutes": 0
+      },
+      "role": "treatment",
+      "signal_engine_mode": "IntradayC3TrendM30",
+      "statistics": {
+        "ge_count": 640,
+        "n_blocks_48h": 72,
+        "n_blocks_48h_union": 88,
+        "n_cycles": 195,
+        "n_perm": 1000,
+        "observed_delta_vs_control_eur": -10.077352,
+        "observed_net_eur": -9.116403,
+        "p_emp": 0.64035964,
+        "p_emp_vs_control": 0.62737263,
+        "q_bh_m3": 0.7962038
+      }
+    },
+    "arm2_trend_m15": {
+      "arm_id": "arm2_trend_m15",
+      "c3_telemetry": {
+        "cooldown_suppressed_count": 0,
+        "sub_hour_cadence_minutes": 15,
+        "symbol_cooldown_minutes": 0
+      },
+      "drawdown": {
+        "dd_a_le_dd_b": true,
+        "dd_a_pct": 6.0267,
+        "dd_b_pct": 6.2313,
+        "dd_certified_below_30pct": true
+      },
+      "equity": {
+        "final_balance_eur": 288.591994,
+        "initial_eur": 300.0,
+        "max_close_eur": 301.983365,
+        "min_adverse_eur": 283.165785
+      },
+      "equity_daily_rows": 366,
+      "gate": {
+        "checks": {
+          "all_closed_net_gt_15": false,
+          "dd_a_le_dd_b": true,
+          "dd_b_lt_25pct": true,
+          "eligible_net_gt_10": false,
+          "forced_trading_zero": true,
+          "gross_mid_gt_0": false,
+          "hard21_weeks_progress": false,
+          "hard21_zero_weeks_le_10": false,
+          "native_status_evaluated": true,
+          "oos_rows_seen_zero": true,
+          "p_emp_le_0_05": false,
+          "profit_factor_ge_1_15": false,
+          "q_bh_m3_le_0_05": false,
+          "q_positive_ge_3_of_4": false
+        },
+        "failed_checks": [
+          "gross_mid_gt_0",
+          "all_closed_net_gt_15",
+          "eligible_net_gt_10",
+          "profit_factor_ge_1_15",
+          "q_positive_ge_3_of_4",
+          "hard21_weeks_progress",
+          "hard21_zero_weeks_le_10",
+          "p_emp_le_0_05",
+          "q_bh_m3_le_0_05"
+        ],
+        "verdict": "KILL"
+      },
+      "hard21": {
+        "all_eligible_weeks_ge_21": false,
+        "economic_eligible_cycles": 152,
+        "eligible_weeks": 47,
+        "forced_trading": 0,
+        "hard21_eligible_cycles": 142,
+        "max_cycles_per_week": 16,
+        "min_cycles_per_week": 0,
+        "partial_reduction_cycles": 10,
+        "total_closed_cycles": 152,
+        "weeks_ge_21": 0,
+        "zero_cycle_weeks": 15
+      },
+      "intraday_structure_telemetry": {
+        "Arm": 5,
+        "AtrToCostRejects": 10031,
+        "CholeskyRejects": 0,
+        "CompressionRejects": 0,
+        "CooldownSuppressedCount": 0,
+        "EffectiveObsByHead": {
+          "CryptoCfd:H4:TREND": 25.031263020662802,
+          "CryptoCfd:H8:TREND": 12.515631510330339,
+          "EnergyCfd:H4:TREND": 25.031263020830874,
+          "EnergyCfd:H8:TREND": 12.515631510415437,
+          "EquityCfd:H4:TREND": 25.02118475866739,
+          "EquityCfd:H8:TREND": 12.510592379333694,
+          "FxMajor:H4:TREND": 25.031263020830874,
+          "FxMajor:H8:TREND": 12.515631510415437,
+          "FxMinorOrCross:H4:TREND": 25.029800179234595,
+          "FxMinorOrCross:H8:TREND": 12.514900089617297,
+          "IndexCfd:H4:TREND": 25.031263020830874,
+          "IndexCfd:H8:TREND": 12.515631510415437,
+          "MetalCfd:H4:TREND": 25.03126296699832,
+          "MetalCfd:H8:TREND": 12.515631483092369
+        },
+        "EmittedByClass": {
+          "CryptoCfd": 214,
+          "EnergyCfd": 546,
+          "EquityCfd": 6,
+          "FxMajor": 177,
+          "IndexCfd": 430,
+          "MetalCfd": 136
+        },
+        "EmittedCandidates": 1509,
+        "EmittedLongCandidates": 694,
+        "EmittedRangeRegimeCandidates": 0,
+        "EmittedShortCandidates": 815,
+        "EmittedTrendRegimeCandidates": 1509,
+        "IgnoredFutureUpdates": 0,
+        "InvalidInputRejects": 0,
+        "LcbRejects": 50607,
+        "MinCholeskyDiagonalObserved": 3.872985681772722,
+        "MissingM5SnapshotRejects": 69,
+        "RegimeRejects": 302420,
+        "SymbolsTracked": 17,
+        "TotalRlsUpdates": 133379,
+        "WarmupRejects": 72541
+      },
+      "label": "Arm 2 (IntradayC3TrendM15)",
+      "native_exit_code": 0,
+      "native_reported_intraday_arm": "Arm5C3TrendM15",
+      "native_reported_signal_engine_mode": "IntradayC3TrendM15",
+      "native_status": "EVALUATED",
+      "oos_rows_seen": 0,
+      "per_symbol": {
+        "AAPL.US": {
+          "commission_eur": 0.038968,
+          "cycles": 1,
+          "gross_mid_eur": 0.053996,
+          "hard21_eligible_cycles": 1,
+          "net_eur": 0.004532,
+          "slippage_eur": 0.002226,
+          "spread_cost_eur": 0.00827,
+          "swap_eur": 0.0,
+          "win_rate": 1.0
+        },
+        "ETHUSD": {
+          "commission_eur": 0.0,
+          "cycles": 36,
+          "gross_mid_eur": 10.081628,
+          "hard21_eligible_cycles": 29,
+          "net_eur": 8.058843,
+          "slippage_eur": 0.214922,
+          "spread_cost_eur": 1.80195,
+          "swap_eur": -0.005913,
+          "win_rate": 0.583333
+        },
+        "SpotBrent": {
+          "commission_eur": 0.0,
+          "cycles": 54,
+          "gross_mid_eur": -6.699877,
+          "hard21_eligible_cycles": 53,
+          "net_eur": -8.627256,
+          "slippage_eur": 0.443694,
+          "spread_cost_eur": 1.476563,
+          "swap_eur": -0.007122,
+          "win_rate": 0.333333
+        },
+        "SpotCrude": {
+          "commission_eur": 0.0,
+          "cycles": 61,
+          "gross_mid_eur": -8.849019,
+          "hard21_eligible_cycles": 59,
+          "net_eur": -10.844125,
+          "slippage_eur": 0.505317,
+          "spread_cost_eur": 1.611136,
+          "swap_eur": 0.121346,
+          "win_rate": 0.360656
+        }
+      },
+      "pnl": {
+        "all_closed_net_eur": -11.408006,
+        "commission_eur": 0.038968,
+        "eligible_gross_eur": -5.413272,
+        "eligible_net_eur": -11.408006,
+        "full_exit_only_net_eur": -21.680947,
+        "gross_mid_eur": -5.413272,
+        "partial_reduction_count": 10,
+        "partial_reduction_net_eur": 10.27294,
+        "reconciliation_delta_eur": 0.0,
+        "slippage_eur": 1.166158,
+        "spread_cost_eur": 4.897919,
+        "swap_eur": 0.108311
+      },
+      "profit_factor": 0.747793,
+      "quarters": {
+        "all_closed": {
+          "Q1": {
+            "cycles": 20,
+            "net_eur": -1.385959
+          },
+          "Q2": {
+            "cycles": 64,
+            "net_eur": -5.739854
+          },
+          "Q3": {
+            "cycles": 52,
+            "net_eur": -7.411203
+          },
+          "Q4": {
+            "cycles": 16,
+            "net_eur": 3.12901
+          }
+        },
+        "economic_eligible": {
+          "Q1": {
+            "cycles": 20,
+            "net_eur": -1.385959
+          },
+          "Q2": {
+            "cycles": 64,
+            "net_eur": -5.739854
+          },
+          "Q3": {
+            "cycles": 52,
+            "net_eur": -7.411203
+          },
+          "Q4": {
+            "cycles": 16,
+            "net_eur": 3.12901
+          }
+        },
+        "hard21_only": {
+          "Q1": {
+            "cycles": 13,
+            "net_eur": -7.911093
+          },
+          "Q2": {
+            "cycles": 64,
+            "net_eur": -5.739854
+          },
+          "Q3": {
+            "cycles": 52,
+            "net_eur": -7.411203
+          },
+          "Q4": {
+            "cycles": 13,
+            "net_eur": -0.618796
+          }
+        },
+        "q_positive": 1
+      },
+      "reject_telemetry": {
+        "ADMIT": 9,
+        "ADMIT_BREAKER_MIN_VOLUME": 133,
+        "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 1,
+        "REJECT_GRANULARITY_FRONTIER": 1,
+        "REJECT_NO_NET_EDGE": 32,
+        "REJECT_XIXA_NET_TO_WCL_RATIO": 4,
+        "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 0,
+        "all_decisions": {
+          "ADMIT": 9,
+          "ADMIT_BREAKER_MIN_VOLUME": 133,
+          "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE": 35,
+          "REJECT_BREAKER_SCORE": 4,
+          "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED": 2,
+          "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 1,
+          "REJECT_FACTOR_CAP": 5,
+          "REJECT_GRANULARITY_FRONTIER": 1,
+          "REJECT_NO_NET_EDGE": 32,
+          "REJECT_XIXA_NET_TO_WCL_RATIO": 4
+        },
+        "cooldownSuppressedCount": 0,
+        "executiveAdmittedSignals": 226,
+        "executiveDecisionSets": 34306,
+        "notExecutableUniverseRejects": 1045,
+        "subHourCadenceMinutes": 15,
+        "subHourCadenceSteps": 25723,
+        "symbolCooldownMinutes": 0
+      },
+      "role": "treatment",
+      "signal_engine_mode": "IntradayC3TrendM15",
+      "statistics": {
+        "ge_count": 796,
+        "n_blocks_48h": 61,
+        "n_blocks_48h_union": 79,
+        "n_cycles": 152,
+        "n_perm": 1000,
+        "observed_delta_vs_control_eur": -12.368956,
+        "observed_net_eur": -11.408006,
+        "p_emp": 0.7962038,
+        "p_emp_vs_control": 0.69130869,
+        "q_bh_m3": 0.7962038
+      }
+    },
+    "arm3_trend_m15_cooldown": {
+      "arm_id": "arm3_trend_m15_cooldown",
+      "c3_telemetry": {
+        "cooldown_suppressed_count": 844,
+        "sub_hour_cadence_minutes": 15,
+        "symbol_cooldown_minutes": 120
+      },
+      "drawdown": {
+        "dd_a_le_dd_b": true,
+        "dd_a_pct": 5.8992,
+        "dd_b_pct": 5.9821,
+        "dd_certified_below_30pct": true
+      },
+      "equity": {
+        "final_balance_eur": 293.618309,
+        "initial_eur": 300.0,
+        "max_close_eur": 301.983365,
+        "min_adverse_eur": 283.918525
+      },
+      "equity_daily_rows": 366,
+      "gate": {
+        "checks": {
+          "all_closed_net_gt_15": false,
+          "dd_a_le_dd_b": true,
+          "dd_b_lt_25pct": true,
+          "eligible_net_gt_10": false,
+          "forced_trading_zero": true,
+          "gross_mid_gt_0": false,
+          "hard21_weeks_progress": false,
+          "hard21_zero_weeks_le_10": false,
+          "native_status_evaluated": true,
+          "oos_rows_seen_zero": true,
+          "p_emp_le_0_05": false,
+          "profit_factor_ge_1_15": false,
+          "q_bh_m3_le_0_05": false,
+          "q_positive_ge_3_of_4": false
+        },
+        "failed_checks": [
+          "gross_mid_gt_0",
+          "all_closed_net_gt_15",
+          "eligible_net_gt_10",
+          "profit_factor_ge_1_15",
+          "q_positive_ge_3_of_4",
+          "hard21_weeks_progress",
+          "hard21_zero_weeks_le_10",
+          "p_emp_le_0_05",
+          "q_bh_m3_le_0_05"
+        ],
+        "verdict": "KILL"
+      },
+      "hard21": {
+        "all_eligible_weeks_ge_21": false,
+        "economic_eligible_cycles": 137,
+        "eligible_weeks": 47,
+        "forced_trading": 0,
+        "hard21_eligible_cycles": 122,
+        "max_cycles_per_week": 13,
+        "min_cycles_per_week": 0,
+        "partial_reduction_cycles": 15,
+        "total_closed_cycles": 137,
+        "weeks_ge_21": 0,
+        "zero_cycle_weeks": 16
+      },
+      "intraday_structure_telemetry": {
+        "Arm": 6,
+        "AtrToCostRejects": 10031,
+        "CholeskyRejects": 0,
+        "CompressionRejects": 0,
+        "CooldownSuppressedCount": 844,
+        "EffectiveObsByHead": {
+          "CryptoCfd:H4:TREND": 25.031263020662802,
+          "CryptoCfd:H8:TREND": 12.515631510330339,
+          "EnergyCfd:H4:TREND": 25.031263020830874,
+          "EnergyCfd:H8:TREND": 12.515631510415437,
+          "EquityCfd:H4:TREND": 25.02118475866739,
+          "EquityCfd:H8:TREND": 12.510592379333694,
+          "FxMajor:H4:TREND": 25.031263020830874,
+          "FxMajor:H8:TREND": 12.515631510415437,
+          "FxMinorOrCross:H4:TREND": 25.029800179234595,
+          "FxMinorOrCross:H8:TREND": 12.514900089617297,
+          "IndexCfd:H4:TREND": 25.031263020830874,
+          "IndexCfd:H8:TREND": 12.515631510415437,
+          "MetalCfd:H4:TREND": 25.03126296699832,
+          "MetalCfd:H8:TREND": 12.515631483092369
+        },
+        "EmittedByClass": {
+          "CryptoCfd": 109,
+          "EnergyCfd": 227,
+          "EquityCfd": 5,
+          "FxMajor": 79,
+          "IndexCfd": 184,
+          "MetalCfd": 61
+        },
+        "EmittedCandidates": 665,
+        "EmittedLongCandidates": 308,
+        "EmittedRangeRegimeCandidates": 0,
+        "EmittedShortCandidates": 357,
+        "EmittedTrendRegimeCandidates": 665,
+        "IgnoredFutureUpdates": 0,
+        "InvalidInputRejects": 0,
+        "LcbRejects": 50607,
+        "MinCholeskyDiagonalObserved": 3.872985681772722,
+        "MissingM5SnapshotRejects": 69,
+        "RegimeRejects": 302420,
+        "SymbolsTracked": 17,
+        "TotalRlsUpdates": 133379,
+        "WarmupRejects": 72541
+      },
+      "label": "Arm 3 (IntradayC3TrendM15Cooldown)",
+      "native_exit_code": 0,
+      "native_reported_intraday_arm": "Arm6C3TrendM15Cooldown",
+      "native_reported_signal_engine_mode": "IntradayC3TrendM15Cooldown",
+      "native_status": "EVALUATED",
+      "oos_rows_seen": 0,
+      "per_symbol": {
+        "AAPL.US": {
+          "commission_eur": 0.038968,
+          "cycles": 1,
+          "gross_mid_eur": 0.053996,
+          "hard21_eligible_cycles": 1,
+          "net_eur": 0.004532,
+          "slippage_eur": 0.002226,
+          "spread_cost_eur": 0.00827,
+          "swap_eur": 0.0,
+          "win_rate": 1.0
+        },
+        "ETHUSD": {
+          "commission_eur": 0.0,
+          "cycles": 38,
+          "gross_mid_eur": 15.353761,
+          "hard21_eligible_cycles": 26,
+          "net_eur": 12.934207,
+          "slippage_eur": 0.264463,
+          "spread_cost_eur": 2.149178,
+          "swap_eur": -0.005913,
+          "win_rate": 0.631579
+        },
+        "SpotBrent": {
+          "commission_eur": 0.0,
+          "cycles": 45,
+          "gross_mid_eur": -6.881056,
+          "hard21_eligible_cycles": 44,
+          "net_eur": -8.586301,
+          "slippage_eur": 0.387043,
+          "spread_cost_eur": 1.31108,
+          "swap_eur": -0.007122,
+          "win_rate": 0.355556
+        },
+        "SpotCrude": {
+          "commission_eur": 0.0,
+          "cycles": 53,
+          "gross_mid_eur": -8.698324,
+          "hard21_eligible_cycles": 51,
+          "net_eur": -10.734128,
+          "slippage_eur": 0.500809,
+          "spread_cost_eur": 1.656342,
+          "swap_eur": 0.121346,
+          "win_rate": 0.358491
+        }
+      },
+      "pnl": {
+        "all_closed_net_eur": -6.381691,
+        "commission_eur": 0.038968,
+        "eligible_gross_eur": -0.171623,
+        "eligible_net_eur": -6.381691,
+        "full_exit_only_net_eur": -20.415371,
+        "gross_mid_eur": -0.171623,
+        "partial_reduction_count": 15,
+        "partial_reduction_net_eur": 14.03368,
+        "reconciliation_delta_eur": 0.0,
+        "slippage_eur": 1.154542,
+        "spread_cost_eur": 5.12487,
+        "swap_eur": 0.108311
+      },
+      "profit_factor": 0.843837,
+      "quarters": {
+        "all_closed": {
+          "Q1": {
+            "cycles": 20,
+            "net_eur": -1.164955
+          },
+          "Q2": {
+            "cycles": 55,
+            "net_eur": -2.425537
+          },
+          "Q3": {
+            "cycles": 43,
+            "net_eur": -11.441251
+          },
+          "Q4": {
+            "cycles": 19,
+            "net_eur": 8.650052
+          }
+        },
+        "economic_eligible": {
+          "Q1": {
+            "cycles": 20,
+            "net_eur": -1.164955
+          },
+          "Q2": {
+            "cycles": 55,
+            "net_eur": -2.425537
+          },
+          "Q3": {
+            "cycles": 43,
+            "net_eur": -11.441251
+          },
+          "Q4": {
+            "cycles": 19,
+            "net_eur": 8.650052
+          }
+        },
+        "hard21_only": {
+          "Q1": {
+            "cycles": 13,
+            "net_eur": -7.690089
+          },
+          "Q2": {
+            "cycles": 55,
+            "net_eur": -2.425537
+          },
+          "Q3": {
+            "cycles": 43,
+            "net_eur": -11.441251
+          },
+          "Q4": {
+            "cycles": 11,
+            "net_eur": 1.141507
+          }
+        },
+        "q_positive": 1
+      },
+      "reject_telemetry": {
+        "ADMIT": 12,
+        "ADMIT_BREAKER_MIN_VOLUME": 110,
+        "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 1,
+        "REJECT_GRANULARITY_FRONTIER": 2,
+        "REJECT_NO_NET_EDGE": 29,
+        "REJECT_XIXA_NET_TO_WCL_RATIO": 4,
+        "REJECT_XIXA_UNIT_ECONOMICS_HURDLE": 0,
+        "all_decisions": {
+          "ADMIT": 12,
+          "ADMIT_BREAKER_MIN_VOLUME": 110,
+          "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE": 24,
+          "REJECT_BREAKER_SCORE": 2,
+          "REJECT_CAUSAL_ADAPTER_SOFT_DEMOTED": 2,
+          "REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE": 1,
+          "REJECT_FACTOR_CAP": 4,
+          "REJECT_GRANULARITY_FRONTIER": 2,
+          "REJECT_NO_NET_EDGE": 29,
+          "REJECT_XIXA_NET_TO_WCL_RATIO": 4
+        },
+        "cooldownSuppressedCount": 844,
+        "executiveAdmittedSignals": 190,
+        "executiveDecisionSets": 34306,
+        "notExecutableUniverseRejects": 454,
+        "subHourCadenceMinutes": 15,
+        "subHourCadenceSteps": 25723,
+        "symbolCooldownMinutes": 120
+      },
+      "role": "treatment",
+      "signal_engine_mode": "IntradayC3TrendM15Cooldown",
+      "statistics": {
+        "ge_count": 711,
+        "n_blocks_48h": 58,
+        "n_blocks_48h_union": 77,
+        "n_cycles": 137,
+        "n_perm": 1000,
+        "observed_delta_vs_control_eur": -7.34264,
+        "observed_net_eur": -6.381691,
+        "p_emp": 0.71128871,
+        "p_emp_vs_control": 0.5954046,
+        "q_bh_m3": 0.7962038
+      }
+    }
+  },
+  "authority": {
+    "economic_authority": "Mxm.Core (Wave2Eval C# native)",
+    "python_portfolio_simulator_used": false,
+    "python_role": "strict_readonly_aggregator_and_statistics_only"
+  },
+  "experiment": "EXP-C3",
+  "fail_closed": true,
+  "gate_thresholds": {
+    "all_closed_net_eur_gt": 15.0,
+    "dd_b_pct_lt": 25.0,
+    "eligible_net_eur_gt": 10.0,
+    "forced_trading_eq": 0,
+    "gross_mid_eur_gt": 0.0,
+    "hard21_weeks_ge_or_3x_control": 10,
+    "hard21_zero_weeks_le": 10,
+    "p_emp_le": 0.05,
+    "profit_factor_ge": 1.15,
+    "q_bh_m3_le": 0.05,
+    "q_positive_ge": 3
+  },
+  "oos_boundary_utc": "2025-10-01T00:00:00Z",
+  "oos_rows_seen": 0,
+  "overall_verdict": "KILL",
+  "promoted_arms": [],
+  "schema": "mxm.track_c.exp_c3_native_trend_cadence.v1",
+  "statistics": {
+    "bh_fdr_m": 3,
+    "cross_pollination": false,
+    "method": "block_48h_rademacher_sign_flip",
+    "n_perm": 1000,
+    "seed": 20261221,
+    "series": "economic_eligible_cycles"
+  },
+  "universe": {
+    "supplemental_runs": [
+      {
+        "chunkCount": 13,
+        "headSha": "431dd7ca4994798f4dc36aa3a03d5a2f47854780",
+        "relDir": "supplemental/run-50680886349",
+        "runId": "50680886349",
+        "symbols": [
+          "AMD.US",
+          "HK50",
+          "JPN225-F",
+          "NatGas"
+        ],
+        "windowUtc": [
+          "2024-10-01T00:00:00Z",
+          "2025-10-01T00:00:00Z"
+        ]
+      }
+    ],
+    "symbol_count": 17,
+    "symbols": [
+      "AAPL.US",
+      "AMD.US",
+      "BTCUSD",
+      "ETHUSD",
+      "EURJPY",
+      "EURUSD",
+      "GBPUSD",
+      "GER40-F",
+      "HK50",
+      "JPN225-F",
+      "NatGas",
+      "SpotBrent",
+      "SpotCrude",
+      "US500",
+      "USDJPY",
+      "XAGUSD",
+      "XAUUSD"
+    ]
+  },
+  "verdict_epistemic": "UNDEMONSTRATED",
+  "window": "annual_2024_2025"
+}

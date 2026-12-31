@@ -1,0 +1,27 @@
+{
+  "artifact_id": 17398131602,
+  "name": "mxm-unified-custody-evaluation",
+  "digest": "sha256:0e80c700293d25d6bd539e76578dbeb6ea6fe8d7e29f85707c3c6aa7d2616ce6",
+  "size_in_bytes": 684,
+  "workflow_run_id": 50703936624,
+  "workflow_path": ".github/workflows/mxm-custody-evaluation-and-research.yml",
+  "head_sha": "c680de4bdb55d0c2b0f0bd8e62e27082063f4907",
+  "head_branch": "main",
+  "expires_at": "2027-03-21T00:54:40Z",
+  "downloaded_at": "2026-12-31T13:36:20Z",
+  "files": [
+    {
+      "sha256": "78fc9d1be59507bac9d66f382fd0c8387654d9e9a366019cdb011dada142f0ac",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "0b2ac1ccd6b831e29c9ec9c1a3ef2560c7226249faff49cd65b3a41e60d86e12",
+      "path": "arms/arm0_control/status.json"
+    },
+    {
+      "sha256": "5bf977e13ba96f72f38f65be73d044eac116621d1fc7c9202cc130e836ef8870",
+      "path": "revision.txt"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,11 @@
+{
+  "economicStatus": "UNDEMONSTRATED",
+  "engine": "gate1_preflow_evidence_verify",
+  "exitCode": 0,
+  "schema": "mxm.gate1.preflow-authentic-status.v1",
+  "seconds": 91.0,
+  "stderrTail": "MXM_ACTIVE_NATIVE_RUNTIME {\"Runtime\":\".NET 10.0.16\",\"Version\":\"10.0.16\",\"CoreFramework\":\".NETCoreApp,Version=v10.0\",\"ChecksFramework\":\".NETCoreApp,Version=v10.0\"}\n",
+  "summaryLine": "GATE1_PREFLOW_AUTHENTIC_VERDICT VERIFIED_NO_LIVE_LOOSER_THAN_RESTART exit=0",
+  "ticksSha256": "58be284042a78db9e50692d40fce862b8616b45532b7cb76550b5e6c9d40d306",
+  "window": "annual_2024_2025"
+}

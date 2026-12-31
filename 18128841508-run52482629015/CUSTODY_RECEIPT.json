@@ -1,0 +1,27 @@
+{
+  "artifact_id": 18128841508,
+  "name": "mxm-public-contract-terms",
+  "digest": "sha256:d83e5baa4922efcf24eb5db6808d4d7231a708a15530f5d36cb35c5eb897cea9",
+  "size_in_bytes": 1905,
+  "workflow_run_id": 52482629015,
+  "workflow_path": ".github/workflows/mxm-broker-readonly-collection.yml",
+  "head_sha": "1ea8f6b212c1927a9f9c7644c5ffae492470d7f2",
+  "head_branch": "main",
+  "expires_at": "2027-03-29T08:33:38Z",
+  "downloaded_at": "2026-12-31T13:36:23Z",
+  "files": [
+    {
+      "sha256": "e4a27a8bc7f5a17d232cf5412c8d48eaa2348cf9b8486ce2ce37d0d81a98d96e",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "50f254c9715acb08b7f5653784e7484dcf902598daada722e24f11c7d23558b1",
+      "path": "artifact-17854659082/chunk-000/public/public_contract_terms.json"
+    },
+    {
+      "sha256": "2e96829a388254a5eb9eb60c39cbb8cf1186b56075b6026950bc55d8a5107eb1",
+      "path": "revision.txt"
+    }
+  ],
+  "decrypted": false
+}

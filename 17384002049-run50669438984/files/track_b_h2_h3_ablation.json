@@ -1,0 +1,1105 @@
+{
+  "accounting_policy": {
+    "dd_invariant": "DD_A (realized) <= DD_B (concurrent portfolio intrabar M5 MTM)",
+    "initial_equity_eur": 300.0,
+    "min_commission_eur_per_side": 0.1,
+    "net_identity": "net_eur == gross_eur - (spread_eur + commission_eur + slippage_eur - swap_signed_eur)",
+    "slippage_bps_per_side": 1.0
+  },
+  "banned_killed_proxies_checked": [
+    "xs_rel_strength_120h",
+    "xs_rel_strength_24h"
+  ],
+  "dev_boundary_utc": {
+    "max_exclusive": "2025-10-01T00:00:00Z",
+    "min_inclusive": "2024-10-01T00:00:00Z"
+  },
+  "h2_ablation": {
+    "banned_killed_proxies_checked": [
+      "xs_rel_strength_120h",
+      "xs_rel_strength_24h"
+    ],
+    "family_size_m": 15,
+    "hypotheses": [
+      {
+        "feature": "F_lead_4h",
+        "horizon_hours": 16,
+        "mean_cost_bps": 188.657634,
+        "mean_gross_bps": 8.207201,
+        "mean_net_bps": -180.450433,
+        "n_obs": 8528,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -180.450433,
+          "p_placebo": 0.039801,
+          "placebo_mean_bps": -188.200084,
+          "placebo_p95_bps": -181.280183
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -187.175546,
+            "n_obs": 2136
+          },
+          "Q2": {
+            "mean_net_bps": -162.543204,
+            "n_obs": 2073
+          },
+          "Q3": {
+            "mean_net_bps": -200.050544,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -171.579506,
+            "n_obs": 2174
+          }
+        },
+        "t_nw": -31.245382,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_4h",
+        "horizon_hours": 24,
+        "mean_cost_bps": 176.644297,
+        "mean_gross_bps": 7.980493,
+        "mean_net_bps": -168.663803,
+        "n_obs": 8517,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -168.663803,
+          "p_placebo": 0.084577,
+          "placebo_mean_bps": -176.179126,
+          "placebo_p95_bps": -167.33694
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -175.822685,
+            "n_obs": 2135
+          },
+          "Q2": {
+            "mean_net_bps": -152.333279,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -193.94085,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -152.189675,
+            "n_obs": 2166
+          }
+        },
+        "t_nw": -21.530464,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_4h",
+        "horizon_hours": 48,
+        "mean_cost_bps": 159.393966,
+        "mean_gross_bps": 16.64351,
+        "mean_net_bps": -142.750455,
+        "n_obs": 8493,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -142.750455,
+          "p_placebo": 0.069652,
+          "placebo_mean_bps": -157.761092,
+          "placebo_p95_bps": -140.723311
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -154.691993,
+            "n_obs": 2135
+          },
+          "Q2": {
+            "mean_net_bps": -129.211198,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -151.959987,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -134.71599,
+            "n_obs": 2142
+          }
+        },
+        "t_nw": -10.061142,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_12h",
+        "horizon_hours": 16,
+        "mean_cost_bps": 188.495624,
+        "mean_gross_bps": 6.238276,
+        "mean_net_bps": -182.257348,
+        "n_obs": 8520,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -182.257348,
+          "p_placebo": 0.149254,
+          "placebo_mean_bps": -188.096231,
+          "placebo_p95_bps": -180.066467
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -187.330141,
+            "n_obs": 2128
+          },
+          "Q2": {
+            "mean_net_bps": -183.503491,
+            "n_obs": 2073
+          },
+          "Q3": {
+            "mean_net_bps": -189.917692,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -168.545482,
+            "n_obs": 2174
+          }
+        },
+        "t_nw": -27.491426,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_12h",
+        "horizon_hours": 24,
+        "mean_cost_bps": 176.446309,
+        "mean_gross_bps": 11.561634,
+        "mean_net_bps": -164.884675,
+        "n_obs": 8509,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -164.884675,
+          "p_placebo": 0.074627,
+          "placebo_mean_bps": -176.767675,
+          "placebo_p95_bps": -163.985713
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -171.480022,
+            "n_obs": 2127
+          },
+          "Q2": {
+            "mean_net_bps": -161.128566,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -170.929998,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -156.012735,
+            "n_obs": 2166
+          }
+        },
+        "t_nw": -17.305649,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_12h",
+        "horizon_hours": 48,
+        "mean_cost_bps": 159.085844,
+        "mean_gross_bps": 35.270164,
+        "mean_net_bps": -123.81568,
+        "n_obs": 8485,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -123.81568,
+          "p_placebo": 0.004975,
+          "placebo_mean_bps": -158.641345,
+          "placebo_p95_bps": -136.698299
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -129.228494,
+            "n_obs": 2127
+          },
+          "Q2": {
+            "mean_net_bps": -128.073571,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -105.027074,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -133.138935,
+            "n_obs": 2142
+          }
+        },
+        "t_nw": -7.189705,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_24h",
+        "horizon_hours": 16,
+        "mean_cost_bps": 188.321761,
+        "mean_gross_bps": 5.186617,
+        "mean_net_bps": -183.135144,
+        "n_obs": 8508,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -183.135144,
+          "p_placebo": 0.199005,
+          "placebo_mean_bps": -188.280015,
+          "placebo_p95_bps": -179.391264
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -179.896563,
+            "n_obs": 2116
+          },
+          "Q2": {
+            "mean_net_bps": -186.688156,
+            "n_obs": 2073
+          },
+          "Q3": {
+            "mean_net_bps": -197.703587,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -168.52527,
+            "n_obs": 2174
+          }
+        },
+        "t_nw": -26.86463,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_24h",
+        "horizon_hours": 24,
+        "mean_cost_bps": 176.23104,
+        "mean_gross_bps": 11.974444,
+        "mean_net_bps": -164.256596,
+        "n_obs": 8497,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -164.256596,
+          "p_placebo": 0.064677,
+          "placebo_mean_bps": -177.471041,
+          "placebo_p95_bps": -164.201076
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -159.050288,
+            "n_obs": 2115
+          },
+          "Q2": {
+            "mean_net_bps": -168.393905,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -174.640351,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -155.101388,
+            "n_obs": 2166
+          }
+        },
+        "t_nw": -17.109708,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "F_lead_24h",
+        "horizon_hours": 48,
+        "mean_cost_bps": 158.797244,
+        "mean_gross_bps": 39.5569,
+        "mean_net_bps": -119.240344,
+        "n_obs": 8473,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -119.240344,
+          "p_placebo": 0.00995,
+          "placebo_mean_bps": -158.518359,
+          "placebo_p95_bps": -131.854117
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -104.984107,
+            "n_obs": 2115
+          },
+          "Q2": {
+            "mean_net_bps": -157.207269,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -101.923961,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -113.949066,
+            "n_obs": 2142
+          }
+        },
+        "t_nw": -6.494191,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_dir",
+        "horizon_hours": 16,
+        "mean_cost_bps": 188.921714,
+        "mean_gross_bps": -11.104489,
+        "mean_net_bps": -200.026202,
+        "n_obs": 8507,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -200.026202,
+          "p_placebo": 0.955224,
+          "placebo_mean_bps": -189.75071,
+          "placebo_p95_bps": -180.44113
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -187.411453,
+            "n_obs": 2115
+          },
+          "Q2": {
+            "mean_net_bps": -189.33147,
+            "n_obs": 2073
+          },
+          "Q3": {
+            "mean_net_bps": -222.392729,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -200.428307,
+            "n_obs": 2174
+          }
+        },
+        "t_nw": -29.696392,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_dir",
+        "horizon_hours": 24,
+        "mean_cost_bps": 177.030928,
+        "mean_gross_bps": -17.694541,
+        "mean_net_bps": -194.725469,
+        "n_obs": 8496,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -194.725469,
+          "p_placebo": 0.975124,
+          "placebo_mean_bps": -179.059808,
+          "placebo_p95_bps": -165.92466
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -184.702724,
+            "n_obs": 2114
+          },
+          "Q2": {
+            "mean_net_bps": -178.605305,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -218.88617,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -195.994278,
+            "n_obs": 2166
+          }
+        },
+        "t_nw": -21.074656,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_dir",
+        "horizon_hours": 48,
+        "mean_cost_bps": 159.853197,
+        "mean_gross_bps": -46.744843,
+        "mean_net_bps": -206.59804,
+        "n_obs": 8472,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -206.59804,
+          "p_placebo": 0.995025,
+          "placebo_mean_bps": -163.67652,
+          "placebo_p95_bps": -136.614002
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -194.218185,
+            "n_obs": 2114
+          },
+          "Q2": {
+            "mean_net_bps": -202.714475,
+            "n_obs": 2071
+          },
+          "Q3": {
+            "mean_net_bps": -226.503416,
+            "n_obs": 2145
+          },
+          "Q4": {
+            "mean_net_bps": -202.63765,
+            "n_obs": 2142
+          }
+        },
+        "t_nw": -12.07873,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_regime_F_lead_12h",
+        "horizon_hours": 16,
+        "mean_cost_bps": 193.562792,
+        "mean_gross_bps": 17.023909,
+        "mean_net_bps": -176.538883,
+        "n_obs": 2742,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -176.538883,
+          "p_placebo": 0.174129,
+          "placebo_mean_bps": -186.885755,
+          "placebo_p95_bps": -169.336174
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -198.141986,
+            "n_obs": 639
+          },
+          "Q2": {
+            "mean_net_bps": -159.858137,
+            "n_obs": 723
+          },
+          "Q3": {
+            "mean_net_bps": -176.283353,
+            "n_obs": 670
+          },
+          "Q4": {
+            "mean_net_bps": -174.323392,
+            "n_obs": 710
+          }
+        },
+        "t_nw": -12.348657,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_regime_F_lead_12h",
+        "horizon_hours": 24,
+        "mean_cost_bps": 180.678468,
+        "mean_gross_bps": 22.323177,
+        "mean_net_bps": -158.35529,
+        "n_obs": 2747,
+        "p_nw": 1.0,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -158.35529,
+          "p_placebo": 0.084577,
+          "placebo_mean_bps": -176.02805,
+          "placebo_p95_bps": -152.31479
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -177.535031,
+            "n_obs": 641
+          },
+          "Q2": {
+            "mean_net_bps": -142.894409,
+            "n_obs": 729
+          },
+          "Q3": {
+            "mean_net_bps": -145.281094,
+            "n_obs": 670
+          },
+          "Q4": {
+            "mean_net_bps": -169.297978,
+            "n_obs": 707
+          }
+        },
+        "t_nw": -8.017377,
+        "verdict": "KILL"
+      },
+      {
+        "feature": "V_macro_regime_F_lead_12h",
+        "horizon_hours": 48,
+        "mean_cost_bps": 162.40911,
+        "mean_gross_bps": 46.960516,
+        "mean_net_bps": -115.448593,
+        "n_obs": 2734,
+        "p_nw": 0.99967692,
+        "placebo": {
+          "block_size": 48,
+          "n_permutations": 200,
+          "observed_mean_net_bps": -115.448593,
+          "p_placebo": 0.029851,
+          "placebo_mean_bps": -157.999146,
+          "placebo_p95_bps": -122.345152
+        },
+        "positive_quarters": 0,
+        "q_bh": 1.0,
+        "quarters": {
+          "Q1": {
+            "mean_net_bps": -131.768535,
+            "n_obs": 641
+          },
+          "Q2": {
+            "mean_net_bps": -85.304088,
+            "n_obs": 732
+          },
+          "Q3": {
+            "mean_net_bps": -51.435418,
+            "n_obs": 670
+          },
+          "Q4": {
+            "mean_net_bps": -194.310421,
+            "n_obs": 691
+          }
+        },
+        "t_nw": -3.411459,
+        "verdict": "KILL"
+      }
+    ],
+    "partition": {
+      "causality_mode": "INITIAL_WARMUP_PREFIX_48H",
+      "executable_300eur": [
+        "AAPL.US",
+        "ETHUSD",
+        "EURUSD",
+        "GBPUSD",
+        "SpotBrent",
+        "SpotCrude",
+        "US500"
+      ],
+      "infeasible_info_sources": [
+        "BTCUSD",
+        "EURJPY",
+        "GER40-F",
+        "USDJPY",
+        "XAGUSD",
+        "XAUUSD"
+      ],
+      "per_symbol": {
+        "AAPL.US": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 6.36,
+          "wcl_min_lot_eur": 0.991
+        },
+        "BTCUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 269.42,
+          "wcl_min_lot_eur": 28.0556
+        },
+        "ETHUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 7.675,
+          "wcl_min_lot_eur": 1.3867
+        },
+        "EURJPY": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 33.335,
+          "wcl_min_lot_eur": 15.7078
+        },
+        "EURUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 33.335,
+          "wcl_min_lot_eur": 6.9676
+        },
+        "GBPUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 39.855,
+          "wcl_min_lot_eur": 10.1299
+        },
+        "GER40-F": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 1256.13,
+          "wcl_min_lot_eur": 387.9798
+        },
+        "SpotBrent": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 8.28,
+          "wcl_min_lot_eur": 5.7542
+        },
+        "SpotCrude": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 7.765,
+          "wcl_min_lot_eur": 5.9024
+        },
+        "US500": {
+          "causal_bars_used": 48,
+          "feasible_300eur": true,
+          "margin_min_lot_eur": 32.63,
+          "wcl_min_lot_eur": 9.5869
+        },
+        "USDJPY": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 30.38,
+          "wcl_min_lot_eur": 13.7586
+        },
+        "XAGUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 188.79,
+          "wcl_min_lot_eur": 57.2928
+        },
+        "XAUUSD": {
+          "causal_bars_used": 48,
+          "feasible_300eur": false,
+          "margin_min_lot_eur": 161.34,
+          "wcl_min_lot_eur": 41.6792
+        }
+      },
+      "rejected_fail_closed": [],
+      "thresholds": {
+        "equity_eur": 300.0,
+        "max_margin_eur": 105.0,
+        "max_wcl_eur": 13.5
+      }
+    },
+    "promoted_count": 0,
+    "verdict": "KILL"
+  },
+  "h3_ablation": {
+    "cash_benchmark": {
+      "dd_a_pct": 0.0,
+      "dd_b_pct": 0.0,
+      "final_equity_eur": 300.0,
+      "initial_equity_eur": 300.0,
+      "net_eur": 0.0
+    },
+    "counterfactual_alignment": {
+      "n_cycles": 101,
+      "shadow_m5_mae_eur": 0.63534,
+      "shadow_m5_pearson_r": 0.718708,
+      "shadow_m5_spearman_rho": 0.764363,
+      "shadow_mid_to_mid_mae_eur": 0.551594,
+      "shadow_mid_to_mid_pearson_r": 0.672642,
+      "shadow_mid_to_mid_spearman_rho": 0.739655,
+      "verdict": "KILL"
+    },
+    "variants": {
+      "Baseline_Stop": {
+        "mc_random_entry": {
+          "iterations": 200,
+          "matched_entries_per_symbol_horizon": {
+            "AAPL.US:H48": 1,
+            "ETHUSD:H12": 23,
+            "ETHUSD:H24": 23,
+            "ETHUSD:H48": 22,
+            "SpotBrent:H12": 6,
+            "SpotBrent:H24": 3,
+            "SpotBrent:H48": 4,
+            "SpotCrude:H12": 9,
+            "SpotCrude:H24": 7,
+            "SpotCrude:H48": 3
+          },
+          "matched_total_entries": 101,
+          "net_eur_mean": -22.562801,
+          "net_eur_median": -24.025698,
+          "net_eur_p05": -44.102599,
+          "net_eur_p95": 5.143932,
+          "p_emp": 0.955224,
+          "pf_mean": 0.632228,
+          "pf_median": 0.580279,
+          "pf_p95": 1.114054,
+          "seed": 20261220
+        },
+        "metrics": {
+          "accounting_residual_eur": 0.0,
+          "active_days": 37,
+          "costs_breakdown_eur": {
+            "commission_eur": 20.2,
+            "slippage_eur": 0.941845,
+            "spread_eur": 3.245118,
+            "swap_signed_eur": -0.024276,
+            "total_costs_eur": 24.411239
+          },
+          "cycles": 101,
+          "dd_a_pct": 16.7808,
+          "dd_b_pct": 17.567,
+          "dd_invariant_ok": true,
+          "final_equity_eur": 253.79322,
+          "gross_eur": -21.795541,
+          "hard21": {
+            "max_weekly_cycles": 24,
+            "median_weekly_cycles": 0,
+            "min_weekly_cycles": 0,
+            "pass_rate": 0.018868,
+            "satisfied": false,
+            "total_calendar_weeks": 53,
+            "weeks_ge_21_eligible": 1,
+            "weeks_with_zero_cycles": 39
+          },
+          "inactive_days": 328,
+          "initial_equity_eur": 300.0,
+          "net_eur": -46.20678,
+          "pf": 0.399122,
+          "positive_quarters": 0,
+          "quarters": {
+            "Q1": {
+              "active_days": 31,
+              "costs_eur": 22.278867,
+              "cycles": 92,
+              "dd_a_pct": 16.3002,
+              "dd_b_pct": 16.3587,
+              "end_equity_eur": 255.258927,
+              "gross_eur": -22.462206,
+              "inactive_days": 61,
+              "net_eur": -44.741073,
+              "pf": 0.396802,
+              "start_equity_eur": 300.0
+            },
+            "Q2": {
+              "active_days": 1,
+              "costs_eur": 0.210405,
+              "cycles": 1,
+              "dd_a_pct": 0.1095,
+              "dd_b_pct": 0.2349,
+              "end_equity_eur": 254.979456,
+              "gross_eur": -0.069066,
+              "inactive_days": 89,
+              "net_eur": -0.279471,
+              "pf": 0.0,
+              "start_equity_eur": 255.258927
+            },
+            "Q3": {
+              "active_days": 5,
+              "costs_eur": 1.921968,
+              "cycles": 8,
+              "dd_a_pct": 0.4652,
+              "dd_b_pct": 1.4055,
+              "end_equity_eur": 253.79322,
+              "gross_eur": 0.735732,
+              "inactive_days": 86,
+              "net_eur": -1.186236,
+              "pf": 0.515087,
+              "start_equity_eur": 254.979456
+            },
+            "Q4": {
+              "active_days": 0,
+              "costs_eur": 0,
+              "cycles": 0,
+              "dd_a_pct": 0.0,
+              "dd_b_pct": 0.0,
+              "end_equity_eur": 253.79322,
+              "gross_eur": 0,
+              "inactive_days": 92,
+              "net_eur": 0,
+              "pf": 0.0,
+              "start_equity_eur": 253.79322
+            }
+          }
+        },
+        "verdict": "KILL",
+        "vs_cash_net_eur": -46.20678
+      },
+      "E1": {
+        "mc_random_entry": {
+          "iterations": 200,
+          "matched_entries_per_symbol_horizon": {
+            "AAPL.US:H48": 1,
+            "ETHUSD:H12": 23,
+            "ETHUSD:H24": 23,
+            "ETHUSD:H48": 22,
+            "SpotBrent:H12": 6,
+            "SpotBrent:H24": 3,
+            "SpotBrent:H48": 4,
+            "SpotCrude:H12": 9,
+            "SpotCrude:H24": 7,
+            "SpotCrude:H48": 3
+          },
+          "matched_total_entries": 101,
+          "net_eur_mean": -26.386973,
+          "net_eur_median": -27.137123,
+          "net_eur_p05": -50.782027,
+          "net_eur_p95": 2.400034,
+          "p_emp": 0.736318,
+          "pf_mean": 0.591393,
+          "pf_median": 0.550275,
+          "pf_p95": 1.05173,
+          "seed": 20262229
+        },
+        "metrics": {
+          "accounting_residual_eur": 0.0,
+          "active_days": 38,
+          "costs_breakdown_eur": {
+            "commission_eur": 20.2,
+            "slippage_eur": 0.941845,
+            "spread_eur": 3.249877,
+            "swap_signed_eur": -0.094429,
+            "total_costs_eur": 24.486151
+          },
+          "cycles": 101,
+          "dd_a_pct": 15.0723,
+          "dd_b_pct": 15.8441,
+          "dd_invariant_ok": true,
+          "final_equity_eur": 263.820175,
+          "gross_eur": -11.693674,
+          "hard21": {
+            "max_weekly_cycles": 24,
+            "median_weekly_cycles": 0,
+            "min_weekly_cycles": 0,
+            "pass_rate": 0.018868,
+            "satisfied": false,
+            "total_calendar_weeks": 53,
+            "weeks_ge_21_eligible": 1,
+            "weeks_with_zero_cycles": 39
+          },
+          "inactive_days": 327,
+          "initial_equity_eur": 300.0,
+          "net_eur": -36.179825,
+          "pf": 0.458968,
+          "positive_quarters": 0,
+          "quarters": {
+            "Q1": {
+              "active_days": 32,
+              "costs_eur": 22.353779,
+              "cycles": 92,
+              "dd_a_pct": 14.6005,
+              "dd_b_pct": 14.6579,
+              "end_equity_eur": 265.285882,
+              "gross_eur": -12.360339,
+              "inactive_days": 60,
+              "net_eur": -34.714118,
+              "pf": 0.458827,
+              "start_equity_eur": 300.0
+            },
+            "Q2": {
+              "active_days": 1,
+              "costs_eur": 0.210405,
+              "cycles": 1,
+              "dd_a_pct": 0.1053,
+              "dd_b_pct": 0.226,
+              "end_equity_eur": 265.006411,
+              "gross_eur": -0.069066,
+              "inactive_days": 89,
+              "net_eur": -0.279471,
+              "pf": 0.0,
+              "start_equity_eur": 265.285882
+            },
+            "Q3": {
+              "active_days": 5,
+              "costs_eur": 1.921968,
+              "cycles": 8,
+              "dd_a_pct": 0.4476,
+              "dd_b_pct": 1.3523,
+              "end_equity_eur": 263.820175,
+              "gross_eur": 0.735732,
+              "inactive_days": 86,
+              "net_eur": -1.186236,
+              "pf": 0.515087,
+              "start_equity_eur": 265.006411
+            },
+            "Q4": {
+              "active_days": 0,
+              "costs_eur": 0,
+              "cycles": 0,
+              "dd_a_pct": 0.0,
+              "dd_b_pct": 0.0,
+              "end_equity_eur": 263.820175,
+              "gross_eur": 0,
+              "inactive_days": 92,
+              "net_eur": 0,
+              "pf": 0.0,
+              "start_equity_eur": 263.820175
+            }
+          }
+        },
+        "verdict": "KILL",
+        "vs_cash_net_eur": -36.179825
+      },
+      "E2": {
+        "mc_random_entry": {
+          "iterations": 200,
+          "matched_entries_per_symbol_horizon": {
+            "AAPL.US:H48": 1,
+            "ETHUSD:H12": 23,
+            "ETHUSD:H24": 23,
+            "ETHUSD:H48": 22,
+            "SpotBrent:H12": 6,
+            "SpotBrent:H24": 3,
+            "SpotBrent:H48": 4,
+            "SpotCrude:H12": 9,
+            "SpotCrude:H24": 7,
+            "SpotCrude:H48": 3
+          },
+          "matched_total_entries": 101,
+          "net_eur_mean": -24.47434,
+          "net_eur_median": -23.585086,
+          "net_eur_p05": -50.627171,
+          "net_eur_p95": -0.311459,
+          "p_emp": 0.875622,
+          "pf_mean": 0.609856,
+          "pf_median": 0.585478,
+          "pf_p95": 0.993177,
+          "seed": 20263238
+        },
+        "metrics": {
+          "accounting_residual_eur": 0.0,
+          "active_days": 38,
+          "costs_breakdown_eur": {
+            "commission_eur": 20.2,
+            "slippage_eur": 0.941845,
+            "spread_eur": 3.385128,
+            "swap_signed_eur": -0.083777,
+            "total_costs_eur": 24.61075
+          },
+          "cycles": 101,
+          "dd_a_pct": 14.9418,
+          "dd_b_pct": 15.7367,
+          "dd_invariant_ok": true,
+          "final_equity_eur": 256.538291,
+          "gross_eur": -18.850959,
+          "hard21": {
+            "max_weekly_cycles": 24,
+            "median_weekly_cycles": 0,
+            "min_weekly_cycles": 0,
+            "pass_rate": 0.018868,
+            "satisfied": false,
+            "total_calendar_weeks": 53,
+            "weeks_ge_21_eligible": 1,
+            "weeks_with_zero_cycles": 39
+          },
+          "inactive_days": 327,
+          "initial_equity_eur": 300.0,
+          "net_eur": -43.461709,
+          "pf": 0.410966,
+          "positive_quarters": 0,
+          "quarters": {
+            "Q1": {
+              "active_days": 32,
+              "costs_eur": 22.478378,
+              "cycles": 92,
+              "dd_a_pct": 14.4558,
+              "dd_b_pct": 14.5149,
+              "end_equity_eur": 258.003998,
+              "gross_eur": -19.517624,
+              "inactive_days": 60,
+              "net_eur": -41.996002,
+              "pf": 0.408998,
+              "start_equity_eur": 300.0
+            },
+            "Q2": {
+              "active_days": 1,
+              "costs_eur": 0.210405,
+              "cycles": 1,
+              "dd_a_pct": 0.1083,
+              "dd_b_pct": 0.2324,
+              "end_equity_eur": 257.724527,
+              "gross_eur": -0.069066,
+              "inactive_days": 89,
+              "net_eur": -0.279471,
+              "pf": 0.0,
+              "start_equity_eur": 258.003998
+            },
+            "Q3": {
+              "active_days": 5,
+              "costs_eur": 1.921968,
+              "cycles": 8,
+              "dd_a_pct": 0.4603,
+              "dd_b_pct": 1.3905,
+              "end_equity_eur": 256.538291,
+              "gross_eur": 0.735732,
+              "inactive_days": 86,
+              "net_eur": -1.186236,
+              "pf": 0.515087,
+              "start_equity_eur": 257.724527
+            },
+            "Q4": {
+              "active_days": 0,
+              "costs_eur": 0,
+              "cycles": 0,
+              "dd_a_pct": 0.0,
+              "dd_b_pct": 0.0,
+              "end_equity_eur": 256.538291,
+              "gross_eur": 0,
+              "inactive_days": 92,
+              "net_eur": 0,
+              "pf": 0.0,
+              "start_equity_eur": 256.538291
+            }
+          }
+        },
+        "verdict": "KILL",
+        "vs_cash_net_eur": -43.461709
+      }
+    }
+  },
+  "input_summary": {
+    "baseline_cycles_count": 101,
+    "h1_symbols": 13,
+    "h1_total_bars": 78609,
+    "m5_symbols": 13,
+    "m5_total_bars": 939295,
+    "terms_symbols": 13
+  },
+  "oos_guard": {
+    "fail_closed": true,
+    "oos_rows_seen": 0
+  },
+  "overall_verdict": {
+    "h2_cross_asset": "KILL",
+    "h3_exit_ablation": "KILL",
+    "h3_shadow_m5_alignment": "KILL"
+  },
+  "schema": "mxm.track_b.dev_ablation_h2_h3.v1",
+  "verdict_epistemic": "UNDEMONSTRATED",
+  "window": "annual_2024_2025"
+}

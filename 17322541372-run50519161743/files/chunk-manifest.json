@@ -1,0 +1,17 @@
+{
+  "lane": "D1_h1_m5_bid_ask",
+  "mode": "h1_m5_bid_ask",
+  "symbols": [
+    "JPN225-F"
+  ],
+  "tokenLane": "primary_readonly",
+  "readOnly": true,
+  "orderExecutionAllowed": false,
+  "gapAuditDerivedFromH1M5": false,
+  "resumedFromPriorArtifact": false,
+  "plannedChunks": 15,
+  "completedChunks": 0,
+  "complete": false,
+  "failedChunkIndex": 0,
+  "chunks": []
+}

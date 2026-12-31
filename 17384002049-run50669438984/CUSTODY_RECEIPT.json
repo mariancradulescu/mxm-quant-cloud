@@ -1,0 +1,67 @@
+{
+  "artifact_id": 17384002049,
+  "name": "mxm-unified-custody-evaluation",
+  "digest": "sha256:2321ef04772ffc0acdadfd47893c6d7bcdff5d7d5aa33b7305011c8880b11c56",
+  "size_in_bytes": 104339,
+  "workflow_run_id": 50669438984,
+  "workflow_path": ".github/workflows/mxm-custody-evaluation-and-research.yml",
+  "head_sha": "13ceda9ea5cc577b2befdced16de6136fd997e67",
+  "head_branch": "main",
+  "expires_at": "2027-03-20T19:26:02Z",
+  "downloaded_at": "2026-12-31T13:36:19Z",
+  "files": [
+    {
+      "sha256": "5414b111d4b280854987fa50dbcd51ca478b8bfa43362dbaf36491191de49e02",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "fb946ce0aff5510f2eb7a6f7c6a4f824293129ea2c6f725c2a4c64fb0b0655d5",
+      "path": "baseline/SHA256SUMS"
+    },
+    {
+      "sha256": "9abfa7919edef78bb9e262b19be8a2e31d471cfa785027ed12795e424a419a52",
+      "path": "baseline/native_summary.json"
+    },
+    {
+      "sha256": "5c62fc4f6086b23b614d8932e69d3c1840d502afbbbe25fa535f19473ad1a112",
+      "path": "baseline/sealed/SEALED_MANIFEST.json"
+    },
+    {
+      "sha256": "12778f8bde7bd7aa0afb0f296abfdbce9beb54409ea2da35426c9cf47a1dc314",
+      "path": "baseline/sealed/cycles.csv.sealed"
+    },
+    {
+      "sha256": "f5ca3c8c244bb1ccc866d19fe0e3c81b896efe4ea5ce6f4e4e8abfd4c894c219",
+      "path": "baseline/sealed/equity_daily.csv.sealed"
+    },
+    {
+      "sha256": "9dc6ff60c5c3660126c7bf543ad45402ecc7e287711c1059431c8aa25c008bd1",
+      "path": "baseline/sealed/terms.normalized.json.sealed"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "baseline/status.json"
+    },
+    {
+      "sha256": "31eff1adf6e6f9914eec929c15137ae99fc02e59b63028fcf03ab8685d98fe28",
+      "path": "baseline/wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "fb52df8adf4fb8038e799de9002bfc2203143a5e3f38a8b5791bc154ad7cd608",
+      "path": "baseline/wave2_custody_evaluation.md"
+    },
+    {
+      "sha256": "7b3bcdc6e0fcdfd59222dee29c4a86a86dc7d67ba958caee2b4b8812a1c39573",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "af92760e9a97e0a257c5c34d2c9e2fa7fe7befea30b15bf90897110717c07cdc",
+      "path": "track_b_h2_h3_ablation.json"
+    },
+    {
+      "sha256": "f7f83359f408c748eb752010e89a9c668ef2566c359fe7c100b885b41bb6df8f",
+      "path": "track_b_h2_h3_ablation.md"
+    }
+  ],
+  "decrypted": false
+}

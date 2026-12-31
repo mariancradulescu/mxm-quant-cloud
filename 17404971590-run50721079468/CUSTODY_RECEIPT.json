@@ -1,0 +1,127 @@
+{
+  "artifact_id": 17404971590,
+  "name": "mxm-unified-custody-evaluation",
+  "digest": "sha256:c7f08671f404b1fde0c9fab9f994fb9d6fec74f98945dc8f847f06498b0e34a2",
+  "size_in_bytes": 265677,
+  "workflow_run_id": 50721079468,
+  "workflow_path": ".github/workflows/mxm-custody-evaluation-and-research.yml",
+  "head_sha": "0e85f67dcac2513d96cd452a557066eab8f87c34",
+  "head_branch": "main",
+  "expires_at": "2027-03-21T03:25:40Z",
+  "downloaded_at": "2026-12-31T13:36:22Z",
+  "files": [
+    {
+      "sha256": "5dba2e296908ba61ff760c361f9248094275e140f26c6f0b7bdfe0c2d6930e9c",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "96d14ad0f00dbfdcd64b061937c37f5c08f1248b1f2c7465a15d4d37092869f1",
+      "path": "arms/arm0_control/SHA256SUMS"
+    },
+    {
+      "sha256": "9c671683d5117f33eb03832a86bdda645753cf7f70ef0d2d1ae7dd37b830771d",
+      "path": "arms/arm0_control/native_summary.json"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "arms/arm0_control/status.json"
+    },
+    {
+      "sha256": "c1f47e007171a57d7e46d0bf6f43c9f186086bbe74d5f0d39bc5ff9359c51888",
+      "path": "arms/arm0_control/wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "449275f36e24c5f88d3aad71d53d4639048ae221aa23f52b89bb97cb684aa8cf",
+      "path": "arms/arm0_control/wave2_custody_evaluation.md"
+    },
+    {
+      "sha256": "ebbb64aae96abb3633b6d3aa3272c6bf3265ba7f8c9f6de76ffaf5f14f9d6f4b",
+      "path": "arms/arm1_trend_m30/SHA256SUMS"
+    },
+    {
+      "sha256": "16a3f1411710eb61b600f753f0510577b8d312d55af436ed8944e9ee6dc20c40",
+      "path": "arms/arm1_trend_m30/native_summary.json"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "arms/arm1_trend_m30/status.json"
+    },
+    {
+      "sha256": "2635cb2c3a29c774a0f48362e0ed3269958ee28d7569fee6a0fc94b5b30cb792",
+      "path": "arms/arm1_trend_m30/wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "48e44416ae3dfca273029ba9f7f01ba0fbb2bbc7eb25504f9f6e34e7b5a960eb",
+      "path": "arms/arm1_trend_m30/wave2_custody_evaluation.md"
+    },
+    {
+      "sha256": "9df8fb8d1f717a433c6df003f1f6db0486e8739f0c54153dbb1161af6f08435f",
+      "path": "arms/arm2_trend_m15/SHA256SUMS"
+    },
+    {
+      "sha256": "9af6799ba31d5edc24594a4c448c728124e66a7733ce15a1182423e59d7a15cd",
+      "path": "arms/arm2_trend_m15/native_summary.json"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "arms/arm2_trend_m15/status.json"
+    },
+    {
+      "sha256": "0290f95b7617472eec59e8d42be1de9c2274382e7c8fa75c81d9927a9249a1b8",
+      "path": "arms/arm2_trend_m15/wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "c6adc0c939026da7748567bb60dde19ebe5283677c477fcd47853c4f0221789c",
+      "path": "arms/arm2_trend_m15/wave2_custody_evaluation.md"
+    },
+    {
+      "sha256": "24abb9b3cdac5823122f5d6af5a7d5c51fc2262528d42756fffd203588d2a3c1",
+      "path": "arms/arm3_trend_m15_cooldown/SHA256SUMS"
+    },
+    {
+      "sha256": "e9f4dc141604ce05038206e3bd321f88ce28e2b86dec57ed27d671fff8e879cc",
+      "path": "arms/arm3_trend_m15_cooldown/native_summary.json"
+    },
+    {
+      "sha256": "d11ed61d43bbb53eeb3e7cbe7d430eb5f9614fc5611c238b161cb1cf0f25b1cb",
+      "path": "arms/arm3_trend_m15_cooldown/status.json"
+    },
+    {
+      "sha256": "5b82c39bb59156cdb92ca0c2c34634d35f58cfec1ae969a9a57355968149d5ef",
+      "path": "arms/arm3_trend_m15_cooldown/wave2_custody_evaluation.json"
+    },
+    {
+      "sha256": "95f6588f02271585f703894c5653f156268d6ae796b1b201c4f4e09755c75053",
+      "path": "arms/arm3_trend_m15_cooldown/wave2_custody_evaluation.md"
+    },
+    {
+      "sha256": "5c2f83694a1626d68478e9372bb2afe7fab3aa8545616d33cd4a79ba4f3596b9",
+      "path": "exp_c3_native_trend_cadence_report.json"
+    },
+    {
+      "sha256": "86fa912e2ad52137e2d50d2bd4631a738c60819e8e74dd4bb9651381d598d4e8",
+      "path": "exp_c3_native_trend_cadence_report.md"
+    },
+    {
+      "sha256": "1cedf0a06a6fc1292c0c027c42d2796508c69cd1d2713893f4e06b5c8f128ee9",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "b7f32013af9803e480e67b7fb250cce1c8247a26f31167b3a7a4c39c55975ed5",
+      "path": "sealed/SEALED_MANIFEST.json"
+    },
+    {
+      "sha256": "7aa4db6a5a146c9dc7900c70b2359e804bd282dc74185e97c39ff01dd5344d27",
+      "path": "sealed/cycles.csv.sealed"
+    },
+    {
+      "sha256": "c992692770e36f74118625b65b594bb55e7cbe3a23d2a6f44f46e42872545400",
+      "path": "sealed/equity_daily.csv.sealed"
+    },
+    {
+      "sha256": "0a6de74302413cc79a8f0234096b081193968d766a569f375f96f7f17d9f112b",
+      "path": "sealed/terms.normalized.json.sealed"
+    }
+  ],
+  "decrypted": false
+}
