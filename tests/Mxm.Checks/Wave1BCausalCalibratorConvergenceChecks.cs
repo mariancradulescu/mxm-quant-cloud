@@ -332,6 +332,30 @@ public static class Wave1BCausalCalibratorConvergenceChecks
                 "WAVE1B_F1R_LEGACY_ESTIMATE_DOES_NOT_REPORT_UNDECAYED_FIELD");
         }
 
+        // ---- 5c. E528 (level bias): gross = pred + b with realized slope exactly 1 must be learned as an affine shift ----
+        {
+            foreach (var b in new[] { -8d, 8d })
+            {
+                var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());
+                var t = 1_000L;
+                for (var i = 0; i < 400; i++)
+                {
+                    t += H;
+                    var x = 10d + (i * 7 % 31);
+                    cal.ObserveIfMatured(new EdgeCalibrationObservation(Cell, "H1", CausalVolatilityRegime.Mid, x, x + b, t), t);
+                }
+                foreach (var raw in new[] { 15d, 25d, 35d })
+                {
+                    var e = cal.CalibrateGrossEdgeBpsAt(Cell, "H1", CausalVolatilityRegime.Mid, raw, t);
+                    var blended = e.CalibratedGrossEdgeBps + e.UncertaintyPenaltyBps;
+                    var c = e.EffectiveObservations / (20d + e.EffectiveObservations);
+                    check(e.CalibratedGrossEdgeBps > 0d && Math.Abs(e.CausalSlopeAlpha - 1d) < 1e-9d &&
+                          Math.Abs(blended - c * (raw + b)) < 1e-6d && Math.Abs(blended - c * raw) > 0.5d * c * Math.Abs(b),
+                        "WAVE1B_E528_CONSTANT_LEVEL_BIAS_IS_LEARNED_AT_UNIT_SLOPE");
+                }
+            }
+        }
+
         // ---- 6. continuity at W -> 0 and legacy bit-identity of the default configuration ----
         {
             var cal = new CausalOnlineEdgeCalibrator(Wave2Wave1B());

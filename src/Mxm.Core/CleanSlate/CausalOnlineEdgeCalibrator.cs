@@ -447,7 +447,7 @@ public sealed class CausalOnlineEdgeCalibrator
     /// Wave 1B (RC-1) estimator. With idle decay factor d = lambda^k (k = full idle cell horizons, causal):
     ///   W = d*Weight, V2 = d^2*SumW2, m = SumGross/Weight (d cancels in every mean), c = W/(n0+W)   [ONE contraction]
     ///   alpha = clamp(cov(pred,gross)/var(pred), 0, 1)                                              [NOT multiplied by c]
-    ///   blended = c*(alpha*raw + (1-alpha)*m) + (1-c)*mu0
+    ///   blended = c*(m + alpha*(raw - mPred)) + (1-c)*mu0   [affine: intercept m - alpha*mPred, E528 level-bias fix]
     ///   nK = W^2/V2 (Kish), s2 = var_w * nK/(nK-1) (unbiased reliability-weight variance; prior variance when nK &lt;= 1)
     ///   postVar = (n0*s0^2 + W*s2)/(n0+W),  SE^2 = c^2*postVar/nK + (1-c)^2*s0^2/n0
     ///   calibrated = max(0, blended - z*SE)
@@ -483,7 +483,11 @@ public sealed class CausalOnlineEdgeCalibrator
         {
             c = w / (n0 + w);
             alpha = Clamp(rawSlope, 0d, 1d);
-            blended = c * (alpha * raw + (1d - alpha) * meanGross) + (1d - c) * mu0;
+            // E528 (level bias): affine causal regression E[gross|raw] = meanGross + alpha*(raw - meanPred), i.e. intercept
+            // meanGross - alpha*meanPred from the same EWMA sums (no new parameter). The former alpha*raw + (1-alpha)*meanGross
+            // implicitly assumed meanPred == meanGross, so at alpha = 1 a constant shift (gross = pred + b) was never learned.
+            // Identical to the former expression when alpha = 0 or meanPred == meanGross.
+            blended = c * (meanGross + alpha * (raw - meanPred)) + (1d - c) * mu0;
             var s2 = kish > 1d + 1e-9d ? varGrossBiased * kish / (kish - 1d) : s0Sq;
             var postVar = (n0 * s0Sq + w * s2) / (n0 + w);
             var se2 = c * c * Math.Max(0d, postVar) / kish + (1d - c) * (1d - c) * s0Sq / n0;
