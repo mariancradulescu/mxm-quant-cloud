@@ -34,7 +34,8 @@ SIDES = ("PER_SIDE", "ROUND_TURN")
 COMMISSION_FIELDS = ("commissionRate", "commissionBasis", "commissionCurrency", "lotSizeUnits", "commissionSide",
                      "minCommissionPerSide")
 FINANCING_FIELDS = ("swapLong", "swapShort", "swapUnit", "swapCurrency", "tripleDay", "cryptoWeekendRule", "valueSource")
-MARGIN_FIELDS = ("retailMaxLeverage", "accountCategory")
+MARGIN_FIELDS = ("retailMaxLeverage", "retailMarginPercent", "professionalTiers", "tiersNotionalCurrency", "accountCategory",
+                 "valueSource")
 FIELDS = {"COMMISSION": COMMISSION_FIELDS, "FINANCING": FINANCING_FIELDS, "MARGIN": MARGIN_FIELDS}
 
 LABEL_OOS = "OOS_DATED_TERMS"
@@ -117,7 +118,26 @@ def _validate_block(component, blk, where):
             if blk[k] is not None:
                 _dec(blk[k], where + "." + k)
     else:
-        _dec(blk["retailMaxLeverage"], where + ".retailMaxLeverage")
+        for k in ("retailMaxLeverage", "retailMarginPercent"):
+            if blk[k] is not None:
+                _dec(blk[k], where + "." + k)
+        tiers = blk["professionalTiers"]
+        if tiers is not None:
+            prev = Decimal(0)
+            for n, t in enumerate(tiers):
+                if tuple(sorted(t)) != ("fromNotional", "marginPercent", "toNotional"):
+                    raise TableInvalid("TIER_FIELDS:" + where)
+                lo = _dec(t["fromNotional"], where + ".tier.from")
+                if lo != prev:
+                    raise TableInvalid("TIER_NOT_CONTIGUOUS:" + where)
+                _dec(t["marginPercent"], where + ".tier.margin")
+                if t["toNotional"] is None:
+                    if n != len(tiers) - 1:
+                        raise TableInvalid("TIER_OPEN_NOT_LAST:" + where)
+                else:
+                    prev = _dec(t["toNotional"], where + ".tier.to")
+                    if prev <= lo:
+                        raise TableInvalid("TIER_EMPTY:" + where)
 
 
 def validate(doc):

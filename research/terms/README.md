@@ -52,6 +52,15 @@ There is no fallback to the current tariff anywhere.
 5. Map `commissionBasis` to Core commission types inside Core (CTRADER owns `NativeBrokerContractCosts`); this table never converts units. `PER_UNIT` US share commission (0.02 USD per share) equals Open API type 2 with `LotUnits=1`.
 6. Swap fields null mean "not provided by the table": a consumer that prices swaps on Dev must take the captured rate and carry the PROXY and OOS_DATED_TERMS labels (no historical per-instrument swap rates were published).
 
+## MARGIN / leverage component
+
+The broker API returns only the CURRENT dynamic leverage tiers, so any tiers captured now are OOS_DATED for Dev. Per symbol:
+* `[0, 2018-08-01)` UNKNOWN (before the ESMA retail caps);
+* `[2018-08-01, 2024-05-15)` PROXY: retail cap only (30:1 major FX, 20:1 minor FX / major indices / gold, 10:1 other commodities / minor indices, 5:1 shares, 2:1 crypto);
+* `[2024-05-15, 2025-07-16)` PROXY: retail cap + CySEC professional tiers "Date May 2024" (4 tiers, USD notional) where the symbol is listed;
+* `[2025-07-16, +inf)` PROXY: retail cap; professional tiers null (superseded by "V4 16072025", content unrecoverable).
+Central = these public official values; `stress` = `CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED` (values null in the table: the consumer takes the captured tiers and carries PROXY + OOS_DATED_TERMS). All PROXY because the retail caps are archive-confirmed only at points from 2025-09-17 and the tier PDF is not archived. `accountCategory` stays UNDETERMINED (retail vs professional).
+
 ## Native evaluator gate (research/wave2eval)
 
 `OosDatedTerms.cs`: a contract observed after the first bar is projected ONLY when the config has `"projectCurrentTariffBackward": true` AND `"termsScenario": "STRESS_CURRENT_TARIFF"`; otherwise the run fails (`OOS_DATED_TERMS_PROJECTION_UNLABELLED`, `OOS_DATED_TERMS_WITHOUT_HISTORICAL_OVERRIDE`). Every projection is listed in `native_summary.json.termsDating` and surfaced by `mxm_wave2_custody_eval.py` as `report.termsDating` (native run = STRESS, central commission status from this table).

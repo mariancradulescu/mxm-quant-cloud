@@ -118,6 +118,20 @@ def checks(mod):
     u = [e for e in d["entries"] if e["id"] == "COMMISSION/fx/0"][0]
     u["central"] = copy.deepcopy([e for e in d["entries"] if e["id"] == "COMMISSION/fx/%d" % S1][0]["central"])
     ck("unknown_values_rejected", invalid(d))
+    # MARGIN / leverage: central = public official sources, stress = current dynamic-leverage capture (OOS_DATED)
+    tiers_to = 1752624000000  # 2025-07-16: May 2024 CySEC professional tiers superseded
+    m = t.lookup("BTCUSD", tiers_to - 1, "MARGIN")
+    ck("margin_tiers_in_window", m.status == "PROXY" and "PROXY" in m.labels and (m.tariff["professionalTiers"] or [{}])[0].get("marginPercent") == "10")
+    ck("margin_tiers_superseded", t.lookup("BTCUSD", tiers_to, "MARGIN", purpose="REPORTING").tariff["professionalTiers"] is None)
+    ck("margin_retail_cap", t.lookup("EURUSD", DEV_FROM, "MARGIN").tariff["retailMaxLeverage"] == "30")
+    ms_ = t.lookup("EURUSD", DEV_FROM, "MARGIN", scenario="stress")
+    ck("margin_stress_is_current_capture", ms_.tariff["valueSource"] == "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+       and "STRESS_CURRENT_TARIFF" in ms_.labels)
+    ck("margin_pre_esma_unknown", refused(lambda: t.lookup("EURUSD", 1533081600000 - 1, "MARGIN", purpose="REPORTING")) is not None)
+    d = _doc()
+    e = [e for e in d["entries"] if e["id"] == "MARGIN/BTCUSD/1715731200000"][0]
+    e["central"]["professionalTiers"][1]["fromNotional"] = "999999"
+    ck("tier_gap_rejected", invalid(d))
     return failed
 
 
@@ -149,6 +163,7 @@ MUTANTS = [
     ("missing_labels_weak", 'raise TermsRefused("TERMS_MISSING:%s/%s" % (symbol, component), (LABEL_UNKNOWN, LABEL_OOS))',
      'raise TermsRefused("TERMS_MISSING:%s/%s" % (symbol, component), ())'),
     ("stress_label_dropped", "labels = labels + (STRESS_SCENARIO_NAME,)", "labels = labels"),
+    ("tier_contiguity_unchecked", "                if lo != prev:\n", "                if False:\n"),
 ]
 
 

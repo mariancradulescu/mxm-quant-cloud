@@ -17,6 +17,7 @@ import hashlib
 import json
 import sys
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -78,6 +79,24 @@ def sources():
                       "localFile": D14 + "hist2024_KID_FX.pdf, hist2024_KID_precious_metal.pdf, hist2024_KID_stock_index.pdf, hist2024_KID_commodity.pdf",
                       "sha256": "4ac6ce3f17f66b7cdbf74b4588a82014bcf11bc68e05a0c3cca3db5f80a0f0cd",
                       "refetchedUtc": None, "refetchByteIdentical": None}
+    out["S8"] = {"kind": "ARCHIVED_OFFICIAL_PAGE", "sourceUrl": "https://pepperstone.com/en-eu/markets/cryptocurrencies/", "archive": "arquivo.pt",
+                 "archiveUrl": "https://arquivo.pt/wayback/20250917033552id_/https://pepperstone.com/en-eu/markets/cryptocurrencies/",
+                 "snapshotUtc": "2025-09-17T03:35:52Z", "snapshotUtcMs": S(ms("2025-09-17T03:35:52Z")), "localFile": D14 + "arq_crypto_20250917033552.html",
+                 "sha256": "380fb8de38a653d17546c188dc7293aebf865dd24880f0c16424b8c00b1f87de", "refetchedUtc": "2026-12-31", "refetchByteIdentical": True}
+    out["MARGINREQ_20250917"] = {"kind": "ARCHIVED_OFFICIAL_PAGE_REFETCH_FAILED", "sourceUrl": "https://pepperstone.com/en-eu/ (margin requirements page, D14 custody)",
+                 "archive": "arquivo.pt", "archiveUrl": None, "snapshotUtc": "2025-09-17T02:52:44Z", "snapshotUtcMs": S(ms("2025-09-17T02:52:44Z")),
+                 "localFile": D14 + "arq_marginreq_20250917025244.html",
+                 "sha256": "59ddafb8efb3b6ced4cd6629c4ed8cd06b67efeffba7e84aaab865d8fae33a12", "refetchedUtc": "2026-12-31", "refetchByteIdentical": False,
+                 "note": "D14 arquivo copy; 2026-12-31 re-fetch under the guessed URL returned HTTP 404, so not re-verified"}
+    out["S13"] = {"kind": "OFFICIAL_PDF_NOT_ARCHIVE_VERIFIED", "sourceUrl": "https://eu-assets.contentstack.com/v3/assets/bltaec35894448c7261/bltb4da99ac24ae52dd/Tiered%20Margins%20CySEC_Final.pdf",
+                  "archive": None, "archiveUrl": None, "snapshotUtc": None, "snapshotUtcMs": None,
+                  "localFile": D14 + "cur_legal_Tiered_Margins_CySEC_Final.pdf",
+                  "sha256": "580b28bb26a5a3e3e2efbdca6254a5dc4d9bf977868b045a7e39fdd1410f8922", "refetchedUtc": None, "refetchByteIdentical": None,
+                  "note": "'Date May 2024', 'applicable from 15th May 2024'; linked from archived legal pages 2024-08-31 and 2025-09-17; arquivo CDX has no copy of the PDF"}
+    out["CAP_DYNLEV"] = {"kind": "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW", "sourceUrl": "broker Open API ProtoOAGetDynamicLeverageByIDReq (current tiers only)",
+                  "archive": None, "archiveUrl": None, "snapshotUtc": None, "snapshotUtcMs": None, "localFile": "sealed broker capture (not in this table)",
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "refetchedUtc": None, "refetchByteIdentical": None,
+                  "note": "Current dynamic leverage tiers are OOS_DATED for Dev; usable only as the stress scenario with PROXY + OOS_DATED_TERMS labels. No public sha: placeholder zeros."}
     caps = [
         ("CAP_FX", "docs/PDR1_AUTHENTIC_PUBLIC_RECEIPT_20261112.json", "13c3a9733b663662efd1e9fd239ed951e63a940dd669761a536fc9c28d956125", "2026-11-12T00:00:00Z",
          "EURUSD CommissionType=2 (USD per lot) PreciseRateWire=300000000 (scale 1e8 -> 3.00 per side) LotUnits=100000 PreciseMinimumWire=0"),
@@ -171,6 +190,26 @@ SWAP_RULES = {
 }
 LEVERAGE = {"fx": "30", "metal_gold": "20", "metal_silver": "10", "index": "20", "crypto": "2", "energy": "10", "equity_us": "5"}
 LEVERAGE_MINOR = {"USDHKD": "20", "EURHKD": "20", "HK50": "10"}
+ESMA_FROM_MS = ms("2018-08-01T00:00:00Z")     # ESMA retail CFD leverage caps (product intervention, then CySEC national measure)
+TIERS_FROM_MS = ms("2024-05-15T00:00:00Z")    # S13: "applicable from 15th May 2024"
+TIERS_TO_MS = ms("2025-07-16T00:00:00Z")      # superseded by "Tiered Margins CySEC Horizontal V4 16072025" (content unrecoverable)
+_FX4 = [("0", "40000000", "0.20"), ("40000000", "60000000", "0.50"), ("60000000", "200000000", "3.00"), ("200000000", None, "6.00")]
+_IDX = [("0", "5000000", "0.25"), ("5000000", "15000000", "0.50"), ("15000000", "30000000", "3.00"), ("30000000", None, "6.00")]
+PRO_TIERS_MAY2024 = {  # S13 (Pepperstone EU Ltd, CySEC licence 388/20, "Date May 2024"), Tier 1..4, USD notional, margin %
+    "EURUSD": _FX4, "GBPUSD": _FX4, "USDJPY": _FX4, "EURJPY": _FX4,
+    "XAUUSD": [("0", "5000000", "0.20"), ("5000000", "20000000", "1.00"), ("20000000", "40000000", "3.00"), ("40000000", None, "6.00")],
+    "XAGUSD": [("0", "2000000", "0.70"), ("2000000", "6000000", "1.50"), ("6000000", "12000000", "3.00"), ("12000000", None, "8.00")],
+    "HK50": [("0", "2000000", "0.70"), ("2000000", "5000000", "1.00"), ("5000000", "10000000", "2.50"), ("10000000", None, "8.00")],
+    "US500": _IDX,
+    "BTCUSD": [("0", "1000000", "10"), ("1000000", "2000000", "20"), ("2000000", "4000000", "50"), ("4000000", None, "75")],
+    "ETHUSD": [("0", "500000", "1"), ("500000", "1000000", "5"), ("1000000", "2000000", "10"), ("2000000", None, "20")],
+    "SpotCrude": [("0", "3000000", "0.70"), ("3000000", "7000000", "2.50"), ("7000000", "15000000", "5.00"), ("15000000", None, "10.00")],
+    "SpotBrent": [("0", "3000000", "1.00"), ("3000000", "7000000", "2.50"), ("7000000", "15000000", "5.00"), ("15000000", None, "10.00")],
+    "NatGas": [("0", "3000000", "1.00"), ("3000000", "5000000", "2.50"), ("5000000", "10000000", "5.00"), ("10000000", None, "10.00")],
+}
+RETAIL_CONFIRMATIONS = ["MARGINREQ_20250917: 'In our CySEC jurisdiction, we offer leverage of up to 30:1 for retail clients' (FX)",
+                        "S8 2025-09-17: crypto 'leverage of up to 2:1'",
+                        "S5 2025-12-21: table 'Major currency pairs 30:1; Major indices, minor currency pairs, gold 20:1; Commodities (excluding gold), minor indices 10:1; Shares 5:1; Cryptocurrencies 2:1' (page text says 'under our FCA licence' although the URL is en-eu)"]
 
 
 def financing(g):
@@ -191,19 +230,35 @@ def financing_entries():
     return out
 
 
+def margin_block(lev, tiers, source):
+    return {"retailMaxLeverage": lev, "retailMarginPercent": S((Decimal(100) / Decimal(lev)).quantize(Decimal("0.01"))) if lev else None,
+            "professionalTiers": None if tiers is None else [
+                {"fromNotional": a, "toNotional": b, "marginPercent": m} for a, b, m in tiers],
+            "tiersNotionalCurrency": "USD", "accountCategory": "UNDETERMINED", "valueSource": source}
+
+
 def margin_entries():
+    """MARGIN/leverage. Central = archived/official public sources (retail caps + CySEC May 2024 professional tiers);
+    stress = the CURRENT broker dynamic-leverage capture (OOS_DATED for Dev; values not in this table)."""
     out = []
+    stress = margin_block(None, None, "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED")
     for g, syms in UNIVERSE.items():
-        groups = {}
-        for s in syms:
-            groups.setdefault(LEVERAGE_MINOR.get(s, LEVERAGE[g]), []).append(s)
-        for lev, ss in sorted(groups.items()):
-            blk = {"retailMaxLeverage": lev, "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"}
-            out.append({"id": "MARGIN/%s/%s/0" % (g, lev), "component": "MARGIN", "group": g, "symbols": ss,
-                        "effectiveFromUtcMs": "0", "effectiveToUtcMs": None, "status": "PROXY",
-                        "provenance": {"centralSourceIds": ["S14_S16"], "stressSourceIds": ["S14_S16"],
-                                       "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."},
-                        "central": blk, "stress": dict(blk), "informational": None})
+        for sym in syms:
+            lev = LEVERAGE_MINOR.get(sym, LEVERAGE[g])
+            tiers = PRO_TIERS_MAY2024.get(sym)
+            out.append(unknown("MARGIN", sym, [sym], 0, ESMA_FROM_MS, "Before the ESMA retail leverage caps (2018-08-01) no source."))
+            spans = [(ESMA_FROM_MS, TIERS_FROM_MS, None, "retail cap only; professional tiers before 2024-05-15 not recovered"),
+                     (TIERS_FROM_MS, TIERS_TO_MS, tiers, "retail cap + CySEC professional tiers 'Date May 2024'" if tiers else
+                      "retail cap; symbol absent from the May 2024 professional tier table"),
+                     (TIERS_TO_MS, None, None, "retail cap; professional tiers superseded by V4 16072025 whose content is unrecoverable (asset overwritten, served file is Version 06/2026)")]
+            for frm, to, tt, why in spans:
+                out.append({"id": "MARGIN/%s/%d" % (sym, frm), "component": "MARGIN", "group": g, "symbols": [sym],
+                            "effectiveFromUtcMs": S(frm), "effectiveToUtcMs": S(to), "status": "PROXY",
+                            "provenance": {"centralSourceIds": ["S14_S16", "MARGINREQ_20250917", "S8", "S5"] + (["S13"] if tt else []),
+                                           "stressSourceIds": ["CAP_DYNLEV"],
+                                           "archivePointConfirmations": RETAIL_CONFIRMATIONS,
+                                           "note": "PROXY: retail caps are point-confirmed on archived official pages only from 2025-09-17 (none before the Dev start); the KIDs (2023) and the tier PDF (S13) are official but not archive-verified; MXM account category (retail/professional) undetermined. " + why},
+                            "central": margin_block(lev, tt, "PUBLIC_OFFICIAL_SOURCES"), "stress": dict(stress), "informational": None})
     return out
 
 
@@ -244,6 +299,8 @@ GRID_CASES = [
     ("XAUUSD", S5_MS - 1, "COMMISSION"), ("XAUUSD", S5_MS, "COMMISSION"), ("EURUSD", 0, "COMMISSION"),
     ("UNLISTED.SYM", DEV_FROM_MS, "COMMISSION"), ("EURUSD", DEV_FROM_MS, "FINANCING"), ("BTCUSD", DEV_FROM_MS, "FINANCING"),
     ("EURUSD", DEV_FROM_MS, "MARGIN"), ("USDHKD", DEV_FROM_MS, "MARGIN"), ("HK50", DEV_FROM_MS, "MARGIN"),
+    ("BTCUSD", TIERS_TO_MS - 1, "MARGIN"), ("BTCUSD", TIERS_TO_MS, "MARGIN"), ("AAPL.US", DEV_FROM_MS, "MARGIN"),
+    ("EURUSD", TIERS_FROM_MS - 1, "MARGIN"), ("EURUSD", ESMA_FROM_MS - 1, "MARGIN"),
     ("EURUSD", DEV_END_MS, "COMMISSION", "REPORTING"), ("EURUSD", DEV_END_MS, "COMMISSION"),
 ]
 

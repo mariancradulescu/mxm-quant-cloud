@@ -1,8 +1,8 @@
 {
  "schemaVersion": "mxm.terms.manifest.v1",
  "files": {
-  "historical_tariffs.v1.json": "75a73c5ef258a7c655eaa1001244d7b2cc4e2827174a4cee2694df58390766a7",
-  "historical_tariffs.schema.v1.json": "ee9e121166c67c280beaea82f95eaa2facf4a2e4768146c6d0d47462755fba00",
-  "fixtures/parity_grid.json": "9f824e2116330947dc89d81647584c00cfca85c94f127dfa979de3381c15a2ef"
+  "historical_tariffs.v1.json": "a6befc02f943c4c0f879a1882c3887faeedd5e9666d6ee958a1c1520160632e7",
+  "historical_tariffs.schema.v1.json": "89553c9aef0af75718af0581f976fca5f7cc2b99867ceda5704b64afcf1acc6a",
+  "fixtures/parity_grid.json": "c93aef0165b622f8906df20f22617fc9d2c7cf17937d40e4875af9a0b1183431"
  }
 }

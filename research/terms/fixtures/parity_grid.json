@@ -461,14 +461,43 @@
    "purpose": "DEV_DECISION",
    "expect": "OK",
    "status": "PROXY",
-   "entryId": "MARGIN/fx/30/0",
+   "entryId": "MARGIN/EURUSD/1715731200000",
    "central": {
     "retailMaxLeverage": "30",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMarginPercent": "3.33",
+    "professionalTiers": [
+     {
+      "fromNotional": "0",
+      "toNotional": "40000000",
+      "marginPercent": "0.20"
+     },
+     {
+      "fromNotional": "40000000",
+      "toNotional": "60000000",
+      "marginPercent": "0.50"
+     },
+     {
+      "fromNotional": "60000000",
+      "toNotional": "200000000",
+      "marginPercent": "3.00"
+     },
+     {
+      "fromNotional": "200000000",
+      "toNotional": null,
+      "marginPercent": "6.00"
+     }
+    ],
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
    "stress": {
-    "retailMaxLeverage": "30",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
    },
    "centralLabels": [
     "PROXY"
@@ -485,14 +514,22 @@
    "purpose": "DEV_DECISION",
    "expect": "OK",
    "status": "PROXY",
-   "entryId": "MARGIN/fx/20/0",
+   "entryId": "MARGIN/USDHKD/1715731200000",
    "central": {
     "retailMaxLeverage": "20",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMarginPercent": "5.00",
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
    "stress": {
-    "retailMaxLeverage": "20",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
    },
    "centralLabels": [
     "PROXY"
@@ -509,14 +546,43 @@
    "purpose": "DEV_DECISION",
    "expect": "OK",
    "status": "PROXY",
-   "entryId": "MARGIN/index/10/0",
+   "entryId": "MARGIN/HK50/1715731200000",
    "central": {
     "retailMaxLeverage": "10",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMarginPercent": "10.00",
+    "professionalTiers": [
+     {
+      "fromNotional": "0",
+      "toNotional": "2000000",
+      "marginPercent": "0.70"
+     },
+     {
+      "fromNotional": "2000000",
+      "toNotional": "5000000",
+      "marginPercent": "1.00"
+     },
+     {
+      "fromNotional": "5000000",
+      "toNotional": "10000000",
+      "marginPercent": "2.50"
+     },
+     {
+      "fromNotional": "10000000",
+      "toNotional": null,
+      "marginPercent": "8.00"
+     }
+    ],
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
    "stress": {
-    "retailMaxLeverage": "10",
-    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
    },
    "centralLabels": [
     "PROXY"
@@ -524,6 +590,167 @@
    "stressLabels": [
     "PROXY",
     "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "BTCUSD",
+   "openUtcMs": "1752623999999",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/BTCUSD/1715731200000",
+   "central": {
+    "retailMaxLeverage": "2",
+    "retailMarginPercent": "50.00",
+    "professionalTiers": [
+     {
+      "fromNotional": "0",
+      "toNotional": "1000000",
+      "marginPercent": "10"
+     },
+     {
+      "fromNotional": "1000000",
+      "toNotional": "2000000",
+      "marginPercent": "20"
+     },
+     {
+      "fromNotional": "2000000",
+      "toNotional": "4000000",
+      "marginPercent": "50"
+     },
+     {
+      "fromNotional": "4000000",
+      "toNotional": null,
+      "marginPercent": "75"
+     }
+    ],
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "stress": {
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "BTCUSD",
+   "openUtcMs": "1752624000000",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/BTCUSD/1752624000000",
+   "central": {
+    "retailMaxLeverage": "2",
+    "retailMarginPercent": "50.00",
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "stress": {
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "AAPL.US",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/AAPL.US/1715731200000",
+   "central": {
+    "retailMaxLeverage": "5",
+    "retailMarginPercent": "20.00",
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "stress": {
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1715731199999",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/EURUSD/1533081600000",
+   "central": {
+    "retailMaxLeverage": "30",
+    "retailMarginPercent": "3.33",
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "stress": {
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1533081599999",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:MARGIN/EURUSD/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
    ]
   },
   {

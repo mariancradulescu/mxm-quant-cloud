@@ -82,7 +82,8 @@
       "LIVE_OFFICIAL_PAGE_NOT_ARCHIVED",
       "OFFICIAL_PDF_NOT_ARCHIVE_VERIFIED",
       "OFFICIAL_KID_PDFS_NOT_ARCHIVE_VERIFIED",
-      "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW"
+      "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+      "ARCHIVED_OFFICIAL_PAGE_REFETCH_FAILED"
      ]
     },
     "sha256": {
@@ -232,13 +233,77 @@
    "additionalProperties": false,
    "required": [
     "retailMaxLeverage",
-    "accountCategory"
+    "retailMarginPercent",
+    "professionalTiers",
+    "tiersNotionalCurrency",
+    "accountCategory",
+    "valueSource"
    ],
    "properties": {
     "retailMaxLeverage": {
-     "$ref": "#/$defs/decString"
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "retailMarginPercent": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/decString"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "professionalTiers": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "fromNotional",
+         "toNotional",
+         "marginPercent"
+        ],
+        "properties": {
+         "fromNotional": {
+          "$ref": "#/$defs/decString"
+         },
+         "toNotional": {
+          "oneOf": [
+           {
+            "$ref": "#/$defs/decString"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "marginPercent": {
+          "$ref": "#/$defs/decString"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "tiersNotionalCurrency": {
+     "type": "string"
     },
     "accountCategory": {
+     "type": "string"
+    },
+    "valueSource": {
      "type": "string"
     }
    }
