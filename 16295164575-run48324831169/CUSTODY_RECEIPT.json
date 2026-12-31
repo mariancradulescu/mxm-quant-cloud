@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16295164575,
+  "name": "canonical-source-annual-aggregate",
+  "digest": "sha256:db59ee5eb03276248ae56a9925437ab447e4a6516f08455afc6474ee0fb3027f",
+  "size_in_bytes": 1135786,
+  "workflow_run_id": 48324831169,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "2fd940c3fd52e7b8e8c68a17c1aded1efd8edfd8",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T14:31:14Z",
+  "downloaded_at": "2026-12-31T13:35:25Z",
+  "files": [
+    {
+      "sha256": "6e78388953f4b5b62185ee3a85dc1b0f45330922bede64b86dffe085fb5a0157",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "e6cd7a65660a8ad82d33e0a7e0ed7aa3af22580e94bc2ebc830e00789533cadf",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,27 @@
+{
+  "artifact_id": 16488218293,
+  "name": "annual-canonical-quote-information-public",
+  "digest": "sha256:10b36507b9128449e6ef0f7658768f458bce372d8e16e83572bd47a10a28bb81",
+  "size_in_bytes": 7752,
+  "workflow_run_id": 48716639342,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "195840b1b16f44a6d90c65a82a9e6baba1d39e21",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T04:53:54Z",
+  "downloaded_at": "2026-12-31T13:35:37Z",
+  "files": [
+    {
+      "sha256": "dee5bce5d4bb284334e13db1e4b1838b1e97dbe18e985444351c02b6a2e2852d",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "1afc078f7c9250771160d8da3abc70128ed39ab451444ec41f3e894c2ae778ff",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "615dfa85e6348d7afe46c00c439195423bb647831a6ed2ad56d87089fb38e850",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

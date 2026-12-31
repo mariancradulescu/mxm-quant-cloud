@@ -1,0 +1,47 @@
+{
+  "artifact_id": 16285233937,
+  "name": "held-incremental-value-replay-net10",
+  "digest": "sha256:2c7dcc44c47d0da5cac996ca8b357904418c5a35dd77c60b36ce3846ce36c41d",
+  "size_in_bytes": 3451371,
+  "workflow_run_id": 48304778123,
+  "workflow_path": ".github/workflows/owner-held-incremental-value.yml",
+  "head_sha": "561fb19989cabcdaf3679c005c2c7ac957c20226",
+  "head_branch": "development/owner-conditional-peak-interval-20261209",
+  "expires_at": "2027-03-09T12:44:45Z",
+  "downloaded_at": "2026-12-31T13:35:24Z",
+  "files": [
+    {
+      "sha256": "b7a746914261fc9f8d6ed5b85af99919951a4716bf1b6547d057ad7c9fe15abc",
+      "path": "predictive-proof.json"
+    },
+    {
+      "sha256": "8082f5628726318f10d00f21217dbbb4b510dd5b7f9d49c8f8e40ab94afbd8f5",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Core.dll"
+    },
+    {
+      "sha256": "341c384d9da2f7c680c66a7d167769096fbe4d6ee4220312569f530c389b6ab9",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "ede12400557a6e1f9b138c4485197e5d77ed22e3fdd95e6d19055e9af99abf5a",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.dll"
+    },
+    {
+      "sha256": "f72227118cd89450050bbd4a8c6f41750d965a193e03793045cce6c1dc4ed094",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16253500241,
+  "name": "annual-m15-incremental-native",
+  "digest": "sha256:f43beaafe0ffe28228176e68153f6c675beb0ff75445b699e6989fb15af05b87",
+  "size_in_bytes": 1982629,
+  "workflow_run_id": 48236776860,
+  "workflow_path": ".github/workflows/owner-annual-m15-incremental-prediction.yml",
+  "head_sha": "65ab1fe2bb2c47e5cb3f1b9ee2a5abe4dea58f8b",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T05:32:21Z",
+  "downloaded_at": "2026-12-31T13:35:12Z",
+  "files": [
+    {
+      "sha256": "2c9a197eadff21c5591cd603adbebd64b575de158e8ab67144187293d774d846",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "4c77eb7535af4c4e74d26398387b92bc36a55f39cd60244518b18d15640dd08b",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "6fb90df186740e2d11925bea160295c75d5873d4e27726486bc4d0b234daf0a2",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "5c483652d2384297d583392db604372f60d920a2eedfa79cc96e3730a23bf9cf",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,27 @@
+{
+  "artifact_id": 16490614920,
+  "name": "annual-earlier-union-G-public",
+  "digest": "sha256:e7f7e1f3f5344d78457d18acee0cd967a97a20223b8b887b8940caefc428f32a",
+  "size_in_bytes": 1343663,
+  "workflow_run_id": 48720700226,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "b04db539742cdf2bff43c22a239f916833ec6cbd",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T05:26:38Z",
+  "downloaded_at": "2026-12-31T13:35:38Z",
+  "files": [
+    {
+      "sha256": "8ef0a1efa1c9c97078809d59facc5ac5bbcc002c0719c856fede3df3ea97ff88",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "e43cc88456276da0b3465a60482a8c3eeae0d93bc919207a48881b95f5d30ebb",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "557f73bb36762b77f7c582173fe3701cd00778a55647c45e7dd8473d37be73da",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

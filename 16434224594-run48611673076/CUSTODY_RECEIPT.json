@@ -1,0 +1,31 @@
+{
+  "artifact_id": 16434224594,
+  "name": "annual-original-probe-reconciliation-public",
+  "digest": "sha256:9e63b5c4bddb08ae8ff5d0f3915e3bfd150247aa2d3085b89742dac70a6eb974",
+  "size_in_bytes": 7020,
+  "workflow_run_id": 48611673076,
+  "workflow_path": ".github/workflows/owner-annual-probe-reconcile.yml",
+  "head_sha": "fe96598a057f3c2dd9d6f550293e883899a3d61c",
+  "head_branch": "development/owner-annual-probe-reconcile-20261210-02",
+  "expires_at": "2027-03-10T18:03:44Z",
+  "downloaded_at": "2026-12-31T13:35:33Z",
+  "files": [
+    {
+      "sha256": "12f5ba3c491a91afe72df4c6fc75435091708b98337bb52cb31489ddfebe244b",
+      "path": "original-probe-witnesses.json"
+    },
+    {
+      "sha256": "9ef43b613717ceefe63db5bb1ac9839037e40d71bb14bc41066746ce49b184ef",
+      "path": "original-residuals.json"
+    },
+    {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "path": "remaining-after-original-probes.json"
+    },
+    {
+      "sha256": "215a5ab4da60da9d653cd6bc4961a6c922808c5d3a92df72ff70a762a806aafd",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

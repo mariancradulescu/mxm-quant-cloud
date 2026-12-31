@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16432412079,
+  "name": "owner-protected-integration-result",
+  "digest": "sha256:f0ac810c3550f0210624e29e8c6bf647e3c7ea0ba084390423d5b6d3d8037793",
+  "size_in_bytes": 253,
+  "workflow_run_id": 48603037854,
+  "workflow_path": ".github/workflows/owner-protected-integration-recovery.yml",
+  "head_sha": "cb0e0a120d5a63e979317aa49371426725b1819b",
+  "head_branch": "development/owner-protected-integration-20261210",
+  "expires_at": "2027-03-10T17:21:43Z",
+  "downloaded_at": "2026-12-31T13:35:30Z",
+  "files": [
+    {
+      "sha256": "ee8d8e5a8343e5bab48db1091ad165b62ea408e4b50d1eeeb41a7816622487ef",
+      "path": "integration.json"
+    }
+  ],
+  "decrypted": false
+}

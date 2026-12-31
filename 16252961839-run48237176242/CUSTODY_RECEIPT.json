@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16252961839,
+  "name": "annual-week-plan",
+  "digest": "sha256:0c45cd6c524e829a8dfb804fc083f11bfba2e846c24ff796f2bd7c8336456c47",
+  "size_in_bytes": 1309,
+  "workflow_run_id": 48237176242,
+  "workflow_path": ".github/workflows/owner-annual-view-tick-week.yml",
+  "head_sha": "0bae949ef80989524f8a7947099d886adfd1e427",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T05:35:28Z",
+  "downloaded_at": "2026-12-31T13:35:13Z",
+  "files": [
+    {
+      "sha256": "aa4af964ba7e54dbb9561d648c6c2c07763bf8f9a6603f162f48b03e94db2a44",
+      "path": "plan.json"
+    }
+  ],
+  "decrypted": false
+}

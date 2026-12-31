@@ -1,0 +1,31 @@
+{
+  "artifact_id": 16491364893,
+  "name": "annual-ag-quote-decomposition-public",
+  "digest": "sha256:a1f042a92c22cb1941f8940e08715dc9ad4dab268d2baac18c2a1f1e960f7aa3",
+  "size_in_bytes": 149787,
+  "workflow_run_id": 48726281631,
+  "workflow_path": ".github/workflows/owner-annual-ag-quote-decomposition.yml",
+  "head_sha": "69215e00286300000cfc7b7f8f651089d2c9af83",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T06:10:54Z",
+  "downloaded_at": "2026-12-31T13:35:38Z",
+  "files": [
+    {
+      "sha256": "9458e106aff7dc95850221661ae0a5d321cbcdb74859258811b93e498c824459",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "e89d4eb8402f701d774d0e4a4db3d91e0468eb9fd801d848199adafc674622cb",
+      "path": "daily.json"
+    },
+    {
+      "sha256": "a828c83721d036251d19beead3a5d2351a08d76b5e004ff53b6f738201d47561",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "4bf9f53f10788e29a8ba6b88976e69b174341ef91b5a77023e497f66e39d7ff4",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

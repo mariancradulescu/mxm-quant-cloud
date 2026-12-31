@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16244807579,
+  "name": "adaptive-funded-risk-restatement",
+  "digest": "sha256:f614dadcadad08f3502c8d6317547629e1f9dd9e5d277521b3b0f3248f0c7d06",
+  "size_in_bytes": 21958,
+  "workflow_run_id": 48218426104,
+  "workflow_path": ".github/workflows/owner-adaptive-funded-risk-restatement.yml",
+  "head_sha": "7bb827df573590326c4bac6075639a110118ed79",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T03:07:14Z",
+  "downloaded_at": "2026-12-31T13:35:10Z",
+  "files": [
+    {
+      "sha256": "bf1d099432054b4a5397fdda87910c9fce37bede2f7dbabf7ec91873957a232e",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "e1a27d4fcefe4ef9266553bcb9eef0a75e87cdc52da68f4b59cdf8ba485d352e",
+      "path": "provenance.json"
+    },
+    {
+      "sha256": "259028c62455c7c0513e0c22956af3852eb62c51173e3dd176782906f1cc88c1",
+      "path": "registration.json"
+    },
+    {
+      "sha256": "81612e91a8d1a952f83433be522a8bc509c05b625729646d1273d0422afb2dbe",
+      "path": "reserve-decomposition.json"
+    },
+    {
+      "sha256": "759d1ea1558d24141dba20594d93dcec992be1fa75a1790ea85ad7f712cc80e5",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "c531a071d86a2fd51baf47b48c683d52dd5e67b7bce828fa9b8ba28fe5400107",
+      "path": "summary.json"
+    },
+    {
+      "sha256": "b7fe321b66c30f037b08a01b4f0e17c6725a7df4a4a73e2efc074a4c9c40bfa7",
+      "path": "valuation-witnesses.json"
+    }
+  ],
+  "decrypted": false
+}

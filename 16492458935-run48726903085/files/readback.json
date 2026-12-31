@@ -1,0 +1,82 @@
+{
+  "Archives": [
+    {
+      "AllMemberCRCVerified": true,
+      "ArchiveSHA256Verified": true,
+      "Asset": {
+        "AssetId": 864018271,
+        "Bytes": 497630237,
+        "Name": "canonical-D-artifact-16467793778.zip",
+        "Sha256": "cc04ce002a9a0461e0b720e00433a27c7cb860c0bb49e05fa22623bea96506b9"
+      },
+      "OriginalArtifact": 16467793778,
+      "OriginalRun": 48672834848,
+      "Partitions": 1310,
+      "SealedRosterVerified": true,
+      "Stage": "D"
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "ArchiveSHA256Verified": true,
+      "Asset": {
+        "AssetId": 864019519,
+        "Bytes": 450728171,
+        "Name": "canonical-E-artifact-16469088679.zip",
+        "Sha256": "2a5c3851257a48eca1ddc7bd8ff1ea74271734332626d3062c1c5f92804c1d08"
+      },
+      "OriginalArtifact": 16469088679,
+      "OriginalRun": 48672834848,
+      "Partitions": 1284,
+      "SealedRosterVerified": true,
+      "Stage": "E"
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "ArchiveSHA256Verified": true,
+      "Asset": {
+        "AssetId": 864020942,
+        "Bytes": 415315980,
+        "Name": "canonical-F-artifact-16469693328.zip",
+        "Sha256": "f6d3b2a715236bff9feec8f3823f184a4c43714de184d5b5d88294a2163ed6ba"
+      },
+      "OriginalArtifact": 16469693328,
+      "OriginalRun": 48672834848,
+      "Partitions": 1274,
+      "SealedRosterVerified": true,
+      "Stage": "F"
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "ArchiveSHA256Verified": true,
+      "Asset": {
+        "AssetId": 864022734,
+        "Bytes": 1091204585,
+        "Name": "canonical-G-artifact-16490239909.zip",
+        "Sha256": "006480b59431b5848298a68c85ea4207edb7b331775fe4f0ff66848e2b5f4cbd"
+      },
+      "OriginalArtifact": 16490239909,
+      "OriginalRun": 48720700226,
+      "Partitions": 7865,
+      "SealedRosterVerified": true,
+      "Stage": "G"
+    }
+  ],
+  "BrokerRequests": 0,
+  "CloudActivated": false,
+  "CompleteRemoteReadbackVerified": true,
+  "DistinctRunnerRemoteReadback": true,
+  "DurableCiphertextCopiesQualified": true,
+  "GlobalCrossBatchDeduplicationCertified": false,
+  "NoActionsRetentionDependencyForTheseCiphertextCopies": true,
+  "Orders": 0,
+  "OriginalZipBytes": 2454878973,
+  "PreviousSemanticRestoresRepeated": 0,
+  "Published": false,
+  "ReleaseId": 477749574,
+  "Revision": "786e917818769d7fa4b959aaa76ca46d6af16a83",
+  "Run": "48726903085",
+  "SourceDecrypted": false,
+  "Study": "OWNER_CANONICAL_LATER_CIPHERTEXT_1",
+  "Tag": "research-custody-canonical-later-20261211",
+  "WholeEstateDurableCustodyQualified": false
+}

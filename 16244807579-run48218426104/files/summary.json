@@ -1,0 +1,92 @@
+{
+  "Study": "OWNER_ADAPTIVE_FUNDED_EQUITY_RESERVE_RESTATEMENT_1",
+  "ManifestSha256": "823f66e53ca7102f1edacc726b97b1926c06bd0addcf7130ece67e435a4d6849",
+  "FrozenRevision": "1b15c61045d54656821fd8f8b1a9bf2f61329d9d",
+  "Reports": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "OriginalUnknown": 37,
+      "RecoveredConditionalEquity": 11,
+      "RemainingUnknown": 26,
+      "RawLiquidationKnown": 11,
+      "AllFresh": 0,
+      "AllExact": 0,
+      "Conditional": 11,
+      "RestatedMaximumKnownSampledDrawdown": 0.2246713494813197438496105236,
+      "ReconciledFinalNetOverrunCount": 6,
+      "ReconciledFinalNetOverrunEur": 0.6326942605308475803728520707,
+      "Reasons": {
+        "MISSING_BOTH_CLOSED_PREFIXES": 22,
+        "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK": 5,
+        "AUTHENTIC_FRESH_PAIR": 5,
+        "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR": 11
+      },
+      "GlobalDrawdownCertified": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "OriginalUnknown": 12,
+      "RecoveredConditionalEquity": 11,
+      "RemainingUnknown": 1,
+      "RawLiquidationKnown": 11,
+      "AllFresh": 0,
+      "AllExact": 0,
+      "Conditional": 11,
+      "RestatedMaximumKnownSampledDrawdown": 0.1593692146448966905412025919,
+      "ReconciledFinalNetOverrunCount": 1,
+      "ReconciledFinalNetOverrunEur": 0.0607241283250278068375196456,
+      "Reasons": {
+        "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK": 1,
+        "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR": 11
+      },
+      "GlobalDrawdownCertified": false
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "OriginalUnknown": 7,
+      "RecoveredConditionalEquity": 1,
+      "RemainingUnknown": 6,
+      "RawLiquidationKnown": 1,
+      "AllFresh": 0,
+      "AllExact": 0,
+      "Conditional": 1,
+      "RestatedMaximumKnownSampledDrawdown": 0.2985149487194799738047435054,
+      "ReconciledFinalNetOverrunCount": 1,
+      "ReconciledFinalNetOverrunEur": 0.0885942319165177744856644163,
+      "Reasons": {
+        "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK": 4,
+        "AUTHENTIC_FRESH_PAIR": 2,
+        "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE": 1,
+        "MISSING_QUOTE_CONVERSION": 2
+      },
+      "GlobalDrawdownCertified": false
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "OriginalUnknown": 0,
+      "RecoveredConditionalEquity": 0,
+      "RemainingUnknown": 0,
+      "RawLiquidationKnown": 0,
+      "AllFresh": 0,
+      "AllExact": 0,
+      "Conditional": 0,
+      "RestatedMaximumKnownSampledDrawdown": 0.2940649305958550420112786264,
+      "ReconciledFinalNetOverrunCount": 0,
+      "ReconciledFinalNetOverrunEur": 0,
+      "Reasons": {},
+      "GlobalDrawdownCertified": false
+    }
+  ],
+  "OriginalKnownEquityChanged": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "GlobalDrawdownCertified": false
+}

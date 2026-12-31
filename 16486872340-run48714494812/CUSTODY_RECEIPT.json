@@ -1,0 +1,39 @@
+{
+  "artifact_id": 16486872340,
+  "name": "annual-h1-peer-state",
+  "digest": "sha256:7938d25131ed643f5477f2d7ca05d904b17b7a4b3f21954d16d6f1fd43ef4978",
+  "size_in_bytes": 2540651,
+  "workflow_run_id": 48714494812,
+  "workflow_path": ".github/workflows/owner-annual-h1-adaptive-prediction.yml",
+  "head_sha": "d81956c8310359093945005d09424880d7b6451b",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T04:36:24Z",
+  "downloaded_at": "2026-12-31T13:35:37Z",
+  "files": [
+    {
+      "sha256": "a79b0980cb939c72ea9ef857bcec0c4aff17e4e441a11b06eae5fed774177a64",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "b933ddae97ab84fb68db90cb425cdab346a6ebcf0a54c57583841cec1f6a2a35",
+      "path": "daily.json"
+    },
+    {
+      "sha256": "91002bc0a297919b0f67935588484b5cb3000ff6ded02dd45efa58d89816717b",
+      "path": "provenance.json"
+    },
+    {
+      "sha256": "97b8b222b3c300cc4a161c89fc62d180e8eb974b2988029960f5f1db2a159b0c",
+      "path": "registration.json"
+    },
+    {
+      "sha256": "0e1e86fcd510304b7d125bf639bf0708e86d07b3ce925231b747ae65dfb2a8a3",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "fd77dca2130ade6561712bdb6df29174cbef2d3794c56f18c3915173e7dff278",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

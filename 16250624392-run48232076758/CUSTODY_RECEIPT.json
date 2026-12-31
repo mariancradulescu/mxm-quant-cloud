@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16250624392,
+  "name": "annual-manual-view-public",
+  "digest": "sha256:c066bfdeefbf8fdf93e73b12f2606ca19adbbbd20ad72ca495f6d821ae3a855c",
+  "size_in_bytes": 6677,
+  "workflow_run_id": 48232076758,
+  "workflow_path": ".github/workflows/owner-annual-manual-view-collection.yml",
+  "head_sha": "ac00563fa304a3be4916703eba517f9a95fa2d10",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T04:55:18Z",
+  "downloaded_at": "2026-12-31T13:35:11Z",
+  "files": [
+    {
+      "sha256": "b66c812cd89bf9113d2772b264e5050b461734e3ee86da9754eafcdcea43a34e",
+      "path": "auth-diagnostic.json"
+    },
+    {
+      "sha256": "b923f3069cf725e794e41ebb916b403ce82661173658a60f31fce559fe3e7e5a",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

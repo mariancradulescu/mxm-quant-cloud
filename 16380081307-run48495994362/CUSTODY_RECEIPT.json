@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16380081307,
+  "name": "canonical-checkpoint-C-distinct-restore",
+  "digest": "sha256:d51dbfd790b12111782be60630b1b250f1ffbec0bc3633c590dc795c09513e20",
+  "size_in_bytes": 894,
+  "workflow_run_id": 48495994362,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "ce0065f3cdbeb50be70d47cebe17a41573b966e8",
+  "head_branch": "main",
+  "expires_at": "2027-03-10T07:28:54Z",
+  "downloaded_at": "2026-12-31T13:35:29Z",
+  "files": [
+    {
+      "sha256": "2d439ef0e26f9beafa90b56e812bf5630a165fb25a7d6f471c4f548ba3c31aff",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "bc02d493752d953975c9d725a2397edb4cc995fda0ec375b5259737ccaeb1104",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

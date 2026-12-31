@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16363738055,
+  "name": "canonical-checkpoint-07-08-aggregate",
+  "digest": "sha256:8ec269fecb19f4830c01345499910e98f7e28669d0d7c91fae67338bab7e46e8",
+  "size_in_bytes": 136359,
+  "workflow_run_id": 48465931815,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "cdea3f65f3a5d8afee2f0de386006c61b7bb71d5",
+  "head_branch": "main",
+  "expires_at": "2027-03-10T03:38:43Z",
+  "downloaded_at": "2026-12-31T13:35:26Z",
+  "files": [
+    {
+      "sha256": "0f25173e4709939521cfbf28df7f97ced06497308cb66e85c6277d1b79c28019",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

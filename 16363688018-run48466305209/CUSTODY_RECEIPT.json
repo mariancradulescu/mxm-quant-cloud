@@ -1,0 +1,71 @@
+{
+  "artifact_id": 16363688018,
+  "name": "annual-campaign-plan",
+  "digest": "sha256:cd37f9204dbdcae134eacde3067d2b15de2bb10cfbef44d97649e0dd805f2ddc",
+  "size_in_bytes": 26274,
+  "workflow_run_id": 48466305209,
+  "workflow_path": ".github/workflows/owner-annual-view-campaign.yml",
+  "head_sha": "9be9766510a22c1e19c0fec0723f95fe84b22a13",
+  "head_branch": "development/owner-annual-missing-leaves-continuation-20261210",
+  "expires_at": "2027-03-10T03:41:42Z",
+  "downloaded_at": "2026-12-31T13:35:28Z",
+  "files": [
+    {
+      "sha256": "a55f80277b7c1c4bb08edb5b567f78de5a57cda8d359620c55c5a62d3cd171f5",
+      "path": "manifest.json"
+    },
+    {
+      "sha256": "e7a9e144027716be624cb85acb713a364e0ffd3177aee53cf5ca8fab2d431c4a",
+      "path": "shard-00.json"
+    },
+    {
+      "sha256": "742b6ad541725038f5a5b0c6695f99ae0ca4e8835e55418b1389d2e32ee1fb66",
+      "path": "shard-01.json"
+    },
+    {
+      "sha256": "5408d4a3cfb9aea0714240c3e14ad43b26240e8a523bb80c189eec9771ac1445",
+      "path": "shard-02.json"
+    },
+    {
+      "sha256": "663be575e0dd229f9e58bb2320dcb4bb47bc95f3ab432010c45e3de3397f4951",
+      "path": "shard-03.json"
+    },
+    {
+      "sha256": "690436c1964a1f6c08c5971dec822bf74b5f99344d59fe434d94dacdad3f2303",
+      "path": "shard-04.json"
+    },
+    {
+      "sha256": "cd49fe1ee6e0702951e2ec0b349efc6e62be3bca3efc150499690e13a6b3a16b",
+      "path": "shard-05.json"
+    },
+    {
+      "sha256": "4e063003c1844ce3e7ec0ffe0d0193a246d00b730b82cb5a0f08a53abebd61be",
+      "path": "shard-06.json"
+    },
+    {
+      "sha256": "c820f0359d5a934d96763d9f3e633c9d0de67ec4c75b05d655ad341c21e1124e",
+      "path": "shard-07.json"
+    },
+    {
+      "sha256": "d75018651e45c8a8ae9b88b9439c7105924ea3c24944e3317e3d753dbce92495",
+      "path": "shard-08.json"
+    },
+    {
+      "sha256": "1572a553fc7b5da98a7ffe92adef554bb722304c1f05353ba11e15ece68ee998",
+      "path": "shard-09.json"
+    },
+    {
+      "sha256": "d2158d342c019f4a52afcc922c64ce73185130ed6ce7425a62256212ef7e9062",
+      "path": "shard-10.json"
+    },
+    {
+      "sha256": "c211119189969495e911afcd21a67fb6e477b5a520662b799c3ff9cbd683f8dd",
+      "path": "shard-11.json"
+    },
+    {
+      "sha256": "84478e2449a97a5a32469d1f8209777ccabe78327037f30ae11351cf1028fd7d",
+      "path": "shard-12.json"
+    }
+  ],
+  "decrypted": false
+}

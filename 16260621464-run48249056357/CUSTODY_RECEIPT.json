@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16260621464,
+  "name": "annual-week-public",
+  "digest": "sha256:c9f2ada7a3e516824f2737d8329d4f235cbec3208de47dcc4d2c3a70f883adcd",
+  "size_in_bytes": 14141,
+  "workflow_run_id": 48249056357,
+  "workflow_path": ".github/workflows/owner-annual-view-tick-resume.yml",
+  "head_sha": "d735ccda7db9da0d5475cddfa06ade57ded0c471",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T07:05:38Z",
+  "downloaded_at": "2026-12-31T13:35:17Z",
+  "files": [
+    {
+      "sha256": "19fdb9cdcaa504b880b3f4449e37033b8b13fa3d0cf83acb2319d9908b7f30ae",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

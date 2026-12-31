@@ -1,0 +1,35 @@
+{
+  "artifact_id": 16455446868,
+  "name": "remaining-incremental-public",
+  "digest": "sha256:d70386d346eeb25d16d44e802a799d67ae64693614ee0c08483d06b97330dc49",
+  "size_in_bytes": 41413,
+  "workflow_run_id": 48627769973,
+  "workflow_path": ".github/workflows/owner-management-incremental.yml",
+  "head_sha": "67d2b4ceee2d0d8861c7964b42275a17bf5d2d92",
+  "head_branch": "main",
+  "expires_at": "2027-03-10T19:24:37Z",
+  "downloaded_at": "2026-12-31T13:35:34Z",
+  "files": [
+    {
+      "sha256": "b2b27155f3308052570b408fcbafe5fab7df925537b2169949e34b753b1d0fb7",
+      "path": "latest-custody.json"
+    },
+    {
+      "sha256": "822aebf8fd0e903aa2ca71e81f97d7e8b00f150cb1f81265b769c7830f746ca2",
+      "path": "manifest-000000-822aebf8fd0e.json"
+    },
+    {
+      "sha256": "f62da91b61698b2c60a09bb07269b5eac18154cedd8f6ff56596ddce51ec0eb8",
+      "path": "manifest-000032-f62da91b6169.json"
+    },
+    {
+      "sha256": "05422e64f3f2910d058871c75813017a0720d193cde342d06133f895ec9d7dd7",
+      "path": "manifest-000064-05422e64f3f2.json"
+    },
+    {
+      "sha256": "05422e64f3f2910d058871c75813017a0720d193cde342d06133f895ec9d7dd7",
+      "path": "manifest.json"
+    }
+  ],
+  "decrypted": false
+}

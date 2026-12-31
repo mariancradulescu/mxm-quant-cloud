@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16469320638,
+  "name": "annual-h1-predictive-native",
+  "digest": "sha256:e1ef8362cda39e5600e1e7d229d7e722fb76ff77973053021bc9eca61ce0e30d",
+  "size_in_bytes": 2123485,
+  "workflow_run_id": 48673746382,
+  "workflow_path": ".github/workflows/owner-annual-h1-adaptive-prediction.yml",
+  "head_sha": "0eb76f6e3c0b70aa5e954962e993526ff75c9e77",
+  "head_branch": "owner/annual-h1-peer-state-20261211",
+  "expires_at": "2027-03-10T23:34:57Z",
+  "downloaded_at": "2026-12-31T13:35:36Z",
+  "files": [
+    {
+      "sha256": "be3ff517744f798b8ba50b331410cc2c37a66cf48961cba7718644a6c3a4c394",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "f3f3dd8b49a4d29175dbb036666241642202283070685a34f96c143f748aa7a4",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "5b995f7cf4905bcadae84d34b2d65ef345957b8efd519c01eba6c8b8a1e0449a",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "8b784530e641d26dcc21709d09388c75f5aab5144efd9f31dccf45495b4d77c2",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

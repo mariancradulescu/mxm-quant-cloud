@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16470576006,
+  "name": "canonical-annual-increment-F-aggregate",
+  "digest": "sha256:ba983984b46ab265ed4b7ba11eddead1cdc857636c8e21105a8165dc5371ad16",
+  "size_in_bytes": 236302,
+  "workflow_run_id": 48672834848,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "e667c9f404a501980d30b8100504f6eb2ed0b7f6",
+  "head_branch": "main",
+  "expires_at": "2027-03-10T23:29:23Z",
+  "downloaded_at": "2026-12-31T13:35:35Z",
+  "files": [
+    {
+      "sha256": "dc5498f594322e5af8e367b5bbc1d3ec1bc724b51b0e72043c96b26d668e27fd",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

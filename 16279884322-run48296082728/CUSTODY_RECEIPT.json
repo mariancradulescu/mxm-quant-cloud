@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16279884322,
+  "name": "native-regime-component-replay-net10",
+  "digest": "sha256:ae2f088e651603509abf2d815fbf0d09adf5af40c1735a26cc4d52ce0557c561",
+  "size_in_bytes": 3431887,
+  "workflow_run_id": 48296082728,
+  "workflow_path": ".github/workflows/owner-native-regime-component-calibration.yml",
+  "head_sha": "414cef6faa2b3403f65873b321e90487f1b19df9",
+  "head_branch": "development/owner-joint-economic-reduction-lifecycle-20261209",
+  "expires_at": "2027-03-09T11:54:08Z",
+  "downloaded_at": "2026-12-31T13:35:24Z",
+  "files": [
+    {
+      "sha256": "437f643812fffccea0cda6aa0d6811bffb963ae85c5196c5972d10a56abfbd9d",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "900e184edc3e443a5fedfe96ddc7bb4dbfa8e7ef729d0ebc4d5d718931053c47",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "44fd28434d46de6ee82707bb654f291eb9b943ae1c26c5bf4b1fb13f6c344ce1",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "a725eb9a28699c822d0db2a3e1c6c05f8a5f87f25290fbdc7a2103e24afb2158",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

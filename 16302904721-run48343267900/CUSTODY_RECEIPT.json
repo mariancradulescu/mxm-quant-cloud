@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16302904721,
+  "name": "canonical-source-incremental-aggregate",
+  "digest": "sha256:e0cb08e02de3425794d5ccd04bb0ce411276bd37584899c26df6b729a81f620d",
+  "size_in_bytes": 201733,
+  "workflow_run_id": 48343267900,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "5e07f57a35f4e46339b384b9c4307a2962030d97",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T15:59:27Z",
+  "downloaded_at": "2026-12-31T13:35:26Z",
+  "files": [
+    {
+      "sha256": "27ad3fac930775370bd0ccc4d0e61db86c6f260e65b5458224b535a6e8b16514",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "d4e34084741cde131f79f121b103ec23120030ac013e74bbceb16eef78c15494",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

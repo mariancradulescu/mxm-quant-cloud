@@ -1,0 +1,59 @@
+{
+  "artifact_id": 16373294598,
+  "name": "annual-campaign-plan",
+  "digest": "sha256:9cd0bd867284c978a64b71a560d28b4ed108d47584c4d00c6f923c0b6dbf08e4",
+  "size_in_bytes": 21017,
+  "workflow_run_id": 48491173866,
+  "workflow_path": ".github/workflows/owner-annual-view-campaign.yml",
+  "head_sha": "53d2bfb89256bcc74cf5878c8c05e88ac0254fa0",
+  "head_branch": "development/owner-annual-view-resume-04-20261210",
+  "expires_at": "2027-03-10T06:54:34Z",
+  "downloaded_at": "2026-12-31T13:35:28Z",
+  "files": [
+    {
+      "sha256": "85116be78fc2d0b70e693885bda72541b3e181a507f6753cea5376b39e3536e7",
+      "path": "manifest.json"
+    },
+    {
+      "sha256": "343bb7673d819c5a4d20cb0b62f2895ffe55c57168a8915248ff4bf879248504",
+      "path": "shard-00.json"
+    },
+    {
+      "sha256": "312ef7fd9873553c33c27d2369146c7065e0549d6be3dd787843d1e34f9c2889",
+      "path": "shard-01.json"
+    },
+    {
+      "sha256": "4ee8f0c17f38be50c5c1638601e1bc5972d90e26145227f48b6b6ce12ce77fb8",
+      "path": "shard-02.json"
+    },
+    {
+      "sha256": "3e221b76d339694dbc18a836e1351914231579c3f9ce98565179ae5186d69002",
+      "path": "shard-03.json"
+    },
+    {
+      "sha256": "21dbe9b2048447f396dc170f14d68664de102b27dfb40ae619370abc9d052db8",
+      "path": "shard-04.json"
+    },
+    {
+      "sha256": "e691e06db9eb056f8005b8c528ff31c7ac20431e6f6ccce989a410c233da7d17",
+      "path": "shard-05.json"
+    },
+    {
+      "sha256": "e4f47b783f7140b2c96024b124c4998ffca10f6eb61ef1f88227bcf2ce64075d",
+      "path": "shard-06.json"
+    },
+    {
+      "sha256": "73c28c336c345b41051b606b87c825d4196f47c40a486217c42b59c17dde8f26",
+      "path": "shard-07.json"
+    },
+    {
+      "sha256": "df22e3f1f70ef2c1eba80ffcb135feaa1ffe0e4161a96e2ad4b122f1d91e9658",
+      "path": "shard-08.json"
+    },
+    {
+      "sha256": "2010bc709ac71bd65cdf3583991f3b75ccceb9962262c6b70b34c5fb5932cc26",
+      "path": "shard-09.json"
+    }
+  ],
+  "decrypted": false
+}

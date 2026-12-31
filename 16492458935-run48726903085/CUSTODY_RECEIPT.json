@@ -1,0 +1,27 @@
+{
+  "artifact_id": 16492458935,
+  "name": "canonical-later-custody-readback",
+  "digest": "sha256:2182d8f587f5d7bcbd2b4d398d3420ae62fe199ca8ff5f9a73bf3be9e0aeab9d",
+  "size_in_bytes": 2105,
+  "workflow_run_id": 48726903085,
+  "workflow_path": ".github/workflows/owner-canonical-later-custody.yml",
+  "head_sha": "786e917818769d7fa4b959aaa76ca46d6af16a83",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T06:15:38Z",
+  "downloaded_at": "2026-12-31T13:35:38Z",
+  "files": [
+    {
+      "sha256": "7666b815393881dd2d9ec53e1bd59af482fbfef7571c205563a1bda1503525a0",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "0e511f38e1b65f9dc275846b4d32d24f1c2279e6b77c937c12d6d2d6578059a4",
+      "path": "canonical-custody-manifest.json"
+    },
+    {
+      "sha256": "38d03892fdbca5a11af4097eb160ea822c1f7bda48087e747a759fd17ad37580",
+      "path": "readback.json"
+    }
+  ],
+  "decrypted": false
+}

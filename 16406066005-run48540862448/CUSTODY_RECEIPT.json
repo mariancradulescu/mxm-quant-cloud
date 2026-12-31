@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16406066005,
+  "name": "partial-price-components-replay-net10",
+  "digest": "sha256:f8a72d25a3dcacbb87bb9e99b99c9b58fb2e19266b094628beb726ffaefbf1c4",
+  "size_in_bytes": 3615959,
+  "workflow_run_id": 48540862448,
+  "workflow_path": ".github/workflows/owner-partial-price-components.yml",
+  "head_sha": "2ccc512a4dad580bb0a015a128e1ff68466ccf06",
+  "head_branch": "development/owner-remaining-resource-continuation-20261210",
+  "expires_at": "2027-03-10T11:59:05Z",
+  "downloaded_at": "2026-12-31T13:35:30Z",
+  "files": [
+    {
+      "sha256": "fcaa27226719d5553d8abdf69e698390f7bc2326c6c380cabd0a0f7b1101b4d7",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "8238f9ae4b90bfb7198a9f1a7841d720b7fbf6899629ae855173b01c8c35b6d3",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "ef8975c07ee4c49272354f46d67f07ab53cb65fbb7a62dfc22636bd4bcc8e038",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "ae4646fb9a826c6892dbe8ddd6282de187b3831a3742b02e5338b886a0a5669d",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

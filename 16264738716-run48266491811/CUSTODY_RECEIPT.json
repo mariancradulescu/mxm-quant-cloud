@@ -1,0 +1,119 @@
+{
+  "artifact_id": 16264738716,
+  "name": "annual-campaign-plan",
+  "digest": "sha256:fa1705f08aa61307fd343c21f883e586cb63518620b46b24591b5d5eb4669512",
+  "size_in_bytes": 48418,
+  "workflow_run_id": 48266491811,
+  "workflow_path": ".github/workflows/owner-annual-view-campaign.yml",
+  "head_sha": "3f285c4873b746398e4c03a0878a1afe4b8ddb64",
+  "head_branch": "development/owner-annual-view-campaign-20261209",
+  "expires_at": "2027-03-09T09:01:28Z",
+  "downloaded_at": "2026-12-31T13:35:21Z",
+  "files": [
+    {
+      "sha256": "2441b6536947a1b2397ce4ace026b5e6b14fe51cbf02c4cc57ebafdfa26d826f",
+      "path": "manifest.json"
+    },
+    {
+      "sha256": "bef66e4ab0b2d66c71002c33c2091bb968df2eb3e65ff21f173bd2b818071465",
+      "path": "shard-00.json"
+    },
+    {
+      "sha256": "55223695f950b77132c787c33056a8aceaeffb2653cde949bba336e486391580",
+      "path": "shard-01.json"
+    },
+    {
+      "sha256": "7fcf075abb209c98fe4ac106d8db90c4afc0eff46d2dcb2e962b405ae53889d9",
+      "path": "shard-02.json"
+    },
+    {
+      "sha256": "c54aff75857a938b1a2bc6d134e460f737e179ab34fcb94ec94a997f0a3620f4",
+      "path": "shard-03.json"
+    },
+    {
+      "sha256": "48558b8af86eaa6e67faaf68d76d46462f8db6276bebb85dd6140f84f8c60589",
+      "path": "shard-04.json"
+    },
+    {
+      "sha256": "8de5e021ff08a755f96339d1906bbe97e5ce65c88b427edbf6d0bdcf0c950cf5",
+      "path": "shard-05.json"
+    },
+    {
+      "sha256": "6b1b3fddf7b64cf80e568f27d41c459643e675ab9ac6092dce0a83e6d71a398d",
+      "path": "shard-06.json"
+    },
+    {
+      "sha256": "3cd34a101d15eee37f04c2dbe5341ee8423280c70c167d0f3d6a2778c189902f",
+      "path": "shard-07.json"
+    },
+    {
+      "sha256": "f0b579b35e8d7dfb6987057f83c2d938ca2b11d71618e3b1f8bcecc33ceb380c",
+      "path": "shard-08.json"
+    },
+    {
+      "sha256": "b5a9d0714ba40c988a928800b48164a93cba8c2b6a1446173f638b83221ec20a",
+      "path": "shard-09.json"
+    },
+    {
+      "sha256": "9fce8735414db864130aac7089ddcec775a381e98d0024dc9ae47dc67e361cc1",
+      "path": "shard-10.json"
+    },
+    {
+      "sha256": "0c7bb8596fb74939ce4ce4bbcd03a08672d6a3a8953fd1758f06dac811bdfb58",
+      "path": "shard-11.json"
+    },
+    {
+      "sha256": "f09307f56d71f16f33cab6bc8c2faaddd060bf96bdacaeb337a9305a12ceed5a",
+      "path": "shard-12.json"
+    },
+    {
+      "sha256": "625f8f01bf38ecb942af72cb18c74ada7fe8850af9a52461df2a3f1b4cdf3f00",
+      "path": "shard-13.json"
+    },
+    {
+      "sha256": "151531359e7c8cbf417cb92c455ad5011c274d0c13d20a547075cf4550924a60",
+      "path": "shard-14.json"
+    },
+    {
+      "sha256": "48c6bb7c9e7134d93c2a85a197f39f695ebb48ce2377a359986ac2ef1dd3d495",
+      "path": "shard-15.json"
+    },
+    {
+      "sha256": "d1395c10a6317fc87f37e4f1f715648f946b770c94437607cb2d6856a969a0bb",
+      "path": "shard-16.json"
+    },
+    {
+      "sha256": "87ec4c593e726a2339f306f98b0f48496af75b7f8668b160c4bc3812a2fd0e18",
+      "path": "shard-17.json"
+    },
+    {
+      "sha256": "b253868d5b4c2ed1b80b3c0319a5cbd06df956b87e52110a61c8d2b12963daab",
+      "path": "shard-18.json"
+    },
+    {
+      "sha256": "3f8ba6b53672f15410f9d02e6c05b0d05270e85555b37e8c1efab2ec3de27c8e",
+      "path": "shard-19.json"
+    },
+    {
+      "sha256": "e877aa6f9f51eac953a2f0282b6457ae3b456e68b8ac45a0217ead04eb55a110",
+      "path": "shard-20.json"
+    },
+    {
+      "sha256": "a8747c0d912a8f32cd0d813e63224ce83cff5dc47c7fc1a5198974e8f8cf9728",
+      "path": "shard-21.json"
+    },
+    {
+      "sha256": "485a2cf77c4807f058f88a2416e0984922754f2aae5eaa1e168aed73ceadaf8a",
+      "path": "shard-22.json"
+    },
+    {
+      "sha256": "faf6b1ee47226d4432213db50da8043514a15b43229f3f9f7abfad483f3c091a",
+      "path": "shard-23.json"
+    },
+    {
+      "sha256": "0550ad0437f9e1558d50585d6627de1ebe608480a65ad27bc059509a6b8e0333",
+      "path": "shard-24.json"
+    }
+  ],
+  "decrypted": false
+}

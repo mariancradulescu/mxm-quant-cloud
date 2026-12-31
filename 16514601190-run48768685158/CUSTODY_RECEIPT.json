@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16514601190,
+  "name": "transversal-source-replay-net10",
+  "digest": "sha256:968149c5f78d65f765e14acd8e6d8cd1ecc87f1b755b36301ea3ee6dcc4241f8",
+  "size_in_bytes": 3682550,
+  "workflow_run_id": 48768685158,
+  "workflow_path": ".github/workflows/owner-transversal-source-recovery.yml",
+  "head_sha": "af72034b521c5bf074ef0db55582e6d9f26f6532",
+  "head_branch": "development/held-gap-causal-readback-20261211",
+  "expires_at": "2027-03-11T10:58:58Z",
+  "downloaded_at": "2026-12-31T13:35:39Z",
+  "files": [
+    {
+      "sha256": "12b98154456203a227833124470e54ecdbbf1a1ba9c40509797c822f429bd7c7",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "d2aa5b7636d161cb3f3f7e4b2eba61c68eb86e4df403f0e44d4c2931bd6c4665",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "f7124d44c5302ae774d821c4071bbee6c0bb779eb85f459225b871faa30ec951",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "678b235c8d17ef53f0c5bbfcd0e93379661a454c1989f9c1f621db6f55e9c602",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

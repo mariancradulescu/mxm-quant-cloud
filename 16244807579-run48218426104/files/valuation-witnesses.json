@@ -1,0 +1,1186 @@
+[
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794348315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794348315000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794348615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794348615000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794348915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794348915000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794349215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794349215000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794349515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794349515000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794349815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794349815000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794350115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794350115000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794350415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794350415000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794350715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794350715000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794351015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794351015000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794351315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794351315000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794371415000,
+    "Held": 3,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "SpotBrent",
+        "At": 1794371415000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      },
+      {
+        "Symbol": "EURUSD",
+        "At": 1794371415000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1794371414995,
+        "AskAt": 1794371414995,
+        "EvidenceSha256": "25ede93eaa111effe1e831c8d96a77cd814f39f11a6c71fce33a7529594d5a45"
+      },
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794371415000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1794371400667,
+        "AskAt": 1794371400667,
+        "EvidenceSha256": "e27b2a5ff3b52d70e7c94a24c5e1250aef7437ea5f4e27e6fa92c1aa5e7fcf78"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794372315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "SpotBrent",
+        "At": 1794372315000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794432315000,
+    "Held": 3,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "EURUSD",
+        "At": 1794432315000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1794432311022,
+        "AskAt": 1794432311022,
+        "EvidenceSha256": "49d13c6248d760835a9614e259d1189f3f32183b9f1f92de139b9fc15d98494f"
+      },
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794432315000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      },
+      {
+        "Symbol": "US500",
+        "At": 1794432315000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1794432314844,
+        "AskAt": 1794432314844,
+        "EvidenceSha256": "a4c92041b97c6e0098929799dceac8b7c7a617c11f1291c6c3de16b9bface068"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794434715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03581284502587474377546864,
+    "RecoveredConditionalEquityEur": 254.03581284502587474377546864,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794434715000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "2f8cb9b9d461594afe91fab0a4c934cd24e334426aa9508463a795eb0fd71ae3"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794435015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03581681339038351819512949,
+    "RecoveredConditionalEquityEur": 254.03581681339038351819512949,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435015000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "b02069a8b92be4f845a15bc5a917d4b18b8809ba075e0fc8e73c9238cdcd55bd"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794435315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03581681339038351819512949,
+    "RecoveredConditionalEquityEur": 254.03581681339038351819512949,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435315000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "d32fb80ef35c02c24c703ac2063e778cbcac56279bba4e8e6cef421b2a5d4f4b"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794435615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03582177344345771233591637,
+    "RecoveredConditionalEquityEur": 254.03582177344345771233591637,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435615000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "27695f8956e1fd2691addf2c67915dd8677b8aba695207ca8660359041454fdc"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794435915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03580788416762617611061137,
+    "RecoveredConditionalEquityEur": 254.03580788416762617611061137,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435915000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "62ac0ff67cdae6ff5823f2c04795883034942dd4844be959adda9184a1e34854"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794436215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03575129874625381099922323,
+    "RecoveredConditionalEquityEur": 254.03575129874625381099922323,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436215000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "52900022393145cf970accadd1e20f128cf7ada765478b944997e8fa9f5f8005"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794436515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03575825096793998056731430,
+    "RecoveredConditionalEquityEur": 254.03575825096793998056731430,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436515000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "485da3ed98fe85d6142e8d25166113e15b57dc7878d094464113ced1cb0e5fb2"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794436815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03579796110885706616934929,
+    "RecoveredConditionalEquityEur": 254.03579796110885706616934929,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436815000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "19b5a8fd214d88531a39bc80749285715870a5087ab72247da1fb4d4c171c3d0"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794437115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03579994586380335222239279,
+    "RecoveredConditionalEquityEur": 254.03579994586380335222239279,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437115000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "18113735c58fb2c83c8e83fcdef1aed503ac45ef457f674495c418ab743300f9"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794437415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03580986856461067187903965,
+    "RecoveredConditionalEquityEur": 254.03580986856461067187903965,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437415000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "2f513edf42c0be72bd675de9bb98d8eee2f95fd65680ee988af814193aa18677"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794437715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 254.03576917411367860015452089,
+    "RecoveredConditionalEquityEur": 254.03576917411367860015452089,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437715000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "71660e45615f1de4f7a9e9628500a866b4a2816e32e1044228798a231119c73d"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794521115000,
+    "Held": 2,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "EURUSD",
+        "At": 1794521115000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      },
+      {
+        "Symbol": "US500",
+        "At": 1794521115000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794521415000,
+    "Held": 2,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "EURUSD",
+        "At": 1794521415000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1794521411164,
+        "AskAt": 1794521411164,
+        "EvidenceSha256": "696731c49937b72ab2af6a6cd377bf223b1900dada998e411b8990346de552ca"
+      },
+      {
+        "Symbol": "US500",
+        "At": 1794521415000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794521715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794521715000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794522015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794522015000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794522315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794522315000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794522615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794522615000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794522915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794522915000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794523215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794523215000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794523515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794523515000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794523815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794523815000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794524115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1794524115000,
+        "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 0,
+    "At": 1794958815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "EURUSD",
+        "At": 1794958815000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794432315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794432315000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794434715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43461882314471844141894829,
+    "RecoveredConditionalEquityEur": 322.43461882314471844141894829,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794434715000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "9718fc85c63e41d02f7e73a1428c0d2f13a152113a829df143e62200ddabdbce"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794435015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43462435283296837298732817,
+    "RecoveredConditionalEquityEur": 322.43462435283296837298732817,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435015000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "c334c83da5582cd2bb1837161367c5f11720309eb402392c5ebf3e9519217a05"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794435315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43462435283296837298732817,
+    "RecoveredConditionalEquityEur": 322.43462435283296837298732817,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435315000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "67f92a0aabefe116d7ea0e1c8a5232fb59a0717e64864a2d5667a6b72b020d6f"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794435615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43463126438233405334744104,
+    "RecoveredConditionalEquityEur": 322.43463126438233405334744104,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435615000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "d3a32129782dd191c85a665657784e454d8089502ae816502a26e150fab2a127"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794435915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43461191047338847008267177,
+    "RecoveredConditionalEquityEur": 322.43461191047338847008267177,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794435915000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "2e09bae7d07c933a17330ebd75144befc045116f6cf7b4fa5024c3771e7fd79f"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794436215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43453306193541058427172108,
+    "RecoveredConditionalEquityEur": 322.43453306193541058427172108,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436215000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "7b60b3048171e73d15fc6cbb310641e892b5ccb046cb675e47a5b0e7abffb613"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794436515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43454274945743229596496274,
+    "RecoveredConditionalEquityEur": 322.43454274945743229596496274,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436515000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "120e146e7281c1a18c6eb796f197f6dc86e06ab5dbe6ae96d63a6c82a82cb4c3"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794436815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43459808326034954639402788,
+    "RecoveredConditionalEquityEur": 322.43459808326034954639402788,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794436815000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "c0f47efb5050a399570336ba7d6e16af13339cc1b118076357051bc8063bfe5f"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794437115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43460084890248781384499014,
+    "RecoveredConditionalEquityEur": 322.43460084890248781384499014,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437115000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "341df79a068be8cc4cf092bacb9a8f8595a62692f3e93e2cdefebeabfd7beb70"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794437415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43461467561672752156326855,
+    "RecoveredConditionalEquityEur": 322.43461467561672752156326855,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437415000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "d52661fd8e84d34452d491e5bcbd7360655984176d2931e4c9f9a4c2df3b258f"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Cost": 2,
+    "At": 1794437715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 322.43455797023428119211107028,
+    "RecoveredConditionalEquityEur": 322.43455797023428119211107028,
+    "Marks": [
+      {
+        "Symbol": "SpotCrude",
+        "At": 1794437715000,
+        "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+        "BidAt": 1794434338708,
+        "AskAt": 1794434338708,
+        "EvidenceSha256": "c23acde4719a103f5bead30ad7a1cd85e14bde9862d70b3539815e61b3921eee"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787027115000,
+    "Held": 2,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1787027115000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      },
+      {
+        "Symbol": "XAUUSD",
+        "At": 1787027115000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1787027113252,
+        "AskAt": 1787027114103,
+        "EvidenceSha256": "bf06043d30ec35004c5eda6be4526d0c4b87a13946952eca704677116686e2b5"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787129115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1787129115000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787609415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": 232.11585006456499319785562664,
+    "RecoveredConditionalEquityEur": 232.11585006456499319785562664,
+    "Marks": [
+      {
+        "Symbol": "GBPUSD",
+        "At": 1787609415000,
+        "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+        "BidAt": 1787609353021,
+        "AskAt": 1787609387185,
+        "EvidenceSha256": "76de727076b936b6b4c49bd431e69d642a6cea49f6bbfd7d1589cee5e1a98304"
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787612115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "GBPUSD",
+        "At": 1787612115000,
+        "Status": "MISSING_QUOTE_CONVERSION",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787699715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "EURUSD",
+        "At": 1787699715000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1787797515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "US500",
+        "At": 1787797515000,
+        "Status": "MISSING_QUOTE_CONVERSION",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      }
+    ],
+    "ExecutionCertified": false
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Cost": 0,
+    "At": 1789015815000,
+    "Held": 2,
+    "FundingKnown": true,
+    "RawLiquidationEur": null,
+    "RecoveredConditionalEquityEur": null,
+    "Marks": [
+      {
+        "Symbol": "SpotBrent",
+        "At": 1789015815000,
+        "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+        "BidAt": null,
+        "AskAt": null,
+        "EvidenceSha256": null
+      },
+      {
+        "Symbol": "US500",
+        "At": 1789015815000,
+        "Status": "AUTHENTIC_FRESH_PAIR",
+        "BidAt": 1789015814571,
+        "AskAt": 1789015814571,
+        "EvidenceSha256": "b69cad9060fe96195559c2cbb9ac21f0187040fae7e9021e471849cee4f7c8d3"
+      }
+    ],
+    "ExecutionCertified": false
+  }
+]

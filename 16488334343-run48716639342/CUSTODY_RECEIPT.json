@@ -1,0 +1,27 @@
+{
+  "artifact_id": 16488334343,
+  "name": "annual-canonical-accounting-public",
+  "digest": "sha256:f1530e1d1b09027c3f61f15c4dd0e9a7bfe2b68bd6146c29429b3c3c8be5c49a",
+  "size_in_bytes": 5475,
+  "workflow_run_id": 48716639342,
+  "workflow_path": ".github/workflows/owner-canonical-source.yml",
+  "head_sha": "195840b1b16f44a6d90c65a82a9e6baba1d39e21",
+  "head_branch": "main",
+  "expires_at": "2027-03-11T04:53:54Z",
+  "downloaded_at": "2026-12-31T13:35:36Z",
+  "files": [
+    {
+      "sha256": "1781642cea473731d61130cbde21fcf6dc34c6394fd59eec7dace8993fa0cb84",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "1afc078f7c9250771160d8da3abc70128ed39ab451444ec41f3e894c2ae778ff",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "578d86459a9aa0e99b1cc51b22a77f93a455ae6d6b08f6d4b86d1b511f9ff5fe",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

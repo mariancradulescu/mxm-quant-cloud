@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16251040034,
+  "name": "annual-manual-view-recipient",
+  "digest": "sha256:97f9af5bf6d512a71b68ba73583d8ae293ddd20a82de617bb70c875a57fd162f",
+  "size_in_bytes": 962,
+  "workflow_run_id": 48232076758,
+  "workflow_path": ".github/workflows/owner-annual-manual-view-collection.yml",
+  "head_sha": "ac00563fa304a3be4916703eba517f9a95fa2d10",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T04:55:18Z",
+  "downloaded_at": "2026-12-31T13:35:11Z",
+  "files": [
+    {
+      "sha256": "77bf722be5b184bca292a778c7edaf412bf8a609a3030bf50977f4b0ef24f44c",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

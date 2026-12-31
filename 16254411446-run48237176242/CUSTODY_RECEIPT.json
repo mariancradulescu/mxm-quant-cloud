@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16254411446,
+  "name": "annual-week-public",
+  "digest": "sha256:7ca82e47d4061f5856449a7ef3f0939ee7779a7781da595f36c4fa18b76888fb",
+  "size_in_bytes": 13740,
+  "workflow_run_id": 48237176242,
+  "workflow_path": ".github/workflows/owner-annual-view-tick-week.yml",
+  "head_sha": "0bae949ef80989524f8a7947099d886adfd1e427",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T05:35:28Z",
+  "downloaded_at": "2026-12-31T13:35:14Z",
+  "files": [
+    {
+      "sha256": "98901242ce80970593687129cb0247dfddbe7d839520dc78af3b0a9c7ec41871",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

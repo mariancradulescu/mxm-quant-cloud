@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16259620121,
+  "name": "annual-week-plan",
+  "digest": "sha256:8a60191d059f9e18c33cdedc0165a79690aec70fa55369f158455faee7358d11",
+  "size_in_bytes": 15056,
+  "workflow_run_id": 48249056357,
+  "workflow_path": ".github/workflows/owner-annual-view-tick-resume.yml",
+  "head_sha": "d735ccda7db9da0d5475cddfa06ade57ded0c471",
+  "head_branch": "main",
+  "expires_at": "2027-03-09T07:05:38Z",
+  "downloaded_at": "2026-12-31T13:35:17Z",
+  "files": [
+    {
+      "sha256": "9001f86debf8891d8a85b7787f7e4713dc14b79f1f958361314fd726d7703f6a",
+      "path": "plan.json"
+    },
+    {
+      "sha256": "98901242ce80970593687129cb0247dfddbe7d839520dc78af3b0a9c7ec41871",
+      "path": "prior-0.json"
+    }
+  ],
+  "decrypted": false
+}
