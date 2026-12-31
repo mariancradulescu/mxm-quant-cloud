@@ -1,0 +1,189 @@
+"""Wave 1B (RC-1) Dev remediation: default-OFF byte identity + opt-in witnesses on SYNTHETIC data only.
+
+Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
+    python3 -m unittest research.test_wave1b_calibrator_convergence -v
+- Builds the current Wave2Eval and a baseline Wave2Eval from MXM_W1B_BASELINE_REF (default main efcc1a0c, after #1300; F9 re-baseline).
+- Proves that, with the flag absent and with the flag explicitly false, native_summary.json (incl. decisionDigestSha256),
+  cycles.csv and equity_daily.csv are byte-identical to the baseline (historical arms cannot change silently).
+- With the flag on: run succeeds, telemetry declares decisionChanging=true / riskLimitsChanged=false / UNDEMONSTRATED,
+  the calibrator runs SingleShrinkKish + PerCellHorizon with the unchanged Wave2 numbers (lambda 0.96, z 0.25, n0 20),
+  and the end-to-end wiring witnesses hold (audit PR #1299 F3/F6): closesAligned > 0 and == R1 closes, one calibrator
+  observation per HARD21 close (incl. cycles with partial legs), clock advanced at every decision, real idle decay.
+- Invalid flag values and "flag on + R1 explicitly false" fail closed (non-zero exit).
+- Never touches Dev/OOS data, sealed collections, GitHub or any network resource. Economic status stays UNDEMONSTRATED.
+"""
+import filecmp
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from research import test_mxm_wave2_hooks as T  # noqa: E402
+from research import mxm_wave2_custody_eval as ev  # noqa: E402
+
+BASE_REF = os.environ.get("MXM_W1B_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was c2fdf9ff, main after #1297)
+MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
+NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
+FLAG = "remediationWave1bCalibratorConvergence"
+R1_FLAG = "remediationCompleteCycleCalibrationFeed"
+DAYS = 70
+
+
+def _dotnet():
+    return shutil.which("dotnet") or "/workspace/tools/dotnet/dotnet"
+
+
+def _build(project_dir: Path, out: Path):
+    env = dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
+    p = subprocess.run([_dotnet(), "build", str(project_dir), "-c", "Release", "-p:TreatWarningsAsErrors=true", "-o", str(out), "-nologo"],
+                       env=env, capture_output=True, text=True)
+    if p.returncode != 0:
+        raise RuntimeError("build failed: " + p.stdout[-2000:])
+    return out / "Wave2Eval.dll"
+
+
+class Wave1BCalibratorConvergence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="w1bcal-"))
+        recs = T.gen_records(days=DAYS, seed=11)
+        T.write_ticks(cls.tmp / "ticks.bin.gz", recs)
+        cls.h1, cls.m5 = cls.tmp / "h1.csv", cls.tmp / "m5.csv"
+        ev.aggregate_ticks([cls.tmp / "ticks.bin.gz"], T.SY, cls.h1, cls.m5)
+        cls.terms = cls.tmp / "terms.json"
+        T.norm_file(cls.terms, T.custody_terms())
+        cls.dll = _build(ROOT / "research" / "wave2eval", cls.tmp / "bin-w1b")
+        # The baseline is built from git objects of BASE_REF (Core + Wave2Eval) in a temporary tree, so the baseline
+        # Wave2Eval links the baseline Mxm.Core (the calibrator itself changed in this PR).
+        cls.base_root = cls.tmp / "baseline-tree"
+        cls.base_root.mkdir()
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", BASE_REF, "src/Mxm.Core", "research/wave2eval", "Directory.Build.props",
+                                  "global.json"], capture_output=True)
+        if archive.returncode != 0:  # optional root files may not exist at BASE_REF
+            archive = subprocess.run(["git", "-C", str(ROOT), "archive", BASE_REF, "src/Mxm.Core", "research/wave2eval"], capture_output=True, check=True)
+        subprocess.run(["tar", "-x", "-C", str(cls.base_root)], input=archive.stdout, check=True)
+        cls.base_dll = _build(cls.base_root / "research" / "wave2eval", cls.tmp / "bin-baseline")
+        cls.runs = {}
+        for mode in MODES:
+            cls.runs[(mode, "base")] = cls._run(cls.base_dll, mode, "base", {})
+            cls.runs[(mode, "absent")] = cls._run(cls.dll, mode, "absent", {})
+            cls.runs[(mode, "false")] = cls._run(cls.dll, mode, "false", {FLAG: False})
+            cls.runs[(mode, "on")] = cls._run(cls.dll, mode, "on", {FLAG: True})
+        cls.runs[("CompactAlpha", "invalid")] = cls._run(cls.dll, "CompactAlpha", "invalid", {FLAG: "yes"})
+        cls.runs[("CompactAlpha", "r1off")] = cls._run(cls.dll, "CompactAlpha", "r1off", {FLAG: True, R1_FLAG: False})
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def _run(cls, dll, mode, variant, extra):
+        out = cls.tmp / ("out-%s-%s" % (mode, variant))
+        cfg = cls.tmp / ("cfg-%s-%s.json" % (mode, variant))
+        body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
+                "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
+                "projectCurrentTariffBackward": True, "signalEngineMode": mode}
+        body.update(extra)
+        cfg.write_text(json.dumps(body))
+        cmd = [_dotnet(), str(dll), "--h1", str(cls.h1), "--m5", str(cls.m5), "--terms", str(cls.terms), "--config", str(cfg), "--out", str(out)]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        return {"rc": p.returncode, "out": out, "stdout": p.stdout[-1500:] + p.stderr[-1500:]}
+
+    def _summary(self, run):
+        return json.loads((run["out"] / "native_summary.json").read_text())
+
+    def test_default_off_byte_identical_to_main(self):
+        for mode in MODES:
+            base = self.runs[(mode, "base")]
+            self.assertEqual(base["rc"], 0, (mode, base["stdout"]))
+            for variant in ("absent", "false"):
+                r = self.runs[(mode, variant)]
+                self.assertEqual(r["rc"], 0, (mode, variant, r["stdout"]))
+                for name in NATIVE_FILES:
+                    self.assertTrue(filecmp.cmp(base["out"] / name, r["out"] / name, shallow=False), (mode, variant, name))
+                s = self._summary(r)
+                self.assertNotIn("remediationWave1bCalibrator", s, (mode, variant))
+                self.assertNotIn("remediationR1", s, (mode, variant))
+
+    def test_flag_on_runs_and_declares_scope(self):
+        for mode in MODES:
+            r = self.runs[(mode, "on")]
+            self.assertEqual(r["rc"], 0, (mode, r["stdout"]))
+            s = self._summary(r)
+            tel = s["remediationWave1bCalibrator"]
+            self.assertTrue(tel["enabled"])
+            self.assertTrue(tel["decisionChanging"])
+            self.assertFalse(tel["riskLimitsChanged"])
+            self.assertEqual(tel["economicVerdict"], "UNDEMONSTRATED")
+            self.assertEqual(tel["shrinkMode"], "SingleShrinkKish")
+            self.assertEqual(tel["idleDecayMode"], "PerCellHorizon")
+            self.assertEqual(tel["decayLambda"], 0.96)
+            self.assertEqual(tel["uncertaintyZ"], 0.25)
+            self.assertEqual(tel["priorPseudoCount"], 20.0)
+            self.assertEqual(tel["idleDecayUnparsedTimeframe"], 0, mode)
+            self.assertTrue(s["remediationR1"]["enabled"], mode)  # complete-cycle feed implied
+
+    def test_flag_on_end_to_end_wiring(self):
+        """F3 / F6 (audit PR #1299): non-trivial end-to-end witnesses of every Program.cs hook on the synthetic ON runs
+        (replaces the trivially-true "0 >= 0" assertions). Kills M2b (AlignRegime hook removed), M3d (AdvanceClock hook removed),
+        M5c (extra calibrator update in ReducePartial) and M5d (r1Flags.Apply bypassed); audit @329feaae: N6 (F4 veto hook removed)
+        and N8 (r1Flags.Apply called but its result discarded: the calibrator would learn the residual leg)."""
+        partials = 0
+        for mode in MODES:
+            s = self._summary(self.runs[(mode, "on")])
+            tel, r1 = s["remediationWave1bCalibrator"], s["remediationR1"]
+            closes = int(r1["closesObserved"])  # HARD21-eligible final closes that reached the calibrator feed (R1 Apply)
+            vetoed = int(tel["observationsVetoedMissingEntryRegime"]) + int(tel["observationsVetoedInvalidCompleteCycle"])
+            # regime alignment (M2b): every HARD21 close is aligned to its entry regime
+            self.assertGreater(tel["closesAligned"], 0, mode)
+            self.assertEqual(tel["closesAligned"] + tel["closesWithoutEntryRegime"], closes, mode)
+            self.assertEqual(tel["closesWithoutEntryRegime"], 0, mode)
+            self.assertGreater(tel["entryRegimesFromDecision"], 0, mode)
+            self.assertGreaterEqual(tel["entryRegimesBound"], tel["closesAligned"], mode)
+            # complete cycle = exactly ONE calibrator observation per HARD21 close (M5c, M5d), fail-closed vetoes accounted (F4)
+            self.assertGreater(closes, 0, mode)
+            self.assertEqual(int(tel["calibratorTotalObserved"]), closes - vetoed, mode)
+            self.assertEqual(int(r1["invalidObservationsKeptLegacy"]), 0, mode)
+            self.assertEqual(vetoed, 0, mode)
+            partials += int(r1["closesWithPartials"])
+            # causal decision clock (M3d): advanced at every calibrated decision, never behind it
+            self.assertGreater(tel["decisionsCalibrated"], 0, mode)
+            self.assertEqual(tel["clockAdvances"], tel["decisionsCalibrated"], mode)
+            self.assertEqual(tel["decisionsClockBehindDecision"], 0, mode)
+            # real idle decay happens (at update and at decision) and the F1 policy is declared
+            self.assertGreater(tel["idleDecayApplications"], 0, mode)
+            self.assertGreater(tel["decisionsIdleDecayed"], 0, mode)
+            self.assertEqual(tel["idleDecayedCellWarmupPolicy"],
+                             "ACCUMULATED_UNDECAYED_EVIDENCE_WEIGHT_PERSISTS_THROUGH_UPDATES_FAIL_CLOSED_TO_PRIOR")
+            # F4-R / N6 (audit @329feaae): the F4 veto hook is reached once per calibrator feed point (deleting it -> 0 checks)
+            self.assertEqual(int(tel["observationVetoChecks"]), closes, mode)
+            self.assertEqual(int(tel["observationsFed"]), closes - vetoed, mode)
+            # F6-R / N8: the calibrator learns the R1 COMPLETE-cycle gross, not the residual leg (Apply result discarded -> mismatch)
+            fed, acc = float(tel["fedR1AppliedGrossBpsSum"]), float(tel["calibratorAcceptedRealizedGrossBpsSum"])
+            self.assertAlmostEqual(acc, fed, delta=1e-6 * max(1.0, abs(fed)), msg=mode)
+            if int(r1["closesWithPartials"]) > 0:
+                self.assertNotEqual(float(r1["meanGrossDeltaBpsOnPartialCycles"]), 0.0, mode)  # complete != residual on these cycles
+        self.assertGreater(partials, 0)  # real cycles with partial REDUCE legs are exercised
+        self.assertGreater(int(self._summary(self.runs[("CompactAlpha", "on")])["remediationR1"]["closesWithPartials"]), 0)
+
+    def test_flag_on_preserves_risk_certification(self):
+        for mode in MODES:
+            s = self._summary(self.runs[(mode, "on")])
+            self.assertLess(float(s["maxContinuousDrawdownFraction"]), 0.30, mode)
+            self.assertEqual(int(s["drawdownBreachEventsAtOrAbove30Pct"]), 0, mode)
+
+    def test_invalid_flag_or_r1_off_fails_closed(self):
+        self.assertNotEqual(self.runs[("CompactAlpha", "invalid")]["rc"], 0)
+        self.assertNotEqual(self.runs[("CompactAlpha", "r1off")]["rc"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
