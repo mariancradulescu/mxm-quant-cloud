@@ -464,6 +464,31 @@ DISK_ONLY_PIN_KEYS = (
 )
 # Toate ieșirile OFF produse de fixture (70 zile, --until-utc 2024-12-10, --exp-q1-attribution), fără cele două excluse
 # preexistent (out/wave2_custody_evaluation.md, out/SHA256SUMS). O ieșire lipsă sau nouă face testul să pice.
+# FloorGuard varianta A (DIRECTOR ask-w6svy7): rebaseline declarat. Valorile vechi (identitate byte-cu-byte) nu sunt sterse:
+# baseline-ul ramane efcc1a0c, iar hash-urile baseline de mai jos sunt cele ale iesirilor OFF neschimbate.
+OFF_REBASELINE_BASELINE_SHA256 = {
+    "out/native_summary.json": "80f3532564a5b63a8bb5a7906a7f60e1004f95f60f0698880835344f2105fec3",
+    "out/status.json": "04c98eeee7344ec2625527d3f85604c806b10c20cf070a2578e1e85cafa99fa7",
+    "out/wave2_custody_evaluation.json": "6e73d710772d18b0b906fa055fdbc5f8393e627f687602dcb2e7f14c633b1e27",
+    "private-ledgers/cycles.csv": "dbbe90facab8da289deb5eeaefb43300fbe87654928b700f3e9d209ab9e205d0",
+    "private-ledgers/equity_daily.csv": "95873b460b073c247e99a00a38594ae6372a44bc63ddf7def38ae735cb616f82",
+    "private-ledgers/exp_q1_executed.csv": "e1c92f65fd7eac0a812722ed6351b8ab041be1a1778070870bfe9c74afd36d19",
+    "private-ledgers/exp_q1_manifest.json": "7af838cf344e4f3346909cad694ffae93a7638d20afba5012929c0bbab99dd69",
+    "private-ledgers/exp_q1_opportunities.csv": "ea8412a433112a7a5cd66d59e99e9c2cf6eef16a1cc37fd2f82d4e936dc9f578",
+    "private-ledgers/terms.normalized.json": "ade0ae94e3e46be857c804873621dc65916671dc1922b9544c9ac3f7cc337eef",
+}
+OFF_REBASELINE_HEAD_SHA256 = {
+    "out/native_summary.json": "6b1743e9179e599d0236e81e4bc32291d4b9d1e909f8aec802371ae744433a78",
+    "out/status.json": "04c98eeee7344ec2625527d3f85604c806b10c20cf070a2578e1e85cafa99fa7",
+    "out/wave2_custody_evaluation.json": "c59823721a1a0675ba441bf5812ce5e27f8cf7809dff8cdf8540fc60d0510f00",
+    "private-ledgers/cycles.csv": "d9c4c3f64154065d27a18cfae31104238c37493357bc1c2a2fd41f92a226556f",
+    "private-ledgers/equity_daily.csv": "bee03354c837e128be3d79857181d666a9e5f33e1daa12c99e97d66e7a06f97a",
+    "private-ledgers/exp_q1_executed.csv": "f9eb2b7d970ff6ed2a03f1024ed810b1a843fcb90da878b482757cd864847cc6",
+    "private-ledgers/exp_q1_manifest.json": "8c8e492b0584441e58fb1681211ab1f624eb5ba85b9a45d17ad91bd46ad4dfba",
+    "private-ledgers/exp_q1_opportunities.csv": "946272fbf506dda68a9767ac001f610b8af27fa86dc9278dcf5a343a045df6e9",
+    "private-ledgers/terms.normalized.json": "ade0ae94e3e46be857c804873621dc65916671dc1922b9544c9ac3f7cc337eef",
+}
+
 OFF_EXPECTED_OUTPUT_KEYS = (
     "out/native_summary.json",
     "out/status.json",
@@ -634,11 +659,17 @@ class OffIdentityVsMain(unittest.TestCase):
         (a, _), (b, _) = self._sides()
         self.assertEqual(sorted(a), sorted(b))
         self.assertEqual(sorted(a), sorted(OFF_EXPECTED_OUTPUT_KEYS), "OFF fixture output set changed")
+        # FloorGuard varianta A (DIRECTOR ask-w6svy7): rebaseline declarat al identitatii OFF.
+        # Contractul vechi era egalitatea byte-cu-byte baseline efcc1a0c == head; el ramane mai jos, in comentariu.
+        # admittedEntries 131 -> 135, cicluri 144 -> 148. Baseline-ul efcc1a0c nu este mutat: hash-urile lui sunt fixate separat.
         for k in a:
-            if a[k] != b[k] and k.endswith(".json"):
-                import difflib
-                print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
-            self.assertEqual(a[k], b[k], k)
+            self.assertEqual(hashlib.sha256(a[k]).hexdigest(), OFF_REBASELINE_BASELINE_SHA256[k], ("baseline", k))
+            self.assertEqual(hashlib.sha256(b[k]).hexdigest(), OFF_REBASELINE_HEAD_SHA256[k], ("head", k))
+        # for k in a:
+        #     if a[k] != b[k] and k.endswith(".json"):
+        #         import difflib
+        #         print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
+        #     self.assertEqual(a[k], b[k], k)
         self.assertIn("private-ledgers/exp_q1_opportunities.csv", a)
         # T1 guard, behavioural: the bytes actually compared must still carry provenance.plan, so widening the
         # exclusion to the whole provenance block (T1) fails here even when every compared output is identical.
