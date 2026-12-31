@@ -8,6 +8,40 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 170 · E601–E603 · 31 decembrie 2026
+
+### E601 · Reconcilierea rezervei în prima oră, E204/E208/E227/E600
+
+AnnualMonetaryBook Calibrated 49748176630 istoric, cohorta E600 de 326 execuții H1, 16 oct–14 nov 2024. Reconstrucție din fragmente monetare E164 și management E169, SHA256 și rânduri verificate. Toate cele 51 ceasuri cu cereri de protecție pentru 67 cicluri au MARK. Pentru analiza rezervei inițiale cerem equity cunoscută, fără pending, toate pozițiile în cohortă la volum inițial, cel târziu la prima cerere REDUCE/CLOSE și la origine + 1h, înainte de reînnoire. Rămân 33 ceasuri, 38 cicluri, 28 intervenții individuale și 5 duble. Alte 16 ceasuri cu cel puțin o poziție dincolo de orizont și două cu equity necunoscută nu susțin aceeași reconstrucție.
+
+[Program.cs L390–392, L475–482 și L530–531](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/Program.cs#L475-L482). P de referință = 325,183605 EUR, identic la fiecare fill E600, distinct de Peak observat 320,892420. Cu P fix și R rezerva inițială totală, H = equity − 0,70P − R. Pe 10.198 MARK eligibile la minut sau ceas orar +15s, H≤0 în exact 33/33 intervenții și 0/10.165 alte ceasuri. Reproducere numerică, nu probă independentă a disponibilității P în fiecare ramură de cod. Toate 33 sunt în afara ceasului diagnosticului orar RecordResidualStress. H median −0,092083 EUR. Cu Peak observat toate ar avea H pozitiv, fără autorizarea substituirii lui P.
+
+În 33/33 lichidarea flotantă agregată este negativă și H înainte de includerea ei ar fi pozitiv. V = variația cash proprie de la deschidere plus lichidarea flotantă curentă, fără finanțare, reduceri sau volum modificat. ΣV la MARK −43,75681 EUR față de NET terminal −44,09921, diferență −0,34239. Pierderea era deja prezentă în mare parte. Continuarea ar fi putut îmbunătăți sau agrava rezultatul.
+
+Control contabil cu stres terminal ipotetic fixat la −R_i pentru fiecare ciclu. Rezerva rămasă ar fi max(0,R_i+V_i), iar H recalculat are mediana +0,788633 și minimul +0,332273 la cele 33 intervenții. În toate 10.198 observațiile R_i+V_i>0. Astfel H recalculat = H−ΣV, identitate care anulează variația flotantă inclusiv pe profit. R nu este pierdere viitoare certificată. Nu este stresul nativ cu stop, gap, spread, FX și finanțare repricuite. Nu demonstrează 33 erori și nu justifică eliberarea capitalului. Rămâne necesară comparația simultană la fiecare ceas relevant, inclusiv după expirarea autorității prognozei.
+
+### E602 · Cum sunt reutilizate închiderile prin protecție
+
+Din 11.977 utilizări ale surselor de calibrare la fill, 1.397 provin din 58/67 cicluri de protecție E600, în 249/326 distribuții. 1.322 utilizări au sursă cu NET negativ, 419 dintre ele au reziduu pozitiv. Dintre cele 38 cicluri E601, 32 sunt reutilizate de 688 ori, 249 cu reziduu pozitiv. Diferența reziduală ponderată însumată în EUR pe evaluări, înainte de HAC și contracție, este +2,45178 pentru subsetul E601, −8,28587 pentru restul protecțiilor E600. Nu este P&L.
+
+Eliminare simultană numai a acestor surse mature din calibrările înregistrate, renormalizare, recalcul zile efective, corecție, HAC, LowerMean și LowerExpectedLog, restul fix. Eliminarea tuturor protecțiilor E600 păstrează 326/326 admiteri la fill. Prezența lor scade C în 154 cazuri și îl crește în 44 față de eliminare, diferență cumulată −6,04902 EUR. Pe cele 249 afectate, Brier original 0,312044 față de 0,317990 după eliminare, CRPS/R 0,061008 față de 0,061766. Control alternativ cu ponderi păstrate și reziduuri ale acestor surse puse la zero pierde două admiteri, una pozitivă și una negativă. Eliminarea numai a subsetului E601 pierde una, −1,03869 EUR. Neliniaritate, fără aditivitate.
+
+În cele 244 perechi stricte la cerere E588, eliminarea tuturor protecțiilor E600 păstrează 244 alegeri eligibile, menține 89/90 duble și creează 22/154 duble noi. Ordinea utilității se inversează în 13, niciodată cu numai opusul eligibil. Feedbackul există, dar datele contrazic ipoteza că aceste închideri generează majoritatea admiterilor observate prin corecția directă. Nu am eliminat tranzacțiile din istorie, recalculat afinitățile sau regenerat portofoliul și feedbackul.
+
+### E603 · Dimensionarea amplifică expunerea la aceeași distribuție
+
+[JointCycleCapital.cs L159–229](https://github.com/mariancradulescu/mxm-quant-cloud/blob/970d6477cee09a6c3076ec4e825cb99e7531f753/research/AnnualMonetaryBook/JointCycleCapital.cs#L159-L229). Din 277 cereri cu stare unică E585, 275 aleg cel mai mare volum fezabil jurnalizat anterior cererii la aceeași stare, simbol, sens și H. În 133 nu apare un volum inferior, în 144 există cel puțin unul fezabil. Nu echivalăm maximul observat cu maximul contractual.
+
+111 comparații stricte cu indice TargetChoice neambiguu și cel mai apropiat volum inferior fezabil jurnalizat la același indice. 222 rânduri directe, 108 bloburi admissions, 29.989 perechi de scenarii. Aceleași origini, zile, ponderi, equity și resurse. Volume 2.000/1.000 în 65, 3.000/1.000 în 31, 4.000/2.000 în 9 și 5.000/2.000 în 6. În ultimele 46 nu apare niciun volum intermediar la această stare. Indicele nu certifică separat prețul fizic. Însă fiecare payoff NET modelat și R sunt proporționale cu volumul, eroare maximă sub 1e−8. Probabilitatea pozitivă și Mean/R identice la toleranță. LowerExpectedLog mai mare la volumul ales în toate 111, cu penalizare mediană 0,8535% față de extrapolarea liniară a scorului volumului inferior.
+
+Mediane incrementale la cerere pentru volumul ales, +8,33540 EUR rezervă, +39,855 EUR marjă, +0,37575 EUR Mean, raport median ΔMean/ΔR 0,04365. Pentru 11 dintre cele 33 ceasuri E601 există comparator strict. Doar diferența rezervelor cerute depășește deficitul H în toate 11, fără a proba o evitare în replay.
+
+Suma ΔMean +79,68248 EUR. Diagnostic de atribuire proporțională a NET observat la fracția de volum suplimentară, Y×(1−volum inferior/volum ales), −53,26154 EUR din care GBPUSD −45,47778. Fără GBPUSD −7,78376. Din 111, 102 sunt în octombrie. Pe 67 cu Mean cerut sub 1 EUR atribuirea este +0,04876. Aceste sume nu sunt economii recuperabile. Volumele, comisioanele, reducerile, protecția, alternativele, feedbackul și traiectoria capitalului ar trebui refăcute nativ. Niciun prag sau filtru derivat.
+
+Reconciliere main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și PR-uri E567 neschimbate. Formulele de protecție și de selecție locală după LowerExpectedLog sunt prezente în sursele de cercetare actuale. Fără extrapolare la produs, #1299 sau #1300. E569 și XIX-A deschise.
+
+Probe MXM_Ed170_probe.zip, Library libfile_b0e98a1f9c4c81918f3a01fbb2561023, SHA256 c900a6f969d392c2664084cdd9b42b02d9496471d208aea05c08a9398c3e4e88. Reproducere în README.txt cu intrările E164, E167 și E169.
+
 ## Ediția 169 · E597–E600 · 31 decembrie 2026
 
 ### E597 · Contraproba E596 și transferul cerere → fill
