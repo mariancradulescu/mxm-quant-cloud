@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_R1_BASELINE_REF", "eb0e23689915e873d3425d0fd1dcbbf1ce0833b1")  # main after #1282
+BASE_REF = os.environ.get("MXM_R1_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was eb0e2368, main after #1282)
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
 FLAG = "remediationCompleteCycleCalibrationFeed"

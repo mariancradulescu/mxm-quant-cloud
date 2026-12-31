@@ -1,0 +1,37 @@
+{
+  "schema": "mxm.prereg.manifest.v1",
+  "experiment": "A/B Dev combinat Val 1 (1A + 1B)",
+  "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date",
+  "sourceDirectory": "/workspace/mxm-work/resume-2026-12-24/team/ (copiat byte-identic)",
+  "chain": "v1 (baddba10) -> v2 = v1 + A1 (2d85b1c4) -> A2 = v1 + A1 + A2 (055eced1) -> A3 fisier separat (c66397c6)",
+  "files": [
+    {
+      "path": "research/prereg/quant-val1-combined-ab-dev-prereg.v1-baddba10.md",
+      "sha256": "baddba1066b05a0bec610c089166ddd2c30020c6fcfa6dfe4ea8a6d93733890a",
+      "role": "v1",
+      "originalTimestampEET": "2026-12-29 09:30:29 EET",
+      "note": "preinregistrarea originala; prefix neschimbat al lui v2 si A2"
+    },
+    {
+      "path": "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md",
+      "sha256": "2d85b1c470a2d43f7aac23114cdd0db2f69f41fa93c00cdde4799a6ffe4ccb08",
+      "role": "v2",
+      "originalTimestampEET": "2026-12-29 10:03:14 EET",
+      "note": "face parte din lant: v1 + amendamentul A1; prefix neschimbat al fisierului A2"
+    },
+    {
+      "path": "research/prereg/quant-val1-combined-ab-dev-prereg.md",
+      "sha256": "055eced1eb9d8e9f23570f99749273d39ae058452cc63a17cc142b79be5a56c7",
+      "role": "A2",
+      "originalTimestampEET": "2026-12-29 10:03:14 EET",
+      "note": "v1 + A1 + A2 in acelasi fisier"
+    },
+    {
+      "path": "research/prereg/quant-val1-combined-ab-dev-prereg.A3.md",
+      "sha256": "c66397c65f36645bf856a5626f277e398a60e0bed83c1fcec9b32d07f83c09de",
+      "role": "A3",
+      "originalTimestampEET": "2026-12-31 17:22:43 EET",
+      "note": "amendament A3, fisier separat; A2 ramane nemodificat"
+    }
+  ]
+}

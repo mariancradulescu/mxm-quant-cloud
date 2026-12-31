@@ -31,10 +31,24 @@ class Wave1aD1Lint(unittest.TestCase):
     def test_duplicate_injected_into_a_real_file_fails(self):
         path = "src/Mxm.Replay/CleanSlateReplayRunner.cs"
         text = (ROOT / path).read_text()
-        bad = text.replace("NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex])",
-                           "NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[ex])", 1)
+        bad = text.replace("CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(_config.RiskConfig, openExposures, bar.Factor)",
+                           "NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[0])", 1)
         self.assertNotEqual(bad, text)
-        self.assertTrue(any("D1-WCL-BASE" in v for v in D1.lint_text(path, bad)))
+        found = {v.split(": ")[1] for v in D1.lint_text(path, bad)}
+        self.assertIn("D1-WCL-BASE", found)
+        self.assertIn("D1-FILL-BOOK", found)
+
+    def test_cbot_fill_book_raw_kernel_mutant_is_flagged(self):
+        # Follow-up M-N1 / A3: MxmCloud.CleanSlate.cs is not compiled by Mxm.Checks; a base-gap raw kernel at its fill site must fail.
+        path = "src/Mxm.Cloud/MxmCloud.CleanSlate.cs"
+        text = (ROOT / path).read_text()
+        bad = text.replace("ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),",
+                           "ExistingFactorWorstCaseEur: liveBookExposures.Sum(e => NativeContinuousRiskAllocator.WorstCaseLossEur(e.VolumeUnits, Math.Abs(e.ReferencePrice - e.StopPrice), e.AdverseSlippagePrice, e.ReferencePrice, e.EurPerUnitPerPrice, e.CanCrossClose ? e.GapFractionQ99 : 0m, e.CloseCostEur, 0m)),", 1)
+        self.assertNotEqual(bad, text)
+        found = {v.split(": ")[1] for v in D1.lint_text(path, bad)}
+        self.assertIn("D1-WCL-KERNEL", found)
+        self.assertIn("D1-FILL-BOOK", found)
+        self.assertEqual(D1.lint_text(path, text), [])
 
     def test_base_main_pre_remediation_sites_are_flagged(self):
         expected = {
