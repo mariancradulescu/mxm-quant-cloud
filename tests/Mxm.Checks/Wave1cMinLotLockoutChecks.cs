@@ -220,10 +220,10 @@ internal static class Wave1cMinLotLockoutChecks
         {
             var al = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "W1C_CAP"));
             var d = al.Evaluate(279.80m, 0m, empty, EurUsd);
-            var probe = new[] { 279.80m, 260m, 241.52m }.Select(e => new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "W1C_CAP")).Evaluate(e, 0m, empty, EurUsd)).ToArray();
+            var probe = new[] { 279.80m, 260m, 241.53m }.Select(e => new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "W1C_CAP")).Evaluate(e, 0m, empty, EurUsd)).ToArray();
             check(d.Admitted && probe.All(x => x.Admitted && x.Reason != "REJECT_FACTOR_CAP") &&
                   typeof(NativeContinuousRiskAllocator).GetField("FactorCapFraction") is null,
-                $"W1C-E1: no fixed 0.40 factor cap - EURUSD admitted at E=279.80/260/241.52 (P=300) where the retired cap refused ({string.Join(",", probe.Select(x => x.Reason))}); FactorCapFraction no longer exists");
+                $"W1C-E1: no fixed 0.40 factor cap - EURUSD admitted at E=279.80/260/241.53 (241.52 = first blocked state, C1) (P=300) where the retired cap refused ({string.Join(",", probe.Select(x => x.Reason))}); FactorCapFraction no longer exists");
         }
     }
 }

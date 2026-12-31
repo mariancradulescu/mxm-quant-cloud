@@ -311,9 +311,18 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var mRace = RunCloud(fx, historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
         var mRaceNoOpen = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true, omitNextOpenSymbolAtDecision: "EURUSD");
         var mExplicitNull = RunCloud(WithoutOpen(fx, FillTs, "EURUSD"), historyClosing: true, observeCloseOfFillBar: true);
+        // Val 1C: re-entry-reserve sizing makes the manager plan an active CLOSE on the LAST bar of the fixture (CS-27 @ 2592000000),
+        // where no forming bar exists: that end-of-stream close is deferred and its same-close entries stay held in EVERY run, including
+        // the control oExec (all opens supplied, nothing omitted). The D-race counters are therefore measured relative to that control.
+        var endDeferred = oExec.Cloud.NextOpenFormingBarMissingDeferred;
+        var endHeld = oExec.Cloud.HeldEntryIntentsPending;
         var raceStaleNeverEmitted = !mRace.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))) &&
-            mRace.Cloud.ExpiredStaleEntryIntents.Count(i => H12(i, DecisionTs)) == 1 && mRace.Cloud.HeldEntryIntentsPending == 0;
-        check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
+            mRace.Cloud.ExpiredStaleEntryIntents.Count(i => H12(i, DecisionTs)) == 1 && mRace.Cloud.HeldEntryIntentsPending == endHeld;
+        var lastTs = fx[^1][0].TimestampUtcMs;
+        check(oExec.Halts == 0 && endDeferred <= 1 &&
+              (endDeferred == 0 ? endHeld == 0 : oExec.Management.Any(m => m.Ts == lastTs && m.Intent.Action == ActivePositionAction.Close)),
+            $"CPR9-16a: control end-of-stream residue (deferredAtLastBar={endDeferred}, heldAtLastBar={endHeld}, lastTs={lastTs})");
+        check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 + endDeferred && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
               mRace.Cloud.DeferredHeldEntryIntentsExpiredStale == 1 && raceStaleNeverEmitted,
             $"CPR9-16: IA-CP-m6 missing forming-bar open at D defers the planned CLOSE and does not abort it; IA-CP-M5/m7 the held D entry resolved at the close of F expires fail-closed and is never emitted late (deferred={mRace.Cloud.NextOpenFormingBarMissingDeferred}, aborted={mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, expiredStale={mRace.Cloud.DeferredHeldEntryIntentsExpiredStale}, staleNeverEmitted={raceStaleNeverEmitted})");
         var explicitAbortedAtDecision = !mExplicitNull.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs)));
@@ -329,7 +338,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             eRun.IntentsAt.Where(kv => kv.Key != DecisionTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
         var eCountersZero = eRun.Cloud.MissingPositionClosedAtOrAfterFillOpen == 0 && eRun.Cloud.MissingPositionClosedBeforeFillOpen == 0 &&
             eRun.Cloud.MissingPositionClosingTimeUnavailable == 0 && eRun.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0;
-        check(eRun.Halts == 0 && !eRun.LedgerIdsAt[DecisionTs].Contains(CloseId) && eNoPlannedClose && eRun.Cloud.HeldEntryIntentsPending == 0 && eEmitOnce && eCountersZero,
+        check(eRun.Halts == 0 && !eRun.LedgerIdsAt[DecisionTs].Contains(CloseId) && eNoPlannedClose && eRun.Cloud.HeldEntryIntentsPending == endHeld && eEmitOnce && eCountersZero,
             $"CPR9-18: IA-CP-i3 CS-6 absent from the ledger at D, next opens supplied: no planned CLOSE, h12 emitted immediately at D exactly once, miss counters 0, Operational (noPlannedClose={eNoPlannedClose}, held={eRun.Cloud.HeldEntryIntentsPending}, emittedOnceAtD={eEmitOnce}, countersZero={eCountersZero}, halts={eRun.Halts})");
 
         // IA-CP-M5: realistic broker ledger at F — CS-6 closed by the broker at the open of F, and the held h12@D intent was
@@ -344,7 +353,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var h12DecF = g.DecisionsAt[FillTs].Where(d => d.Symbol == "EURUSD" && d.HorizonBars == 12 && d.Admitted).ToList();
             var freshOnly = h12AtF.All(i => i.TimestampUtcMs == FillTs) && h12AtF.Sum(i => i.VolumeUnits) == h12DecF.Sum(d => d.VolumeUnits);
             var allFromLoop = fIntents.All(i => g.DecisionsAt[FillTs].Any(d => d.Admitted && d.Symbol == i.Symbol && d.HorizonBars == i.HorizonBars && i.TimestampUtcMs == FillTs));
-            var expectedDeferred = race ? 1 : 0;
+            var expectedDeferred = (race ? 1 : 0) + (legacy ? 0 : endDeferred);
             check(g.Halts == 0 && !g.LedgerIdsAt[FillTs].Contains(EntryId) && !g.LedgerIdsAt[FillTs].Contains(CloseId) &&
                   h12AtF.Count <= 1 && !staleAtF && freshOnly && allFromLoop &&
                   g.Cloud.NextOpenFormingBarMissingDeferred == expectedDeferred && g.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
