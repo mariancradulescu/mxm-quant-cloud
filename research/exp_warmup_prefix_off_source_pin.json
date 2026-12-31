@@ -1,7 +1,7 @@
 {
   "schema": "mxm.exp_warmup_prefix.off_source_pin.v1",
   "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
-  "reason": "DIRECTOR ask-w6svy7: FloorGuard varianta A transmite distanta initiala de stop in research/wave2eval/Program.cs (permisiune limitata) si in NativeContinuousRiskAllocator; baseline efcc1a0c unchanged",
+  "reason": "two-sided pin (DIRECTOR option A, format #1299): sources stays the baseline pin (efcc1a0c); FloorGuard varianta A (DIRECTOR ask-w6svy7) declares head hashes in headSources; baseline efcc1a0c unchanged",
   "reanchorHistory": [
     {
       "baselineRef": "34261d40b3d9117d8685253b24943560949aef00",
@@ -18,13 +18,27 @@
     {
       "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
       "reason": "DIRECTOR ask-w6svy7: FloorGuard varianta A transmite distanta initiala de stop in research/wave2eval/Program.cs (permisiune limitata) si in NativeContinuousRiskAllocator; baseline efcc1a0c unchanged"
+    },
+    {
+      "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+      "reason": "two-sided pin (DIRECTOR option A, format #1299): sources restored to baseline efcc1a0c hashes; headSources declares FloorGuard varianta A head hashes for Program.cs and NativeContinuousRiskAllocator (DIRECTOR ask-w6svy7). Depends on #1299 two-sided pin logic, not merged."
     }
   ],
   "sources": {
-    "research/wave2eval/Program.cs": "ba61c253fe613fdce4f10435b43a44b457c25f796fc35d507dd5f25c3fea2009",
+    "research/wave2eval/Program.cs": "1087ad6d18b2eb22be0f6413ef62b5f648628ab3abb33ba9eb53964dd5f737ee",
     "src/Mxm.Core/CleanSlate/MhTsrEngine.cs": "e99864bbcc787b172e25c1c422f43577e31cbda6f66ed4e73788e14a30575447",
-    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "4a6645ac351e85e2e808289625d7affb521b0e9eaf6dbef74123cfd7c5a9c7fc",
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
     "src/Mxm.Core/NativeBrokerContractCosts.cs": "ab103e6103bee054a4a681c453ce5a92e61c95a6c783423be3291f8c7668e3c1"
+  },
+  "headSources": {
+    "research/wave2eval/Program.cs": {
+      "sha256": "ba61c253fe613fdce4f10435b43a44b457c25f796fc35d507dd5f25c3fea2009",
+      "reason": "DIRECTOR ask-w6svy7: FloorGuard varianta A transmite distanta initiala de stop din research/wave2eval/Program.cs"
+    },
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
+      "sha256": "4a6645ac351e85e2e808289625d7affb521b0e9eaf6dbef74123cfd7c5a9c7fc",
+      "reason": "DIRECTOR ask-w6svy7: FloorGuard varianta A foloseste distanta initiala de stop pe expunerile din carte; fara ea ramane distanta curenta"
+    }
   },
   "diskOnlySources": {
     "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d"
