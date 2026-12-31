@@ -114,7 +114,10 @@ public sealed record CloudEvaluatedDecision(
     decimal FloorEur,
     decimal NavPerUnit,
     decimal PeakNavPerUnit,
-    decimal DrawdownFraction);
+    decimal DrawdownFraction,
+    // Wave 1A follow-up (m-N3 / m-N2): the margin this admitted decision RESERVES (the same value added to usedMargin and to the
+    // intent exposure below); null when not admitted. It is the consumed value, not a separate trace.
+    decimal? ReservedMarginEur = null);
 
 public sealed record CloudAdvisoryOrderIntent(
     long TimestampUtcMs,
@@ -2087,17 +2090,25 @@ public sealed class CleanSlateCloudStatelessAdapter
                 estimatedSwapPerUnitEur: estSwapPerUnit);
 
             decimal? verifiedPostSizingMargin = null;
-            if (decision.Admitted && decision.VolumeUnits > 0m && postSizingMarginEstimator is not null)
+            // Wave 1A follow-up m-N2 (E488 in Cloud): post-sizing runs on the SAME trigger as Replay (broker tiered DynamicLeverage terms on
+            // the bar) or when the cBot supplies its broker estimator, and always on the ONE Core basis: tiered marginal margin over the
+            // SAME existing same-symbol notional the DynamicUniverse gate used in this step; GetEstimatedMargin is only a conservative floor.
+            if (decision.Admitted && decision.VolumeUnits > 0m &&
+                (postSizingMarginEstimator is not null || (bar.DynamicLeverageTiers is { Count: > 0 } && bar.AccountPreciseLeverage is > 0m)))
             {
                 var totalCommittedMargin = usedMargin + pendingMargin;
                 var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
+                var postExistingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
+                var postRefPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
                 var postCheck = CleanSlateSignalCandidateBuilder.VerifyPostSizingMargin(
                     decision,
                     currentLedger.EquityEur,
                     totalCommittedMargin,
                     availableFreeMargin,
                     NativeContinuousRiskAllocator.MarginCapFraction,
-                    vol => postSizingMarginEstimator(sym, candidate.Direction, vol));
+                    vol => CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(
+                        vol, postRefPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage, postExistingSymNotionalEur,
+                        postSizingMarginEstimator?.Invoke(sym, candidate.Direction, vol), brokerEstimateSupplied: postSizingMarginEstimator is not null));
                 if (!postCheck.Passed)
                 {
                     decision = decision with
@@ -2138,12 +2149,6 @@ public sealed class CleanSlateCloudStatelessAdapter
                     var totalCommittedMargin = usedMargin + pendingMargin;
                     var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
                     var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillQuote.MarginPerUnitEur);
-                    decimal existingFactorWcl = 0m;
-                    for (var ex = 0; ex < openExposures.Count; ex++)
-                    {
-                        if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
-                            existingFactorWcl += NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex]); // Wave 1A B1
-                    }
                     var fillEstSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
                         fillQuote.SwapPerDayPerUnitEur,
                         timestampUtcMs,
@@ -2179,7 +2184,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                         CurrentFreeMarginEur: availableFreeMargin,
                         RequiredMarginForOrderEur: reqMargin,
                         HeldPendingWorstCaseEur: decision.HeldPendingWorstCaseEur,
-                        ExistingFactorWorstCaseEur: existingFactorWcl,
+                        // Wave 1A B1 + follow-up M-N1: the consumed factor WCL comes ONLY from the Core fill-book authority (effective WCL).
+                        ExistingFactorWorstCaseEur: CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(_config.RiskConfig, openExposures, bar.Factor),
                         RiskConfig: _config.RiskConfig);
                     var reval = CleanSlateFillRevalidator.Validate(revalReq);
                     if (!reval.Passed)
@@ -2200,6 +2206,9 @@ public sealed class CleanSlateCloudStatelessAdapter
                 }
             }
 
+            decimal? reservedMarginEur = decision.Admitted && decision.VolumeUnits > 0m
+                ? revalidatedMarginEur ?? verifiedPostSizingMargin ?? (decision.VolumeUnits * effectiveBar.MarginPerUnitEur)
+                : null;
             decisions.Add(new CloudEvaluatedDecision(
                 TimestampUtcMs: timestampUtcMs,
                 Symbol: sym,
@@ -2215,7 +2224,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 FloorEur: decision.FloorEur,
                 NavPerUnit: _peakEngine.NavPerUnit,
                 PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
-                DrawdownFraction: _peakEngine.DrawdownFraction));
+                DrawdownFraction: _peakEngine.DrawdownFraction,
+                ReservedMarginEur: reservedMarginEur));
 
             {
                 var shadowMid = (effectiveBar.Bid + effectiveBar.Ask) / 2m;
@@ -2265,7 +2275,7 @@ public sealed class CleanSlateCloudStatelessAdapter
 
                 // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
                 // and margin immediately using R1-M4 updated effectiveBar (fillQuote when revalidated).
-                var addedMargin = revalidatedMarginEur ?? verifiedPostSizingMargin ?? (decision.VolumeUnits * effectiveBar.MarginPerUnitEur);
+                var addedMargin = reservedMarginEur ?? 0m; // admitted here, so never null (single consumed value)
                 usedMargin += addedMargin;
                 openSymbols.Add(sym);
                 openExposures.Add(new CleanSlateExposure(

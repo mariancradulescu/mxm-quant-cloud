@@ -73,3 +73,57 @@ _M = [
  ("A-22 public-upload SHA256SUMS check skipped", '                _check_sha256sums(p, root)', '                pass'),
 ]
 MUTANTS = [(m[0].split(" ")[0], m[0], m[1], m[2]) for m in _M]
+
+
+# dynamicLeverageStatus (pre-(d)) mutants; 5th element = target file.
+_C = "research/mxm_wave2_readonly_collect.py"
+_DL = [
+ ("DL-01 status forced to OK (collector rows)", 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]', 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid][0], "OK"', _C),
+ ("DL-02 status forced to OK (public build)", '        row["dynamicLeverageStatus"] = st\n', '        row["dynamicLeverageStatus"] = "OK"\n', TARGET),
+ ("DL-03 FAILED mapped to OK (closed mapping)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "OK"', TARGET),
+ ("DL-04 FAILED mapped to OK (capture exception)", '        return None, dynamic_leverage_failure_status(exc)', '        return None, "OK"', _C),
+ ("DL-05 empty tiers accepted as OK", '        if not tiers:\n            return None, dynamic_leverage_failed("EMPTY")\n', '', _C),
+ ("DL-06 raw error text leaked (exception)", '    return dynamic_leverage_failed("UNKNOWN")\n\n\ndef dynamic_leverage_capture', '    return "FAILED_" + str(exc)\n\n\ndef dynamic_leverage_capture', _C),
+ ("DL-07 raw error text leaked (closed mapping removed)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "FAILED_" + str(code)', TARGET),
+ ("DL-08 raw error text leaked (broker errorCode echoed)", '    return error_code if isinstance(error_code, str) and error_code in DYN_LEV_BROKER_CODES else "BROKER_ERROR"', '    return str(error_code)', TARGET),
+ ("DL-09 completeness flag forced true", '        doc["dynamicLeverageComplete"] = complete', '        doc["dynamicLeverageComplete"] = True', TARGET),
+ ("DL-10 consistency check removed", '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)\n    _check_dynamic_leverage_consistency(doc)', '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)', TARGET),
+ ("DL-11 status enum check removed", '             "dynamicLeverageStatus": DYN_LEV_STATUSES}', '}', TARGET),
+ ("DL-12 binding check removed", '        if res.leverage.leverageId != int(leverage_id):\n            raise DynamicLeverageFailure("BINDING")\n', '', _C),
+ ("DL-13 tiers kept on FAILED", '        if st != DYN_LEV_OK:\n            row.pop("dynamicLeverageTiers", None)\n', '', TARGET),
+ ("DL-14 log marker dropped", '    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)', '    pass', _C),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _DL]
+
+
+# N-b1 FX freshness mutants (target: mxm_public_contract_terms.py).
+_FX = [
+ ("FX-01 staleness ignored", '        elif fx_age > FX_MAX_AGE_MS:\n            fx_status = "STALE"', '        elif False:\n            fx_status = "STALE"'),
+ ("FX-02 stale EURUSD price kept", '            for k in FX_PRICE_FIELDS:\n                fx.pop(k, None)', '            pass'),
+ ("FX-03 validator freshness check removed", '    _check_fx_freshness(doc)\n', ''),
+ ("FX-04 stale only at >= instead of >", '        elif fx_age > FX_MAX_AGE_MS:', '        elif fx_age >= FX_MAX_AGE_MS:'),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], TARGET) for m in _FX]
+
+
+# AUDITOR #1306 (a96977a3) follow-up mutants: A-07/A-09/A-11/A-12 analogues + M-1, m-1, m-2, m-4, I-6, I-1 guards.
+_AU = [
+ ("AU-07 validator OK<=>tiers check removed", '        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):\n            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")\n', '', TARGET),
+ ("AU-07b validator tier-content check removed", '        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):\n            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")', '        pass', TARGET),
+ ("AU-07c tier validity accepts <=0 values", 'v <= prev or lev <= 0:', 'v < prev or lev < -10**9:', TARGET),
+ ("AU-09 STALE accepted with age <= threshold", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    if st != derived and st != "STALE":\n        _fail("FX_STATUS_NOT_DERIVED")', TARGET),
+ ("AU-09b declared fxStatus trusted (not derived)", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    pass', TARGET),
+ ("AU-09c declared fxRefAgeMs trusted", '    if age != true_age:\n        _fail("FX_AGE_MISMATCH")', '    pass', TARGET),
+ ("AU-09d negative age accepted", '        if true_age < 0:\n            _fail("FX_REF_BAR_AFTER_REF_DATE")', '        pass', TARGET),
+ ("AU-11 FX reference symbol not checked", '    if doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:\n        _fail("FX_REFERENCE_SYMBOL_MISMATCH")', '    pass', TARGET),
+ ("AU-12 counts enum keys not checked", '                if ck not in DYN_LEV_STATUSES:\n                    _fail("ENUM_VALUE:" + k)', '                pass', TARGET),
+ ("AU-m2 empty-symbols claim accepted", '        if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:\n            _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")', '        pass', TARGET),
+ ("AU-m4 legacy failure labelled NOT_REQUESTED", '                st = dynamic_leverage_failed(None)  # m-4', '                st = DYN_LEV_NOT_REQUESTED  # m-4', TARGET),
+ ("AU-m1b builder keeps degenerate tiers as OK", '        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):\n            st = dynamic_leverage_failed("PARSE")', '        elif False:\n            pass', TARGET),
+ ("AU-m1c collector accepts degenerate tiers", '        if not dynamic_leverage_tiers_valid(tiers, wire=True):', '        if False:', _C),
+ ("AU-m1d collector does not sort tiers", '        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))\n', '', _C),
+ ("AU-I6 counts values skip forbidden ints", '                if cv in forbidden_ints:  # I-6', '                if False:  # I-6', TARGET),
+ ("AU-I1 consumer gate ignores FX status", '    if summary_doc.get("fxStatus") != "OK" or summary_doc.get("eurUsdForConversion") is None:', '    if False:', TARGET),
+ ("AU-I2 consumer gate ignores contemporaneity", 'abs(obs - ref) > FX_MAX_AGE_MS:', 'False:', TARGET),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _AU]
