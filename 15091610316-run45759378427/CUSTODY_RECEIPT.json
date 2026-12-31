@@ -1,0 +1,43 @@
+{
+  "artifact_id": 15091610316,
+  "name": "eur-funding-2-result-0-RISK_JOINT",
+  "digest": "sha256:13fa8b7ffb0a1cbe36f0fc047269c7a47466bc824a1789290c2c04d089f71283",
+  "size_in_bytes": 5505727,
+  "workflow_run_id": 45759378427,
+  "workflow_path": ".github/workflows/owner-eur-archive-funding-2.yml",
+  "head_sha": "c0a2970a91ffd030f3cdee9ce2bc36ce229758f6",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T05:06:15Z",
+  "downloaded_at": "2026-12-31T13:32:03Z",
+  "files": [
+    {
+      "sha256": "a7badf440ff034873165217f29613c2d2c33d35a28d890dd5544c77365af0615",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "77a9c8d5d985c5de9d64544e97890b92c221e4240be09f6e8c431e1617251f3b",
+      "path": "recent-archive-result.json"
+    },
+    {
+      "sha256": "f571769e19772160e1452f3c2b597400485fbdb4672f977324e07a8712c88850",
+      "path": "recent-archive-source.json"
+    },
+    {
+      "sha256": "1c156fe1729b04206009563a5a8de90b0dc65996ec3ffe013ac8225139cc617f",
+      "path": "window-receipts/d20d8a209021ea5ed0cd16fea3502010ebc559e05ed808a9bfc1a476081f65a9-fold-001.json"
+    },
+    {
+      "sha256": "c02ba1bd182733c4894d47b0c970083f4a82b8226c97f713c6bc776f4671aecf",
+      "path": "window-receipts/d20d8a209021ea5ed0cd16fea3502010ebc559e05ed808a9bfc1a476081f65a9-fold-002.json"
+    },
+    {
+      "sha256": "9fceb52f6eddeb051a9c6c711b2161975ffe895343739f7dc95623aed768c409",
+      "path": "window-receipts/d20d8a209021ea5ed0cd16fea3502010ebc559e05ed808a9bfc1a476081f65a9-fold-003.json"
+    },
+    {
+      "sha256": "79b92f3a8f259d4242915013357ca2805140ec2b8b1e1d00696b322837b20e7f",
+      "path": "window-receipts/d20d8a209021ea5ed0cd16fea3502010ebc559e05ed808a9bfc1a476081f65a9-fold-004.json"
+    }
+  ],
+  "decrypted": false
+}
