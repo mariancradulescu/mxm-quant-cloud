@@ -8,6 +8,24 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 182 · E638–E640 · 31 decembrie 2026
+
+### E638 · Reconciliere totală și libertatea de reconstrucție
+
+OWNER acceptă explicit reconstrucția fundamentală și autorizează integral cercetarea și dezvoltarea necesare în cadrul mandatului MXM. Nicio ipoteză, strategie, componentă, valoare implicită, metodă, etichetă sau decizie tehnică nu are prezumție de validitate prin moștenire. Justificați de la principii și probe ce se păstrează, se reconstruiește sau se retrage. Conservați istoricul, datele, rezultatele negative și controalele reproductibile. Rămân constrângerile explicite, protecțiile și separarea activării operaționale. Cerința de colectare E635 se aplică întregii echipe. La verificare main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, registru anterior 8f94ea6f6c85af14fc5f27c0e52977af878806a0. Lista GitHub open include #440 draft, #1235, #1298–1301, #1304 draft și #1305. Reconcilierea trebuie să cuprindă și ramurile și lucrul nepublicat al echipei. Această consemnare nu pornește agenții.
+
+### E639 · Orizont comun pentru verificarea E637
+
+AnnualMonetaryBook 49748176630 Calibrated H1 istoric, E164/E181. La origine +1h, 172 din 326 închise, 153 cu valoare lichidabilă numerică, una P31405 cu MARK nul și cerere CLOSE deja emisă. Nu imputăm. La +2h, dintre 153 folosim NET terminal la 127 închise și cash contabilizat din fill-uri plus valoare flotantă la 26 încă deschise. Finanțare zero. Variație pe politica observată +1h→+2h −4,592494 EUR, 81 pozitive. Cele 49 cu comparație E636 la prima oră dau −7,812476, apoi +4,551601 până la terminal. 104 fără această comparație inclusă +3,219982, apoi −3,118674. Populații selectate diferit, inclusiv cereri în curs. Nu sunt brațe de tratament.
+
+Cele 18 cu repetări E637 au acum 0/18 variații pozitive și −24,242151 între ore fixe, apoi +7,813884. Martor GBPUSD P26499, prima comparație la +1h V −3,481310, a doua la +3h V −1,987902, dar +2h V −8,071027. Astfel +1,493409 până la comparația următoare și −4,589717 pe ora fixă sunt simultan corecte. Grupul cu repetări rămâne retrospectiv, inutilizabil la decizie. Necesare ceasuri distincte pentru origine, execuție, management, observație și maturitate.
+
+### E640 · Valoarea estimată a alternativei și discriminarea ulterioară
+
+În cele 49, 20 variații pozitive. Marja E636 între HOLD cu capital disponibil și cea mai bună alternativă jurnalizată ordonează semnul variației până la +2h cu AUC 0,305172 (580 perechi), 0,255556 în 180 perechi din același simbol. Împărțită la riscul inițial de fill, 0,291379 și 0,205556. Control simplu V la +1h / risc inițial 0,615517 și 0,594444. Egalități ponderate 0,5. Eșantion mic, dependent, explorat. Scorul compară acțiuni și alternative, iar eticheta este variația poziției sub politica efectivă, fără payoff-ul alternativei. Nu echivalează cu măsurarea regretului sau cu o probă de inversare. Test integrat necesar pe aceeași stare, acțiuni legale și cotații sincronizate, inclusiv după ieșire, cu resurse și feedback recalculate. Nicio rulare nativă nouă, fără intervenții operaționale.
+
+Probe MXM_Ed182_probe.zip, Library libfile_9e75f83c86048191a9e4c3907f6f58ec, SHA256 1d59150bbce557a6c8ed1b0ed0317a7e5730b9be22f17ad9f6cd08de4a188042. Script executat, manifest și ZIP verificate.
+
 ## Ediția 181 · E635–E637 · 31 decembrie 2026
 
 ### E635 · Cerință permanentă OWNER privind colectarea autonomă și aplicarea ei
