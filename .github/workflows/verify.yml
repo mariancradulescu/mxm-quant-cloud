@@ -668,6 +668,17 @@ jobs:
       - run: python -m unittest research.test_csp1_cost_preflight -v
       - run: python -m unittest research.test_erp1 -v
       - run: python -m unittest research.test_mbf1 -v
+      # Wave 1B (PR #1299, audit F8): the Val 1B guards run in CI. Distinct step name; the Wave2Eval build + selftest below are
+      # intentionally duplicated by the Wave 1A step (merged #1300) and the Wave 2A (#1301) step until deduplicated at integration. Pinned base = main after #1300 (F9).
+      - name: Wave 1B causal calibrator guards (Wave2Eval warnaserror build, selftest, diff lint, OFF byte identity and ON wiring vs pinned base)
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin efcc1a0c95e3ca34574460cfddaac953f7bd2b9d
+          dotnet build research/wave2eval -c Release -p:TreatWarningsAsErrors=true -nologo
+          dotnet research/wave2eval/bin/Release/net10.0/Wave2Eval.dll --selftest | tee wave1b-selftest.log
+          grep -qx "SELFTEST_ALL_PASS" wave1b-selftest.log
+          python -m research.expq1_diff_lint efcc1a0c95e3ca34574460cfddaac953f7bd2b9d
+          MXM_W1B_BASELINE_REF=efcc1a0c95e3ca34574460cfddaac953f7bd2b9d python -m unittest research.test_wave1b_calibrator_convergence -v
       - run: python -m unittest research.test_oil_cad_research -v
       - run: python -m unittest research.test_contract_eur_cost research.test_integrated_economic_surface -v
       - run: python -m unittest research.test_observed_quote_consistency -v
