@@ -1,0 +1,200 @@
+{
+  "schema": "mxm.r1.signal-discovery-config.v1",
+  "role": "BASE (derivat 1:1 din preînregistrare; fără conținut nou)",
+  "prereg": {
+    "path": "resume-2026-12-24/team/quant-r1-signal-discovery-prereg.md",
+    "sha256": "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b"
+  },
+  "target_repo_path": "research/prereg/r1_signal_discovery_config.json",
+  "window": {
+    "dev_start_utc": "2024-10-01T00:00:00Z",
+    "dev_end_exclusive_utc": "2025-10-01T00:00:00Z",
+    "warmup_only": {
+      "source": "S5",
+      "from_utc": "2024-08-27T00:00:00Z"
+    },
+    "oos_rows_allowed": 0
+  },
+  "bars": {
+    "timeframe": "H1",
+    "price": "mid=(bid+ask)/2",
+    "spread_bps": "1e4*(ask-bid)/mid at close",
+    "lookback_unit": "native bars of the symbol (Core)",
+    "sigma1h": "std(n-1) of last N simple H1 returns",
+    "sigma_floor": 0.00001
+  },
+  "grid_utc_hours": {
+    "H4": [
+      0,
+      4,
+      8,
+      12,
+      16,
+      20
+    ],
+    "H8": [
+      0,
+      8,
+      16
+    ],
+    "D1": [
+      21
+    ]
+  },
+  "horizons_hours": {
+    "H4": 4,
+    "H8": 8,
+    "D1": 24
+  },
+  "target": {
+    "y": "r_fwd/max(sigma1h(24)*sqrt(H),1e-4)",
+    "y_net": "(r_fwd - sign(s)*c_i/1e4)/(sigma1h(24)*sqrt(H))",
+    "sign": "+ = long"
+  },
+  "cross_section_min_symbols": 8,
+  "walk_forward": {
+    "initial_train": [
+      "2024-10-01",
+      "2024-11-30"
+    ],
+    "test_blocks": "calendar months 2024-12 .. 2025-09",
+    "purge": "t+H <= test_start - embargo",
+    "embargo_hours": {
+      "H4": 24,
+      "H8": 24,
+      "D1": 48
+    }
+  },
+  "bootstrap": {
+    "type": "moving_block",
+    "block_timestamps": {
+      "H4": 30,
+      "H8": 15,
+      "D1": 5
+    },
+    "B": 5000,
+    "seed": 20261231,
+    "ci": 0.95,
+    "p": "one-sided H0: IC<=0"
+  },
+  "bh": {
+    "q": 0.1,
+    "m": 54,
+    "scope": "all configurations, single family"
+  },
+  "kelly_variants": [
+    "K0_oracle_sim_only",
+    "K1_naive",
+    "K2_james_stein",
+    "K3_empirical_bayes",
+    "K4_lcb80"
+  ],
+  "production_candidate": "K4",
+  "m_star_gate": {
+    "trigger": "IC_real point (walk-forward) >= 0.10",
+    "spec": "quant-core-tau-compliance-spec.md §5.2"
+  },
+  "configurations": {
+    "H1": {
+      "signal": "zL - MED(zL), zL=ret(L)/max(sigma1h(L)*sqrt(L),1e-5)",
+      "L": [
+        24,
+        72,
+        120
+      ],
+      "MED": [
+        "U",
+        "C"
+      ],
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 18
+    },
+    "H2": {
+      "signal": "sign_c(train,|t_NW|>=1 else 0) * (z24 - MED_U)",
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 3
+    },
+    "H3": {
+      "signal": "ret(L)/max(sigma1h(L)*sqrt(L),1e-5)",
+      "L": [
+        48,
+        120,
+        240
+      ],
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 9
+    },
+    "H4": {
+      "signal": "clamp(2*(C-LowW)/(HighW-LowW)-1,-1,1), 0 if span<=1e-8",
+      "W": [
+        24,
+        72
+      ],
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 6
+    },
+    "H5": {
+      "signal": "ridge(lambda=0.5*n_train) on z(ret_k(L)), k in {US500,XAUUSD,SpotCrude,USDf}",
+      "L": [
+        4,
+        24
+      ],
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 6
+    },
+    "H6": {
+      "signal": "s_H1[24,U] if vreg>=1 else kappa*s_H1",
+      "kappa": [
+        0,
+        -1
+      ],
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 6
+    },
+    "H7": {
+      "signal": "s_H3[48] * 1[ER72 >= q_c(train)]",
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 3
+    },
+    "H8": {
+      "signal": "carry, excl. EnergyCfd, requires D13 dated terms",
+      "H": [
+        "H4",
+        "H8",
+        "D1"
+      ],
+      "n": 3,
+      "status": "PENDING_BROKER_COLLECTION",
+      "p_if_missing": 1
+    }
+  },
+  "n_configurations": 54
+}
