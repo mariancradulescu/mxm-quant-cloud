@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15110202069,
+  "name": "breadth-extension-source-protected-3",
+  "digest": "sha256:eb3440c769e2355d651ba937272853c3b6f782eea106d969462ddb33a671388a",
+  "size_in_bytes": 3982453,
+  "workflow_run_id": 45806558835,
+  "workflow_path": ".github/workflows/owner-official-breadth-extension.yml",
+  "head_sha": "9df95a0035d098d60bec99096d99e0f00ac7ea3d",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T11:00:28Z",
+  "downloaded_at": "2026-12-31T13:32:12Z",
+  "files": [
+    {
+      "sha256": "37b09f370795c000e0906cf70c7c2b3517230ba07304e4d086034b2a74a9fc86",
+      "path": "packets.sealed"
+    },
+    {
+      "sha256": "a21a46f3348ca6aaa43c4adb0458d3345b0b70b6602202cfff186d10c55e7f96",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}
