@@ -1,0 +1,39 @@
+{
+  "artifact_id": 15069247208,
+  "name": "eur-dense-funded-result-2",
+  "digest": "sha256:44cc863f022d7951f63a1772f1759d11beb67c29e59bf31b38cd1a69579bb4f1",
+  "size_in_bytes": 2644378,
+  "workflow_run_id": 45713772840,
+  "workflow_path": ".github/workflows/owner-eur-dense-funded.yml",
+  "head_sha": "490b9d2478bd794ac7632288799fb64186fce50a",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:30:18Z",
+  "downloaded_at": "2026-12-31T13:31:21Z",
+  "files": [
+    {
+      "sha256": "ebf02815534f7889d227a8943248dde4eb9eb6a5f601ed59c528c32d32cf5092",
+      "path": "dense-result.json"
+    },
+    {
+      "sha256": "b429ed985c36905d42ca3c60de836cad9268c9a7a58aac7ab26b3d888ff75709",
+      "path": "dense-source.json"
+    },
+    {
+      "sha256": "fe2033339a8bddcbd5b30461cb440548198072e172de861a3900ee9d951bae06",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "642eafb5000892d3f6a22436dbe21f3e4749d6768b2bef5f17a3acbffa6a188b",
+      "path": "window-receipts/65c29d8810f2a4c34cb2f2d0bb541a21d7f06ab62a5b267aa54d47617acc2229-fold-001.json"
+    },
+    {
+      "sha256": "4e7cda1cdda03d2281577b6c61227248e7d0ccb29f91c62d82c60de6671fea53",
+      "path": "window-receipts/65c29d8810f2a4c34cb2f2d0bb541a21d7f06ab62a5b267aa54d47617acc2229-fold-002.json"
+    },
+    {
+      "sha256": "c08ffed36ce035958ff848fbc883796afd211def4240462edab15b4f7a9a7400",
+      "path": "window-receipts/65c29d8810f2a4c34cb2f2d0bb541a21d7f06ab62a5b267aa54d47617acc2229-fold-003.json"
+    }
+  ],
+  "decrypted": false
+}
