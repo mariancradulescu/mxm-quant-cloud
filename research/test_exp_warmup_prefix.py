@@ -620,6 +620,12 @@ class OffIdentityVsMain(unittest.TestCase):
                 print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
             self.assertEqual(a[k], b[k], k)
         self.assertIn("private-ledgers/exp_q1_opportunities.csv", a)
+        # T1 guard, behavioural: the bytes actually compared must still carry provenance.plan, so widening the
+        # exclusion to the whole provenance block (T1) fails here even when every compared output is identical.
+        for side in (a, b):
+            cmp_prov = json.loads(side["out/wave2_custody_evaluation.json"]).get("provenance")
+            self.assertIsInstance(cmp_prov, dict, "OFF_PROVENANCE_EXCLUDED_FROM_COMPARISON")
+            self.assertIsInstance(cmp_prov.get("plan"), dict, "OFF_PROVENANCE_PLAN_EXCLUDED_FROM_COMPARISON")
 
     def test_plan_off_identical_to_main(self):
         base_wf = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":.github/workflows/mxm-custody-evaluation-and-research.yml"],
