@@ -28,3 +28,20 @@ m-6 duplicates — roster id/name (X04, V12), public row (V13); m-7 — invalid 
 manifest/public mismatch, no/both terminal records, receipt with public file (T01–T04); incomplete without reason
 (T05); D0 incomplete under the VALID name (T06); workflow — VALID upload always(), failure upload without accepted
 guard, legacy always() upload covering the universe lanes (W05–W07). C09/C10 retargeted to the new reasons.
+
+## Follow-up #1308 (AUDITOR internal-audit-pr1308-a0044e29 + DIRECTOR)
+
+Thresholds M-2 / m-9: `MAX_EXCLUDED_ABS = 53`, `MAX_EXCLUDED_RATIO_PCT = 1`, `MAX_ROSTER_DELTA_ABS = 53`.
+53 is about 1% of the 5339-symbol inventory reference (artifact 13375915680). A normal broker response — a few
+symbols without details, or a few symbols added or withdrawn since that reference — can still be complete, while a
+degenerate or partial response (witness N2: roster 5339, captured 1, excluded 5338; N5: roster 1 with 5338 removed)
+is INCOMPLETE (`EXCLUSIONS_ABOVE_THRESHOLD` / `ROSTER_DELTA_ABOVE_THRESHOLD`). Engineering choice, NEDEMONSTRAT:
+no historical count of `PROVIDER_NO_DETAILS` / `CAPTURED_FIELDS_ABSENT` or of archived/removed symbols exists in the
+repository evidence. The same bounds are enforced by `validate_public` (check-tree), not only by the collector.
+
+Added mutants: F01–F12 (bounds, off-by-one, ratio, captured bound, validator/collector, delta cap, sealed tier guard),
+X04b (duplicate roster id), L01–L17 and L20 (each newly sealed commission / swap / leverage-profile / tier field
+leaking into the public row or document). C25, C40, N06, N07, V03 and V09 were retargeted to the post-m-10 code.
+
+Roster comparison (DIRECTOR ask-easj6u): `research/mxm_universe_roster_compare.py` and
+`.github/workflows/mxm-universe-roster-compare.yml`; mutants in `research/mutation/roster`.

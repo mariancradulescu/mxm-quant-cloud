@@ -85,7 +85,29 @@ REFERENCE_ROSTER_SCHEMA = "mxm.broker.universe-reference-roster.v1"
 ROSTER_BASIS = ("COUNT_EQUALS_INVENTORY", "REFERENCE_LIST", "UNEXPLAINED")
 RECON_ADDED, RECON_REMOVED = "ADDED_SINCE_REFERENCE", "REMOVED_SINCE_REFERENCE"
 INCOMPLETE_REASONS = ("ROSTER_EMPTY", "ROSTER_DRIFT_UNEXPLAINED", "NO_CAPTURED_SYMBOLS", "SYMBOL_CAPTURE_FAILED",
-                      "NO_LEVERAGE_IDS", "LEVERAGE_TIERS_MISSING", "ACCOUNT_CAPTURE_FAILED")
+                      "NO_LEVERAGE_IDS", "LEVERAGE_TIERS_MISSING", "ACCOUNT_CAPTURE_FAILED",
+                      "EXCLUSIONS_ABOVE_THRESHOLD", "ROSTER_DELTA_ABOVE_THRESHOLD")
+# M-2 / m-9 (AUDITOR internal-audit-pr1308-a0044e29; threshold accepted by DIRECTOR): exclusions and roster deltas are
+# bounded. 53 ~= 1% of the 5339-symbol inventory reference (artifact 13375915680): a normal broker response (a few
+# symbols without details, or a few symbols added/withdrawn since the reference) still counts as complete, while a
+# degenerate or partial response (e.g. 1 captured + 5338 exclusions, or a roster of 1 with 5338 REMOVED) is caught.
+# Engineering choice, NEDEMONSTRAT: no historical count of PROVIDER_NO_DETAILS / CAPTURED_FIELDS_ABSENT or of
+# archived/removed symbols exists in the repository evidence. No hidden tolerance.
+MAX_EXCLUDED_ABS = 53            # excluded <= 53
+MAX_EXCLUDED_RATIO_PCT = 1       # excluded / roster <= 1% (integer arithmetic: excluded * 100 <= roster * 1)
+MAX_ROSTER_DELTA_ABS = 53        # addedCount <= 53 and removedCount <= 53, even when enumerated symbol by symbol
+
+
+def exclusions_above_threshold(captured: int, excluded: int, roster: int) -> bool:
+    """M-2: True when a complete claim is not allowed: excluded > 53, or excluded/roster > 1%, or
+    captured < roster - 53."""
+    return (excluded > MAX_EXCLUDED_ABS or excluded * 100 > roster * MAX_EXCLUDED_RATIO_PCT
+            or captured < roster - MAX_EXCLUDED_ABS)
+
+
+def roster_delta_above_threshold(cov_or_rec: dict) -> bool:
+    """m-9: True when the enumerated roster difference exceeds the bound on either side."""
+    return cov_or_rec["addedCount"] > MAX_ROSTER_DELTA_ABS or cov_or_rec["removedCount"] > MAX_ROSTER_DELTA_ABS
 # Account-specific (or ambiguous) keys: SEALED only, never in any clear public document.
 ACCOUNT_SEALED_KEYS = frozenset({
     "account", "accountClassEvidence", "accountClassEvidenceBasis", "accountClassEvidenceStatus", "accountClassRule",
@@ -224,7 +246,9 @@ def roster_coverage(ids, reference=None) -> dict:
         added, removed = [], []
         basis = "COUNT_EQUALS_INVENTORY" if n == INVENTORY_REFERENCE_COUNT else "UNEXPLAINED"
     explained = basis != "UNEXPLAINED" and n == INVENTORY_REFERENCE_COUNT + len(added) - len(removed)
-    return {"basis": basis, "explained": explained, "addedCount": len(added), "removedCount": len(removed),
+    # m-9: an enumerated difference is only accepted within MAX_ROSTER_DELTA_ABS on each side.
+    within_delta = len(added) <= MAX_ROSTER_DELTA_ABS and len(removed) <= MAX_ROSTER_DELTA_ABS
+    return {"basis": basis, "explained": explained, "withinDelta": within_delta, "addedCount": len(added), "removedCount": len(removed),
             "added": added, "removed": removed}
 
 
@@ -242,6 +266,8 @@ def discovery_reasons(universe: list, cov: dict) -> list:
         r.append("ROSTER_EMPTY")
     if not cov["explained"]:
         r.append("ROSTER_DRIFT_UNEXPLAINED")
+    elif roster_delta_above_threshold(cov):  # m-9
+        r.append("ROSTER_DELTA_ABOVE_THRESHOLD")
     return r
 
 
@@ -253,12 +279,16 @@ def terms_reasons(ids, statuses: dict, rows: dict, lev: dict, account: dict, cov
         r.append("ROSTER_EMPTY")
     if not cov["explained"]:
         r.append("ROSTER_DRIFT_UNEXPLAINED")
+    elif roster_delta_above_threshold(cov):  # m-9
+        r.append("ROSTER_DELTA_ABOVE_THRESHOLD")
     captured = sum(1 for s in ids if statuses.get(s) == ST_CAPTURED)
     excluded = sum(1 for s in ids if statuses.get(s) in EXCLUSION_STATUSES)
     if captured == 0:
         r.append("NO_CAPTURED_SYMBOLS")
     if captured + excluded != len(ids):
         r.append("SYMBOL_CAPTURE_FAILED")
+    if exclusions_above_threshold(captured, excluded, len(ids)):  # M-2
+        r.append("EXCLUSIONS_ABOVE_THRESHOLD")
     referenced = {v["leverageId"] for v in rows.values() if v.get("leverageId") is not None}
     if not referenced:
         r.append("NO_LEVERAGE_IDS")
@@ -579,10 +609,8 @@ def _public_row(u: dict, row, status: str, lev: dict, assets: dict) -> dict:
         "minLotFractionOfLot": dec_str((Decimal(mv) / Decimal(lot)).quantize(Decimal("1e-12"))) if type(mv) is int and type(lot) is int and lot > 0 and mv > 0 else None,
         "microContract": micro_contract(mv, lot), "minLotUnitsClass": min_units_class(mv),
         "measurementUnits": safe_name(r.get("measurementUnits")),
-        "minCommissionAsset": safe_name(r.get("minCommissionAsset")),
-        "dynamicLeverageStatus": (lv or {}).get("status", DYN_LEV_NOT_REQUESTED) if lid is not None else DYN_LEV_NOT_REQUESTED,
-        "tierCount": len(tiers) if lid is not None else None,
-        "firstTierLeverageWire": tiers[0]["leverageWire"] if tiers else None,
+        # m-10 (DIRECTOR): commission, swap and the per-symbol leverage profile (dynamicLeverageStatus, tierCount,
+        # firstTierLeverageWire) are SEALED only; leverageId stays public as an opaque identifier.
         "capturedAtUtc": col.iso(cap_ms) if cap_ms is not None else None,
         "termsDating": terms_dating(cap_ms) if cap_ms is not None else None,
         "missingFields": list(r.get("missingFields") or []),
@@ -592,21 +620,68 @@ def _public_row(u: dict, row, status: str, lev: dict, assets: dict) -> dict:
     return out
 
 
-_ROW_WIRE_INT = ("digits", "pipPosition", "minVolume", "stepVolume", "maxVolume", "lotSize", "commissionType",
-                 "preciseTradingCommissionRate", "preciseMinCommission", "minCommissionType", "pnlConversionFeeRate",
-                 "swapCalculationType", "swapRollover3Days", "swapPeriod", "swapTime", "skipSWAPPeriods",
-                 "tradingMode", "leverageId")
-_ROW_WIRE_NUM = ("swapLong", "swapShort")
-_ROW_WIRE_BOOL = ("chargeSwapAtWeekends", "enableShortSelling")
+_ROW_WIRE_INT = ("digits", "pipPosition", "minVolume", "stepVolume", "maxVolume", "lotSize", "tradingMode", "leverageId")
+_ROW_WIRE_NUM = ()
+_ROW_WIRE_BOOL = ("enableShortSelling",)
+# m-10 (DIRECTOR decision, recorded for the #1308 follow-up): account-group dependent terms are SEALED. Single place
+# where the D3c classification lives: every field below is written to the sealed payload and refused in any clear file.
+SEALED_TERMS_ROW_FIELDS = frozenset({
+    # commission, all of it
+    "commission", "commissionType", "preciseTradingCommissionRate", "minCommission", "minCommissionType",
+    "preciseMinCommission", "minCommissionAsset", "pnlConversionFeeRate",
+    # swap, all fields
+    "swapLong", "swapShort", "swapCalculationType", "swapRollover3Days", "swapPeriod", "swapTime",
+    "skipSWAPPeriods", "chargeSwapAtWeekends",
+    "rolloverCommission", "rolloverCommission3Days", "skipRolloverDays",
+    # per-symbol leverage profile
+    "dynamicLeverageStatus", "tierCount", "firstTierLeverageWire",
+})
+SEALED_TERMS_DOC_FIELDS = frozenset({"leverageTiers", "dynamicLeverageTiers"})  # dynamic leverage tiers
+
+
+def leverage_profile_counts(ids, statuses: dict, rows: dict, lev: dict) -> dict:
+    """m-10: counts-only public view of the per-symbol leverage profile and of the tiers (sealed data)."""
+    lv_counts = {}
+    for sid in ids:
+        r = rows.get(sid) or {}
+        lid = r.get("leverageId")
+        st = ((lev.get(lid) or {}).get("status", DYN_LEV_NOT_REQUESTED) if lid is not None else DYN_LEV_NOT_REQUESTED)
+        lv_counts[st] = lv_counts.get(st, 0) + 1
+    referenced = {r["leverageId"] for r in rows.values() if r.get("leverageId") is not None}
+    ok = sum(1 for lid in referenced if (lev.get(lid) or {}).get("status") == DYN_LEV_OK and (lev.get(lid) or {}).get("tiers"))
+    return {"dynamicLeverageStatusCounts": dict(sorted(lv_counts.items())),
+            "referencedLeverageIdCount": len(referenced), "leverageTiersOkCount": ok,
+            "dynamicLeverageComplete": all(v["status"] == DYN_LEV_OK for v in lev.values())}
+
+
+def check_sealed_terms_tiers(sealed: dict) -> None:
+    """m-10: the tier-presence rule runs on the SEALED payload. For a complete capture every referenced leverageId
+    must have an OK, non-empty tier list, and no tier entry may be unreferenced or duplicated."""
+    if not sealed.get("complete"):
+        return
+    terms = sealed.get("terms") or {}
+    lev = sealed.get("leverage") or {}
+    referenced = {v.get("leverageId") for v in terms.values() if isinstance(v, dict) and v.get("leverageId") is not None}
+    if not referenced:
+        _fail("SEALED_NO_LEVERAGE_IDS")
+    keys = set()
+    for k, v in lev.items():
+        try:
+            keys.add(int(k))
+        except (TypeError, ValueError):
+            _fail("SEALED_LEVERAGE_TIERS_MISSING")
+        if not isinstance(v, dict) or v.get("status") != DYN_LEV_OK or not v.get("tiers"):
+            _fail("SEALED_LEVERAGE_TIERS_MISSING")
+    if not referenced <= keys:
+        _fail("SEALED_LEVERAGE_TIERS_MISSING")
 
 
 def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, assets: dict,
                        captured_ms: int, cov: dict) -> dict:
     pub_rows = [_public_row(u, rows.get(u["symbolId"]), statuses[u["symbolId"]], lev, assets) for u in universe]
-    st_counts, lv_counts, ac_counts, ranking = {}, {}, {}, {}
+    st_counts, ac_counts, ranking = {}, {}, {}
     for r in pub_rows:
         st_counts[r["status"]] = st_counts.get(r["status"], 0) + 1
-        lv_counts[r["dynamicLeverageStatus"]] = lv_counts.get(r["dynamicLeverageStatus"], 0) + 1
         ac_counts[r["assetClassName"]] = ac_counts.get(r["assetClassName"], 0) + 1
         if r["status"] in (ST_CAPTURED,) and r["enabled"] is True and r["symbolName"] and r["minVolumeUnits"]:
             ranking.setdefault(r["assetClassName"], []).append((Decimal(r["minVolumeUnits"]), r["symbolName"]))
@@ -621,13 +696,9 @@ def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, as
         "rosterReconciliation": _recon_public(cov),
         "capturedCount": st_counts.get(ST_CAPTURED, 0), "exclusionCount": len(excl), "exclusions": excl,
         "symbolStatusCounts": dict(sorted(st_counts.items())),
-        "dynamicLeverageStatusCounts": dict(sorted(lv_counts.items())),
-        "dynamicLeverageComplete": all(v["status"] == DYN_LEV_OK for v in lev.values()),
+        # m-10: leverage profile and tiers are sealed; public carries counts only.
+        **leverage_profile_counts([u["symbolId"] for u in universe], statuses, rows, lev),
         "assetClassCounts": [{"assetClassName": k, "symbols": v} for k, v in sorted(ac_counts.items())],
-        "leverageTiers": [{"leverageId": lid, "status": v["status"],
-                           "tiers": [{"volume": t["volumeWire"], "leverage": t["leverageWire"]} for t in (v["tiers"] or [])],
-                           "capturedAtUtc": col.iso(v["capturedAtMs"]), "termsDating": terms_dating(v["capturedAtMs"])}
-                          for lid, v in sorted(lev.items())],
         "accountSpecificFieldsPublished": False,  # account leverage/class/isLive/isLimitedRisk/balance/id: SEALED only
         "d31UnitFormula": D31_UNIT_FORMULA, "microContractRule": MICRO_RULE, "minLotUnitsClassRule": MIN_UNITS_RULE,
         "volumeUnits": VOLUME_UNITS, "dynamicLeverageTierSemantics": TIER_SEMANTICS,
@@ -714,8 +785,7 @@ ROW_SPEC = {"symbolId": INT_, "symbolName": Opt(NAME_), "nameWithheld": BOOL_, "
             "status": E(SYMBOL_STATUSES), "minVolumeUnits": Opt(DEC_), "stepVolumeUnits": Opt(DEC_),
             "maxVolumeUnits": Opt(DEC_), "lotUnits": Opt(DEC_), "minLotFractionOfLot": Opt(DEC_),
             "microContract": Opt(BOOL_), "minLotUnitsClass": E(MIN_UNITS_CLASSES), "measurementUnits": Opt(NAME_),
-            "minCommissionAsset": Opt(NAME_), "dynamicLeverageStatus": E(DYN_LEV_STATUSES), "tierCount": Opt(INT_),
-            "firstTierLeverageWire": Opt(INT_), "capturedAtUtc": Opt(ISO_), "termsDating": Opt(E((OOS_DATED, DEV_DATED))),
+            "capturedAtUtc": Opt(ISO_), "termsDating": Opt(E((OOS_DATED, DEV_DATED))),
             "missingFields": L(E(R0_REQUIRED_FIELDS), len(R0_REQUIRED_FIELDS))}
 ROW_SPEC.update({f: Opt(INT_) for f in _ROW_WIRE_INT})
 ROW_SPEC.update({f: Opt(NUM_) for f in _ROW_WIRE_NUM})
@@ -728,11 +798,8 @@ TERMS_SPEC = {
     "rosterReconciliation": RECON_SPEC, "capturedCount": INT_, "exclusionCount": INT_,
     "exclusions": L({"symbolId": INT_, "code": E(EXCLUSION_STATUSES)}, 20000),
     "symbolStatusCounts": M(SYMBOL_STATUSES, INT_), "dynamicLeverageStatusCounts": M(DYN_LEV_STATUSES, INT_),
-    "dynamicLeverageComplete": BOOL_,
+    "dynamicLeverageComplete": BOOL_, "referencedLeverageIdCount": INT_, "leverageTiersOkCount": INT_,
     "assetClassCounts": L({"assetClassName": NAME_, "symbols": INT_}, 1000),
-    "leverageTiers": L({"leverageId": INT_, "status": E(DYN_LEV_STATUSES),
-                        "tiers": L({"volume": INT_, "leverage": INT_}, 200), "capturedAtUtc": ISO_,
-                        "termsDating": E((OOS_DATED, DEV_DATED))}, 20000),
     "accountSpecificFieldsPublished": C(False),
     "d31UnitFormula": C(D31_UNIT_FORMULA), "microContractRule": C(MICRO_RULE), "minLotUnitsClassRule": C(MIN_UNITS_RULE),
     "volumeUnits": C(VOLUME_UNITS), "dynamicLeverageTierSemantics": C(TIER_SEMANTICS),
@@ -847,20 +914,21 @@ def _unique(rows, code: str = "DUPLICATE_SYMBOL") -> None:
 
 
 def _refuse_account_keys(v) -> None:
-    """Public surface (DIRECTOR): account-specific or ambiguous fields are SEALED, never clear."""
-    if isinstance(v, dict):
-        for k, x in v.items():
-            if k in ACCOUNT_SEALED_KEYS:
-                _fail("ACCOUNT_FIELD_IN_PUBLIC")
-            _refuse_account_keys(x)
-    elif isinstance(v, list):
-        for x in v:
-            _refuse_account_keys(x)
+    """Public surface (DIRECTOR): account-specific or ambiguous fields, and (m-10) commission, swap, the per-symbol
+    leverage profile and the dynamic tiers, are SEALED, never clear. I-9: keys are normalized (casefold, then '_',
+    '-' and spaces removed) and matched exactly or by sealed substring, recursively through dicts and lists."""
+    from research.mxm_public_contract_terms import PublicTermsLeak, refuse_sealed_keys
+    try:
+        refuse_sealed_keys(v, SEALED_TERMS_ROW_FIELDS | SEALED_TERMS_DOC_FIELDS)
+    except PublicTermsLeak as exc:
+        raise UniverseLeak(str(exc)) from None
 
 
 def _check_recon(rec: dict, n: int, roster_ids=None) -> None:
     if rec["basis"] == "UNEXPLAINED":
         _fail("ROSTER_DRIFT_UNEXPLAINED")
+    if roster_delta_above_threshold(rec):  # m-9
+        _fail("ROSTER_DELTA_ABOVE_THRESHOLD")
     if "added" not in rec:  # D0 counts-only form (the symbol-by-symbol lists are sealed)
         if (rec["basis"] == "COUNT_EQUALS_INVENTORY" and (rec["addedCount"] or rec["removedCount"])) \
                 or n != INVENTORY_REFERENCE_COUNT + rec["addedCount"] - rec["removedCount"]:
@@ -908,14 +976,11 @@ def _check_terms_consistency(doc) -> None:
         if r["termsDating"] is not None and r["capturedAtUtc"] is not None and \
                 (r["capturedAtUtc"] >= DEV_END_UTC) != (r["termsDating"] == OOS_DATED):
             _fail("TERMS_DATING_INCONSISTENT")
-        if r["dynamicLeverageStatus"] != DYN_LEV_OK and not (r["dynamicLeverageStatus"] == DYN_LEV_NOT_REQUESTED
-                                                             and r["leverageId"] is None):
-            _fail("PUBLIC_TERMS_WITH_FAILED_LEVERAGE")
     if counts != doc["symbolStatusCounts"]:
         _fail("STATUS_COUNTS_MISMATCH")
     if (doc["capturedAtUtc"] >= DEV_END_UTC) != (doc["termsDating"] == OOS_DATED):
         _fail("TERMS_DATING_INCONSISTENT")
-    if not doc["dynamicLeverageComplete"] or any(t["status"] != DYN_LEV_OK or not t["tiers"] for t in doc["leverageTiers"]):
+    if not doc["dynamicLeverageComplete"]:
         _fail("PUBLIC_TERMS_WITH_FAILED_LEVERAGE")
     # M-1 (DIRECTOR): captured > 0 and captured == roster - enumerated exclusions (each with its code), no tolerance.
     captured = [r for r in rows if r["status"] == ST_CAPTURED]
@@ -926,12 +991,17 @@ def _check_terms_consistency(doc) -> None:
         _fail("EXCLUSIONS_NOT_ENUMERATED")
     if len(captured) + len(excl) != len(rows):
         _fail("CAPTURED_NOT_ROSTER_MINUS_EXCLUSIONS")
-    # tiers present for EVERY referenced leverageId (and none unreferenced / duplicated)
-    tiers = [t["leverageId"] for t in doc["leverageTiers"]]
+    if exclusions_above_threshold(len(captured), len(excl), len(rows)):  # M-2, same bound as the collector
+        _fail("EXCLUSIONS_ABOVE_THRESHOLD")
+    # m-10: tiers live in the sealed payload (check_sealed_terms_tiers); public carries counts only. A complete
+    # document must show at least one referenced leverageId and an OK tier list for every referenced leverageId.
     referenced = {r["leverageId"] for r in rows if r["leverageId"] is not None}
     _nonvacuous(len(referenced), "NO_LEVERAGE_IDS")
-    if len(set(tiers)) != len(tiers) or set(tiers) != referenced:
+    if doc["referencedLeverageIdCount"] != len(referenced) or doc["leverageTiersOkCount"] != len(referenced):
         _fail("LEVERAGE_TIERS_MISSING")
+    lv = doc["dynamicLeverageStatusCounts"]
+    if sum(lv.values()) != len(rows) or any(k.startswith("FAILED_") for k in lv):
+        _fail("PUBLIC_TERMS_WITH_FAILED_LEVERAGE")
     _check_recon(doc["rosterReconciliation"], len(rows), {r["symbolId"] for r in rows})
 
 
@@ -1171,6 +1241,13 @@ def collect(args, *, broker_factory=None, seal_fn=None, clock=time.monotonic, wa
             validate_public(rel, doc, forbidden)
         except UniverseLeak as exc:
             raise col.CollectionFailure("MXM_UNIVERSE_PUBLIC_GUARD:" + str(exc)) from None
+        if lane == LANE_TERMS and summary["complete"]:
+            # m-10: tier presence for every referenced leverageId is verified on the SEALED payload (plaintext here,
+            # before sealing); the clear document carries counts only.
+            try:
+                check_sealed_terms_tiers(json.loads((plain / "full_universe_terms.json").read_text(encoding="utf-8")))
+            except UniverseLeak as exc:
+                raise col.CollectionFailure("MXM_UNIVERSE_SEALED_GUARD:" + str(exc)) from None
         from research.mxm_public_contract_terms import default_forbidden_hashes_path, record_forbidden_values
         hp = default_forbidden_hashes_path()
         if hp is not None:  # salted hashes for check-tree; $RUNNER_TEMP, never uploaded

@@ -277,27 +277,27 @@ class CaptureTests(unittest.TestCase):
         self.assertTrue(all(r["capturedAtMs"] == T_OOS for r in rows.values()))
 
     def test_frame_too_long_bisects_down(self):
-        b = FakeBroker(n=100, frame_limit=12)
+        b = FakeBroker(n=5339, frame_limit=12)
         rows, st, stats = u.capture_symbol_details(_sess(b), list(range(1, 101)), _wall(T_OOS))
         self.assertEqual(len(rows), 100)
         self.assertGreater(stats["bisections"], 0)
         self.assertTrue(all(s <= 50 for s in b.batch_sizes))
 
     def test_missing_in_multi_batch_is_reasked_singly_then_provider_no_details(self):
-        b = FakeBroker(n=60, missing={5, 55})
+        b = FakeBroker(n=5339, missing={5, 55})
         rows, st, stats = u.capture_symbol_details(_sess(b), list(range(1, 61)), _wall(T_OOS))
         self.assertEqual((st[5], st[55]), (u.ST_NO_DETAILS, u.ST_NO_DETAILS))
         self.assertEqual(stats["singleRetries"], 2)
         self.assertEqual(b.batch_sizes.count(1), 2)
 
     def test_single_id_broker_error_is_closed_failed_status(self):
-        b = FakeBroker(n=10, fail_single={4})
+        b = FakeBroker(n=5339, fail_single={4})
         rows, st, _ = u.capture_symbol_details(_sess(b), list(range(1, 11)), _wall(T_OOS))
         self.assertEqual(st[4], "FAILED_ENTITY_NOT_FOUND")
         self.assertEqual(sum(1 for v in st.values() if v == u.ST_CAPTURED), 9)
 
     def test_transient_error_reconnects_and_resumes_without_loss_or_duplicates(self):
-        b = FakeBroker(n=200, transient=2)
+        b = FakeBroker(n=5339, transient=2)
         rows, st, _ = u.capture_symbol_details(_sess(b), list(range(1, 201)), _wall(T_OOS))
         self.assertEqual(b.reconnects, 2)
         self.assertEqual(len(rows), 200)
@@ -305,27 +305,27 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(sum(b.batch_sizes), 200 + 2 * 50)
 
     def test_reconnect_budget_exhausted_fails_closed_for_remaining(self):
-        b = FakeBroker(n=120, transient=99)
+        b = FakeBroker(n=5339, transient=99)
         rows, st, _ = u.capture_symbol_details(_sess(b, max_reconnects=2), list(range(1, 121)), _wall(T_OOS))
         self.assertEqual(rows, {})
         self.assertEqual(set(st.values()), {"FAILED_RECONNECT_EXHAUSTED"})
         self.assertEqual(len(st), 120)
 
     def test_deadline_marks_remaining_failed_deadline(self):
-        b = FakeBroker(n=120)
+        b = FakeBroker(n=5339)
         t = iter([0])
         sess = u._Session(b, 5, 5, lambda: next(t, 10))
         rows, st, _ = u.capture_symbol_details(sess, list(range(1, 121)), _wall(T_OOS))
         self.assertEqual(sum(1 for v in st.values() if v == "FAILED_DEADLINE"), 70)
 
     def test_guard_violation_is_never_downgraded(self):
-        b = FakeBroker(n=5)
+        b = FakeBroker(n=5339)
         b.symbol_details_batch = lambda ids: (_ for _ in ()).throw(guard.CaptureContractError("REQUEST_NOT_ALLOWLISTED"))
         with self.assertRaises(guard.CaptureContractError):
             u.capture_symbol_details(_sess(b), [1, 2], _wall(T_OOS))
 
     def test_r0_required_field_absent_is_flagged_not_hidden(self):
-        b = FakeBroker(n=3)
+        b = FakeBroker(n=5339)
         orig = b.symbol_details_batch
         b.symbol_details_batch = lambda ids: [dict(r, stepVolume=None) if r["symbolId"] == 2 else r for r in orig(ids)]
         rows, st, _ = u.capture_symbol_details(_sess(b), [1, 2, 3], _wall(T_OOS))
@@ -347,21 +347,21 @@ class FullTermsTests(unittest.TestCase):
         return u.run_full_terms(b, self.d, wall_ms=_wall(kw.pop("ms", T_OOS)), clock=lambda: 0, **kw)
 
     def test_complete_run_publishes_valid_doc_with_one_leverage_request_per_distinct_id(self):
-        b = FakeBroker(n=150)
+        b = FakeBroker(n=5339)
         doc, summary = self._run(b)
         self.assertTrue(summary["complete"])
         self.assertEqual(sorted(b.lev_calls), [1, 2, 3])
         u.validate_public(u.PUBLIC_TERMS_FILE, doc, [ACCOUNT_ID])
-        self.assertEqual(doc["rosterCount"], 150)
-        self.assertEqual(doc["rosterDeltaVsInventory"], 150 - 5339)
+        self.assertEqual(doc["rosterCount"], 5339)
+        self.assertEqual(doc["rosterDeltaVsInventory"], 0)
         self.assertTrue(doc["dynamicLeverageComplete"])
-        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"OK": 150})
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"OK": 5339})
         self.assertNotIn("account", doc)
         self.assertFalse(doc["accountSpecificFieldsPublished"])
-        self.assertEqual((doc["capturedCount"], doc["exclusionCount"], doc["exclusions"]), (150, 0, []))
+        self.assertEqual((doc["capturedCount"], doc["exclusionCount"], doc["exclusions"]), (5339, 0, []))
         rec = doc["rosterReconciliation"]
-        self.assertEqual((rec["basis"], rec["addedCount"], rec["removedCount"]), ("REFERENCE_LIST", 0, 5339 - 150))
-        self.assertEqual(rec["removed"][0], {"symbolId": 151, "code": "REMOVED_SINCE_REFERENCE"})
+        self.assertEqual((rec["basis"], rec["addedCount"], rec["removedCount"]), ("REFERENCE_LIST", 0, 0))
+        self.assertEqual(rec["removed"], [])
         self.assertEqual(b.margin_calls, 0)  # margin OFF by default
         sealed = json.loads((self.d / "full_universe_terms.json").read_text())
         self.assertTrue(sealed["complete"])
@@ -370,19 +370,20 @@ class FullTermsTests(unittest.TestCase):
         self.assertEqual(sealed["accountClassEvidence"]["status"], "NEDEMONSTRAT")
 
     def test_every_terms_record_is_dated_and_oos_labelled(self):
-        doc, _ = self._run(FakeBroker(n=30))
+        doc, _ = self._run(FakeBroker(n=5339))
         self.assertEqual(doc["termsDating"], "OOS_DATED_TERMS")
         self.assertTrue(all(r["termsDating"] == "OOS_DATED_TERMS" and r["capturedAtUtc"] == "2025-12-31T00:00:00Z"
                             for r in doc["symbols"]))
-        self.assertTrue(all(t["termsDating"] == "OOS_DATED_TERMS" for t in doc["leverageTiers"]))
-        dev, _ = self._run(FakeBroker(n=30), ms=T_DEV)
+        self.assertNotIn("leverageTiers", doc)  # m-10: tiers are sealed
+        self.assertEqual(doc["leverageTiersOkCount"], doc["referencedLeverageIdCount"])
+        dev, _ = self._run(FakeBroker(n=5339), ms=T_DEV)
         self.assertEqual(dev["termsDating"], "DEV_DATED_TERMS")
         self.assertTrue(all(r["termsDating"] == "DEV_DATED_TERMS" for r in dev["symbols"]))
 
     def test_oos_dating_boundary(self):
         self.assertEqual(u.terms_dating(u.DEV_END_MS), "OOS_DATED_TERMS")
         self.assertEqual(u.terms_dating(u.DEV_END_MS - 1), "DEV_DATED_TERMS")
-        doc, _ = self._run(FakeBroker(n=5))
+        doc, _ = self._run(FakeBroker(n=5339))
         bad = json.loads(json.dumps(doc))
         bad["symbols"][0]["termsDating"] = "DEV_DATED_TERMS"
         with self.assertRaises(u.UniverseLeak):
@@ -393,7 +394,7 @@ class FullTermsTests(unittest.TestCase):
             u.validate_public(u.PUBLIC_TERMS_FILE, bad)
 
     def test_leverage_failure_makes_run_incomplete_with_closed_status_and_no_raw_text(self):
-        doc, summary = self._run(FakeBroker(n=40, lev_raise=2))
+        doc, summary = self._run(FakeBroker(n=5339, lev_raise=2))
         self.assertFalse(summary["complete"])
         self.assertEqual(doc["schema"], u.INCOMPLETE_SCHEMA)
         u.validate_public(u.PUBLIC_INCOMPLETE_FILE, doc)
@@ -404,14 +405,14 @@ class FullTermsTests(unittest.TestCase):
             u.validate_public(u.PUBLIC_INCOMPLETE_FILE, bad)
         self.assertNotIn("44556677", json.dumps(doc))
         self.assertNotIn("Traceback", json.dumps(doc))
-        doc2, _ = self._run(FakeBroker(n=40, lev_fail=3))
+        doc2, _ = self._run(FakeBroker(n=5339, lev_fail=3))
         self.assertEqual(doc2["leverageIdStatusCounts"], {"FAILED_ENTITY_NOT_FOUND": 1, "OK": 2})
 
     def test_symbol_failure_or_account_failure_is_incomplete(self):
-        doc, s = self._run(FakeBroker(n=40, fail_single={9}))
+        doc, s = self._run(FakeBroker(n=5339, fail_single={9}))
         self.assertFalse(s["complete"])
         self.assertEqual(doc["symbolStatusCounts"]["FAILED_ENTITY_NOT_FOUND"], 1)
-        b = FakeBroker(n=10)
+        b = FakeBroker(n=5339)
         b.trader_extended = lambda: (_ for _ in ()).throw(u.BatchFailure("CH_ACCESS_TOKEN_INVALID"))
         doc, s = self._run(b)
         self.assertFalse(s["complete"])
@@ -419,19 +420,19 @@ class FullTermsTests(unittest.TestCase):
         self.assertNotIn("accountStatus", doc)
 
     def test_provider_no_details_is_complete_and_published(self):
-        doc, s = self._run(FakeBroker(n=60, missing={7}))
+        doc, s = self._run(FakeBroker(n=5339, missing={7}))
         self.assertTrue(s["complete"])
         row = next(r for r in doc["symbols"] if r["symbolId"] == 7)
         self.assertEqual(row["status"], "PROVIDER_NO_DETAILS")
         self.assertIsNone(row["minVolume"])
-        self.assertEqual(row["dynamicLeverageStatus"], "NOT_REQUESTED")
-        self.assertEqual((doc["capturedCount"], doc["exclusionCount"]), (59, 1))
+        self.assertNotIn("dynamicLeverageStatus", row)  # m-10: per-symbol leverage profile sealed
+        self.assertEqual((doc["capturedCount"], doc["exclusionCount"]), (5338, 1))
         self.assertEqual(doc["exclusions"], [{"symbolId": 7, "code": "PROVIDER_NO_DETAILS"}])
 
     def test_margin_flag_is_sealed_only_and_oos_labelled(self):
-        b = FakeBroker(n=12)
+        b = FakeBroker(n=5339)
         doc, s = self._run(b, capture_margin=True)
-        self.assertEqual(b.margin_calls, 12)
+        self.assertEqual(b.margin_calls, 5339)
         self.assertNotIn("12.34", json.dumps(doc))
         self.assertFalse(doc["oosDatedWitnessPublished"])
         sealed = json.loads((self.d / "full_universe_terms.json").read_text())
@@ -450,7 +451,7 @@ class FullTermsTests(unittest.TestCase):
         self.assertEqual(u.min_units_class(100_000), "LE_1000")
         self.assertEqual(u.min_units_class(1_000_001), "GT_10000")
         self.assertEqual(u.min_units_class(None), "UNKNOWN")
-        doc, _ = self._run(FakeBroker(n=6))
+        doc, _ = self._run(FakeBroker(n=5339))
         r1 = next(r for r in doc["symbols"] if r["symbolId"] == 1)   # crypto-like 0.01 unit min, lot 1 unit
         self.assertEqual((r1["minVolumeUnits"], r1["lotUnits"], r1["minLotFractionOfLot"], r1["microContract"]),
                          ("0.01", "1", "0.01", True))
@@ -473,7 +474,7 @@ class PublicAllowlistTests(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="mxm-d3c-pub-"))
         self.addCleanup(shutil.rmtree, self.d, True)
-        self.doc, _ = u.run_full_terms(FakeBroker(n=50), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        self.doc, _ = u.run_full_terms(FakeBroker(n=5339), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
 
     def test_no_price_margin_or_account_leverage_key_anywhere(self):
         keys = set(_walk_keys(self.doc))
@@ -508,12 +509,12 @@ class PublicAllowlistTests(unittest.TestCase):
             "complete_false": lambda d: d.__setitem__("complete", False),
             "account_leverage": lambda d: d.__setitem__("account", {"leverageInCents": 3000}),
             "witness_published": lambda d: d.__setitem__("oosDatedWitnessPublished", True),
-            "lev_failed": lambda d: d["leverageTiers"][0].__setitem__("status", "FAILED_TIMEOUT"),
+            "lev_failed": lambda d: d.__setitem__("leverageTiersOkCount", 0),
             "lev_flag": lambda d: d.__setitem__("dynamicLeverageComplete", False),
-            "roster_lie": lambda d: d.__setitem__("rosterCount", 5339),
+            "roster_lie": lambda d: d.__setitem__("rosterCount", 5338),
             "dec_value": lambda d: d["symbols"][0].__setitem__("minVolumeUnits", "1e3"),
             "units_class_not_in_enum": lambda d: d["symbols"][0].__setitem__("minLotUnitsClass", "HUGE"),
-            "dating_not_in_enum": lambda d: d["leverageTiers"][0].__setitem__("termsDating", "LIVE_TERMS"),
+            "dating_not_in_enum": lambda d: d["symbols"][0].__setitem__("termsDating", "LIVE_TERMS"),
         }
         for name, fn in cases.items():
             with self.subTest(case=name), self.assertRaises(u.UniverseLeak):
@@ -549,7 +550,7 @@ class PublicAllowlistTests(unittest.TestCase):
         d = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, d, True)
         names = {3: "AB<script>", 4: "x" * 60, 5: "token-EURUSD", 6: "deadbeefdeadbeefdeadbeef"}
-        doc, _ = u.run_full_terms(FakeBroker(n=8, names=names), d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        doc, _ = u.run_full_terms(FakeBroker(n=5339, names=names), d, wall_ms=_wall(T_OOS), clock=lambda: 0)
         u.validate_public(u.PUBLIC_TERMS_FILE, doc)
         for sid in names:
             r = next(x for x in doc["symbols"] if x["symbolId"] == sid)
@@ -560,19 +561,19 @@ class DiscoveryTests(unittest.TestCase):
     def test_discovery_public_has_counts_only_and_seals_full_list(self):
         d = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, d, True)
-        doc, summary = u.run_discovery(FakeBroker(n=200), d, _wall(T_OOS))
+        doc, summary = u.run_discovery(FakeBroker(n=5339), d, _wall(T_OOS))
         u.validate_public(u.PUBLIC_UNIVERSE_FILE, doc, [ACCOUNT_ID])
         txt = json.dumps(doc)
         self.assertNotIn("SYM1", txt)
         self.assertNotIn("free text", txt)
         self.assertNotIn("symbolId", txt)
-        self.assertEqual(doc["rosterCount"], 200)
-        self.assertEqual(sum(x["symbols"] for x in doc["countsByAssetClass"]), 200)
-        self.assertEqual(sum(x["symbols"] for x in doc["countsByCategory"]), 200)
-        self.assertEqual(doc["unclassifiedCount"], 4)  # ids 41, 82, 123, 164 -> unknown category, still counted
+        self.assertEqual(doc["rosterCount"], 5339)
+        self.assertEqual(sum(x["symbols"] for x in doc["countsByAssetClass"]), 5339)
+        self.assertEqual(sum(x["symbols"] for x in doc["countsByCategory"]), 5339)
+        self.assertEqual(doc["unclassifiedCount"], 130)  # ids multiple of 41 -> unknown category, still counted
         self.assertIn("UNCLASSIFIED", {x["assetClassName"] for x in doc["countsByAssetClass"]})
         sealed = json.loads((d / "symbol_universe.json").read_text())
-        self.assertEqual(len(sealed["symbols"]), 200)
+        self.assertEqual(len(sealed["symbols"]), 5339)
         self.assertEqual(sealed["symbols"][0]["symbolName"], "SYM1")
         bad = json.loads(txt)
         bad["countsByCategory"][0]["symbolName"] = "SYM1"
@@ -610,12 +611,12 @@ class NonVacuityTests(unittest.TestCase):
         u.validate_public(u.PUBLIC_UNIVERSE_INCOMPLETE_FILE, d0)
 
     def test_C1_forged_vacuous_complete_documents_are_refused(self):
-        doc, _ = self._run(FakeBroker(n=5))
+        doc, _ = self._run(FakeBroker(n=5339))
         forged = dict(json.loads(json.dumps(doc)), symbols=[], rosterCount=0, symbolStatusCounts={},
                       dynamicLeverageStatusCounts={}, leverageTiers=[], capturedCount=0, assetClassCounts=[])
         with self.assertRaises(u.UniverseLeak):
             u.validate_public(u.PUBLIC_TERMS_FILE, forged)
-        d0, _ = u.run_discovery(FakeBroker(n=5), self.d, _wall(T_OOS))
+        d0, _ = u.run_discovery(FakeBroker(n=5339), self.d, _wall(T_OOS))
         f0 = dict(json.loads(json.dumps(d0)), rosterCount=0, countsByAssetClass=[], countsByCategory=[],
                   enabledCount=0, rosterDeltaVsInventory=-5339)
         with self.assertRaises(u.UniverseLeak):
@@ -625,43 +626,49 @@ class NonVacuityTests(unittest.TestCase):
             u.validate_public(u.PUBLIC_INCOMPLETE_FILE, dict(doc_i, incompleteReasons=[]))
 
     def test_C2_all_provider_no_details_is_never_complete(self):
-        doc, s = self._run(FakeBroker(n=30, missing=set(range(1, 31))))
+        doc, s = self._run(FakeBroker(n=5339, missing=set(range(1, 5340))))
         self.assertFalse(s["complete"])
         self.assertIn("NO_CAPTURED_SYMBOLS", doc["incompleteReasons"])
-        self.assertEqual((doc["capturedCount"], doc["exclusionCount"]), (0, 30))
+        self.assertEqual((doc["capturedCount"], doc["exclusionCount"]), (0, 5339))
 
     def test_C3_no_leverage_id_referenced_is_never_complete(self):
-        doc, s = self._run(FakeBroker(n=20, no_lev=True))
+        doc, s = self._run(FakeBroker(n=5339, no_lev=True))
         self.assertFalse(s["complete"])
         self.assertEqual(doc["incompleteReasons"], ["NO_LEVERAGE_IDS"])
 
     def test_C3b_every_referenced_leverage_id_needs_tiers(self):
-        b = FakeBroker(n=20)
+        b = FakeBroker(n=5339)
         orig = b.dynamic_leverage
         b.dynamic_leverage = lambda lid: dict(orig(lid), tiers=[]) if lid == 2 else orig(lid)
         doc, s = self._run(b)
         self.assertFalse(s["complete"])
         self.assertIn("LEVERAGE_TIERS_MISSING", doc["incompleteReasons"])
-        good, _ = self._run(FakeBroker(n=20))
+        good, _ = self._run(FakeBroker(n=5339))
         forged = json.loads(json.dumps(good))
-        forged["leverageTiers"] = forged["leverageTiers"][1:]
+        forged["leverageTiersOkCount"] = forged["leverageTiersOkCount"] - 1
         with self.assertRaises(u.UniverseLeak):
             u.validate_public(u.PUBLIC_TERMS_FILE, forged)
         extra = json.loads(json.dumps(good))
-        extra["leverageTiers"].append(dict(extra["leverageTiers"][0], leverageId=777))
+        extra["leverageTiers"] = []  # m-10: the sealed tier list itself is refused in clear
         with self.assertRaises(u.UniverseLeak):
             u.validate_public(u.PUBLIC_TERMS_FILE, extra)
 
     def test_no_percentage_tolerance_one_failed_symbol_of_1000(self):
-        doc, s = self._run(FakeBroker(n=1000, fail_single={500}))
+        doc, s = self._run(FakeBroker(n=5339, fail_single={500}))
         self.assertFalse(s["complete"])
         self.assertEqual(doc["incompleteReasons"], ["SYMBOL_CAPTURE_FAILED"])
         self.assertEqual(u.terms_reasons([1, 2], {1: u.ST_CAPTURED, 2: u.ST_NO_DETAILS}, {1: {"leverageId": 1}},
                                          {1: {"status": "OK", "tiers": [1]}}, {"status": "OK"},
-                                         u.roster_coverage([1, 2], frozenset({1, 2}) | frozenset(range(3, 5340)))), [])
+                                         u.roster_coverage([1, 2], frozenset({1, 2}) | frozenset(range(3, 5340)))),
+                   ["ROSTER_DELTA_ABOVE_THRESHOLD", "EXCLUSIONS_ABOVE_THRESHOLD"])
+        ids = list(range(1, 5340))
+        self.assertEqual(u.terms_reasons(ids, {i: (u.ST_NO_DETAILS if i == 2 else u.ST_CAPTURED) for i in ids},
+                                         {i: {"leverageId": 1} for i in ids if i != 2},
+                                         {1: {"status": "OK", "tiers": [1]}}, {"status": "OK"},
+                                         u.roster_coverage(ids, REF)), [])
 
     def test_exclusions_must_be_enumerated_with_code(self):
-        doc, s = self._run(FakeBroker(n=40, missing={3, 9}))
+        doc, s = self._run(FakeBroker(n=5339, missing={3, 9}))
         self.assertTrue(s["complete"])
         u.validate_public(u.PUBLIC_TERMS_FILE, doc)
         for name, fn in {
@@ -678,20 +685,21 @@ class NonVacuityTests(unittest.TestCase):
                 u.validate_public(u.PUBLIC_TERMS_FILE, forged)
 
     def test_forged_all_fields_absent_or_no_leverage_documents_are_refused(self):
-        good, _ = self._run(FakeBroker(n=12))
+        good, _ = self._run(FakeBroker(n=5339))
         absent = json.loads(json.dumps(good))
         for r in absent["symbols"]:
             r["status"] = "CAPTURED_FIELDS_ABSENT"
-        absent["symbolStatusCounts"] = {"CAPTURED_FIELDS_ABSENT": 12}
-        absent["capturedCount"], absent["exclusionCount"] = 0, 12
+        absent["symbolStatusCounts"] = {"CAPTURED_FIELDS_ABSENT": 5339}
+        absent["capturedCount"], absent["exclusionCount"] = 0, 5339
         absent["exclusions"] = [{"symbolId": r["symbolId"], "code": "CAPTURED_FIELDS_ABSENT"} for r in absent["symbols"]]
         with self.assertRaises(u.UniverseLeak) as cm:
             u.validate_public(u.PUBLIC_TERMS_FILE, absent)
         self.assertEqual(str(cm.exception), "NO_CAPTURED_SYMBOLS")
         nolev = json.loads(json.dumps(good))
         for r in nolev["symbols"]:
-            r.update(leverageId=None, dynamicLeverageStatus="NOT_REQUESTED", tierCount=None, firstTierLeverageWire=None)
-        nolev["leverageTiers"], nolev["dynamicLeverageStatusCounts"] = [], {"NOT_REQUESTED": 12}
+            r.update(leverageId=None)
+        nolev["referencedLeverageIdCount"], nolev["leverageTiersOkCount"] = 0, 0
+        nolev["dynamicLeverageStatusCounts"] = {"NOT_REQUESTED": 5339}
         with self.assertRaises(u.UniverseLeak) as cm:
             u.validate_public(u.PUBLIC_TERMS_FILE, nolev)
         self.assertEqual(str(cm.exception), "NO_LEVERAGE_IDS")
@@ -712,14 +720,14 @@ class NonVacuityTests(unittest.TestCase):
         d0b["rosterReconciliation"]["basis"] = "UNEXPLAINED"
         with self.assertRaises(u.UniverseLeak):
             u.validate_public(u.PUBLIC_UNIVERSE_FILE, d0b)
-        ref = frozenset(range(2, 5341))   # id 1 added since the reference, 151..5340 removed
-        doc, s = self._run(FakeBroker(n=150), reference=ref)
+        ref = frozenset(range(2, 5340)) | frozenset({5340})   # id 1 added, 5340 removed
+        doc, s = self._run(FakeBroker(n=5339), reference=ref)
         self.assertTrue(s["complete"])
         rec = doc["rosterReconciliation"]
-        self.assertEqual((rec["addedCount"], rec["removedCount"]), (1, 5190))
+        self.assertEqual((rec["addedCount"], rec["removedCount"]), (1, 1))
         self.assertEqual(rec["added"], [{"symbolId": 1, "code": "ADDED_SINCE_REFERENCE"}])
         for name, fn in {
-            "removed_truncated": lambda r: (r.__setitem__("removed", r["removed"][1:]), r.__setitem__("removedCount", 5189)),
+            "removed_truncated": lambda r: (r.__setitem__("removed", r["removed"][1:]), r.__setitem__("removedCount", 1)),
             "added_hidden": lambda r: (r.__setitem__("added", []), r.__setitem__("addedCount", 0)),
             "unexplained": lambda r: r.__setitem__("basis", "UNEXPLAINED"),
             "count_basis_with_lists": lambda r: r.__setitem__("basis", "COUNT_EQUALS_INVENTORY"),
@@ -752,7 +760,7 @@ class DuplicateAndSurfaceTests(unittest.TestCase):
 
     def test_duplicate_symbol_in_roster_fails_both_lanes(self):
         for kind in ("id", "name"):
-            b = FakeBroker(n=10)
+            b = FakeBroker(n=5339)
             light = b.light_symbols()
             dup = dict(light[3]) if kind == "id" else dict(light[3], symbolId=99)
             b.light_symbols = lambda light=light, dup=dup: light + [dup]
@@ -763,7 +771,7 @@ class DuplicateAndSurfaceTests(unittest.TestCase):
                 u.run_discovery(b, self.d, _wall(T_OOS))
 
     def test_duplicate_symbol_in_public_terms_fails(self):
-        doc, _ = u.run_full_terms(FakeBroker(n=10), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        doc, _ = u.run_full_terms(FakeBroker(n=5339), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
         dup_name = json.loads(json.dumps(doc))
         dup_name["symbols"][1]["symbolName"] = dup_name["symbols"][0]["symbolName"]
         dup_id = json.loads(json.dumps(doc))
@@ -774,10 +782,10 @@ class DuplicateAndSurfaceTests(unittest.TestCase):
             self.assertEqual(str(cm.exception), "DUPLICATE_SYMBOL")
 
     def test_account_specific_fields_never_public(self):
-        full, _ = u.run_full_terms(FakeBroker(n=10), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
-        inc, _ = u.run_full_terms(FakeBroker(n=10, lev_fail=1), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
-        d0, _ = u.run_discovery(FakeBroker(n=10), self.d, _wall(T_OOS))
-        d0i, _ = u.run_discovery(FakeBroker(n=10), self.d, _wall(T_OOS), reference=None)
+        full, _ = u.run_full_terms(FakeBroker(n=5339), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        inc, _ = u.run_full_terms(FakeBroker(n=5339, lev_fail=1), self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        d0, _ = u.run_discovery(FakeBroker(n=5339), self.d, _wall(T_OOS))
+        d0i, _ = u.run_discovery(FakeBroker(n=5339), self.d, _wall(T_OOS), reference=None)
         for doc in (full, inc, d0, d0i):
             self.assertFalse(set(_walk_keys(doc)) & u.ACCOUNT_SEALED_KEYS)
             self.assertNotIn("RETAIL_ESMA", json.dumps(doc))
@@ -844,7 +852,7 @@ class CollectAndTreeTests(unittest.TestCase):
         return self.tmp / pct.FORBIDDEN_HASHES_FILE
 
     def test_terms_lane_end_to_end_passes_check_tree(self):
-        b = FakeBroker(n=80)
+        b = FakeBroker(n=5339)
         rc, out = self._collect(u.LANE_TERMS, b)
         self.assertEqual(rc, 0)
         self.assertTrue(b.closed)
@@ -860,13 +868,13 @@ class CollectAndTreeTests(unittest.TestCase):
         self.assertNotIn(b"free text", blob)
 
     def test_discovery_lane_end_to_end_passes_check_tree(self):
-        rc, out = self._collect(u.LANE_DISCOVERY, FakeBroker(n=60))
+        rc, out = self._collect(u.LANE_DISCOVERY, FakeBroker(n=5339))
         self.assertEqual(rc, 0)
         self.assertEqual(u.check_tree(out, self._hashes()), 0)
         self.assertTrue((out / "sealed" / "symbol_universe.json.sealed").is_file())
 
     def test_partial_capture_fails_closed_keeps_sealed_partial_and_counts_only(self):
-        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=60, lev_raise=1))
+        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=5339, lev_raise=1))
         self.assertEqual(rc, 1)
         self.assertFalse((out / u.PUBLIC_TERMS_FILE).exists())
         self.assertTrue((out / u.PUBLIC_INCOMPLETE_FILE).is_file())
@@ -875,7 +883,7 @@ class CollectAndTreeTests(unittest.TestCase):
         self.assertEqual(u.check_tree(out, self._hashes()), 0)
 
     def test_fatal_failure_wipes_everything_and_writes_closed_receipt(self):
-        b = FakeBroker(n=10)
+        b = FakeBroker(n=5339)
         b.symbol_categories = lambda: (_ for _ in ()).throw(RuntimeError(RAW_ERR))
         rc, out = self._collect(u.LANE_DISCOVERY, b)
         self.assertEqual(rc, 1)
@@ -893,7 +901,7 @@ class CollectAndTreeTests(unittest.TestCase):
         out.mkdir()
         args = SimpleNamespace(lane=u.LANE_TERMS, recipient="r", out=str(out), no_seal=False,
                                capture_expected_margin=False, deadline_s=600)
-        rc = u.collect(args, broker_factory=lambda: FakeBroker(n=10), seal_fn=boom, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        rc = u.collect(args, broker_factory=lambda: FakeBroker(n=5339), seal_fn=boom, wall_ms=_wall(T_OOS), clock=lambda: 0)
         self.assertEqual(rc, 1)
         self.assertFalse((out / "public").exists())
         self.assertFalse((out / "manifest.json").exists())
@@ -925,7 +933,7 @@ class CollectAndTreeTests(unittest.TestCase):
                 u._load_unified_plan(u.LANE_TERMS)
 
     def test_check_tree_refuses_stray_tampered_and_missing_hashes(self):
-        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=20))
+        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=5339))
         self.assertEqual(rc, 0)
         good = {p.relative_to(out).as_posix(): p.read_bytes() for p in out.rglob("*") if p.is_file()}
 
@@ -979,7 +987,7 @@ class CollectAndTreeTests(unittest.TestCase):
         self.assertEqual(u.check_tree(out, self._hashes()), 0)
 
     def test_m7_invalid_manifest_or_receipt_is_removed_and_never_published(self):
-        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=20))
+        rc, out = self._collect(u.LANE_TERMS, FakeBroker(n=5339))
         self.assertEqual(rc, 0)
         good = {p.relative_to(out).as_posix(): p.read_bytes() for p in out.rglob("*") if p.is_file()}
 
@@ -1135,6 +1143,189 @@ class WorkflowWiringTests(unittest.TestCase):
         comp = next(s for s in steps if "py_compile" in str(s.get("run", "")))
         self.assertIn("research/mxm_universe_collect.py", comp["run"])
         self.assertIn("research/guard_universe.py", comp["run"])
+
+
+# ----------------------------------------------------------------------------- follow-up #1308: M-2, m-9, m-11, I-9, m-10
+class Followup1308Tests(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="mxm-d3c-fu-"))
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def _run(self, b, **kw):
+        return u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: 0, **kw)
+
+    def _code(self, rel, doc):
+        try:
+            u.validate_public(rel, doc)
+        except u.UniverseLeak as exc:
+            return str(exc)
+        return None
+
+    def test_constants_are_named_and_53(self):
+        self.assertEqual((u.MAX_EXCLUDED_ABS, u.MAX_EXCLUDED_RATIO_PCT, u.MAX_ROSTER_DELTA_ABS), (53, 1, 53))
+        self.assertIn("EXCLUSIONS_ABOVE_THRESHOLD", u.INCOMPLETE_REASONS)
+        self.assertIn("ROSTER_DELTA_ABOVE_THRESHOLD", u.INCOMPLETE_REASONS)
+
+    def test_M2_N2_one_captured_5338_excluded_is_incomplete(self):
+        doc, s = self._run(FakeBroker(n=5339, missing=set(range(2, 5340))))
+        self.assertFalse(s["complete"])
+        self.assertEqual(doc["schema"], u.INCOMPLETE_SCHEMA)
+        self.assertIn("EXCLUSIONS_ABOVE_THRESHOLD", doc["incompleteReasons"])
+        self.assertEqual((doc["capturedCount"], doc["exclusionCount"]), (1, 5338))
+
+    def test_M2_boundary_53_complete_54_incomplete(self):
+        doc, s = self._run(FakeBroker(n=5339, missing=set(range(1, 54))))
+        self.assertTrue(s["complete"], doc.get("incompleteReasons"))
+        self.assertEqual(doc["exclusionCount"], 53)
+        u.validate_public(u.PUBLIC_TERMS_FILE, doc)
+        doc, s = self._run(FakeBroker(n=5339, missing=set(range(1, 55))))
+        self.assertFalse(s["complete"])
+        self.assertEqual(doc["incompleteReasons"], ["EXCLUSIONS_ABOVE_THRESHOLD"])
+
+    def test_M2_ratio_binds_when_roster_is_below_5300(self):
+        # roster 5286 = 5339 - 53 removed (within m-9 bound): 53 exclusions pass the absolute bound but not 1%
+        doc, s = self._run(FakeBroker(n=5286, missing=set(range(1, 54))))
+        self.assertFalse(s["complete"])
+        self.assertEqual(doc["incompleteReasons"], ["EXCLUSIONS_ABOVE_THRESHOLD"])
+        doc, s = self._run(FakeBroker(n=5286, missing=set(range(1, 53))))
+        self.assertTrue(s["complete"], doc.get("incompleteReasons"))
+
+    def test_M2_validator_and_check_tree_reject_forged_complete_document(self):
+        good, _ = self._run(FakeBroker(n=5339))
+        forged = json.loads(json.dumps(good))
+        for r in forged["symbols"][1:]:
+            r["status"] = "PROVIDER_NO_DETAILS"
+        forged["symbolStatusCounts"] = {"CAPTURED": 1, "PROVIDER_NO_DETAILS": 5338}
+        forged["capturedCount"], forged["exclusionCount"] = 1, 5338
+        forged["exclusions"] = [{"symbolId": r["symbolId"], "code": "PROVIDER_NO_DETAILS"} for r in forged["symbols"][1:]]
+        self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, forged), "EXCLUSIONS_ABOVE_THRESHOLD")
+        edge = json.loads(json.dumps(good))
+        for r in edge["symbols"][:54]:
+            r["status"] = "PROVIDER_NO_DETAILS"
+        edge["symbolStatusCounts"] = {"CAPTURED": 5339 - 54, "PROVIDER_NO_DETAILS": 54}
+        edge["capturedCount"], edge["exclusionCount"] = 5339 - 54, 54
+        edge["exclusions"] = [{"symbolId": r["symbolId"], "code": "PROVIDER_NO_DETAILS"} for r in edge["symbols"][:54]]
+        self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, edge), "EXCLUSIONS_ABOVE_THRESHOLD")
+
+    def test_m9_degenerate_reference_roster_is_incomplete(self):
+        for n, removed in ((1, 5338), (150, 5189)):
+            doc, s = self._run(FakeBroker(n=n))
+            self.assertFalse(s["complete"], n)
+            self.assertIn("ROSTER_DELTA_ABOVE_THRESHOLD", doc["incompleteReasons"])
+            self.assertEqual(doc["removedCount"], removed)
+            d0, s0 = u.run_discovery(FakeBroker(n=n), self.d, _wall(T_OOS))
+            self.assertFalse(s0["complete"], n)
+            self.assertIn("ROSTER_DELTA_ABOVE_THRESHOLD", d0["incompleteReasons"])
+
+    def test_m9_boundary_53_complete_54_incomplete_and_added_side(self):
+        doc, s = self._run(FakeBroker(n=5286))
+        self.assertTrue(s["complete"], doc.get("incompleteReasons"))
+        doc, s = self._run(FakeBroker(n=5285))
+        self.assertFalse(s["complete"])
+        self.assertEqual(doc["incompleteReasons"], ["ROSTER_DELTA_ABOVE_THRESHOLD"])
+        doc, s = self._run(FakeBroker(n=5392))
+        self.assertTrue(s["complete"], doc.get("incompleteReasons"))
+        doc, s = self._run(FakeBroker(n=5393))
+        self.assertFalse(s["complete"])
+        self.assertEqual(doc["incompleteReasons"], ["ROSTER_DELTA_ABOVE_THRESHOLD"])
+
+    def test_m9_validator_rejects_forged_large_delta(self):
+        good, _ = self._run(FakeBroker(n=5339))
+        forged = json.loads(json.dumps(good))
+        forged["symbols"] = forged["symbols"][:150]
+        kept = {r["symbolId"] for r in forged["symbols"]}
+        forged["rosterCount"] = 150
+        forged["rosterDeltaVsInventory"] = 150 - 5339
+        forged["capturedCount"] = 150
+        forged["symbolStatusCounts"] = {"CAPTURED": 150}
+        forged["dynamicLeverageStatusCounts"] = {"OK": 150}
+        forged["assetClassCounts"] = []
+        ac = {}
+        for r in forged["symbols"]:
+            ac[r["assetClassName"]] = ac.get(r["assetClassName"], 0) + 1
+        forged["assetClassCounts"] = [{"assetClassName": k, "symbols": v} for k, v in sorted(ac.items())]
+        forged["rosterReconciliation"] = {"basis": "REFERENCE_LIST", "addedCount": 0, "removedCount": 5339 - 150,
+                                          "added": [],
+                                          "removed": [{"symbolId": i, "code": "REMOVED_SINCE_REFERENCE"}
+                                                       for i in range(1, 5340) if i not in kept]}
+        self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, forged), "ROSTER_DELTA_ABOVE_THRESHOLD")
+
+    def test_m11_duplicate_id_with_different_name_fails_both_lanes(self):
+        b = FakeBroker(n=5339)
+        light = b.light_symbols()
+        dup = dict(light[3], symbolName="OTHERNAME")
+        b.light_symbols = lambda: light + [dup]
+        for lane, fn in (("D3c", lambda: u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)),
+                         ("D0", lambda: u.run_discovery(b, self.d, _wall(T_OOS)))):
+            with self.subTest(lane=lane), self.assertRaises(col.CollectionFailure) as cm:
+                fn()
+            self.assertEqual(str(cm.exception), "MXM_UNIVERSE_DUPLICATE_SYMBOL")
+
+    def test_I9_sealed_keys_matched_after_normalization_and_recursively(self):
+        full, _ = self._run(FakeBroker(n=5339))
+        for k in ("Balance", "accountBalanceX", "account_id", "Max-Leverage", "BALANCE", "Account Id",
+                  "swap_free", "Trader-Login", "is_live", "MoneyDigits"):
+            top = dict(full, **{k: 1})
+            with self.subTest(k=k, where="top"):
+                self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, top), "ACCOUNT_FIELD_IN_PUBLIC")
+            nested = json.loads(json.dumps(full))
+            nested["symbols"][0][k] = 1
+            with self.subTest(k=k, where="row"):
+                self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, nested), "ACCOUNT_FIELD_IN_PUBLIC")
+        deep = json.loads(json.dumps(full))
+        deep["rosterReconciliation"]["nested"] = {"deeper": [{"Balance": 1}]}
+        self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, deep), "ACCOUNT_FIELD_IN_PUBLIC")
+        deep2 = json.loads(json.dumps(full))
+        deep2["assetClassCounts"][0]["x"] = {"account_id": 5}
+        self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, deep2), "ACCOUNT_FIELD_IN_PUBLIC")
+
+    def test_I9_no_legitimate_public_key_is_refused(self):
+        full, _ = self._run(FakeBroker(n=5339))
+        inc, _ = self._run(FakeBroker(n=5339, lev_fail=1))
+        d0, _ = u.run_discovery(FakeBroker(n=5339), self.d, _wall(T_OOS))
+        d0i, _ = u.run_discovery(FakeBroker(n=150), self.d, _wall(T_OOS), reference=None)
+        extra = u.SEALED_TERMS_ROW_FIELDS | u.SEALED_TERMS_DOC_FIELDS
+        for doc in (full, inc, d0, d0i):
+            for k in set(_walk_keys(doc)):
+                self.assertFalse(pct.is_sealed_key(k, extra), k)
+        for rel, doc in ((u.PUBLIC_TERMS_FILE, full), (u.PUBLIC_INCOMPLETE_FILE, inc), (u.PUBLIC_UNIVERSE_FILE, d0),
+                         (u.PUBLIC_UNIVERSE_INCOMPLETE_FILE, d0i)):
+            u.validate_public(rel, doc)
+
+    def test_m10_commission_swap_profile_and_tiers_are_sealed_not_public(self):
+        full, _ = self._run(FakeBroker(n=5339))
+        keys = set(_walk_keys(full))
+        sealed_fields = sorted(u.SEALED_TERMS_ROW_FIELDS | u.SEALED_TERMS_DOC_FIELDS)
+        self.assertFalse(keys & set(sealed_fields))
+        self.assertIn("leverageId", full["symbols"][0])  # opaque identifier stays public
+        sealed = json.loads((self.d / "full_universe_terms.json").read_text())
+        row = next(iter(sealed["terms"].values()))
+        for f in ("commissionType", "swapLong", "swapShort", "leverageId"):
+            self.assertIn(f, row)
+        self.assertTrue(sealed["leverage"])
+        for f in sealed_fields:
+            forged = json.loads(json.dumps(full))
+            forged["symbols"][0][f] = 1
+            with self.subTest(field=f, where="row"):
+                self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, forged), "ACCOUNT_FIELD_IN_PUBLIC")
+        for f in ("leverageTiers", "dynamicLeverageTiers"):
+            with self.subTest(field=f, where="top"):
+                self.assertEqual(self._code(u.PUBLIC_TERMS_FILE, dict(full, **{f: []})), "ACCOUNT_FIELD_IN_PUBLIC")
+        self.assertEqual((full["referencedLeverageIdCount"], full["leverageTiersOkCount"]), (3, 3))
+
+    def test_m10_tier_presence_runs_on_sealed_payload(self):
+        self._run(FakeBroker(n=5339))
+        sealed = json.loads((self.d / "full_universe_terms.json").read_text())
+        u.check_sealed_terms_tiers(sealed)
+        lid = next(iter(sealed["leverage"]))
+        for mut in (lambda s: s["leverage"].pop(lid),
+                    lambda s: s["leverage"][lid].__setitem__("tiers", []),
+                    lambda s: s["leverage"][lid].__setitem__("status", "FAILED_TIMEOUT")):
+            bad = json.loads(json.dumps(sealed))
+            mut(bad)
+            with self.assertRaises(u.UniverseLeak):
+                u.check_sealed_terms_tiers(bad)
+        u.check_sealed_terms_tiers(dict(sealed, complete=False, leverage={}))
 
 
 if __name__ == "__main__":
