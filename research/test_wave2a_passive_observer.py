@@ -2,7 +2,7 @@
 
 SYNTHETIC data only. Run from the repository root:
     python3 -m unittest research.test_wave2a_passive_observer -v
-- Baseline Wave2Eval from MXM_WAVE2A_BASELINE_REF (default origin/main c2fdf9ff, the Wave 2A base).
+- Baseline Wave2Eval from MXM_WAVE2A_BASELINE_REF (default origin/main 032b95c0, main after PR #1299; m-6 re-baseline from c2fdf9ff).
 - Flag absent / explicitly false: native_summary.json (incl. decisionDigestSha256), cycles.csv, equity_daily.csv byte-identical.
 - Flag on: cycles.csv, equity_daily.csv and native_summary.json minus "expWave2aPassiveObserver" byte-identical (decision-neutral).
 - Telemetry: aggregates only, schema/passivity flags, native IC reconciled with the Python reading, outcomes <= window end.
@@ -32,7 +32,7 @@ from research import wave2a_passive_observer_reading as R  # noqa: E402
 from research.test_remediation_r1_cycle_feed import _build, _dotnet, MODES, NATIVE_FILES, DAYS  # noqa: E402
 from research.test_exp_q1_dev_profile import _plan  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_WAVE2A_BASELINE_REF", "c2fdf9ff99a96d11a3547022d03de2dcfe82bc22")
+BASE_REF = os.environ.get("MXM_WAVE2A_BASELINE_REF", "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5")  # main after PR #1299 (m-6 re-baseline; was c2fdf9ff)
 # CI (verify.yml) sets MXM_WAVE2A_CROSS_REVISION=0 when the change does not touch the observer: the two cross-revision checks
 # (default-OFF byte identity vs BASE_REF build, Program.cs diff lint vs BASE_REF) are then skipped EXPLICITLY (reported as skipped).
 CROSS_REVISION = os.environ.get("MXM_WAVE2A_CROSS_REVISION", "1") != "0"
