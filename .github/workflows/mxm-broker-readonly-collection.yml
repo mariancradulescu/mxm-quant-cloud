@@ -76,6 +76,19 @@ on:
         required: false
         type: string
         default: ''
+      capture_expected_margin:
+        description: 'D3c only: capture ProtoOAExpectedMarginReq ladder (minVolume and minVolume x2/x5/x10), sealed only. Default OFF.'
+        required: false
+        type: boolean
+        default: false
+      d3c_profile:
+        description: 'D3c profile: standard (margin OFF) | d3c_expected_margin (turns the sealed margin ladder ON)'
+        required: false
+        type: choice
+        options:
+          - standard
+          - d3c_expected_margin
+        default: standard
 permissions:
   contents: read
   actions: read
@@ -374,6 +387,8 @@ jobs:
           MXM_UNIFIED_PLAN: ${{ needs.plan.outputs.plan }}
           IN_LANE: ${{ inputs.lane }}
           IN_TOKEN_LANE: ${{ inputs.token_lane }}
+          IN_CAPTURE_MARGIN: ${{ inputs.capture_expected_margin }}
+          IN_D3C_PROFILE: ${{ inputs.d3c_profile }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           MXM_PRIMARY_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
@@ -393,7 +408,11 @@ jobs:
           fi
           mkdir -p broker-collection
           git rev-parse HEAD > broker-collection/revision.txt
-          python -m research.mxm_universe_collect collect --lane "$IN_LANE" --recipient wave2-recipient --out broker-collection
+          margin_args=()
+          if [ "$IN_LANE" = "D3c_full_universe_terms" ] && { [ "$IN_CAPTURE_MARGIN" = "true" ] || [ "$IN_D3C_PROFILE" = "d3c_expected_margin" ]; }; then
+            margin_args=(--capture-expected-margin)
+          fi
+          python -m research.mxm_universe_collect collect --lane "$IN_LANE" --recipient wave2-recipient --out broker-collection "${margin_args[@]}"
       - name: D3b public contract terms leak guard (whole-tree allowlist + token/identity scan; fail closed)
         if: always() && inputs.lane != 'D0_symbol_universe' && inputs.lane != 'D3c_full_universe_terms'
         run: python -m research.mxm_public_contract_terms check-tree broker-collection --profile collection --forbidden-hashes "$RUNNER_TEMP/mxm-forbidden-public-hashes.txt"
@@ -416,8 +435,16 @@ jobs:
           path: broker-collection/
           retention-days: 90
           if-no-files-found: error
+      - name: D3c upload roster-incomplete labelled lot/micro table (never the VALID name; only a tree the leak guard accepted)
+        if: failure() && steps.universe_collect.outcome == 'failure' && steps.universe_guard.outcome == 'success' && inputs.lane == 'D3c_full_universe_terms' && hashFiles('broker-collection/public/public_full_universe_terms_roster_incomplete.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-broker-readonly-collection-roster-incomplete
+          path: broker-collection/
+          retention-days: 90
+          if-no-files-found: error
       - name: D0/D3c upload INCOMPLETE/FAILED (separate counts-only path; only a tree the leak guard accepted)
-        if: failure() && steps.universe_collect.outcome == 'failure' && steps.universe_guard.outcome == 'success' && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms')
+        if: failure() && steps.universe_collect.outcome == 'failure' && steps.universe_guard.outcome == 'success' && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms') && hashFiles('broker-collection/public/public_full_universe_terms_roster_incomplete.json') == ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mxm-broker-readonly-collection-incomplete

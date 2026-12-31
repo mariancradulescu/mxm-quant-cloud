@@ -73,6 +73,11 @@ RANKING_TOP_N = 25
 PUBLIC_UNIVERSE_FILE = "public/public_symbol_universe_counts.json"
 PUBLIC_TERMS_FILE = "public/public_full_universe_terms.json"
 PUBLIC_INCOMPLETE_FILE = "public/public_full_universe_terms_incomplete.json"
+# DIRECTOR ask-d22ht4: D3c before the reference list exists. The public lot/micro table is published, labelled,
+# ONLY when the sole incomplete reason is ROSTER_DRIFT_UNEXPLAINED caused by the absent reference list and the
+# count drift is within MAX_ROSTER_DELTA_ABS. Distinct file, distinct artifact name, never the VALID name.
+PUBLIC_ROSTER_INCOMPLETE_FILE = "public/public_full_universe_terms_roster_incomplete.json"
+ROSTER_STATUS_REFERENCE_ABSENT = "INCOMPLETE_ROSTER_REFERENCE_ABSENT"
 UNIVERSE_SCHEMA = "mxm.broker.public-symbol-universe-counts.v1"
 TERMS_SCHEMA = "mxm.broker.public-full-universe-terms.v1"
 INCOMPLETE_SCHEMA = "mxm.broker.public-full-universe-terms-incomplete.v1"
@@ -82,6 +87,7 @@ UNIVERSE_INCOMPLETE_SCHEMA = "mxm.broker.public-symbol-universe-counts-incomplet
 # either exactly 5339, or every difference enumerated symbol by symbol against a committed reference id list.
 REFERENCE_ROSTER_FILE = Path(__file__).with_name("universe_reference_roster.json")
 REFERENCE_ROSTER_SCHEMA = "mxm.broker.universe-reference-roster.v1"
+LADDER_STATUSES = ("OK", "FAILED_EMPTY", "FAILED_UNKNOWN", "MARGIN_NOT_CAPTURED", "NO_MIN_VOLUME", "NOT_REQUESTED")
 ROSTER_BASIS = ("COUNT_EQUALS_INVENTORY", "REFERENCE_LIST", "UNEXPLAINED")
 RECON_ADDED, RECON_REMOVED = "ADDED_SINCE_REFERENCE", "REMOVED_SINCE_REFERENCE"
 INCOMPLETE_REASONS = ("ROSTER_EMPTY", "ROSTER_DRIFT_UNEXPLAINED", "NO_CAPTURED_SYMBOLS", "SYMBOL_CAPTURE_FAILED",
@@ -364,6 +370,16 @@ class UniverseBroker(col.ReadOnlyBroker):
         out["isLiveSource"] = "AUTH_BINDING_REQUIRES_ISLIVE_TRUE"
         return out
 
+    def expected_margin(self, sid, volumes) -> list:
+        """One read-only ProtoOAExpectedMarginReq per symbol; volumes is the ladder (repeated field)."""
+        vols = [int(v) for v in (volumes if isinstance(volumes, (list, tuple)) else [volumes])]
+        res = self.request(self.m.ProtoOAExpectedMarginReq(ctidTraderAccountId=self.account, symbolId=int(sid), volume=vols))
+        if type(res) is self.m.ProtoOAErrorRes:
+            raise BatchFailure(dynamic_leverage_broker_code(getattr(res, "errorCode", "")))
+        if type(res) is not self.m.ProtoOAExpectedMarginRes:
+            raise BatchFailure("UNEXPECTED_RESPONSE")
+        return [{"volume": int(x.volume), "buyMargin": int(x.buyMargin), "sellMargin": int(x.sellMargin)} for x in res.margin]
+
     def symbol_details_batch(self, ids) -> list:
         res = self.request(self.m.ProtoOASymbolByIdReq(ctidTraderAccountId=self.account, symbolId=list(ids)))
         if type(res) is self.m.ProtoOAErrorRes:
@@ -443,7 +459,7 @@ def capture_symbol_details(sess: _Session, ids, wall_ms) -> tuple:
                 queue.appendleft(batch[half:])
                 queue.appendleft(batch[:half])
             else:
-                statuses[batch[0]] = terms_failed("PARSE")
+                statuses[batch[0]] = terms_failed("PARSE")  # our own failure: internal, blocks completeness, not an exclusion
             continue
         now = int(wall_ms())
         wanted = set(batch)
@@ -460,6 +476,7 @@ def capture_symbol_details(sess: _Session, ids, wall_ms) -> tuple:
             absent = [f for f in R0_REQUIRED_FIELDS if r.get(f) is None]
             r["missingFields"] = absent
             rows[sid] = r
+            # CAPTURED_FIELDS_ABSENT only when the successful response carries the symbol but a required field is unset.
             statuses[sid] = ST_FIELDS_ABSENT if absent else ST_CAPTURED
         if missing:
             if len(batch) > 1:
@@ -467,6 +484,9 @@ def capture_symbol_details(sess: _Session, ids, wall_ms) -> tuple:
                 for sid in reversed(missing):
                     queue.appendleft([sid])
             else:
+                # Permanent collection rule: PROVIDER_NO_DETAILS only from the broker response itself — a successful
+                # single-id ProtoOASymbolByIdRes that does not contain the requested symbol. Timeouts, exceptions,
+                # parse errors and rate limits are FAILED_* (internal) and never a broker exclusion.
                 statuses[missing[0]] = ST_NO_DETAILS
     for sid in ids:  # every id ends with exactly one closed status
         statuses.setdefault(sid, terms_failed("MISSING_IN_RESPONSE"))
@@ -654,10 +674,10 @@ def leverage_profile_counts(ids, statuses: dict, rows: dict, lev: dict) -> dict:
             "dynamicLeverageComplete": all(v["status"] == DYN_LEV_OK for v in lev.values())}
 
 
-def check_sealed_terms_tiers(sealed: dict) -> None:
+def check_sealed_terms_tiers(sealed: dict, *, force: bool = False) -> None:
     """m-10: the tier-presence rule runs on the SEALED payload. For a complete capture every referenced leverageId
     must have an OK, non-empty tier list, and no tier entry may be unreferenced or duplicated."""
-    if not sealed.get("complete"):
+    if not sealed.get("complete") and not force:
         return
     terms = sealed.get("terms") or {}
     lev = sealed.get("leverage") or {}
@@ -724,6 +744,20 @@ def build_public_incomplete(universe: list, statuses: dict, lev: dict, captured_
             "capturedCount": st.get(ST_CAPTURED, 0), "exclusionCount": sum(v for k, v in st.items() if k in EXCLUSION_STATUSES),
             "rosterReconciliationBasis": cov["basis"], "addedCount": cov["addedCount"], "removedCount": cov["removedCount"],
             "batchesSent": stats.get("batchesSent", 0), "reconnects": int(reconnects)}
+
+
+def roster_reference_absent_eligible(reasons: list, cov: dict, roster_count: int, reference) -> bool:
+    """True only for: reference list absent, reasons == [ROSTER_DRIFT_UNEXPLAINED], |roster - 5339| <= 53."""
+    return (reference is None and list(reasons) == ["ROSTER_DRIFT_UNEXPLAINED"] and cov.get("basis") == "UNEXPLAINED"
+            and abs(roster_count - INVENTORY_REFERENCE_COUNT) <= MAX_ROSTER_DELTA_ABS)
+
+
+def build_public_terms_roster_incomplete(universe, rows, statuses, lev, assets, captured_ms, cov) -> dict:
+    doc = build_public_terms(universe, rows, statuses, lev, assets, captured_ms, cov)
+    doc["complete"] = False
+    doc["rosterStatus"] = ROSTER_STATUS_REFERENCE_ABSENT
+    doc["incompleteReasons"] = ["ROSTER_DRIFT_UNEXPLAINED"]
+    return doc
 
 
 # --------------------------------------------------------------------------- clear-output validation (fail closed)
@@ -799,6 +833,7 @@ TERMS_SPEC = {
     "exclusions": L({"symbolId": INT_, "code": E(EXCLUSION_STATUSES)}, 20000),
     "symbolStatusCounts": M(SYMBOL_STATUSES, INT_), "dynamicLeverageStatusCounts": M(DYN_LEV_STATUSES, INT_),
     "dynamicLeverageComplete": BOOL_, "referencedLeverageIdCount": INT_, "leverageTiersOkCount": INT_,
+    "ladderCaptureStatusCounts": M(LADDER_STATUSES, INT_),
     "assetClassCounts": L({"assetClassName": NAME_, "symbols": INT_}, 1000),
     "accountSpecificFieldsPublished": C(False),
     "d31UnitFormula": C(D31_UNIT_FORMULA), "microContractRule": C(MICRO_RULE), "minLotUnitsClassRule": C(MIN_UNITS_RULE),
@@ -813,10 +848,13 @@ INCOMPLETE_SPEC = {
     "symbolStatusCounts": M(SYMBOL_STATUSES, INT_), "leverageIdStatusCounts": M(DYN_LEV_STATUSES, INT_),
     "incompleteReasons": _REASONS_SPEC, "capturedCount": INT_, "exclusionCount": INT_,
     "rosterReconciliationBasis": E(ROSTER_BASIS), "addedCount": INT_, "removedCount": INT_,
-    "batchesSent": INT_, "reconnects": INT_,
+    "batchesSent": INT_, "reconnects": INT_, "ladderCaptureStatusCounts": M(LADDER_STATUSES, INT_),
 }
+ROSTER_INCOMPLETE_SPEC = dict(TERMS_SPEC, complete=C(False), rosterStatus=C(ROSTER_STATUS_REFERENCE_ABSENT),
+                             incompleteReasons=_REASONS_SPEC)
 SPECS = {PUBLIC_UNIVERSE_FILE: UNIVERSE_SPEC, PUBLIC_TERMS_FILE: TERMS_SPEC, PUBLIC_INCOMPLETE_FILE: INCOMPLETE_SPEC,
-         PUBLIC_UNIVERSE_INCOMPLETE_FILE: UNIVERSE_INCOMPLETE_SPEC}
+         PUBLIC_UNIVERSE_INCOMPLETE_FILE: UNIVERSE_INCOMPLETE_SPEC,
+         PUBLIC_ROSTER_INCOMPLETE_FILE: ROSTER_INCOMPLETE_SPEC}
 INCOMPLETE_FILES = (PUBLIC_INCOMPLETE_FILE, PUBLIC_UNIVERSE_INCOMPLETE_FILE)
 
 
@@ -891,6 +929,15 @@ def validate_public(rel: str, doc, forbidden_values=()) -> None:
     _check(spec, doc, "$", fv, fv)
     if rel == PUBLIC_TERMS_FILE:
         _check_terms_consistency(doc)
+    elif rel == PUBLIC_ROSTER_INCOMPLETE_FILE:
+        # label accepted only with exactly the single reason ROSTER_DRIFT_UNEXPLAINED and drift <= 53
+        if doc["incompleteReasons"] != ["ROSTER_DRIFT_UNEXPLAINED"]:
+            _fail("ROSTER_INCOMPLETE_LABEL_WITH_OTHER_REASON")
+        if abs(doc["rosterDeltaVsInventory"]) > MAX_ROSTER_DELTA_ABS:
+            _fail("ROSTER_DELTA_ABOVE_THRESHOLD")
+        if doc["rosterReconciliation"]["basis"] != "UNEXPLAINED":
+            _fail("ROSTER_INCOMPLETE_LABEL_WITHOUT_ABSENT_REFERENCE")
+        _check_terms_consistency(doc, allow_absent_reference=True)
     elif rel == PUBLIC_UNIVERSE_FILE:
         _check_universe_consistency(doc)
     else:  # counts-only failure path: an incomplete document always names why
@@ -958,7 +1005,7 @@ def _check_universe_consistency(doc) -> None:
     _check_recon(doc["rosterReconciliation"], n)
 
 
-def _check_terms_consistency(doc) -> None:
+def _check_terms_consistency(doc, allow_absent_reference: bool = False) -> None:
     rows = doc["symbols"]
     _nonvacuous(len(rows), "ROSTER_EMPTY")
     _unique(rows)  # m-6
@@ -1002,7 +1049,12 @@ def _check_terms_consistency(doc) -> None:
     lv = doc["dynamicLeverageStatusCounts"]
     if sum(lv.values()) != len(rows) or any(k.startswith("FAILED_") for k in lv):
         _fail("PUBLIC_TERMS_WITH_FAILED_LEVERAGE")
-    _check_recon(doc["rosterReconciliation"], len(rows), {r["symbolId"] for r in rows})
+    if allow_absent_reference:
+        rec = doc["rosterReconciliation"]
+        if rec["basis"] != "UNEXPLAINED" or rec["addedCount"] or rec["removedCount"] or rec.get("added") or rec.get("removed"):
+            _fail("ROSTER_INCOMPLETE_LABEL_WITHOUT_ABSENT_REFERENCE")
+    else:
+        _check_recon(doc["rosterReconciliation"], len(rows), {r["symbolId"] for r in rows})
 
 
 # --------------------------------------------------------------------------- lane runners
@@ -1029,6 +1081,26 @@ def run_discovery(b, plain: Path, wall_ms=None, reference=_LOAD) -> tuple:
     return build_public_universe(universe, now, cov), summary
 
 
+MARGIN_LADDER_MULTIPLES = (1, 2, 5, 10)
+
+
+def margin_ladder_volumes(min_volume, step_volume, max_volume) -> list:
+    """(multiple, volume) for minVolume and minVolume*{2,5,10}, step-aligned down onto the minVolume grid and <= maxVolume."""
+    if type(min_volume) is not int or min_volume <= 0:
+        return []
+    out = []
+    for k in MARGIN_LADDER_MULTIPLES:
+        v = min_volume * k
+        if type(step_volume) is int and step_volume > 0 and v > min_volume:
+            v = min_volume + ((v - min_volume) // step_volume) * step_volume
+        if type(max_volume) is int and max_volume > 0 and v > max_volume:
+            continue
+        if any(v == x for _, x in out):
+            continue
+        out.append((k, v))
+    return out
+
+
 def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: float = DEADLINE_S_DEFAULT,
                    max_reconnects: int = MAX_RECONNECTS, clock=time.monotonic, wall_ms=None, reference=_LOAD) -> tuple:
     wall_ms = wall_ms or (lambda: int(time.time() * 1000))
@@ -1050,14 +1122,45 @@ def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: 
     account = capture_account(sess, wall_ms)
     margin_status = {}
     if capture_margin:  # OFF by default; price dependent at the capture date => sealed only, OOS_DATED
-        for sid, r in rows.items():
-            if r.get("minVolume") and not sess.expired():
-                try:
-                    em = b.expected_margin(sid, r["minVolume"])
-                    r["expectedMarginAtMinVolumeOosDated"] = {"value": em, "termsDating": terms_dating(int(wall_ms()))}
-                    margin_status[sid] = "OK" if em else "FAILED_EMPTY"
-                except Exception:
-                    margin_status[sid] = "FAILED_UNKNOWN"
+        # D21 (DIRECTOR ask-6ufjz5): one ProtoOAExpectedMarginReq per symbol carrying minVolume and the
+        # step-aligned minVolume x {2, 5, 10} volumes that stay <= maxVolume. Values stay SEALED.
+        stopped = False
+        for sid in ids:
+            r = rows.get(sid)
+            if r is None or statuses.get(sid) != ST_CAPTURED:
+                continue
+            if stopped or sess.expired():
+                stopped = True
+                margin_status[sid] = "MARGIN_NOT_CAPTURED"
+                continue
+            vols = margin_ladder_volumes(r.get("minVolume"), r.get("stepVolume"), r.get("maxVolume"))
+            if not vols:
+                margin_status[sid] = "NO_MIN_VOLUME"
+                continue
+            try:
+                em = b.expected_margin(sid, [v for _, v in vols])
+                points = []
+                by_vol = {}
+                for item in (em or []):
+                    if isinstance(item, dict) and type(item.get("volume")) is int:
+                        by_vol[item["volume"]] = item
+                for mult, v in vols:
+                    got = by_vol.get(v)
+                    points.append({"multiple": mult, "volume": v,
+                                   "buyMargin": None if got is None else got.get("buyMargin"),
+                                   "sellMargin": None if got is None else got.get("sellMargin")})
+                r["expectedMarginLadderOosDated"] = {"termsDating": terms_dating(int(wall_ms())), "points": points}
+                margin_status[sid] = "OK" if em and all(pt["buyMargin"] is not None for pt in points) else "FAILED_EMPTY"
+            except Exception:
+                margin_status[sid] = "FAILED_UNKNOWN"
+    else:
+        for sid in ids:
+            if statuses.get(sid) == ST_CAPTURED:
+                margin_status[sid] = "NOT_REQUESTED"
+    ladder_counts = {}
+    for stt in margin_status.values():
+        ladder_counts[stt] = ladder_counts.get(stt, 0) + 1
+    ladder_counts = dict(sorted(ladder_counts.items()))
     reasons = terms_reasons(ids, statuses, rows, lev, account, cov)
     complete = not reasons
     acc_class, acc_basis = account_class_evidence(account)
@@ -1070,6 +1173,7 @@ def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: 
         "accountClassEvidence": {"value": acc_class, "basis": acc_basis, "status": "NEDEMONSTRAT", "rule": ACCOUNT_CLASS_RULE},
         "leverage": {str(k): v for k, v in sorted(lev.items())}, "account": account, "assets": {str(k): v for k, v in assets.items()},
         "expectedMarginCaptured": bool(capture_margin), "expectedMarginStatus": {str(k): v for k, v in margin_status.items()},
+        "ladderCaptureStatusCounts": ladder_counts,
         "captureStats": stats, "reconnects": sess.reconnects, "readOnly": True, "orders": 0})
     summary = {"lane": LANE_TERMS, "complete": complete, "rosterCount": len(universe),
                "capturedCount": sum(1 for s in ids if statuses.get(s) == ST_CAPTURED),
@@ -1078,10 +1182,23 @@ def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: 
                "batchesSent": stats["batchesSent"], "reconnects": sess.reconnects,
                "expectedMarginCaptured": bool(capture_margin), "rosterReconciliationBasis": cov["basis"],
                "incompleteReasons": ",".join(reasons) or None}
+    reference_loaded = load_reference_roster() if reference is _LOAD else reference
     if complete:
         doc = build_public_terms(universe, rows, statuses, lev, assets, started, cov)
+        doc["ladderCaptureStatusCounts"] = ladder_counts  # counts only; values stay sealed
         return doc, summary
-    return build_public_incomplete(universe, statuses, lev, started, stats, sess.reconnects, cov, reasons), summary
+    if roster_reference_absent_eligible(reasons, cov, len(universe), reference_loaded):
+        try:
+            check_sealed_terms_tiers(json.loads((plain / "full_universe_terms.json").read_text(encoding="utf-8")), force=True)
+        except UniverseLeak:
+            pass
+        else:
+            doc = build_public_terms_roster_incomplete(universe, rows, statuses, lev, assets, started, cov)
+            doc["ladderCaptureStatusCounts"] = ladder_counts
+            return doc, summary
+    doc = build_public_incomplete(universe, statuses, lev, started, stats, sess.reconnects, cov, reasons)
+    doc["ladderCaptureStatusCounts"] = ladder_counts
+    return doc, summary
 
 
 # --------------------------------------------------------------------------- whole-tree guard
@@ -1089,7 +1206,8 @@ _TREE_ALLOW = tuple(re.compile(x) for x in (
     r"revision\.txt", r"SHA256SUMS", r"manifest\.json", r"collection-failed\.json",
     r"sealed/[A-Za-z0-9][A-Za-z0-9._+-]{0,200}\.sealed",
     r"public/public_symbol_universe_counts\.json", r"public/public_full_universe_terms\.json",
-    r"public/public_full_universe_terms_incomplete\.json", r"public/public_symbol_universe_counts_incomplete\.json"))
+    r"public/public_full_universe_terms_incomplete\.json", r"public/public_symbol_universe_counts_incomplete\.json",
+    r"public/public_full_universe_terms_roster_incomplete\.json"))
 _LANE_PUBLIC = {LANE_DISCOVERY: (PUBLIC_UNIVERSE_FILE, PUBLIC_UNIVERSE_INCOMPLETE_FILE),
                 LANE_TERMS: (PUBLIC_TERMS_FILE, PUBLIC_INCOMPLETE_FILE)}
 _MANIFEST_KEYS = {"sealed", "runId", "lane", "complete", "files", "summary"}
@@ -1174,7 +1292,12 @@ def check_tree(root: Path, forbidden_hashes=None) -> int:
         if receipt is not None and public:
             _fail("PUBLIC_WITH_FAILURE_RECEIPT")
         if manifest is not None:
-            want = _LANE_PUBLIC[manifest["lane"]][0 if manifest["complete"] else 1]
+            if manifest["lane"] == LANE_TERMS and not manifest["complete"] and set(public) == {PUBLIC_ROSTER_INCOMPLETE_FILE}:
+                want = PUBLIC_ROSTER_INCOMPLETE_FILE
+            else:
+                want = _LANE_PUBLIC[manifest["lane"]][0 if manifest["complete"] else 1]
+            if PUBLIC_ROSTER_INCOMPLETE_FILE in public and (manifest["complete"] or manifest["lane"] != LANE_TERMS):
+                _fail("ROSTER_INCOMPLETE_LABEL_ON_COMPLETE_MANIFEST")
             sm = manifest["summary"]
             if set(public) != {want} or sm.get("publicFile") != want or sm.get("complete") is not manifest["complete"] \
                     or sm.get("lane") != manifest["lane"] or sm.get("publicSha256") != col.sha256_file(public[want]):
@@ -1211,7 +1334,8 @@ def collect(args, *, broker_factory=None, seal_fn=None, clock=time.monotonic, wa
     if lane not in LANES:
         raise SystemExit("MXM_UNIVERSE_LANE_INVALID")
     _load_unified_plan(lane)
-    if os.environ.get("GITHUB_ACTIONS") == "true" and (args.no_seal or args.capture_expected_margin):
+    # D21: --capture-expected-margin is now a workflow input (default OFF) and a D3c profile; --no-seal stays refused in CI.
+    if os.environ.get("GITHUB_ACTIONS") == "true" and args.no_seal:
         raise SystemExit("MXM_UNIVERSE_OPTION_REFUSED_IN_CI")
     broker_factory = broker_factory or UniverseBroker
     seal_fn = seal_fn or col.seal_outputs
@@ -1234,18 +1358,24 @@ def collect(args, *, broker_factory=None, seal_fn=None, clock=time.monotonic, wa
             else:
                 doc, summary = run_full_terms(b, plain, capture_margin=bool(args.capture_expected_margin),
                                               deadline_s=args.deadline_s, clock=clock, wall_ms=wall_ms)
-                rel = PUBLIC_TERMS_FILE if summary["complete"] else PUBLIC_INCOMPLETE_FILE
+                if summary["complete"]:
+                    rel = PUBLIC_TERMS_FILE
+                elif isinstance(doc, dict) and doc.get("rosterStatus") == ROSTER_STATUS_REFERENCE_ABSENT:
+                    rel = PUBLIC_ROSTER_INCOMPLETE_FILE
+                else:
+                    rel = PUBLIC_INCOMPLETE_FILE
         finally:
             b.close()
         try:
             validate_public(rel, doc, forbidden)
         except UniverseLeak as exc:
             raise col.CollectionFailure("MXM_UNIVERSE_PUBLIC_GUARD:" + str(exc)) from None
-        if lane == LANE_TERMS and summary["complete"]:
+        if lane == LANE_TERMS and (summary["complete"] or rel == PUBLIC_ROSTER_INCOMPLETE_FILE):
             # m-10: tier presence for every referenced leverageId is verified on the SEALED payload (plaintext here,
             # before sealing); the clear document carries counts only.
             try:
-                check_sealed_terms_tiers(json.loads((plain / "full_universe_terms.json").read_text(encoding="utf-8")))
+                check_sealed_terms_tiers(json.loads((plain / "full_universe_terms.json").read_text(encoding="utf-8")),
+                                         force=rel == PUBLIC_ROSTER_INCOMPLETE_FILE)
             except UniverseLeak as exc:
                 raise col.CollectionFailure("MXM_UNIVERSE_SEALED_GUARD:" + str(exc)) from None
         from research.mxm_public_contract_terms import default_forbidden_hashes_path, record_forbidden_values

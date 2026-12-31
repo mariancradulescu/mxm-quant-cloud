@@ -137,7 +137,10 @@ class FakeBroker:
 
     def expected_margin(self, sid, vol):
         self.margin_calls += 1
-        return {"buyMargin": "12.34", "sellMargin": "12.34"}
+        vols = list(vol) if isinstance(vol, (list, tuple)) else [vol]
+        self.margin_volumes = getattr(self, "margin_volumes", [])
+        self.margin_volumes.append((sid, vols))
+        return [{"volume": v, "buyMargin": 1234, "sellMargin": 1234} for v in vols]
 
 
 def _wall(ms):
@@ -436,8 +439,12 @@ class FullTermsTests(unittest.TestCase):
         self.assertNotIn("12.34", json.dumps(doc))
         self.assertFalse(doc["oosDatedWitnessPublished"])
         sealed = json.loads((self.d / "full_universe_terms.json").read_text())
-        em = sealed["terms"]["1"]["expectedMarginAtMinVolumeOosDated"]
+        em = sealed["terms"]["1"]["expectedMarginLadderOosDated"]
         self.assertEqual(em["termsDating"], "OOS_DATED_TERMS")
+        self.assertEqual([pt["multiple"] for pt in em["points"]], [1, 2, 5, 10])
+        self.assertEqual(doc["ladderCaptureStatusCounts"], {"OK": 5339})
+        self.assertNotIn("buyMargin", json.dumps(doc))
+        self.assertNotIn("sellMargin", json.dumps(doc))
 
     def test_micro_and_min_units_flags_are_contract_unit_only(self):
         self.assertTrue(u.micro_contract(1, 100))
@@ -762,7 +769,7 @@ class DuplicateAndSurfaceTests(unittest.TestCase):
         for kind in ("id", "name"):
             b = FakeBroker(n=5339)
             light = b.light_symbols()
-            dup = dict(light[3]) if kind == "id" else dict(light[3], symbolId=99)
+            dup = dict(light[3]) if kind == "id" else dict(light[3], symbolId=990001)  # V12: name duplicate, id NOT already in the roster
             b.light_symbols = lambda light=light, dup=dup: light + [dup]
             with self.subTest(kind=kind, lane="D3c"), self.assertRaises(col.CollectionFailure) as cm:
                 u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
@@ -840,7 +847,7 @@ class CollectAndTreeTests(unittest.TestCase):
         return files
 
     def _collect(self, lane, broker, **kw):
-        out = self.tmp / ("out-" + lane)
+        out = self.tmp / ("out-" + lane + kw.pop("tag", ""))
         out.mkdir()
         (out / "revision.txt").write_text("a" * 40 + "\n")
         args = SimpleNamespace(lane=lane, recipient=str(self.tmp / "rcp"), out=str(out), no_seal=False,
@@ -916,7 +923,7 @@ class CollectAndTreeTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             u.collect(args, broker_factory=FakeBroker, seal_fn=self._seal)
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
-            for opt in ("no_seal", "capture_expected_margin"):
+            for opt in ("no_seal",):  # D21: the margin flag is a workflow input now; --no-seal stays refused
                 a = SimpleNamespace(**dict(vars(args), out=str(self.tmp / ("c" + opt)), **{opt: True}))
                 with self.subTest(opt=opt), self.assertRaises(SystemExit):
                     u.collect(a, broker_factory=FakeBroker, seal_fn=self._seal)
@@ -1104,7 +1111,11 @@ class WorkflowWiringTests(unittest.TestCase):
         s = uni[0]
         self.assertIn("D0_symbol_universe", s["if"])
         self.assertIn("D3c_full_universe_terms", s["if"])
-        self.assertNotIn("capture-expected-margin", self.wf_text)
+        # D21: wired as an input defaulting to OFF, plus the d3c_expected_margin profile.
+        self.assertIn("capture_expected_margin", self.wf_text)
+        self.assertIn("d3c_expected_margin", self.wf_text)
+        self.assertIn("--capture-expected-margin", s["run"])
+        self.assertIn('margin_args=()', s["run"])
         self.assertNotIn("--no-seal", s["run"])
         self.assertIn('unset MXM_PRIMARY_TOKEN MXM_MANUAL_VIEW_TOKEN', s["run"])
         legacy = next(x for x in steps if "run-resumable-collection" in str(x.get("run", "")))
@@ -1326,6 +1337,166 @@ class Followup1308Tests(unittest.TestCase):
             with self.assertRaises(u.UniverseLeak):
                 u.check_sealed_terms_tiers(bad)
         u.check_sealed_terms_tiers(dict(sealed, complete=False, leverage={}))
+
+
+# ----------------------------------------------------------------------------- DIRECTOR ask-d22ht4 / ask-6ufjz5
+class RosterIncompleteLabelTests(CollectAndTreeTests):
+    _seq = 0
+
+    def _absent(self, broker, lane=None):
+        RosterIncompleteLabelTests._seq += 1
+        with mock.patch.object(u, "load_reference_roster", lambda path=None: None):
+            return self._collect(lane or u.LANE_TERMS, broker, tag=str(RosterIncompleteLabelTests._seq))
+
+    def test_reference_absent_small_drift_publishes_labelled_table_not_valid(self):
+        rc, out = self._absent(FakeBroker(n=5345))
+        self.assertEqual(rc, 1)  # stays INCOMPLETE: never the VALID upload
+        self.assertFalse((out / u.PUBLIC_TERMS_FILE).exists())
+        self.assertFalse((out / u.PUBLIC_INCOMPLETE_FILE).exists())
+        doc = json.loads((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).read_text())
+        self.assertEqual(doc["rosterStatus"], "INCOMPLETE_ROSTER_REFERENCE_ABSENT")
+        self.assertIs(doc["complete"], False)
+        self.assertEqual(doc["incompleteReasons"], ["ROSTER_DRIFT_UNEXPLAINED"])
+        self.assertEqual(len(doc["symbols"]), 5345)
+        row = doc["symbols"][0]
+        for k in ("minVolumeUnits", "stepVolumeUnits", "maxVolume", "lotSize", "microContract", "minLotUnitsClass"):
+            self.assertIn(k, row)
+        for k in ("commission", "swapLong", "minCommission", "dynamicLeverageStatus"):
+            self.assertNotIn(k, row)
+        self.assertFalse(json.loads((out / "manifest.json").read_text())["complete"])
+        self.assertEqual(u.check_tree(out, self._hashes()), 0)
+
+    def test_second_reason_keeps_counts_only(self):
+        rc, out = self._absent(FakeBroker(n=5345, lev_fail=1))
+        self.assertEqual(rc, 1)
+        self.assertFalse((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).exists())
+        inc = json.loads((out / u.PUBLIC_INCOMPLETE_FILE).read_text())
+        self.assertNotIn("symbols", inc)
+        self.assertGreaterEqual(len(inc["incompleteReasons"]), 2)
+
+    def test_drift_above_53_keeps_counts_only(self):
+        rc, out = self._absent(FakeBroker(n=5339 + 54))
+        self.assertEqual(rc, 1)
+        self.assertFalse((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).exists())
+        self.assertTrue((out / u.PUBLIC_INCOMPLETE_FILE).exists())
+
+    def test_label_missing_or_other_reason_is_rejected_by_check_tree(self):
+        rc, out = self._absent(FakeBroker(n=5345))
+        p = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
+        doc = json.loads(p.read_text())
+        bad = dict(doc)
+        del bad["rosterStatus"]
+        p.write_text(json.dumps(bad))
+        self.assertEqual(u.check_tree(out, self._hashes()), 1)
+        rc, out = self._absent(FakeBroker(n=5345))
+        p = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
+        doc = json.loads(p.read_text())
+        doc["incompleteReasons"] = ["ROSTER_DRIFT_UNEXPLAINED", "ACCOUNT_CAPTURE_FAILED"]
+        p.write_text(json.dumps(doc))
+        self.assertEqual(u.check_tree(out, self._hashes()), 1)
+
+    def test_labelled_table_under_valid_file_name_is_rejected(self):
+        rc, out = self._absent(FakeBroker(n=5345))
+        src = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
+        (out / u.PUBLIC_TERMS_FILE).write_text(src.read_text())
+        src.unlink()
+        self.assertEqual(u.check_tree(out, self._hashes()), 1)
+
+    def test_workflow_uploads_labelled_table_under_distinct_name(self):
+        t = (ROOT / ".github" / "workflows" / "mxm-broker-readonly-collection.yml").read_text()
+        self.assertIn("name: mxm-broker-readonly-collection-roster-incomplete", t)
+        self.assertIn("hashFiles('broker-collection/public/public_full_universe_terms_roster_incomplete.json') != ''", t)
+        valid = t.split("D0/D3c upload VALID")[1].split("- name:")[0]
+        self.assertNotIn("roster-incomplete", valid)
+
+
+class MarginLadderTests(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="mxm-d21-"))
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def test_ladder_volumes_step_aligned_and_bounded(self):
+        self.assertEqual(u.margin_ladder_volumes(1000, 1000, 10**10), [(1, 1000), (2, 2000), (5, 5000), (10, 10000)])
+        self.assertEqual(u.margin_ladder_volumes(1000, 1000, 5000), [(1, 1000), (2, 2000), (5, 5000)])
+        self.assertEqual(u.margin_ladder_volumes(300, 200, 10**6), [(1, 300), (2, 500), (5, 1500), (10, 2900)])
+        self.assertEqual(u.margin_ladder_volumes(None, 1, 10), [])
+
+    def test_one_request_per_symbol_and_values_sealed(self):
+        b = FakeBroker(n=5339)
+        doc, s = u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: 0, capture_margin=True)
+        self.assertEqual(b.margin_calls, 5339)
+        self.assertTrue(all(len(v) == 4 for _, v in b.margin_volumes))
+        sealed = json.loads((self.d / "full_universe_terms.json").read_text())
+        self.assertIn("expectedMarginLadderOosDated", sealed["terms"]["1"])
+        self.assertNotIn("buyMargin", json.dumps(doc))
+        self.assertEqual(doc["ladderCaptureStatusCounts"], {"OK": 5339})
+
+    def test_budget_exhausted_marks_remaining_not_captured_without_exclusion(self):
+        b = FakeBroker(n=5339)
+        ticks = iter([0] * 6 + [10**9] * 20000)
+        doc, s = u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: next(ticks), capture_margin=True,
+                                  deadline_s=100)
+        counts = doc.get("ladderCaptureStatusCounts", {})
+        self.assertGreater(counts.get("MARGIN_NOT_CAPTURED", 0), 0)
+        self.assertNotIn("MARGIN_NOT_CAPTURED", json.dumps(doc.get("exclusions", [])))
+        self.assertLessEqual(doc.get("exclusionCount", 0), u.MAX_EXCLUDED_ABS)
+
+    def test_margin_off_counts_not_requested(self):
+        b = FakeBroker(n=5339)
+        doc, s = u.run_full_terms(b, self.d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        self.assertEqual(b.margin_calls, 0)
+        self.assertEqual(doc["ladderCaptureStatusCounts"], {"NOT_REQUESTED": 5339})
+
+
+class LotDiffTests(unittest.TestCase):
+    def test_identical_tables_have_zero_differences_and_change_is_finding(self):
+        from research import mxm_universe_lot_diff as ld
+        d = Path(tempfile.mkdtemp(prefix="mxm-lotdiff-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        b = FakeBroker(n=5339)
+        doc, _ = u.run_full_terms(b, d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        a = d / "a.json"
+        c = d / "b.json"
+        a.write_text(json.dumps(doc))
+        c.write_text(json.dumps(doc))
+        self.assertEqual(ld.main([str(a), str(c)]), 0)
+        doc2 = json.loads(json.dumps(doc))
+        doc2["symbols"][0]["lotSize"] = (doc2["symbols"][0]["lotSize"] or 0) + 1
+        c.write_text(json.dumps(doc2))
+        self.assertEqual(ld.main([str(a), str(c)]), 1)
+
+
+class BrokerEvidenceRuleTests(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix="mxm-evidence-"))
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def test_client_exception_is_internal_status_not_provider_no_details(self):
+        b = FakeBroker(n=5339)
+        orig = b.symbol_details_batch
+
+        def boom(ids):
+            if 4 in ids:
+                raise RuntimeError("client parse failure")
+            return orig(ids)
+        b.symbol_details_batch = boom
+        rows, statuses, stats = u.capture_symbol_details(u._Session(b, 0, None, lambda: 0), list(range(1, 5340)), _wall(T_OOS))
+        self.assertTrue(statuses[4].startswith("FAILED_"), statuses[4])
+        self.assertNotEqual(statuses[4], "PROVIDER_NO_DETAILS")
+        self.assertNotIn(statuses[4], u.EXCLUSION_STATUSES)
+
+    def test_successful_single_response_without_symbol_is_provider_no_details(self):
+        b = FakeBroker(n=5339, missing={7})
+        rows, statuses, stats = u.capture_symbol_details(u._Session(b, 0, None, lambda: 0), list(range(1, 5340)), _wall(T_OOS))
+        self.assertEqual(statuses[7], "PROVIDER_NO_DETAILS")
+
+
+class ExclusionBoundComponentTests(unittest.TestCase):
+    def test_captured_bound_is_independent_of_excluded_count(self):
+        # F04: captured < roster - 53 must trip the bound even when excluded itself is small (failed symbols present).
+        self.assertTrue(u.exclusions_above_threshold(5200, 10, 5339))
+        self.assertFalse(u.exclusions_above_threshold(5286, 10, 5339))
+        self.assertFalse(u.exclusions_above_threshold(5286, 53, 5339))
 
 
 if __name__ == "__main__":

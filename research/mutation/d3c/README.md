@@ -45,3 +45,12 @@ leaking into the public row or document). C25, C40, N06, N07, V03 and V09 were r
 
 Roster comparison (DIRECTOR ask-easj6u): `research/mxm_universe_roster_compare.py` and
 `.github/workflows/mxm-universe-roster-compare.yml`; mutants in `research/mutation/roster`.
+
+## Permanent collection rule (broker-evidence)
+
+A failure in our own job or code never proves the broker did not provide the data. `PROVIDER_NO_DETAILS` is set only
+when a successful single-id response does not contain the requested symbol. `CAPTURED_FIELDS_ABSENT` is set only when
+a successful response contains the symbol but a required field is unset. Timeouts, client exceptions, parse errors and
+rate limits map to `FAILED_*` (internal): they block completeness and are never counted as broker exclusions.
+`MARGIN_NOT_CAPTURED` is our own label, not a broker exclusion. Collect only periods and data the broker actually
+serves and that help the research; do not block on periods it no longer serves.
