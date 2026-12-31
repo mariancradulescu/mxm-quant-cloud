@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15577130162,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:2ee9bb669bcf98300c0e6f088819cd14fddb1dddc834e566db9f3a4d609b297f",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46822605965,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "9ba418f1040ea8824a4ad176d5d73a7cec51c43d",
+  "head_branch": "owner-hk50-original-packet-materialization",
+  "expires_at": "2027-01-01T06:12:27Z",
+  "downloaded_at": "2026-12-31T13:21:04Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15587001116,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:d060c3d7b2e995d4cc75203d081d5f961b9085f88bff8e059a34126776682bd6",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46845755674,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "44a4c4c98811251d286a3673ac4aa4dce145594a",
+  "head_branch": "owner-common-stage-frozen-equity",
+  "expires_at": "2027-01-01T08:56:04Z",
+  "downloaded_at": "2026-12-31T13:21:56Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15573249713,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:5753a2ec0bbb212a980fe662c858f430ff549267d1ac5e99f90789eeebdde7ce",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46817783068,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "6ff3904eb9e52cf7720302c2ac0ee74e287418d6",
+  "head_branch": "owner-hk50-usdhkd-covered-gap-settlement",
+  "expires_at": "2027-01-01T05:34:08Z",
+  "downloaded_at": "2026-12-31T13:20:59Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

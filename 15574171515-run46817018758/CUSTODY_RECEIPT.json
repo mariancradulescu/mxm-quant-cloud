@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15574171515,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:9c806e4a0214213740452924c3df3943a70472c41ee92ed018c505272e55353a",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46817018758,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "59e306dd9e2814a2165be90bd3cb4a5c68f54e1c",
+  "head_branch": "owner-earlier-funded-geometry-grid",
+  "expires_at": "2027-01-01T05:29:15Z",
+  "downloaded_at": "2026-12-31T13:20:49Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15588660517,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:e4c4b2c32e4f2b70405890212c133b912d65874f8de2ecab6a012c96802f660e",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46849487719,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "285838c050064987da014d4061817d8c71c489a7",
+  "head_branch": "owner-common-stage-equity-receipt-repair",
+  "expires_at": "2027-01-01T09:18:56Z",
+  "downloaded_at": "2026-12-31T13:22:09Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

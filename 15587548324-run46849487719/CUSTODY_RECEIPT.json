@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15587548324,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:0fe1b1a18a0df5614efbe92e1561268c30e6273c7cbf14feb043e71cb2d1d8c2",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46849487719,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "285838c050064987da014d4061817d8c71c489a7",
+  "head_branch": "owner-common-stage-equity-receipt-repair",
+  "expires_at": "2027-01-01T09:18:07Z",
+  "downloaded_at": "2026-12-31T13:22:08Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

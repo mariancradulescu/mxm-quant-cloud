@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15571061321,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:83784c2e3be5ad156ab20c7a91f3ba244ddf1df6eb5f1dbf159610746053704d",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46810378946,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "8697f66723e258073c5e7e08c07d0a68bd8e8b17",
+  "head_branch": "owner-covered-pair-and-rollover-restatement",
+  "expires_at": "2027-01-01T04:33:46Z",
+  "downloaded_at": "2026-12-31T13:20:27Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

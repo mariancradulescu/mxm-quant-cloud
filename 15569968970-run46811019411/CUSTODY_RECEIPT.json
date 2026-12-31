@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15569968970,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:66675142071807f2ee1d1c6ecbdaeee58a1517ed20fb92e2b5f749ca90c22103",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46811019411,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "3b0c73cd4b98c03d7a0778bd70b454206d044fbc",
+  "head_branch": "owner-observer-union-estate-recurrence",
+  "expires_at": "2027-01-01T04:37:48Z",
+  "downloaded_at": "2026-12-31T13:20:32Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

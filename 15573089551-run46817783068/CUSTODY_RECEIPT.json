@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15573089551,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:f90b57d497e60b334af2fe2fca0d9c946c1cab1010797bc6dc2d44184dfb4c01",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46817783068,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "6ff3904eb9e52cf7720302c2ac0ee74e287418d6",
+  "head_branch": "owner-hk50-usdhkd-covered-gap-settlement",
+  "expires_at": "2027-01-01T05:33:12Z",
+  "downloaded_at": "2026-12-31T13:20:57Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

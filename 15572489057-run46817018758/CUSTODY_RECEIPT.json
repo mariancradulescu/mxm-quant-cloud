@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15572489057,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:4025a101c3fd866aa3d174364f80fafbfd229c8a4859fe703ac51345c8dc76f4",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46817018758,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "59e306dd9e2814a2165be90bd3cb4a5c68f54e1c",
+  "head_branch": "owner-earlier-funded-geometry-grid",
+  "expires_at": "2027-01-01T05:28:01Z",
+  "downloaded_at": "2026-12-31T13:20:47Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15608455107,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:7e21d1f4da97800eb23c2589256db5029568d1c8034808c8dc8a37b33e5e558f",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46885725539,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "c8228d603c8d1a5a359aecc9f381cf7bd459a15c",
+  "head_branch": "owner-genetic-economic-utility",
+  "expires_at": "2027-01-01T12:57:17Z",
+  "downloaded_at": "2026-12-31T13:23:54Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

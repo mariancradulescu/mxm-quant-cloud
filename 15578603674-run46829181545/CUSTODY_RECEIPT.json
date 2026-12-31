@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15578603674,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:0680bede43074c2261c3508b1c88b012e9420c45e38bca6b6437f22f03b04a2e",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46829181545,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "3ad7f4d2544b8c71c98d2ea55a054ac29321ae23",
+  "head_branch": "owner-explicit-horizon-robust-repair",
+  "expires_at": "2027-01-01T07:04:12Z",
+  "downloaded_at": "2026-12-31T13:21:16Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

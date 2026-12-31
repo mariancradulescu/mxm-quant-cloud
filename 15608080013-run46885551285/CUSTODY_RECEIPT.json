@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15608080013,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:99a05ab996f3641ffa51907200986e73e5a25beb0b8fa3581ae9d853e7b1d352",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46885551285,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "c49252e25267a43dc21a42ec3852749855daf01a",
+  "head_branch": "owner-residual-market-time-valuation",
+  "expires_at": "2027-01-01T12:56:34Z",
+  "downloaded_at": "2026-12-31T13:23:50Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

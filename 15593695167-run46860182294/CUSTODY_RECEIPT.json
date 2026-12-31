@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15593695167,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:bc70135a32f0bed38e54f49d04b4a97bab5bd542151dae8decc4d1bba86b7685",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46860182294,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "03a7bcedafae5382a1854399ef0a417bb344d3cf",
+  "head_branch": "owner-common-stage-residual-targets",
+  "expires_at": "2027-01-01T10:21:35Z",
+  "downloaded_at": "2026-12-31T13:22:50Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15577885229,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:8b00576c39031b8ee8196abb17aeca455064eec332e159c01ab34c08c6b2f12d",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46824447283,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "3037cefd53b843d9d4391879bd9105d2cc11e49d",
+  "head_branch": "owner-family-conditioned-path-edge",
+  "expires_at": "2027-01-01T06:30:59Z",
+  "downloaded_at": "2026-12-31T13:21:11Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

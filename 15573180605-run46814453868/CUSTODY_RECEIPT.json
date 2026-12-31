@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15573180605,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:a41da739c2cfcf030cb488629c492064b5388f0d244a9c33878a1dd241d72b99",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46814453868,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "f75a64a8d15a024254fda2c7b7e508339000c184",
+  "head_branch": "owner-estate-funding-recurrence-attribution",
+  "expires_at": "2027-01-01T05:05:46Z",
+  "downloaded_at": "2026-12-31T13:20:38Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15607680420,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:b5b9c8e0d11be1580e199ad01ce486def5ae91de1f6c065b3f1fb1e7423c2a63",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46885551285,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "c49252e25267a43dc21a42ec3852749855daf01a",
+  "head_branch": "owner-residual-market-time-valuation",
+  "expires_at": "2027-01-01T12:57:26Z",
+  "downloaded_at": "2026-12-31T13:23:55Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

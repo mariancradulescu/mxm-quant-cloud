@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15569784804,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:4a4d69679f85e2636b6eb69173fdd8ee6acadffc8e2af89cd3addc83fca41add",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46810378946,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "8697f66723e258073c5e7e08c07d0a68bd8e8b17",
+  "head_branch": "owner-covered-pair-and-rollover-restatement",
+  "expires_at": "2027-01-01T04:32:53Z",
+  "downloaded_at": "2026-12-31T13:20:24Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15578349030,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:eb026265053aed199bde52d21726a0481a32a70e84bfe4ad641a4e952034e821",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46829181545,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "3ad7f4d2544b8c71c98d2ea55a054ac29321ae23",
+  "head_branch": "owner-explicit-horizon-robust-repair",
+  "expires_at": "2027-01-01T07:05:06Z",
+  "downloaded_at": "2026-12-31T13:21:18Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}
