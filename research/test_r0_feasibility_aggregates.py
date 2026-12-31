@@ -299,22 +299,89 @@ class EndToEnd(unittest.TestCase):
                 with self.assertRaises(SystemExit, msg=key):
                     r0.validate(bad)
             # whole-tree upload allowlist (same layout the workflow writes: revision.txt + sha256sum ./name)
-            def tree(extra: bool) -> Path:
-                t = td / ("tree-extra" if extra else "tree")
+            def tree(extra: bool, d: dict, name: str) -> Path:
+                t = td / name
                 t.mkdir()
-                r0.write_json(t / r0.AGG_NAME, doc)
-                r0.write_json(t / r0.RECEIPT_NAME, r0.receipt(doc, sha(t / r0.AGG_NAME)))
+                r0.write_json(t / r0.AGG_NAME, d)
+                r0.write_json(t / r0.RECEIPT_NAME, r0.receipt(d, sha(t / r0.AGG_NAME)))
                 (t / "revision.txt").write_text("a" * 40 + "\n")
                 if extra:
                     (t / "bars.csv").write_text("x\n")
                 names = sorted(p.name for p in t.iterdir())
                 (t / "SHA256SUMS").write_text("".join("%s  ./%s\n" % (sha(t / n), n) for n in names))
                 return t
-            self.assertEqual(r0.check_tree(tree(False)), 0)
-            t = tree(True)
-            with self.assertRaises(SystemExit):
+            # QUANT R-1: the synthetic fixture fails section 7 (38 symbols etc.), so check-tree must refuse it as VALID output.
+            self.assertFalse(doc["acceptance"]["pass"])
+            self.assertTrue(doc["usableForR0"])
+            t = tree(False, doc, "tree-not-accepted")
+            with self.assertRaises(SystemExit) as cm:
                 r0.check_tree(t)
+            self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_ACCEPTANCE_NOT_PASSED")
             self.assertFalse(t.exists())
+            # A run whose section 7 checks all pass (acceptance patched to all-true, recomputed consistently by the validator) is VALID.
+            real_acceptance = r0.acceptance
+            def all_pass(d):
+                a = real_acceptance(d)
+                return {**a, "checks": {k: True for k in a["checks"]}, "pass": True}
+            with unittest.mock.patch.object(r0, "acceptance", all_pass):
+                ok = copy.deepcopy(doc)
+                ok["acceptance"] = all_pass(ok)
+                self.assertEqual(r0.check_tree(tree(False, ok, "tree")), 0)
+                self.assertGreaterEqual(r0.dd_blocaj_core_check(ok), 1)
+                t = tree(True, ok, "tree-extra")
+                with self.assertRaises(SystemExit):
+                    r0.check_tree(t)
+                self.assertFalse(t.exists())
+                # usableForR0 == false (parity mismatch) => explicit refusal even when acceptance is (forced) true
+                bad = copy.deepcopy(ok)
+                bad["parityStatus"] = "MISMATCH"
+                bad["usableForR0"] = False
+                bad["usableForR0Reasons"] = ["PARITY_MISMATCH"]
+                bad["acceptance"] = all_pass(bad)
+                t = tree(False, bad, "tree-not-usable")
+                with self.assertRaises(SystemExit) as cm:
+                    r0.check_tree(t)
+                self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_NOT_USABLE_FOR_R0")
+                self.assertFalse(t.exists())
+                # ddBlocajCore incoherent with wclMinEur => explicit refusal
+                bad = copy.deepcopy(ok)
+                hits = []
+                stack = [bad]
+                while stack:
+                    node = stack.pop()
+                    if isinstance(node, dict):
+                        if isinstance(node.get("wclMinEur"), (int, float)):
+                            hits.append(node)
+                        stack.extend(node.values())
+                    elif isinstance(node, list):
+                        stack.extend(node)
+                self.assertTrue(hits)
+                hits[0]["ddBlocajCore"] = hits[0]["ddBlocajCore"] + 0.01
+                bad["acceptance"] = all_pass(bad)
+                t = tree(False, bad, "tree-dd-incoherent")
+                with self.assertRaises(SystemExit) as cm:
+                    r0.check_tree(t)
+                self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_DD_BLOCAJ_CORE_INCOHERENT")
+
+
+class WorkflowR1(unittest.TestCase):
+    """QUANT R-1: the R0 VALID artifact is uploaded only on job success; failure diagnostics have a FAILED-DIAGNOSTIC name."""
+    def test_valid_upload_success_only_and_failed_diagnostic_named(self):
+        y = (ROOT / ".github/workflows/mxm-custody-evaluation-and-research.yml").read_text()
+        steps = y.split("\n      - ")
+        valid = [s for s in steps if "profile == 'r0_feasibility_aggregates'" in s and "upload-artifact" in s and "name: mxm-unified-custody-evaluation" in s]
+        self.assertEqual(len(valid), 1)
+        cond = re.search(r"if: (.+)", valid[0]).group(1)
+        self.assertTrue(cond.startswith("success() && "), cond)
+        self.assertNotIn("always()", cond)
+        generic = [s for s in steps if "upload-artifact" in s and "name: mxm-unified-custody-evaluation" in s and s not in valid]
+        self.assertEqual(len(generic), 1)
+        self.assertIn("profile != 'r0_feasibility_aggregates'", generic[0])
+        diag = [s for s in steps if "upload-artifact" in s and "profile == 'r0_feasibility_aggregates'" in s and s not in valid]
+        self.assertEqual(len(diag), 1)
+        self.assertRegex(diag[0], r"if: failure\(\) && ")
+        self.assertIn("name: mxm-r0-feasibility-aggregates-FAILED-DIAGNOSTIC", diag[0])
+        self.assertNotIn("unified-custody-evaluation/", diag[0].split("path:")[1].splitlines()[0])
 
 
 class Suppression(unittest.TestCase):

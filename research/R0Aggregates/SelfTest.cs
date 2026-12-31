@@ -126,6 +126,9 @@ internal static class SelfTest
                      Math.Abs(w.Rs - Math.Log((double)rbars[k - 1].BidClose / (double)rbars[k].AskClose)) < 1e-15 && w.Rs < 0 && w.Rl < 0;
         }
         Check(okExec, "exec_returns_bid_ask_sides");
+        // 4d. spec M10: sessions ASIA [0,7) LONDON [7,12) OVERLAP [12,16) NY [16,21) ROLLOVER [21,24)
+        Check(Enumerable.Range(0, 24).All(h => R0Engine.SessionOf(h) == (h < 7 ? 0 : h < 12 ? 1 : h < 16 ? 2 : h < 21 ? 3 : 4)) &&
+              R0Engine.SessionOf(23) == 4 && R0Engine.SessionOf(21) == 4 && R0Engine.SessionOf(20) == 3 && R0Engine.Sessions[4] == "ROLLOVER", "sessions_rollover_21_24");
 
         // 5. OOS fail-closed and prefix excluded (prefix_rows_used stays 0)
         var e = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m);
@@ -206,6 +209,12 @@ internal static class SelfTest
         decimal? W(decimal g) => R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, g, 0.0001m, cqEu);
         var p99Hi = (decimal)(gbm.P99 / 100.0); var basisHi = (decimal)(gbm.WclBasis / 100.0);
         Check(W(p99Hi) is decimal w1 && W(basisHi) is decimal w2 && w1 - w2 == 0m && W(0.01m) == W(0.02m) && W(0.03m) > W(0.02m), "deviation2_raw_p99_diff_zero");
+        // 9b. spec M11: WCL slippage = max(tick, spread, MinAdverseSlippageFractionOfPrice * mid) (ContractTermsAuthority.cs:187-188).
+        //     At mid 1.1 the 0.00002*mid term (2.2e-5) dominates tick 1e-5 and a zero spread, so WCL(spread 0) == WCL(spread 2.2e-5);
+        //     spreads below it do not change WCL and a wide spread raises it (slippage is load-bearing in the Core WCL).
+        decimal? WS(decimal sp) => R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, 0.02m, sp, cqEu);
+        var slipFloor = ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * 1.1m;
+        Check(slipFloor == 0.000022m && WS(0m) is decimal ws0 && WS(slipFloor) == ws0 && WS(0.00001m) == ws0 && WS(0.001m) > ws0, "wcl_slippage_min_adverse_2e5_mid");
 
         // 10. QUANT M-2: DD_blocaj A2 = 0.28 - 2.5 * WCL_min / P through Core constants (independent literal oracle here)
         Check(R0Engine.DdBlocajCore(13.5m, 300m) == 0.28m - 2.5m * 13.5m / 300m && R0Engine.DdBlocajCore(33.6m, 300m) == 0m &&

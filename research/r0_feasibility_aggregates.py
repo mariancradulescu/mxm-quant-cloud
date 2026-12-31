@@ -659,6 +659,28 @@ def validate_file(path: Path) -> dict:
     return doc
 
 
+DD_BLOCAJ_TOL = 2e-6  # both values are published rounded (R6)
+
+
+def dd_blocaj_core_check(doc: dict) -> int:
+    """QUANT section 7 reserve: every dd block that publishes wclMinEur must publish a coherent ddBlocajCore = 0.28 - 2.5*wclMinEur/300."""
+    n = 0
+    stack = [doc]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, dict):
+            if "wclMinEur" in node:
+                wv, dv = node.get("wclMinEur"), node.get("ddBlocajCore")
+                if isinstance(wv, (int, float)) and not isinstance(wv, bool):
+                    if not isinstance(dv, (int, float)) or isinstance(dv, bool) or abs(dv - (0.28 - 2.5 * wv / 300.0)) > DD_BLOCAJ_TOL:
+                        raise SystemExit("MXM_R0_TREE_DD_BLOCAJ_CORE_INCOHERENT")
+                    n += 1
+            stack.extend(node.values())
+        elif isinstance(node, list):
+            stack.extend(node)
+    return n
+
+
 def check_tree(tree: Path) -> int:
     """Whole-tree allowlist; on ANY violation the whole tree is deleted (nothing can be uploaded) and we fail."""
     try:
@@ -686,6 +708,12 @@ def check_tree(tree: Path) -> int:
         rc = json.loads((tree / RECEIPT_NAME).read_text())
         if rc != receipt(doc, sha256_file(tree / AGG_NAME)):
             raise SystemExit("MXM_R0_TREE_RECEIPT_MISMATCH")
+        # QUANT R-1: a tree is uploadable as VALID only if the run is usable and section 7 acceptance passed.
+        if doc.get("usableForR0") is not True:
+            raise SystemExit("MXM_R0_TREE_NOT_USABLE_FOR_R0")
+        if (doc.get("acceptance") or {}).get("pass") is not True or rc.get("acceptancePass") is not True:
+            raise SystemExit("MXM_R0_TREE_ACCEPTANCE_NOT_PASSED")
+        dd_blocaj_core_check(doc)
         return 0
     except BaseException:
         shutil.rmtree(tree, ignore_errors=True)

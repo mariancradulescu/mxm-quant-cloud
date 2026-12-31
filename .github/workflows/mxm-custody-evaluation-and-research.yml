@@ -749,7 +749,13 @@ jobs:
           fi
           # R0: whole-tree upload allowlist + strict aggregate/receipt validation; anything else => nothing is uploaded (fail-closed).
           if python -c 'import json, os, sys; sys.exit(0 if json.loads(os.environ["MXM_RESEARCH_PLAN"]).get("profile") == "r0_feasibility_aggregates" else 1)'; then
-            python -m research.r0_feasibility_aggregates check-tree --dir evidence/unified-custody-evaluation || { rm -rf evidence/unified-custody-evaluation; status=1; }
+            # QUANT R-1: check-tree also rejects usableForR0 != true and acceptance.pass != true, so a failed run never leaves a VALID tree.
+            # Failure codes (no data) go to a separate artifact whose name says FAILED-DIAGNOSTIC.
+            python -m research.r0_feasibility_aggregates check-tree --dir evidence/unified-custody-evaluation 2> "$RUNNER_TEMP/r0-check-tree.err" || {
+              rm -rf evidence/unified-custody-evaluation; status=1
+              mkdir -p evidence/r0-FAILED-DIAGNOSTIC
+              { grep -o 'MXM_R0_[A-Z0-9_]*' "$RUNNER_TEMP/r0-check-tree.err" | head -5; echo "evaluateStatus=$status"; } > evidence/r0-FAILED-DIAGNOSTIC/check-tree-codes.txt
+            }
           fi
           exit "$status"
       - name: Seal protected ledgers when applicable
@@ -778,11 +784,26 @@ jobs:
             git rev-parse HEAD > evidence/unified-custody-evaluation/revision.txt
             (cd evidence/unified-custody-evaluation && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           fi
-      - if: always() && hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != ''
+      - if: always() && hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != '' && fromJSON(needs.technical.outputs.plan).profile != 'r0_feasibility_aggregates'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mxm-unified-custody-evaluation
           path: evidence/unified-custody-evaluation/
+          retention-days: 90
+      # R0 VALID output: uploaded ONLY when the whole job succeeded (QUANT R-1; same rule as #1308 m-7). Never if: always().
+      - name: Upload R0 VALID aggregates (job success only)
+        if: success() && fromJSON(needs.technical.outputs.plan).profile == 'r0_feasibility_aggregates' && hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-unified-custody-evaluation
+          path: evidence/unified-custody-evaluation/
+          retention-days: 90
+      - name: Upload R0 FAILED diagnostic (never valid output)
+        if: failure() && fromJSON(needs.technical.outputs.plan).profile == 'r0_feasibility_aggregates' && hashFiles('evidence/r0-FAILED-DIAGNOSTIC/check-tree-codes.txt') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-r0-feasibility-aggregates-FAILED-DIAGNOSTIC
+          path: evidence/r0-FAILED-DIAGNOSTIC/
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/unified-eval-private"
