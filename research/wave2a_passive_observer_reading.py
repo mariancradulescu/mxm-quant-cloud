@@ -254,13 +254,15 @@ FORBIDDEN_CHANGES = ("ALPHA", "MIN_NEFF", "GATE_NEFF_FIELD", "IC_REQ", "family /
 
 # Literal pin of the preregistration fingerprint, checked AT RUNTIME by gate_reading / rerun_decision / attempt_state / verify_artifact
 # (mismatch => MXM_WAVE2A_PREREGISTRATION_MISMATCH, run INVALID). Changing any preregistered constant OR any gate logic below changes it.
-PREREGISTRATION_SHA256_PINNED = "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d"
+PREREGISTRATION_SHA256_PINNED = "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174"
 ATTEMPT_LEDGER_PATH = "research/wave2a_dev_attempt_ledger.json"
 ATTEMPT_LEDGER_SCHEMA = "mxm.wave2a.dev-attempt-ledger.v1"
 LOGIC_FUNCTIONS = ("_phi", "ic_from_sums", "one_sided_p", "ic_lcb95", "holm", "_z", "expected_n_eff", "mde_ic", "power_one_sided", "mde_table",
                    "preregistration_sha256", "_logic_doc", "assert_preregistration", "gate_n_eff", "cell_p_value", "preregistered_family",
                    "kill_switch_reasons", "validate_telemetry", "pending_symbols_by_class", "_rows_and_rejections", "_strip_pending",
-                   "gate_reading", "classify_outcome", "rerun_decision", "load_attempt_ledger", "attempt_state", "verify_artifact")
+                   "gate_reading", "classify_outcome", "rerun_decision", "load_attempt_ledger", "attempt_state", "verify_artifact",
+                   "_median", "crypto_batch3_status", "_cell_summary",  # m-2 (audit 46f1a99f): IC_req median + ungated/pending summaries
+                   "ledger_history_attempts", "prior_run_index")  # m-1: non-initial-run detection
 
 
 def _logic_doc() -> dict[str, Any]:
@@ -281,13 +283,60 @@ def _logic_doc() -> dict[str, Any]:
     oos = re.search(r"^OOS_BOUNDARY_MS = .*$", tc, re.M)
     if not m or not oos:
         raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING")
+    wiring = program_cs_wave2a_wiring(here / "wave2eval" / "Program.cs")
+    jobs = workflow_wave2a_sources(here.parent / ".github" / "workflows")
     return {"functions": funcs, "trackCWave2aReading": hashlib.sha256(m.group(0).encode()).hexdigest(), "trackCOosBoundaryLine": oos.group(0),
             "nativeObserverCs": hashlib.sha256(cs).hexdigest(),
+            "programCsWave2aWiring": wiring, "workflowWave2aSources": jobs,
             "constants": {"icReconcileTol": IC_RECONCILE_TOL, "allowedRepairs": list(ALLOWED_REPAIRS), "forbiddenChanges": list(FORBIDDEN_CHANGES),
                           "artifactRequiredArms": list(ARTIFACT_REQUIRED_ARMS), "schema": SCHEMA, "summaryKey": SUMMARY_KEY, "configKey": CONFIG_KEY,
                           "mdePower": MDE_POWER, "devSession": {k: list(v) for k, v in DEV_SESSION_ASSUMPTION.items()},
                           "knownLimitations": list(KNOWN_LIMITATIONS), "attemptLedger": [ATTEMPT_LEDGER_PATH, ATTEMPT_LEDGER_SCHEMA],
                           "logicFunctions": list(LOGIC_FUNCTIONS)}}
+
+
+PROGRAM_CS_WIRING_CONTEXT = 2  # M-4: each Wave 2A wiring line in Program.cs is pinned with +-2 neighbouring lines
+PROGRAM_CS_WIRING_EXPECTED_SITES = 4  # SelfTest registration, Parse, OnH1Closed hook, Telemetry publication
+
+
+def program_cs_wave2a_wiring(path) -> list[str]:
+    """M-4: the observer wiring in research/wave2eval/Program.cs (the path that produces the measured data): every line mentioning
+    w2aObs / Wave2APassiveObserver / expWave2a / wave2a, with PROGRAM_CS_WIRING_CONTEXT lines on each side. Fail-closed if a site is missing."""
+    from pathlib import Path
+    try:
+        lines = Path(path).read_text(encoding="utf-8").split("\n")
+    except OSError:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING:Program.cs")
+    idx = [i for i, l in enumerate(lines) if any(k in l for k in ("w2aObs", "Wave2APassiveObserver", "expWave2a", "Wave2A:"))]  # NOT bare Wave2A: Wave2AntiChurnApmConfig
+    if len(idx) < PROGRAM_CS_WIRING_EXPECTED_SITES:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING:Program.cs wiring sites=%d" % len(idx))
+    keep = sorted({j for i in idx for j in range(max(0, i - PROGRAM_CS_WIRING_CONTEXT), min(len(lines), i + PROGRAM_CS_WIRING_CONTEXT + 1))})
+    return [lines[j] for j in keep]
+
+
+def workflow_wave2a_sources(wf_dir) -> dict[str, Any]:
+    """M-4: the CI guard step of verify.yml (build, selftest, cross-revision gating, observer tests) and every Wave 2A line of the
+    custody research workflow (dispatch input, plan flag, native CLI flag). Fail-closed if missing."""
+    import hashlib
+    from pathlib import Path
+    wf_dir = Path(wf_dir)
+    try:
+        v = wf_dir.joinpath("verify.yml").read_text(encoding="utf-8").split("\n")
+        c = wf_dir.joinpath("mxm-custody-evaluation-and-research.yml").read_text(encoding="utf-8").split("\n")
+    except OSError:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING:workflow")
+    starts = [i for i, l in enumerate(v) if l.startswith("      - name: Wave 2A passive observer guards")]
+    if len(starts) != 1:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING:verify.yml Wave 2A step")
+    i = starts[0]
+    j = i + 1
+    while j < len(v) and not v[j].startswith("      - "):
+        j += 1
+    custody = [l for l in c if "wave2a" in l.lower()]
+    if not custody:
+        raise SystemExit("MXM_WAVE2A_PREREGISTRATION_SOURCE_MISSING:custody workflow Wave 2A lines")
+    return {"verifyWave2aGuardStep": hashlib.sha256("\n".join(v[i:j]).encode()).hexdigest(),
+            "custodyWave2aLines": hashlib.sha256("\n".join(custody).encode()).hexdigest()}
 
 
 def assert_preregistration() -> str:
@@ -562,7 +611,9 @@ def rerun_decision(attempt: int, invalid_code: str, documented_technical_cause: 
 
 
 def load_attempt_ledger(path: str | None = None) -> dict[str, Any]:
-    """The committed Dev attempt ledger (one entry appended by a reviewed PR after EVERY Wave 2A Dev run, valid or not)."""
+    """The committed Dev attempt ledger (one entry appended by a reviewed PR after EVERY Wave 2A Dev run, valid or not).
+    m-1: an EMPTY ledger is accepted only for the initial run; if the ledger ever held attempts in git history, or a previous Wave 2A Dev
+    dispatch exists, the empty ledger means a run was not recorded (or was erased) => FAIL."""
     import json
     from pathlib import Path
     f = Path(path) if path else Path(__file__).resolve().parent.parent / ATTEMPT_LEDGER_PATH
@@ -570,6 +621,139 @@ def load_attempt_ledger(path: str | None = None) -> dict[str, Any]:
         doc = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_MISSING")
+    if isinstance(doc, dict) and doc.get("attempts") == []:
+        if ledger_history_attempts(f):
+            raise SystemExit("MXM_WAVE2A_EMPTY_LEDGER_ON_NON_INITIAL_RUN:LEDGER_HISTORY_HAD_ATTEMPTS")
+        prior = prior_run_index(f)
+        if prior:
+            raise SystemExit("MXM_WAVE2A_EMPTY_LEDGER_ON_NON_INITIAL_RUN:PRIOR_WAVE2A_DEV_RUNS=" + ",".join(prior))
+    return doc
+
+
+def ledger_history_attempts(f) -> bool:
+    """True iff any git version of the ledger file reachable from HEAD (full history, or the depth-2 CI checkout) has non-empty attempts."""
+    import json
+    import subprocess
+    from pathlib import Path
+    f = Path(f).resolve()
+    try:
+        top = subprocess.run(["git", "-C", str(f.parent), "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=60)
+        if top.returncode != 0:
+            return False  # not a git checkout: history unavailable (the Actions run index below is the second witness)
+        root = Path(top.stdout.strip())
+        rel = f.relative_to(root).as_posix()
+        revs = subprocess.run(["git", "-C", str(root), "log", "--format=%H", "HEAD", "--", rel], capture_output=True, text=True, timeout=120)
+        for h in revs.stdout.split():
+            b = subprocess.run(["git", "-C", str(root), "show", h + ":" + rel], capture_output=True, text=True, timeout=60)
+            if b.returncode != 0:
+                continue
+            try:
+                d = json.loads(b.stdout)
+            except ValueError:
+                return True  # unreadable historical ledger: fail closed
+            if isinstance(d, dict) and d.get("attempts"):
+                return True
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    return False
+
+
+PRIOR_RUN_INDEX_PATH = "research/wave2a_prior_dev_runs_index.json"
+PRIOR_RUN_INDEX_SCHEMA = "mxm.wave2a.prior-dev-runs-index.v1"
+PRIOR_RUN_INDEX_MAX_AGE_S = 6 * 3600
+
+
+def prior_run_index(ledger_file) -> list[str]:
+    """m-1: prior Wave 2A Dev runs witnessed OUTSIDE the ledger. The custody workflow writes PRIOR_RUN_INDEX_PATH in a step WITH
+    network + actions:read BEFORE the isolated evaluation (which runs with env -i and no network); the reading requires it whenever
+    MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX=1 (set by that workflow). Missing / malformed / stale / written for another commit => FAIL."""
+    import json
+    import os
+    import time
+    from pathlib import Path
+    f = Path(ledger_file).resolve().parent / Path(PRIOR_RUN_INDEX_PATH).name
+    required = os.environ.get("MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX") == "1"
+    if not f.is_file():
+        if required:
+            raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_MISSING")
+        return []
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_INVALID")
+    if not isinstance(d, dict) or d.get("schema") != PRIOR_RUN_INDEX_SCHEMA or d.get("complete") is not True \
+            or not isinstance(d.get("priorWave2aDevRunIds"), list) or type(d.get("generatedAtUnix")) not in (int, float):
+        raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_INVALID")
+    if abs(time.time() - float(d["generatedAtUnix"])) > PRIOR_RUN_INDEX_MAX_AGE_S:
+        raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_STALE")
+    sha = os.environ.get("GITHUB_SHA", "")
+    if not sha:  # the isolated evaluation runs with env -i: use the checkout revision
+        import subprocess
+        try:
+            sha = subprocess.run(["git", "-C", str(f.parent), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            sha = ""
+    if required and (not sha or d.get("headSha") != sha):
+        raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_REVISION_MISMATCH")
+    return [str(x) for x in d["priorWave2aDevRunIds"]]
+
+
+def build_prior_run_index(out_path: str) -> dict[str, Any]:
+    """Network step (custody workflow, before isolation): lists workflow_dispatch runs of the custody research workflow, keeps those
+    whose commit contains the Wave 2A dispatch input and whose log shows the Wave 2A plan flag enabled, excluding the current run.
+    Any API failure => non-zero exit (fail closed)."""
+    import base64
+    import io
+    import json
+    import os
+    import time
+    import urllib.error
+    import urllib.request
+    import zipfile
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
+    cur = os.environ.get("GITHUB_RUN_ID", "")
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    if not repo or not token:
+        raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_UNAVAILABLE:token")
+
+    def get(url: str) -> bytes:
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+                                                   "X-GitHub-Api-Version": "2022-11-28"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.read()
+    prior, checked, page = [], 0, 1
+    wf_cache: dict[str, bool] = {}
+    while True:
+        runs = json.loads(get(api + "/repos/" + repo + "/actions/workflows/mxm-custody-evaluation-and-research.yml/runs?event=workflow_dispatch&per_page=100&page=" + str(page)))
+        batch = runs.get("workflow_runs") or []
+        for run in batch:
+            rid = str(run.get("id"))
+            if rid == cur or run.get("status") != "completed":
+                continue
+            hs = str(run.get("head_sha"))
+            if hs not in wf_cache:
+                try:
+                    wf = json.loads(get(api + "/repos/" + repo + "/contents/.github/workflows/mxm-custody-evaluation-and-research.yml?ref=" + hs))
+                    wf_cache[hs] = b"exp_wave2a_passive_observer" in base64.b64decode(wf.get("content", ""))
+                except urllib.error.HTTPError as e:
+                    if e.code != 404:
+                        raise
+                    wf_cache[hs] = False  # commit predates the Wave 2A input: cannot be a Wave 2A Dev run
+            if not wf_cache[hs]:
+                continue
+            checked += 1
+            z = zipfile.ZipFile(io.BytesIO(get(api + "/repos/" + repo + "/actions/runs/" + rid + "/logs")))
+            txt = "\n".join(z.read(n).decode("utf-8", "replace") for n in z.namelist())
+            if '"expWave2aPassiveObserver":true' in txt or '"expWave2aPassiveObserver": true' in txt:
+                prior.append(rid)
+        if len(batch) < 100:
+            break
+        page += 1
+    doc = {"schema": PRIOR_RUN_INDEX_SCHEMA, "complete": True, "generatedAtUnix": int(time.time()), "headSha": os.environ.get("GITHUB_SHA", ""),
+           "currentRunId": cur, "runsCheckedWithWave2aInput": checked, "priorWave2aDevRunIds": prior}
+    from pathlib import Path
+    Path(out_path).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return doc
 
 
@@ -585,14 +769,28 @@ def attempt_state(ledger: dict[str, Any], prereg_sha: str) -> dict[str, Any]:
     if not isinstance(ledger, dict) or ledger.get("schema") != ATTEMPT_LEDGER_SCHEMA or not isinstance(ledger.get("attempts"), list) \
             or not isinstance(ledger.get("amendments"), list):
         raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
-    amended = {(a.get("fromSha256"), a.get("toSha256")) for a in ledger["amendments"] if a.get("label") == "AMENDMENT" and a.get("rationale")}
+    # m-1: an AMENDMENT is valid only if it is labelled, justified, has a sha256 fromSha256 and its toSha256 IS the current pinned
+    # preregistration; and it must cover a preregistration that actually has recorded attempts (no amendment "from nothing").
+    amended = set()
+    recorded_shas = {a.get("preregistrationSha256") for a in ledger["attempts"] if isinstance(a, dict)}
+    for am in ledger["amendments"]:
+        if not isinstance(am, dict) or am.get("label") != "AMENDMENT" or not str(am.get("rationale") or "").strip():
+            raise SystemExit("MXM_WAVE2A_AMENDMENT_INVALID")
+        frm, to = am.get("fromSha256"), am.get("toSha256")
+        if not (isinstance(frm, str) and len(frm) == 64 and all(ch in "0123456789abcdef" for ch in frm)) or frm == prereg_sha:
+            raise SystemExit("MXM_WAVE2A_AMENDMENT_INVALID")
+        if to != prereg_sha:  # the amendment must target the CURRENT preregistration (attempt_state requires prereg_sha == pin)
+            raise SystemExit("MXM_WAVE2A_AMENDMENT_TARGET_MISMATCH")
+        if frm not in recorded_shas:
+            raise SystemExit("MXM_WAVE2A_AMENDMENT_WITHOUT_PRIOR_ATTEMPT")
+        amended.add(frm)
     prior = []
     for a in ledger["attempts"]:
         if not isinstance(a, dict) or not str(a.get("runId") or "").strip() or a.get("outcomeCode") not in ("A", "B", "INCONCLUSIVE", "D"):
             raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
         if a.get("preregistrationSha256") == prereg_sha:
             prior.append(a)
-        elif not any(f == a.get("preregistrationSha256") for f, _ in amended):
+        elif a.get("preregistrationSha256") not in amended:
             raise SystemExit("MXM_WAVE2A_UNDECLARED_PREREGISTRATION_CHANGE")
     if [a.get("attempt") for a in prior] != list(range(1, len(prior) + 1)):
         raise SystemExit("MXM_WAVE2A_ATTEMPT_LEDGER_SCHEMA")
@@ -672,8 +870,12 @@ if __name__ == "__main__":
     import argparse
     import json as _json
     ap = argparse.ArgumentParser(description="Wave 2A P7.4 artefact verification (local, read-only; sealed/ never opened)")
-    ap.add_argument("command", choices=["verify-artifact"])
-    ap.add_argument("dir")
-    ap.add_argument("--revision", required=True)
+    ap.add_argument("command", choices=["verify-artifact", "prior-run-index"])
+    ap.add_argument("--out", default=PRIOR_RUN_INDEX_PATH)
+    ap.add_argument("dir", nargs="?")
+    ap.add_argument("--revision", required=False)
     a = ap.parse_args()
-    print(_json.dumps(verify_artifact(a.dir, a.revision), indent=1, sort_keys=True))
+    if a.command == "prior-run-index":
+        print(_json.dumps(build_prior_run_index(a.out), indent=1, sort_keys=True))
+    else:
+        print(_json.dumps(verify_artifact(a.dir, a.revision), indent=1, sort_keys=True))

@@ -577,9 +577,9 @@ internal sealed class Wave2APassiveMultiEngineObserver
         for (var i = 0; i < 40; i++)
         {
             xs.Record(EOnlineRls, "SYA", "IndexCfd", 4, t0 + i * Hour, 100d + i, (i % 2 == 0) ? 0.3d : -0.2d, 40d, 1d);
-            xs.Record(EOnlineRls, "SYB", "IndexCfd", 4, t0 + i * Hour, 200d + i, (i % 3 == 0) ? 0.1d : -0.4d, 40d, 1d);
+            xs.Record(EOnlineRls, "BYB", "IndexCfd", 4, t0 + i * Hour, 200d + i, (i % 3 == 0) ? 0.1d : -0.4d, 40d, 1d);
         }
-        for (var i = 1; i <= 48; i++) { xs.ResolveAt("SYA", t0 + i * Hour, 100d + 0.5d * i); xs.ResolveAt("SYB", t0 + i * Hour, 200d - 0.25d * i); }
+        for (var i = 1; i <= 48; i++) { xs.ResolveAt("SYA", t0 + i * Hour, 100d + 0.5d * i); xs.ResolveAt("BYB", t0 + i * Hour, 200d - 0.25d * i); }
         var xss = xs._cells[(EOnlineRls, "IndexCfd", 4)].Seg["ALL"];
         check(xss.NonOverlap.N == 20 && xss.Blocks.Count == 10 && xss.Blocks.Count < xss.NonOverlap.N, "WAVE2A_TIME_BLOCKS_CROSS_SYMBOL_2SYM_20_TO_10");
         var ov1 = new Wave2APassiveMultiEngineObserver(0L);
@@ -647,10 +647,18 @@ internal sealed class Wave2APassiveMultiEngineObserver
         // m-N6: a connected engine with zero recorded predictions (others recorded) => INVALID, never a silent IC = 0
         var silent = new Wave2APassiveMultiEngineObserver(0L);
         silent.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
-        foreach (var e2 in Engines) silent._engine[e2].Recorded = e2 == EPistaBB1 ? 0 : 1;
-        var ts = silent.Telemetry(t0);
-        check(ts["runValid"] is false && ts["invalidReasons"] is List<string> lsz && lsz.Count == 1 && lsz[0] == "ENGINE_ZERO_PREDICTIONS:" + EPistaBB1,
-              "WAVE2A_ENGINE_ZERO_PREDICTIONS_INVALIDATES_RUN");
+        // m-N6 + audit 46f1a99f m-4 (AZ2): EACH connected engine silent for the whole run (every engine in turn, not only EPistaBB1) => INVALID
+        var silentAll = true;
+        foreach (var es in Engines)
+        {
+            var silentObs = new Wave2APassiveMultiEngineObserver(0L);
+            silentObs.Record(EMhTsr, "SYN", "FxMajor", 1, t0, 100d, 0.5d, 50d, 2d);
+            foreach (var e2 in Engines) silentObs._engine[e2].Recorded = e2 == es ? 0 : 1;
+            var ts = silentObs.Telemetry(t0);
+            silentAll &= ts["runValid"] is false && ts["invalidReasons"] is List<string> lsz && lsz.Count == 1 && lsz[0] == "ENGINE_ZERO_PREDICTIONS:" + es;
+        }
+        check(silentAll, "WAVE2A_ENGINE_ZERO_PREDICTIONS_INVALIDATES_RUN");
+        check(Engines.Length == 10 && Engines.Contains(EMhTsr), "WAVE2A_SILENT_ENGINE_CHECK_COVERS_ALL_10_ENGINES");
 
         var (digA, nA) = HookDigest(perturbAfterStep: 400, perturb: false);
         var (digB, nB) = HookDigest(perturbAfterStep: 400, perturb: true);

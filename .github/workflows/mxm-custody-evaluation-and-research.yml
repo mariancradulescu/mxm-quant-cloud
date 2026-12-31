@@ -539,6 +539,14 @@ jobs:
           elif profile == "evidence_frontier":
               subprocess.run([sys.executable, "-m", "research.owner_evidence_feasibility_priority", "check"], check=True)
           PY
+      - name: Wave 2A prior Dev run index (m-1, audit pr1301@46f1a99f; network + actions read; before isolated evaluation)
+        env:
+          MXM_RESEARCH_PLAN: ${{ needs.technical.outputs.plan }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python -c 'import json, os, sys; sys.exit(0 if json.loads(os.environ["MXM_RESEARCH_PLAN"]).get("expWave2aPassiveObserver") is True else 1)'; then
+            python -m research.wave2a_passive_observer_reading prior-run-index --out research/wave2a_prior_dev_runs_index.json
+          fi
       - name: Evaluate inside isolated network namespace (no network, no credentials)
         env:
           MXM_RESEARCH_PLAN: ${{ needs.technical.outputs.plan }}
@@ -546,7 +554,7 @@ jobs:
           status=0
           ulimit -c 0
           parent_net=$(readlink /proc/self/ns/net)
-          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-}" TMPDIR="$RUNNER_TEMP" MXM_RESEARCH_PLAN="$MXM_RESEARCH_PLAN" MXM_WAVE2_PLAN="$MXM_RESEARCH_PLAN" PARENT_NET="$parent_net" python - <<'PY' || status=$?
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" DOTNET_ROOT="${DOTNET_ROOT:-}" TMPDIR="$RUNNER_TEMP" MXM_RESEARCH_PLAN="$MXM_RESEARCH_PLAN" MXM_WAVE2_PLAN="$MXM_RESEARCH_PLAN" PARENT_NET="$parent_net" MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX=1 python - <<'PY' || status=$?
           import json, os, socket, subprocess, sys
           from pathlib import Path
 

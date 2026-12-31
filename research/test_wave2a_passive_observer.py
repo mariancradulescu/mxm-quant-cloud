@@ -579,8 +579,9 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
         real = R.crypto_batch3_status
         def leaky(tt):
             d = real(tt); d["SOLUSD"]["fundabilityDeclarable"] = True; return d
-        with mock.patch.object(R, "crypto_batch3_status", leaky):
-            self.assertIs(R.gate_reading(t)["pendingBrokerCollection"]["noCellDeclaredFundableWhilePending"], False)
+        with mock.patch.object(R, "crypto_batch3_status", leaky):  # m-2: the helper is now pinned, so re-pin inside the patch only
+            with mock.patch.object(R, "PREREGISTRATION_SHA256_PINNED", R.preregistration_sha256()):
+              self.assertIs(R.gate_reading(t)["pendingBrokerCollection"]["noCellDeclaredFundableWhilePending"], False)
         strong = self._cell("MHTSR", "FxMajor", 24, 0.25, 0.25, 0.25)
         def strip_adds(tt):
             u = dict(tt); u["cells"] = list(tt["cells"]) + [strong]; return u
@@ -655,8 +656,8 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
             R.rerun_decision(0, "MXM_WAVE2A_ARM_MISSING", "doc")
 
     def test_preregistration_fingerprint_pinned(self):
-        self.assertEqual(R.preregistration_sha256(), "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d")
-        self.assertEqual(R.PREREGISTRATION_SHA256_PINNED, "d5b4995a2f84631b11720dda060f602880c0f8251e5721d2eb4f7577232df52d")
+        self.assertEqual(R.preregistration_sha256(), "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174")
+        self.assertEqual(R.PREREGISTRATION_SHA256_PINNED, "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174")
         self.assertEqual(R.PRIMARY_ARM, "W2A_observer_UX")
         self.assertEqual(R.FAMILY_SIZE, 126)
         self.assertEqual(R.GATE_NEFF_FIELD, "nTimeBlocksNonOverlap")
@@ -928,6 +929,222 @@ class Wave2APreDevConditions(unittest.TestCase):
         self.assertFalse(o["confirmsRc2"])
         self.assertIn("does NOT confirm RC-2", o["interpretation"])
         self.assertNotIn("C", o["rule"])
+
+
+class Wave2AAudit46f1a99f(unittest.TestCase):
+    """Internal audit pr1301@46f1a99f: M-4 (pin + CI gating cover the Program.cs wiring and the workflow jobs), m-2 (helpers in the pin),
+    m-1 (AMENDMENT toSha256 validated; empty ledger on a non-initial run fails)."""
+
+    def _copy(self, td):
+        import shutil
+        root = Path(td) / "repo"
+        (root / "research" / "wave2eval").mkdir(parents=True)
+        (root / ".github" / "workflows").mkdir(parents=True)
+        for rel in ("research/wave2a_passive_observer_reading.py", "research/track_c_dev_exp_q1_attribution.py",
+                    "research/wave2eval/Wave2APassiveObserver.cs", "research/wave2eval/Program.cs",
+                    ".github/workflows/verify.yml", ".github/workflows/mxm-custody-evaluation-and-research.yml"):
+            shutil.copy(ROOT / rel, root / rel)
+        return root
+
+    def _fp_in(self, root):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("w2a_reading_copy", root / "research" / "wave2a_passive_observer_reading.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.preregistration_sha256()
+
+    def _mutate(self, rel, old, new):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy(td)
+            base = self._fp_in(root)
+            f = root / rel
+            s = f.read_text(encoding="utf-8")
+            self.assertEqual(s.count(old), 1, (rel, old))
+            f.write_text(s.replace(old, new), encoding="utf-8")
+            return base, self._fp_in(root)
+
+    def test_m4_program_cs_wiring_is_pinned(self):
+        # W5: a change ONLY in the Program.cs wiring changes the fingerprint (each of the 3 wiring sites + the +-2 context)
+        self.assertEqual(R.preregistration_sha256(), R.PREREGISTRATION_SHA256_PINNED)
+        for old, new in (
+            ("w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms);",
+             "w2aObs.OnH1Closed(closeTime, rlsBatch, signals, new Dictionary<string, List<M5Bar>>(StringComparer.Ordinal), terms);"),
+            ("var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs);", "var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs + 1);"),
+            ('if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs);',
+             'if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs + 1);'),
+        ):
+            base, got = self._mutate("research/wave2eval/Program.cs", old, new)
+            self.assertEqual(base, R.PREREGISTRATION_SHA256_PINNED)
+            self.assertNotEqual(got, base, old)
+        doc = R._logic_doc()
+        wiring = doc["programCsWave2aWiring"]
+        for frag in ("var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs);", "w2aObs.OnH1Closed(closeTime, rlsBatch, signals,",
+                     'summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs);'):
+            self.assertTrue(any(frag in l for l in wiring), frag)
+        self.assertFalse(any("Wave2AntiChurn" in l for l in wiring))
+
+    def test_m4_program_cs_wiring_mutant_fails_runtime_pin(self):
+        # the mutated copy's fingerprint differs => the literal pin check fails closed (MXM_WAVE2A_PREREGISTRATION_MISMATCH)
+        import tempfile, shutil, subprocess
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy(td)
+            f = root / "research" / "wave2eval" / "Program.cs"
+            s = f.read_text(encoding="utf-8")
+            f.write_text(s.replace("w2aObs.OnH1Closed(closeTime, rlsBatch, signals,", "w2aObs.OnH1Closed(closeTime, rlsBatch, signals.Take(0).ToList(),"), encoding="utf-8")
+            code = ("import importlib.util,sys\n"
+                    "spec=importlib.util.spec_from_file_location('m', sys.argv[1])\n"
+                    "m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+                    "m.assert_preregistration()\n")
+            p = subprocess.run([sys.executable, "-c", code, str(root / "research" / "wave2a_passive_observer_reading.py")], capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn("MXM_WAVE2A_PREREGISTRATION_MISMATCH", p.stderr)
+
+    def test_m4_workflow_jobs_are_pinned(self):
+        base, got = self._mutate(".github/workflows/verify.yml", "export MXM_WAVE2A_CROSS_REVISION=0",
+                                 "export MXM_WAVE2A_CROSS_REVISION=1")
+        # the gating assignment lives in the Wave 2A guard step: changing it changes the pin
+        self.assertNotEqual(got, base)
+        base, got = self._mutate(".github/workflows/mxm-custody-evaluation-and-research.yml",
+                                 'plan["expWave2aPassiveObserver"] = True',
+                                 'plan["expWave2aPassiveObserver"] = False')
+        self.assertNotEqual(got, base)
+        vy = (ROOT / ".github" / "workflows" / "verify.yml").read_text()
+        gate = [l for l in vy.splitlines() if "git diff --quiet HEAD^1 HEAD --" in l and "Wave2APassiveObserver.cs" in l]
+        self.assertEqual(len(gate), 1)
+        for rel in ("research/wave2eval/Program.cs", "research/track_c_dev_exp_q1_attribution.py", "research/wave2a_dev_attempt_ledger.json",
+                    ".github/workflows/verify.yml", ".github/workflows/mxm-custody-evaluation-and-research.yml",
+                    "research/wave2a_passive_observer_reading.py"):
+            self.assertIn(rel, gate[0])
+
+    def test_m2_helpers_are_pinned(self):
+        for name in ("_median", "crypto_batch3_status", "_cell_summary"):
+            self.assertIn(name, R.LOGIC_FUNCTIONS)
+        for rel, old, new in (
+            ("research/wave2a_passive_observer_reading.py", "return s[(n - 1) // 2] if n % 2 else 0.5 * (s[n // 2 - 1] + s[n // 2])",
+             "return s[n // 2]"),
+            ("research/wave2a_passive_observer_reading.py", '"fundabilityDeclarable": False,\n                "collection"', '"fundabilityDeclarable": True,\n                "collection"'),
+            ("research/wave2a_passive_observer_reading.py", '"reason": reason, "nOverlapping": a.get("nOverlapping")', '"reason": reason, "nOverlapping": None'),
+        ):
+            base, got = self._mutate(rel, old, new)
+            self.assertEqual(base, R.PREREGISTRATION_SHA256_PINNED)
+            self.assertNotEqual(got, base, old)
+
+    def _ledger(self, attempts=(), amendments=()):
+        return {"schema": R.ATTEMPT_LEDGER_SCHEMA, "attempts": list(attempts), "amendments": list(amendments)}
+
+    def test_m1_amendment_tosha_validated(self):
+        sha = R.PREREGISTRATION_SHA256_PINNED
+        old = "f" * 64
+        d1 = {"attempt": 1, "runId": "111", "preregistrationSha256": old, "outcomeCode": "INCONCLUSIVE"}
+        ok = self._ledger([d1], [{"label": "AMENDMENT", "fromSha256": old, "toSha256": sha, "rationale": "explicit, reviewed"}])
+        self.assertEqual(R.attempt_state(ok, sha)["attempt"], 1)
+        for to in ("junk", "e" * 64, old, None, sha.upper()):
+            led = self._ledger([d1], [{"label": "AMENDMENT", "fromSha256": old, "toSha256": to, "rationale": "arbitrary"}])
+            with self.assertRaises(SystemExit) as e:
+                R.attempt_state(led, sha)
+            self.assertEqual(str(e.exception), "MXM_WAVE2A_AMENDMENT_TARGET_MISMATCH", to)
+        # L9 wash: VALID result under the old sha + arbitrary amendment + attempts kept => still FAIL
+        led = self._ledger([d1], [{"label": "AMENDMENT", "fromSha256": old, "toSha256": "junk", "rationale": "wash"}])
+        with self.assertRaises(SystemExit):
+            R.attempt_state(led, sha)
+        # amendment from nothing (prior attempts erased) => FAIL
+        led = self._ledger([], [{"label": "AMENDMENT", "fromSha256": old, "toSha256": sha, "rationale": "erase"}])
+        with self.assertRaises(SystemExit) as e:
+            R.attempt_state(led, sha)
+        self.assertEqual(str(e.exception), "MXM_WAVE2A_AMENDMENT_WITHOUT_PRIOR_ATTEMPT")
+        for bad in ({"label": "NOTE", "fromSha256": old, "toSha256": sha, "rationale": "x"},
+                    {"label": "AMENDMENT", "fromSha256": old, "toSha256": sha, "rationale": " "},
+                    {"label": "AMENDMENT", "fromSha256": "zz", "toSha256": sha, "rationale": "x"}):
+            with self.assertRaises(SystemExit) as e:
+                R.attempt_state(self._ledger([d1], [bad]), sha)
+            self.assertEqual(str(e.exception), "MXM_WAVE2A_AMENDMENT_INVALID")
+
+    def _git(self, cwd, *args):
+        import subprocess
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@local", *args], cwd=cwd, capture_output=True, text=True, check=True)
+
+    def test_m1_empty_ledger_on_non_initial_run_fails(self):
+        import json, tempfile
+        repo_led = R.load_attempt_ledger()
+        self.assertEqual(repo_led["attempts"], [])  # initial state of the committed ledger: no Wave 2A Dev run yet
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "research").mkdir()
+            led = root / "research" / "wave2a_dev_attempt_ledger.json"
+            empty = json.dumps(self._ledger())
+            led.write_text(empty)
+            self._git(root, "init", "-q")
+            self._git(root, "add", ".")
+            self._git(root, "commit", "-q", "-m", "initial empty ledger")
+            self.assertEqual(R.load_attempt_ledger(str(led))["attempts"], [])  # initial run: empty ledger accepted
+            d1 = {"attempt": 1, "runId": "111", "preregistrationSha256": R.PREREGISTRATION_SHA256_PINNED, "outcomeCode": "INCONCLUSIVE"}
+            led.write_text(json.dumps(self._ledger([d1])))
+            self._git(root, "commit", "-q", "-am", "record run 111")
+            self.assertEqual(R.load_attempt_ledger(str(led))["attempts"], [d1])
+            led.write_text(empty)
+            self._git(root, "commit", "-q", "-am", "erase ledger")
+            with self.assertRaises(SystemExit) as e:
+                R.load_attempt_ledger(str(led))
+            self.assertEqual(str(e.exception), "MXM_WAVE2A_EMPTY_LEDGER_ON_NON_INITIAL_RUN:LEDGER_HISTORY_HAD_ATTEMPTS")
+            # erased two commits earlier, then an unrelated commit: still detected through the full file history
+            (root / "other.txt").write_text("x")
+            self._git(root, "add", ".")
+            self._git(root, "commit", "-q", "-m", "unrelated")
+            with self.assertRaises(SystemExit):
+                R.load_attempt_ledger(str(led))
+
+    def test_m1_prior_dev_runs_index_fails_closed(self):
+        import json, tempfile, time
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as td:
+            self._git(td, "init", "-q")
+            (Path(td) / "research").mkdir()
+            led = Path(td) / "research" / "wave2a_dev_attempt_ledger.json"
+            led.write_text(json.dumps(self._ledger()))
+            self._git(td, "add", ".")
+            self._git(td, "commit", "-q", "-m", "ledger")
+            head = self._git(td, "rev-parse", "HEAD").stdout.strip()
+            idx = Path(td) / "research" / "wave2a_prior_dev_runs_index.json"
+            with mock.patch.dict(os.environ, {"MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX": "1"}):
+                with self.assertRaises(SystemExit) as e:
+                    R.load_attempt_ledger(str(led))
+                self.assertEqual(str(e.exception), "MXM_WAVE2A_PRIOR_RUN_INDEX_MISSING")
+                good = {"schema": R.PRIOR_RUN_INDEX_SCHEMA, "complete": True, "generatedAtUnix": int(time.time()), "headSha": head,
+                        "currentRunId": "1000", "priorWave2aDevRunIds": []}
+                idx.write_text(json.dumps(good))
+                self.assertEqual(R.load_attempt_ledger(str(led))["attempts"], [])  # initial run: no prior Wave 2A Dev run (index bound to the temp repo HEAD)
+                idx.write_text(json.dumps(dict(good, priorWave2aDevRunIds=["999"])))
+                with self.assertRaises(SystemExit) as e:
+                    R.load_attempt_ledger(str(led))
+                self.assertEqual(str(e.exception), "MXM_WAVE2A_EMPTY_LEDGER_ON_NON_INITIAL_RUN:PRIOR_WAVE2A_DEV_RUNS=999")
+                for bad, code in ((dict(good, complete=False), "MXM_WAVE2A_PRIOR_RUN_INDEX_INVALID"),
+                                  (dict(good, generatedAtUnix=int(time.time()) - 7 * 3600), "MXM_WAVE2A_PRIOR_RUN_INDEX_STALE")):
+                    idx.write_text(json.dumps(bad))
+                    with self.assertRaises(SystemExit) as e:
+                        R.load_attempt_ledger(str(led))
+                    self.assertEqual(str(e.exception), code)
+                # revision binding: an index written for another commit is rejected (repo checkout)
+                repo_idx = ROOT / "research" / "wave2a_prior_dev_runs_index.json"
+                self.assertFalse(repo_idx.exists())
+                try:
+                    repo_idx.write_text(json.dumps(dict(good, headSha="b" * 40)))
+                    with self.assertRaises(SystemExit) as e:
+                        R.load_attempt_ledger()
+                    self.assertEqual(str(e.exception), "MXM_WAVE2A_PRIOR_RUN_INDEX_REVISION_MISMATCH")
+                finally:
+                    repo_idx.unlink()
+            idx.unlink()
+            with mock.patch.dict(os.environ, {"MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX": ""}):
+                self.assertEqual(R.load_attempt_ledger(str(led))["attempts"], [])  # outside the custody workflow: git history witness only
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "", "GH_TOKEN": ""}):
+            with self.assertRaises(SystemExit) as e:
+                R.build_prior_run_index(str(Path(tempfile.gettempdir()) / "w2a-idx-never.json"))
+            self.assertEqual(str(e.exception), "MXM_WAVE2A_PRIOR_RUN_INDEX_UNAVAILABLE:token")
+        wf = (ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml").read_text()
+        self.assertIn("python -m research.wave2a_passive_observer_reading prior-run-index --out research/wave2a_prior_dev_runs_index.json", wf)
+        self.assertLess(wf.index("prior-run-index --out"), wf.index("- name: Evaluate inside isolated network namespace"))
+        self.assertIn("MXM_WAVE2A_REQUIRE_PRIOR_RUN_INDEX=1 python - <<", wf)
 
 
 if __name__ == "__main__":
