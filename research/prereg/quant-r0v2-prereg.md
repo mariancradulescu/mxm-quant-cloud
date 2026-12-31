@@ -1,0 +1,37 @@
+# R0-v2 — Frontiera de fezabilitate pe 4 brațe (Val 1C, rezervă de gap EVT, lot minim mic, orizont × cadență) — PREÎNREGISTRARE
+
+- Scrisă: 2026-12-31 15:31:43 EET (Europe/Bucharest), ÎNAINTE de orice calcul R0-v2. Lock: LOCK_ABSENT. Repo read-only (origin/main 1ea8f6b2).
+- Bază de comparație: R0-v1 PRELIMINAR `team/quant-r0-feasibility-frontier.md` sha256 d4ad5c19cce460228ee0839b46665003a77d39ce22623ed7f01454ff52d73375 (prereg d73f976f…, A1 3bd4aba1…, A2 cc4e2fbb…).
+- Reguli: OOS = 0 (Dev 2024-10-01 → 2025-10-01); Core e autoritatea (primitiva de cost reconciliată 82/82, diferență 0 EUR); fără decriptare; nicio constrângere OWNER relaxată (DD < 30 % continuu, HARD21 ≥ 21 de cicluri închise în FIECARE săptămână eligibilă, 300 EUR, fără forțare). Concluzia negativă se formulează „incompatibilitate demonstrată sub ipotezele X”. Brațele (a)–(c) sunt **reguli de design evaluate**, nu propuneri de relaxare a constrângerilor OWNER: floor-ul dur 0,70·P păstrează DD < 30 %.
+
+## 1. Pipeline în două etape (re-rulare identică pe datele autentice)
+- **Etapa 1 (producător):** `r0v2_make_aggregates.py` transformă proxy-ul R0-v1 (Yahoo 1h, Binance 15m, aceleași serii și filtre; costuri S1 Core / median de clasă / EST RC-2) într-un fișier de agregate cu schema `mxm.r0.feasibility-aggregates.v1`, compatibilă cu `mxm.r0.aggregates.v1` din prereg-ul R0-v1 §9 și cu spec-ul COORDINATOR `team/coordinator-r0-aggregates-job-spec.md` (sha 08a39692…). Câmpuri folosite: `absRet` p01…p99, mean, sd, kurtosis, n; `costRtBps`; volum/N la min-lot; marjă; `gaps`; extensie opțională `gapTail` (vezi §3). Loader-ul acceptă ambele nume de schemă și ignoră câmpurile necunoscute.
+- **Etapa 2 (consumator, metoda):** `r0v2_sim.py --aggregates <json>` consumă DOAR agregatele. Proxy-ul trece prin aceeași etapă 2, deci înlocuirea cu jobul COORDINATOR nu schimbă metoda.
+- Inovațiile ε se eșantionează din cuantilele `absRet` (CDF inversă liniară pe p01…p99; coada peste p99 e extrapolată liniar până la p99 + 2·(p99 − p95)), cu semn ±1 egal probabil, apoi standardizate la sd 1. Fat tails sunt păstrate până la p99.
+
+## 2. Brațe (fiecare comparat cu BASE = regulile Core actuale @1ea8f6b2)
+- **BASE (R0-v1 corectat):** F = 0,72·P (`NativeContinuousRiskAllocator.cs:375-376, 418`); admitere ⇔ E − ΣWCL_held − WCL_nou ≥ F ∧ ΣWCL_factor + WCL_nou ≤ 0,40·(E − F) (`:650, 669`; factor = clasa de active, ipoteză: Core folosește factori pe simbol/valută, iar clasa e o aproximare declarată) ∧ ΣM + M_nou ≤ 0,50·E (`:653, 670`). Gap floor fix pe clasă (FX 2 %, indici 2,5 %, metale/energie/acțiuni 3 %, crypto 5 %; `:336-366`).
+- **(a) Val 1C (CTRADER R3 v3 §6B.3, `team/ctrader-r3-first-principles-architecture.md` sha 9250fe01…, L345-354; CVaR §3.4 L121):** fără cap-ul de factor 0,40 (L349); floor dur 0,70·P (DIRECTOR: B = 0,30·P − WCL_min). R3 L351 scrie F = 0,72·P; diferența e declarată și rulez 0,72 ca sensibilitate. Admitere ⇔ E − R − CVaR(carte ∪ nou) ≥ 0,70·P, cu:
+  - **CVaR incremental (ipoteză de implementare, specificația exactă lipsește din R3):** CVaR(carte) = √(wᵀ C w), w = WCL-urile pozițiilor deschise, C cu 1 pe diagonală și ρ̄ în afara ei; ρ̄ = 0,297 = mediana |ρ| C6 (R0-v1 §5). Pentru o singură poziție, CVaR = WCL;
+  - **rezerva de re-intrare** (L350): R = n_re·WCL_min*, n_re = 2 (fixat acum), WCL_min* = cel mai mic WCL_min admisibil din univers. R = 0 pentru intrarea de re-intrare (un singur lot minim cu cartea goală);
+  - ΣM ≤ 0,50·E păstrat (DIRECTOR (d): ΣM ≤ 150).
+- **(b) Rezervă de gap EVT/POT:** pentru fiecare simbol, gap-urile de redeschidere |gap| (R0-v1 C5; pentru crypto, fără redeschideri: |r_15m| ca proxy de „flash gap”). Prag POT u = percentila 80 a |gap| pe simbol (fixat acum), GPD (ξ, β) prin metoda verosimilității maxime. Diagnostic de stabilitate: ξ la u = p70/p80/p90, cu range raportat. Dacă n_exc < 10 pe simbol: pooling pe clasă (declarat). Probabilitatea pe ciclu ca gap-ul să depășească rezerva g: π_reopen(H) · P(|gap| > g), cu π_reopen = min(1, H/Δ_reopen) (Δ_reopen = ore de tranzacționare/săpt ÷ redeschideri/săpt). Rezerva g*(p) rezolvă π_reopen·P(|gap| > g*) = p pentru p ∈ {0,1 %; 1 %; 5 %}; g* = 0 dacă π_reopen·P(|gap| > u) < p (coada sub prag e acoperită de stop). Rezerva înlocuiește floor-ul fix în WCL: WCL = N·(stop + g*) + cost. Raportez (b) cu reguli Core altfel (cap 0,40 etc.) și (a+b).
+- **(c) Lot minim mic (sensibilitate):** N, M, WCL și s × {1; 0,1; 0,01}. Costurile în bps rămân neschimbate; un eventual comision minim fix ar crește bps la lot mic (PENDING, D07/D12). s²/B scade cu pătratul. Lista reală de micro-contracte: D19/D21, PENDING_BROKER_COLLECTION. Raportez (c) singur (BASE × lot) și (c)+(a+b).
+- **(d) Orizont vs. cadență (analitic):** N_simultan = λ·H/T_săpt cu λ = 36,4 (R0-v1) și 21; T_săpt = 120 h. Pentru D1, H8, H4: ΣM, ΣWCL aditiv și CVaR (ρ̄) față de 150 EUR, de camera 0,30·P = 90 (a) / 0,28·P = 84 și de cap-ul 0,40·84 = 33,6 (BASE), la lot × {1; 0,1; 0,01}, pe celulele reprezentative (mediana celulelor fundabile la acel H).
+
+## 3. Monte Carlo (corecții față de R0-v1)
+- **47 de săptămâni eligibile** (nu 52), 30 de pași de 4 h/săpt (120 h); H4 = 1 pas, H8 = 2, D1 = 6. Crypto e simulat pe același ceas de 120 h (conservator pentru cadență).
+- Pozițiile concurente consumă buget: cap + floor (BASE/b) sau CVaR + rezervă (a/a+b), plus marja.
+- O poziție per (simbol, H). Celulele tranzacționate la un IC dat sunt doar cele cu E[NET ciclu] > 0 la acel IC (0,798·IC·σ_j > c_j). Fără forțare: o celulă intră imediat ce e liberă și admisibilă (forecaster continuu, ocupare maximă admisă).
+- P&L ciclu (EUR) = N_j·[(0,798·IC·σ_j − c_j) + σ_j·(√ρ·Z_c + √(1−ρ)·ε_j)]·10⁻⁴, cu Z_c = incrementul standardizat al unui factor comun Brownian pe fereastra poziției (corelează pozițiile suprapuse în timp), ρ = 0,297 (sensibilitate ρ = 0), ε_j eșantionat ca în §1. Fără trunchiere la stop (martingal: stopul nu schimbă media). Pierderea de coadă e deja în ε.
+- **Gap-uri:** cu probabilitatea π_reopen(H_j)·P(|gap| > u_j) pe ciclu se adaugă ±N_j·g, cu g ~ GPD (semn aleator, medie 0). Așa stopurile cu gap intră prin rezerva (b) (în WCL) și prin evenimente (în P&L), în toate brațele.
+- **Blocaj:** cartea goală și nicio celulă admisibilă ⇒ stare absorbantă (E și P nu se mai schimbă).
+- **Metrici:** P(HARD21 în toate cele 47 de săpt.), P(blocaj ≤ 47 săpt.), NET mediană/medie, P(DD ≥ 30 %), P(NET > 0).
+- **Criteriu de fezabilitate (fixat):** IC_min = cel mai mic IC din grila {0,02; 0,03; 0,04; 0,05; 0,06; 0,08; 0,10; 0,12; 0,15; 0,20; 0,25; 0,30; 0,40; 0,50} cu P(HARD21) ≥ 0,50 ∧ P(blocaj) ≤ 0,10 ∧ E[NET an] > 0. 4000 de ani per evaluare, seed 20261231.
+- **Grila de configurații:** brațe {BASE, A, B(1 %), AB(1 %)} × lot {1; 0,1; 0,01} × seturi de orizont {D1, H8, H4, MIX = D1 ∪ H8 ∪ H4}; în plus B și AB la p = 0,1 % și 5 % pentru lot 1; plus sensibilitățile A cu F = 0,72·P și AB(1 %) cu ρ = 0 (lot 1, MIX).
+
+## 4. Comparația cu IC demonstrat
+IC_dem max = 0,040 (nesemnificativ BH, val10b §3.4); prag realist ≤ 0,03 (R0-v1 §11). Risc semnalat: E598, E618, E623, E640 (RECUPERATE, nereproduse încă) susțin IC realizat ≈ 0.
+
+## 5. Limite fixate ex-ante
+Proxy categoria 3 (până la AGGREGATES_JOB); CVaR aproximat prin agregare corelată a WCL; cap-ul de factor aproximat pe clasă; ceas comun de 120 h; ε din cuantile (coada peste p99 extrapolată); GPD pe eșantioane mici (diagnostic raportat); comisionul minim la lot mic PENDING.
