@@ -36,7 +36,7 @@ from research import test_mxm_wave2_hooks as H  # noqa: E402
 from research import test_track_c_dev_exp_c3_native_trend_cadence as C3  # noqa: E402
 
 WF = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
-BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "34261d40b3d9117d8685253b24943560949aef00")  # origin/main after PR #1295 + PR #1294
+BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # origin/main after PR #1300 (re-anchored: #1300 legitimately changes OFF outputs)
 DAY, HOUR, M5 = ev.DAY, ev.HOUR, ev.M5
 AF, AU = ev.ANNUAL_FROM, ev.ANNUAL_UNTIL
 PS = AF - 35 * DAY  # 2024-08-27T00:00:00Z
@@ -443,8 +443,139 @@ class EndToEndNative(unittest.TestCase):
         self.assertIn("WARMUP_PREFIX_MANIFEST_MISSING", txt)
 
 
+# E568: provenance.sources keys are FULL relative paths (mxm_wave2_custody_eval.source_provenance), never basenames.
+# Only these exact source-file hash fields are excluded from the OFF identity comparison.
+SOURCE_HASH_KEYS = (
+    "src/Mxm.Core/CleanSlate/MhTsrEngine.cs",
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs",
+    "src/Mxm.Core/NativeBrokerContractCosts.cs",
+    "research/wave2eval/Program.cs",
+)
+
+
+# m-1 (audit intern PR #1305, decizia DIRECTOR): pin-ul pe conținutul surselor rămâne verificat, SEPARAT de comparația
+# comportamentală byte-cu-byte. Re-ancorarea cere un commit explicit care actualizează fișierul de pin ȘI motivul.
+OFF_SOURCE_PIN_PATH = ROOT / "research" / "exp_warmup_prefix_off_source_pin.json"
+OFF_SOURCE_PIN_CHANGED = "OFF_SOURCE_PIN_CHANGED"
+# M4 (audit intern PR #1305): research/mxm_wave2_custody_eval.py is not recorded in provenance.sources, so it is pinned
+# by its on-disk sha256 only (pin field "diskOnlySources"), on both the baseline tree and the head tree.
+DISK_ONLY_PIN_KEYS = (
+    "research/mxm_wave2_custody_eval.py",
+)
+# Toate ieșirile OFF produse de fixture (70 zile, --until-utc 2024-12-10, --exp-q1-attribution), fără cele două excluse
+# preexistent (out/wave2_custody_evaluation.md, out/SHA256SUMS). O ieșire lipsă sau nouă face testul să pice.
+OFF_EXPECTED_OUTPUT_KEYS = (
+    "out/native_summary.json",
+    "out/status.json",
+    "out/wave2_custody_evaluation.json",
+    "private-ledgers/cycles.csv",
+    "private-ledgers/equity_daily.csv",
+    "private-ledgers/exp_q1_executed.csv",
+    "private-ledgers/exp_q1_manifest.json",
+    "private-ledgers/exp_q1_opportunities.csv",
+    "private-ledgers/terms.normalized.json",
+)
+
+
+def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
+    """Load and validate the OFF source pin. Missing file, empty reason or wrong key set => OFF_SOURCE_PIN_CHANGED."""
+    if not Path(path).is_file():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_FILE_MISSING:" + str(path))
+    pin = json.loads(Path(path).read_text())
+    reason = pin.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":REASON_MISSING (re-anchoring requires a non-empty reason)")
+    if pin.get("baselineRef") != BASE_REF:
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":BASELINE_REF_MISMATCH pin=%r test=%r" % (pin.get("baselineRef"), BASE_REF))
+    srcs = pin.get("sources")
+    if not isinstance(srcs, dict) or sorted(srcs) != sorted(SOURCE_HASH_KEYS):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_KEYS_NOT_EXACT:" + repr(sorted(srcs) if isinstance(srcs, dict) else srcs))
+    for k, v in srcs.items():
+        if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    extra = pin.get("diskOnlySources")
+    if not isinstance(extra, dict) or sorted(extra) != sorted(DISK_ONLY_PIN_KEYS):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_DISK_ONLY_KEYS_NOT_EXACT:" + repr(sorted(extra) if isinstance(extra, dict) else extra))
+    for k, v in extra.items():
+        if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    return pin
+
+
+def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
+    """Compare recorded provenance.sources hashes and on-disk file hashes with the pin, per side."""
+    problems = []
+    for side in sorted(recorded_by_side):
+        rec = recorded_by_side[side]
+        for k in SOURCE_HASH_KEYS:
+            want = pin["sources"][k]
+            if k not in rec:
+                problems.append("%s recorded %s MISSING" % (side, k))
+            elif rec[k] != want:
+                problems.append("%s recorded %s %s != pin %s" % (side, k, rec[k][:12], want[:12]))
+            f = Path(tree_by_side[side]) / k
+            if not f.is_file():
+                problems.append("%s file %s MISSING" % (side, k))
+            else:
+                disk = hashlib.sha256(f.read_bytes()).hexdigest()
+                if disk != want:
+                    problems.append("%s file %s %s != pin %s" % (side, k, disk[:12], want[:12]))
+        for k in DISK_ONLY_PIN_KEYS:
+            want = pin["diskOnlySources"][k]
+            f = Path(tree_by_side[side]) / k
+            if not f.is_file():
+                problems.append("%s file %s MISSING" % (side, k))
+            else:
+                disk = hashlib.sha256(f.read_bytes()).hexdigest()
+                if disk != want:
+                    problems.append("%s file %s %s != pin %s" % (side, k, disk[:12], want[:12]))
+    return problems
+
+
+def _normalize_off_report(rep):
+    """Behavioural normalization of the OFF report. Returns (report, recorded source hashes).
+
+    Only pre-existing metadata is removed: elapsedSeconds, provenance.plainRoot, provenance.sources.headCommit and
+    provenance.sources.workingTreeCleanForSources. The four provenance.sources file hashes (SOURCE_HASH_KEYS) are taken
+    out of the behavioural comparison and returned so they are verified separately against the pin file (m-1).
+    Everything else, including provenance.plan, stays in the byte-for-byte comparison.
+    """
+    rep.pop("elapsedSeconds", None)
+    if isinstance(rep.get("provenance"), dict):
+        rep["provenance"].pop("plainRoot", None)  # fixture directory name
+    src = (rep.get("provenance") or {}).get("sources") or {}
+    for k in ("headCommit", "workingTreeCleanForSources"):
+        src.pop(k, None)  # git metadata of the checkout, not evaluation behaviour
+    # m-1 (audit PR #1305): provenance.sources sha256 of the pinned source files are NOT dropped silently. They are
+    # removed from the BEHAVIOURAL byte comparison only and verified SEPARATELY against the re-anchorable pin file
+    # (research/exp_warmup_prefix_off_source_pin.json); a mismatch fails with OFF_SOURCE_PIN_CHANGED.
+    recorded = {k: src[k] for k in SOURCE_HASH_KEYS if k in src}
+    for k in SOURCE_HASH_KEYS:
+        src.pop(k, None)
+    return rep, recorded
+
+
+def _collect_outputs(out, ledgers, tmp_bytes):
+    """Collect evaluation outputs keyed by ROOT-QUALIFIED relative path ("out/..." / "private-ledgers/...").
+
+    Keying by basename would let two outputs with the same basename in different directories overwrite each other and
+    could mask a behavioural difference. A duplicate key fails explicitly.
+    """
+    files = {}
+    for root, label in ((out, "out"), (ledgers, "private-ledgers")):
+        for q in sorted(root.rglob("*")):
+            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
+                key = label + "/" + q.relative_to(root).as_posix()
+                if key in files:
+                    raise AssertionError("E568_DUPLICATE_OUTPUT_KEY:" + key)
+                files[key] = q.read_bytes().replace(tmp_bytes, b"<TMP>")
+    if "out/wave2_custody_evaluation.json" not in files:
+        raise AssertionError("E568_REPORT_MISSING")
+    return files
+
+
 class OffIdentityVsMain(unittest.TestCase):
-    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main 34261d40 (PR #1295 + PR #1294 merged)."""
+    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main efcc1a0c (PR #1300 merged)."""
 
     @classmethod
     def setUpClass(cls):
@@ -475,30 +606,46 @@ class OffIdentityVsMain(unittest.TestCase):
                             "--out", str(out), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical", "--exp-q1-attribution"],
                            cwd=str(tree), env=env, capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout[-1500:] + p.stderr[-1500:])
-        files = {}
-        for q in list(out.rglob("*")) + list((work / "private-ledgers").rglob("*")):
-            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
-                files[q.name] = q.read_bytes().replace(str(self.tmp).encode(), b"<TMP>")
-        rep = json.loads(files["wave2_custody_evaluation.json"])
-        rep.pop("elapsedSeconds", None)
-        if isinstance(rep.get("provenance"), dict):
-            rep["provenance"].pop("plainRoot", None)  # fixture directory name
-        src = (rep.get("provenance") or {}).get("sources") or {}
-        for k in ("headCommit", "workingTreeCleanForSources"):
-            src.pop(k, None)  # git metadata of the checkout, not evaluation behaviour
-        files["wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
-        return files
+        files = _collect_outputs(out, work / "private-ledgers", str(self.tmp).encode())
+        rep = json.loads(files["out/wave2_custody_evaluation.json"])
+        rep, recorded = _normalize_off_report(rep)
+        files["out/wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
+        return files, recorded
+
+    def _sides(self):
+        """Evaluate baseline and head once per class (the pin test and the behavioural test share the same runs)."""
+        cls = type(self)
+        if not hasattr(cls, "_sides_cache"):
+            cls._sides_cache = (self._eval(self.tmp, "base"), self._eval(ROOT, "head"))
+        return cls._sides_cache
+
+    def test_off_source_pin_unchanged(self):
+        """Separate source-content pin (m-1): recorded provenance.sources hashes and the files on disk must equal the pin."""
+        pin = _load_off_source_pin()
+        (_, base_src), (_, head_src) = self._sides()
+        problems = _off_source_pin_problems(pin, {"baseline": base_src, "head": head_src},
+                                            {"baseline": self.tmp, "head": ROOT})
+        if problems:
+            self.fail(OFF_SOURCE_PIN_CHANGED + ": " + "; ".join(problems)
+                      + " -- if this source change is legitimate, re-anchor " + OFF_SOURCE_PIN_PATH.name
+                      + " in an explicit commit that records the reason")
 
     def test_off_evaluation_byte_identical_to_main(self):
-        a = self._eval(self.tmp, "base")
-        b = self._eval(ROOT, "head")
+        (a, _), (b, _) = self._sides()
         self.assertEqual(sorted(a), sorted(b))
+        self.assertEqual(sorted(a), sorted(OFF_EXPECTED_OUTPUT_KEYS), "OFF fixture output set changed")
         for k in a:
             if a[k] != b[k] and k.endswith(".json"):
                 import difflib
                 print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
             self.assertEqual(a[k], b[k], k)
-        self.assertIn("exp_q1_opportunities.csv", a)
+        self.assertIn("private-ledgers/exp_q1_opportunities.csv", a)
+        # T1 guard, behavioural: the bytes actually compared must still carry provenance.plan, so widening the
+        # exclusion to the whole provenance block (T1) fails here even when every compared output is identical.
+        for side in (a, b):
+            cmp_prov = json.loads(side["out/wave2_custody_evaluation.json"]).get("provenance")
+            self.assertIsInstance(cmp_prov, dict, "OFF_PROVENANCE_EXCLUDED_FROM_COMPARISON")
+            self.assertIsInstance(cmp_prov.get("plan"), dict, "OFF_PROVENANCE_PLAN_EXCLUDED_FROM_COMPARISON")
 
     def test_plan_off_identical_to_main(self):
         base_wf = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":.github/workflows/mxm-custody-evaluation-and-research.yml"],
@@ -793,6 +940,154 @@ class Ed60Exclusive(unittest.TestCase):
                 os.environ.pop("MXM_WAVE2_PLAN", None)
             else:
                 os.environ["MXM_WAVE2_PLAN"] = old
+
+
+class E568ProvenanceAndOutputKeys(unittest.TestCase):
+    """E568: provenance.sources keys are full relative paths; output collection must not collapse equal basenames."""
+
+    def test_source_provenance_keys_are_full_relative_paths(self):
+        src = ev.source_provenance(None)
+        file_keys = [k for k in src if k not in ("headCommit", "workingTreeCleanForSources")]
+        self.assertTrue(file_keys)
+        for k in file_keys:
+            self.assertIn("/", k, k)
+            self.assertTrue((ROOT / k).is_file(), k)
+        self.assertEqual(len({Path(k).name for k in file_keys}), len(file_keys))
+        self.assertTrue(set(file_keys) <= set(SOURCE_HASH_KEYS), file_keys)
+
+    def test_same_basename_in_two_directories_is_kept_apart(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            (out / "sub").mkdir(parents=True)
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (out / "cycles.csv").write_text("base-out")
+            (out / "sub" / "status.json").write_text("nested")
+            (led / "cycles.csv").write_text("private-ledgers")
+            (led / "status.json").write_text("ledger-status")
+            files = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(files["out/cycles.csv"], b"base-out")
+            self.assertEqual(files["private-ledgers/cycles.csv"], b"private-ledgers")
+            self.assertEqual(files["out/sub/status.json"], b"nested")
+            self.assertEqual(files["private-ledgers/status.json"], b"ledger-status")
+            # a behavioural difference in one of the colliding basenames stays visible
+            (led / "cycles.csv").write_text("private-ledgers-CHANGED")
+            files2 = _collect_outputs(out, led, b"<none>")
+            self.assertNotEqual(files["private-ledgers/cycles.csv"], files2["private-ledgers/cycles.csv"])
+            self.assertEqual(files["out/cycles.csv"], files2["out/cycles.csv"])
+
+    def test_basename_mutant_would_mask_the_difference(self):
+        # Witness for the old collector: keying by basename lets the later file overwrite the earlier one.
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            out.mkdir()
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (led / "wave2_custody_evaluation.json").write_text("{\"x\": 1}")
+            old = {}
+            for q in list(out.rglob("*")) + list(led.rglob("*")):
+                if q.is_file():
+                    old[q.name] = q.read_bytes()
+            self.assertEqual(len(old), 1)  # collision: one entry survives
+            new = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(len([k for k in new if k.endswith("wave2_custody_evaluation.json")]), 2)
+
+    def test_exclusion_is_strict_to_source_hash_fields(self):
+        src = {"research/wave2eval/Program.cs": "a", "research/other/Behavioral.json": "b", "src/x/Behavioral.csv": "c",
+               "headCommit": "d"}
+        for k in SOURCE_HASH_KEYS:
+            src.pop(k, None)
+        self.assertIn("research/other/Behavioral.json", src)
+        self.assertIn("src/x/Behavioral.csv", src)
+
+
+class M1OffSourcePinSeparated(unittest.TestCase):
+    """m-1: source hashes are pinned separately; provenance (incl. provenance.plan) stays in the behavioural comparison."""
+
+    @staticmethod
+    def _report():
+        return {"elapsedSeconds": 1.0, "finalBalance": "300",
+                "provenance": {"plainRoot": "/tmp/x", "plan": {"engine": "clean_slate_mhtsr"},
+                               "sources": dict({k: "a" * 64 for k in SOURCE_HASH_KEYS},
+                                               headCommit="c" * 40, workingTreeCleanForSources=True)}}
+
+    def test_pin_file_valid_with_reason_and_matches_baseline_ref(self):
+        pin = _load_off_source_pin()
+        self.assertTrue(pin["reason"].strip())
+        self.assertEqual(pin["baselineRef"], BASE_REF)
+        self.assertEqual(sorted(pin["sources"]), sorted(SOURCE_HASH_KEYS))
+
+    def test_pin_without_reason_or_missing_fails_closed(self):
+        pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+        with tempfile.TemporaryDirectory() as td:
+            q = Path(td) / "pin.json"
+            for bad in (dict(pin, reason=""), dict(pin, reason="   "), {k: v for k, v in pin.items() if k != "reason"}):
+                q.write_text(json.dumps(bad))
+                with self.assertRaises(AssertionError) as cm:
+                    _load_off_source_pin(q)
+                self.assertIn("REASON_MISSING", str(cm.exception))
+            q.write_text(json.dumps(dict(pin, sources=dict(pin["sources"], **{"research/other.py": "b" * 64}))))
+            with self.assertRaises(AssertionError) as cm:
+                _load_off_source_pin(q)
+            self.assertIn(OFF_SOURCE_PIN_CHANGED, str(cm.exception))
+            with self.assertRaises(AssertionError) as cm:
+                _load_off_source_pin(Path(td) / "absent.json")
+            self.assertIn("PIN_FILE_MISSING", str(cm.exception))
+
+    def test_source_hash_change_is_reported_as_pin_change_not_silently_ignored(self):
+        pin = _load_off_source_pin()
+        rep = self._report()
+        rep["provenance"]["sources"].update(pin["sources"])
+        _, rec = _normalize_off_report(json.loads(json.dumps(rep)))
+        probs = _off_source_pin_problems(pin, {"head": dict(pin["sources"])}, {"head": ROOT})
+        self.assertEqual(probs, [])
+        changed = dict(pin["sources"])
+        changed["research/wave2eval/Program.cs"] = "0" * 64
+        probs = _off_source_pin_problems(pin, {"head": changed}, {"head": ROOT})
+        self.assertTrue(any("recorded research/wave2eval/Program.cs" in x for x in probs), probs)
+        probs = _off_source_pin_problems(pin, {"head": {}}, {"head": ROOT})
+        self.assertTrue(any("MISSING" in x for x in probs), probs)
+
+    def test_source_hashes_separated_from_behavioural_comparison(self):
+        a = self._report()
+        b = self._report()
+        b["provenance"]["sources"]["research/wave2eval/Program.cs"] = "f" * 64
+        na, ra = _normalize_off_report(a)
+        nb, rb = _normalize_off_report(b)
+        self.assertEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+        self.assertNotEqual(ra, rb)  # still captured for the separate pin check
+
+    def test_provenance_plan_marker_m7_stays_in_behavioural_comparison(self):
+        # M7: provenance.plan gains auditMutantMarker. It must remain visible after normalization (kills T1+M7).
+        a = self._report()
+        b = self._report()
+        b["provenance"]["plan"]["auditMutantMarker"] = "M7"
+        na, _ = _normalize_off_report(a)
+        nb, _ = _normalize_off_report(b)
+        self.assertIn("provenance", na)
+        self.assertNotEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+
+    def test_behavioural_field_change_stays_visible(self):
+        a = self._report()
+        b = self._report()
+        b["finalBalance"] = "301"
+        na, _ = _normalize_off_report(a)
+        nb, _ = _normalize_off_report(b)
+        self.assertNotEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+
+    def test_eval_path_normalizes_only_through_normalize_off_report(self):
+        # T1 widens the exclusion with rep.pop("provenance", None). Wherever it is inserted in the OFF comparison path,
+        # provenance must not be removed: _eval delegates to _normalize_off_report and neither drops provenance.
+        import inspect
+        ev_src = inspect.getsource(OffIdentityVsMain._eval)
+        nm_src = inspect.getsource(_normalize_off_report)
+        self.assertIn("_normalize_off_report(rep)", ev_src)
+        for src in (ev_src, nm_src):
+            self.assertNotIn('pop("provenance"', src)
+            self.assertNotIn("pop('provenance'", src)
+            self.assertNotIn('del rep["provenance"]', src)
 
 
 if __name__ == "__main__":
