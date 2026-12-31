@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       lane:
-        description: 'D1_h1_m5_bid_ask | D2_full_session_ticks | D3_broker_terms | D3b_public_contract_terms | D3b_decrypt_existing | D3b_market_summary | D3b_market_summary_dev_bars | D4_gap_audit | CONTRACT_SCHEDULE_INVENTORY'
+        description: 'D1_h1_m5_bid_ask | D2_full_session_ticks | D3_broker_terms | D3b_public_contract_terms | D3b_decrypt_existing | D3b_market_summary | D3b_market_summary_dev_bars | D4_gap_audit | CONTRACT_SCHEDULE_INVENTORY | D0_symbol_universe | D3c_full_universe_terms (D0/D3c: no symbols, no window; token_lane only)'
         required: true
         type: choice
         options:
@@ -26,6 +26,8 @@ on:
           - D3b_market_summary_dev_bars
           - D4_gap_audit
           - CONTRACT_SCHEDULE_INVENTORY
+          - D0_symbol_universe
+          - D3c_full_universe_terms
       symbols:
         description: 'Comma-separated broker symbol names, 1..25 distinct (ignored for CONTRACT_SCHEDULE_INVENTORY)'
         required: false
@@ -120,6 +122,8 @@ jobs:
               "D3b_market_summary_dev_bars": "market_summary_public_aggregates_and_dev_bars",
               "D4_gap_audit": "h1_m5_bid_ask",
               "CONTRACT_SCHEDULE_INVENTORY": "contract_schedule_inventory",
+              "D0_symbol_universe": "symbol_universe",
+              "D3c_full_universe_terms": "full_universe_terms",
           }
           lane = os.environ["IN_LANE"].strip()
           assert lane in LANE_TO_MODE, f"invalid lane: {lane}"
@@ -143,6 +147,31 @@ jobs:
                   "chunkCount": 0,
                   "chunks": [],
                   "tokenLane": None,
+                  "resumeFromRunId": "",
+                  "gapAuditDerivedFromH1M5": False,
+                  "unusedInputsDecoupled": True,
+                  "readOnly": True,
+                  "orderExecutionAllowed": False,
+              }
+          elif lane in ("D0_symbol_universe", "D3c_full_universe_terms"):
+              # Expanded universe (research.mxm_universe_collect): the live roster IS the symbol source, so the
+              # symbols / window / chunk inputs are ignored; single sequential attempt, no cross-run resume.
+              if resume_run_id:
+                  raise SystemExit("MXM_COLLECTION_RESUME_UNSUPPORTED_FOR_UNIVERSE_LANES")
+              token_lane = os.environ.get("IN_TOKEN_LANE", "").strip()
+              assert token_lane in ("primary_readonly", "manual_view_readonly"), f"invalid token_lane: {token_lane}"
+              plan = {
+                  "lane": lane,
+                  "mode": LANE_TO_MODE[lane],
+                  "symbols": [],
+                  "startUtc": None,
+                  "endUtc": None,
+                  "startMs": None,
+                  "endMs": None,
+                  "maxChunkDays": None,
+                  "chunkCount": 0,
+                  "chunks": [],
+                  "tokenLane": token_lane,
                   "resumeFromRunId": "",
                   "gapAuditDerivedFromH1M5": False,
                   "unusedInputsDecoupled": True,
@@ -225,7 +254,7 @@ jobs:
           PY
       - name: Verify collector and schedule inventory scripts compile
         run: |
-          python -m py_compile research/mxm_public_contract_terms.py research/mxm_wave2_readonly_collect.py research/owner_contract_schedule_inventory.py research/custody_new.py research/mxm_unified_workflow_helpers.py
+          python -m py_compile research/mxm_public_contract_terms.py research/mxm_wave2_readonly_collect.py research/mxm_universe_collect.py research/guard_universe.py research/owner_contract_schedule_inventory.py research/custody_new.py research/mxm_unified_workflow_helpers.py
       - name: D3b non-secret self-check (leak-guard/provenance unit tests + real GitHub API provenance of every pinned artifact)
         if: startsWith(inputs.lane, 'D3b_')
         env:
@@ -250,6 +279,13 @@ jobs:
           if python -m research.mxm_public_contract_terms verify-provenance --artifact-id 17854659082 --purpose contract_specs --artifact-json "$dl/17854659082.artifact.json" --run-json "$dl/17854659082.run.json" --zip "$dl/17854659082.zip" --repo "$GITHUB_REPOSITORY"; then echo "::error::MXM_PROVENANCE_NEGATIVE_CONTROL_PASSED"; exit 1; fi
           rm -rf "$dl"
           echo "MXM_D3B_SELF_CHECK_OK"
+      - name: D0/D3c non-secret self-check (expanded guard allow/deny, batching, completeness, OOS dating, public allowlist)
+        if: inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms'
+        run: |
+          set -euo pipefail
+          python -m pip install -r research/requirements.txt
+          python -m unittest research.test_mxm_universe_collect -v
+          echo "MXM_UNIVERSE_SELF_CHECK_OK"
   recipient:
     needs: plan
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.lane != 'CONTRACT_SCHEDULE_INVENTORY' && inputs.lane != 'D3b_decrypt_existing' && inputs.lane != 'D3b_market_summary' && inputs.lane != 'D3b_market_summary_dev_bars'
@@ -300,6 +336,7 @@ jobs:
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/resume-prior
       - name: Execute resumable read-only historical chunk collection (sealed output)
+        if: inputs.lane != 'D0_symbol_universe' && inputs.lane != 'D3c_full_universe_terms'
         env:
           MXM_UNIFIED_PLAN: ${{ needs.plan.outputs.plan }}
           IN_TOKEN_LANE: ${{ inputs.token_lane }}
@@ -330,9 +367,38 @@ jobs:
             --recipient wave2-recipient \
             --out broker-collection \
             --resume-dir "$resume_dir"
+      - name: D0/D3c expanded-universe read-only metadata collection (sequential, batched <= 50, sealed + allowlisted clear)
+        if: inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms'
+        env:
+          MXM_UNIFIED_PLAN: ${{ needs.plan.outputs.plan }}
+          IN_LANE: ${{ inputs.lane }}
+          IN_TOKEN_LANE: ${{ inputs.token_lane }}
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          MXM_PRIMARY_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+          MXM_MANUAL_VIEW_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ "$IN_TOKEN_LANE" = "manual_view_readonly" ]; then
+            export R3_CTRADER_ACCESS_TOKEN="$MXM_MANUAL_VIEW_TOKEN"
+          else
+            export R3_CTRADER_ACCESS_TOKEN="$MXM_PRIMARY_TOKEN"
+          fi
+          unset MXM_PRIMARY_TOKEN MXM_MANUAL_VIEW_TOKEN
+          if [ -z "$R3_CTRADER_ACCESS_TOKEN" ]; then
+            echo "::error::MXM_READONLY_TOKEN_MISSING for selected token lane"
+            exit 1
+          fi
+          mkdir -p broker-collection
+          git rev-parse HEAD > broker-collection/revision.txt
+          python -m research.mxm_universe_collect collect --lane "$IN_LANE" --recipient wave2-recipient --out broker-collection
       - name: D3b public contract terms leak guard (whole-tree allowlist + token/identity scan; fail closed)
-        if: always()
+        if: always() && inputs.lane != 'D0_symbol_universe' && inputs.lane != 'D3c_full_universe_terms'
         run: python -m research.mxm_public_contract_terms check-tree broker-collection --profile collection --forbidden-hashes "$RUNNER_TEMP/mxm-forbidden-public-hashes.txt"
+      - name: D0/D3c expanded-universe leak guard (whole-tree allowlist + schema/identity scan; fail closed)
+        if: always() && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms')
+        run: python -m research.mxm_universe_collect check-tree broker-collection --forbidden-hashes "$RUNNER_TEMP/mxm-forbidden-public-hashes.txt"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
