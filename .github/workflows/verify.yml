@@ -635,6 +635,10 @@ jobs:
       - run: python -m research.owner_stabilization_source_readback check
       - name: D3b public contract terms leak guard, pinned provenance, sealed Dev bars and OOS guard (network-free)
         run: python -m unittest research.test_mxm_public_contract_terms -v
+      - name: D0/D3c expanded-universe read-only collector guard, batching, completeness, OOS dating and public allowlist (network-free)
+        run: python -m unittest research.test_mxm_universe_collect -v
+      - name: Unified collection workflow + P05 gate suites (#1308, previously local-only)
+        run: python -m unittest research.test_mxm_unified_workflows research.test_p05_live_source research.test_p05_readonly_wire research.test_p05_receipt_gate research.test_p05_source_economic_gate -v
       - run: python -m unittest research.test_intermarket_transmission -v
       - run: python -m unittest research.test_integrated_predictive_funded -v
       - run: python -m unittest research.test_rcp1 -v
