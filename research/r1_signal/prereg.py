@@ -297,7 +297,7 @@ def verify_final(final: list) -> None:
 def _manifest_consistent(man: dict, sh: dict) -> None:
     files = {f.get("path"): f.get("sha256") for f in (man.get("files") or []) if isinstance(f, dict)}
     for key, rel in PINNED:
-        if key in ("manifest_sha", "schema_sha"):
+        if key == "manifest_sha":                 # main (#1315 squash cc332406) also registers SCHEMA.md
             continue
         if files.get(rel) != sh[key]:
             fail("MXM_R1_CONFIG_INCOHERENT", 10, "manifest:" + Path(rel).name)

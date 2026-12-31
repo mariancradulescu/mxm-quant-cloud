@@ -397,6 +397,10 @@ verify a3.delta.bh.m == 104
 
 Total final: **54 + 9 + 43 − 2 = 104** = 60 + 16 + 22 + 6.
 
+### Regula BH final (obligatorie pentru orice consumator)
+
+**Orice consumator (jobul de custodie R1, evaluarea E2, rapoartele) TREBUIE să folosească BH cu m = 104, într-un singur pas final, pe toate cele 104 id-uri de mai sus, cu q = 0,10.** Valorile m = 54, m = 63 și m = 106 sunt istorice (bază, +A1, +A2) și NU se folosesc pentru verdictul final. Id-urile neevaluate (de exemplu H8 și H15 până la D13) intră cu p = 1. Rapoartele intermediare pe valuri sunt etichetate INTERIM și nu dau verdict confirmator (A3 §1).
+
 ## 7. Verificare
 
-`python -m unittest research.test_prereg_manifest -v` verifică sha-urile din manifest (14 fișiere), baza (54), A1 (9, m = 63), A2 (43, m = 106), A3 (lanțul de referințe, scoaterile, valurile) și setul final de exact 104 id-uri cu W0 60, A2-1 16, A2-2 22, A2-3 6.
+`python -m unittest research.test_prereg_manifest -v` verifică sha-urile fixate în test pentru toate fișierele din manifest, inclusiv cele 6 R0/R0-v2 și acest fișier, sha-ul manifestului însuși, metadatele originalTimestampEET, r1Chain.bhM, baza (54), A1 (9, m = 63), A2 (43, m = 106), A3 (lanțul de referințe, scoaterile, valurile) și setul final de exact 104 id-uri cu W0 60, A2-1 16, A2-2 22, A2-3 6.
