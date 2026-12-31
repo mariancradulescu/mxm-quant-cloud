@@ -1,0 +1,610 @@
+{
+  "schema": "mxm.r1.signal-discovery-config.v1",
+  "role": "AMENDMENT A2 (delta față de bază + A1)",
+  "amendment_id": "A2",
+  "amendment_doc": "resume-2026-12-24/team/quant-r1-signal-discovery-prereg.A2.md (sha256 legat în r1-signal/prereg_manifest.json)",
+  "target_repo_path": "research/prereg/r1_signal_discovery_config.A2.json",
+  "base": {
+    "repo_path": "research/prereg/r1_signal_discovery_config.json",
+    "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
+    "prereg_sha256": "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b"
+  },
+  "previous_amendment": {
+    "id": "A1",
+    "repo_path": "research/prereg/r1_signal_discovery_config.A1.json",
+    "sha256": "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061",
+    "doc_sha256": "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4"
+  },
+  "delta": {
+    "expansion_rule": "id = '{FAM}.{VARIANT}.{H}'; ids listed explicitly below in canonical order (FAM asc, then list order); expansion is the identity on this list",
+    "add_configurations": {
+      "H10": {
+        "family": "F7_VolForecast",
+        "ids": [
+          "H10.EWMA.H4",
+          "H10.EWMA.H8",
+          "H10.EWMA.D1",
+          "H10.HAR.H4",
+          "H10.HAR.H8",
+          "H10.HAR.D1"
+        ],
+        "contaminated": false,
+        "window": "FULL_WF",
+        "target": "v_fwd(i,t,H)=log( sqrt(sum_{k=1..H} r1h(i,t+k)^2 / H) / sigma1h_i(480) )",
+        "forecasts": {
+          "EWMA": "sig2_t = 0.94*sig2_{t-1} + 0.06*r1h_t^2 (per H1 bar, init = var of first 24 bars of warm-up; RiskMetrics 1996 lambda=0.94)",
+          "HAR": "RV_d=mean(r1h^2, last 24 bars), RV_w=mean(last 120), RV_m=mean(last 480); log RV_fwd = b0 + b1 log RV_d + b2 log RV_w + b3 log RV_m, OLS per asset class on TRAIN fold (Corsi 2009 structure, windows = Core 24/120/480)"
+        },
+        "signal": "f(i,t)=log(sigma_hat_i(t)/sigma1h_i(480))",
+        "naive_benchmark": "log(sigma1h_i(24)/sigma1h_i(480)) (Core sigma)",
+        "metric": "dIC = mean_t[ Spearman_cs(f, v_fwd) - Spearman_cs(naive, v_fwd) ]; one-sided H0 dIC<=0",
+        "success": "q_BH<=0.10 AND LB95(dIC)>0 (tiers T1-T3 not applicable; economic use = sizing input, evaluated in E3)"
+      },
+      "H11": {
+        "family": "F4_Regime (gate)",
+        "ids": [
+          "H11.XS24HV.H4",
+          "H11.XS24HV.H8",
+          "H11.XS24HV.D1"
+        ],
+        "contaminated": true,
+        "window": "DISJOINT_CONFIRM + OVERLAP_descriptive",
+        "signal": "s = s_H9.XS24 * 1[vreg >= 1], vreg = sigma1h(24)/median(sigma1h(24) over last 480 bars) (base H6 definition)",
+        "rationale": "Nagel (2012) short-term reversal profits rise with volatility/illiquidity; inspired also by PROXY H6.k-1"
+      },
+      "H12": {
+        "family": "F4_Regime (direction)",
+        "ids": [
+          "H12.TS48ER.H4",
+          "H12.TS48ER.H8",
+          "H12.TS48ER.D1"
+        ],
+        "contaminated": true,
+        "window": "DISJOINT_CONFIRM + OVERLAP_descriptive",
+        "signal": "s = s_H3.L48 * (+1 if ER72 >= q_c(train) else -1), ER72 and q_c as base H7",
+        "rationale": "Kaufman efficiency ratio: trend-follow in efficient regime, revert otherwise; reversal leg inspired by PROXY"
+      },
+      "H13": {
+        "family": "F8_SessionCalendar",
+        "ids": [
+          "H13.RAN.EU.H4",
+          "H13.RAN.US.H4",
+          "H13.RAN.ASIA.H4",
+          "H13.OPEN.LON.H4",
+          "H13.OPEN.NY.H4",
+          "H13.OPEN.ASIA.H4",
+          "H13.TOM.D1",
+          "H13.DOW.FRI.D1",
+          "H13.ROLL.H4"
+        ],
+        "contaminated": false,
+        "window": "FULL_WF (no fitted params; test months 2024-12..2025-09)",
+        "metric": "pooled IC = Pearson( d(i,t) standardized, y(i,t,H) ) over all (i,t) in config set; moving-block bootstrap over days (block = 5 days)",
+        "items": {
+          "H13.RAN.EU.H4": {
+            "t_utc": "08:00",
+            "H": "H4",
+            "set": "FX pairs with exactly one of EUR,GBP,CHF",
+            "d": "-1 if that currency is base, +1 if quote",
+            "dir": "one-sided, Ranaldo (2009): home currency depreciates in domestic hours"
+          },
+          "H13.RAN.US.H4": {
+            "t_utc": "16:00",
+            "H": "H4",
+            "set": "FX pairs with USD (excl. USDHKD peg)",
+            "d": "-1 if USD base, +1 if USD quote",
+            "dir": "one-sided, Ranaldo (2009)"
+          },
+          "H13.RAN.ASIA.H4": {
+            "t_utc": "00:00",
+            "H": "H4",
+            "set": "FX pairs with exactly one of JPY,AUD,NZD",
+            "d": "-1 if base, +1 if quote",
+            "dir": "one-sided, Ranaldo (2009)"
+          },
+          "H13.OPEN.LON.H4": {
+            "t_utc": "08:00",
+            "H": "H4",
+            "set": "GER40, GER40-F, UK100, EURUSD, GBPUSD",
+            "d": "z(r over bar 07:00->08:00 UTC)",
+            "dir": "one-sided +, intraday momentum (Gao, Han, Li, Zhou 2018)"
+          },
+          "H13.OPEN.NY.H4": {
+            "t_utc": "15:00",
+            "H": "H4",
+            "set": "US500, NAS100, US30, *.US equities",
+            "d": "z(r 13:00->15:00 UTC)",
+            "dir": "one-sided + (Gao et al. 2018); fixed UTC, DST shift declared"
+          },
+          "H13.OPEN.ASIA.H4": {
+            "t_utc": "01:00",
+            "H": "H4",
+            "set": "JPN225-F, HK50, AUS200",
+            "d": "z(r 00:00->01:00 UTC)",
+            "dir": "one-sided + (Gao et al. 2018)"
+          },
+          "H13.TOM.D1": {
+            "t_utc": "21:00",
+            "H": "D1",
+            "set": "IndexCfd + EquityCfd",
+            "d": "+1 if target day in [last trading day of month, first 3 trading days], else 0; metric = mean y(ToM) - mean y(non-ToM)",
+            "dir": "one-sided + (Ariel 1987; Lakonishok & Smidt 1988)",
+            "needs": "trading calendar per symbol (D15)"
+          },
+          "H13.DOW.FRI.D1": {
+            "t_utc": "21:00 Thursday",
+            "H": "D1",
+            "set": "IndexCfd",
+            "d": "Friday target vs other weekdays: mean y(Fri) - mean y(other)",
+            "dir": "TWO-SIDED (no principled direction)"
+          },
+          "H13.ROLL.H4": {
+            "t_utc": "22:00",
+            "H": "H4",
+            "set": "FX + MetalCfd",
+            "d": "-z(r over bar 21:00->22:00 UTC)",
+            "dir": "one-sided + (reversal of rollover-hour move: spread widening at 5pm NY, microstructure)",
+            "metric_override": "cross-sectional Spearman as base"
+          }
+        }
+      },
+      "H14": {
+        "family": "F3b_LeadLag",
+        "ids": [
+          "H14.C1.H4",
+          "H14.C1.H8",
+          "H14.C2.H4",
+          "H14.C2.H8",
+          "H14.C3.H4",
+          "H14.C3.H8",
+          "H14.C4.H4",
+          "H14.C4.H8",
+          "H14.C5.H4",
+          "H14.C5.H8"
+        ],
+        "contaminated": false,
+        "window": "FULL_WF",
+        "lag": "leader return over exactly 1 closed H1 bar ending at t (strictly causal); followers evaluated from t",
+        "clusters": {
+          "C1": {
+            "leader": "US500",
+            "followers": {
+              "AUDUSD": 1,
+              "NZDUSD": 1,
+              "USDJPY": 1,
+              "USDCAD": -1
+            },
+            "why": "risk-on/off"
+          },
+          "C2": {
+            "leader": "SpotCrude",
+            "followers": {
+              "USDCAD": -1
+            },
+            "why": "oil -> CAD (NOK not in universe, declared)"
+          },
+          "C3": {
+            "leader": "XAUUSD",
+            "followers": {
+              "AUDUSD": 1
+            },
+            "why": "gold -> AUD (terms of trade)"
+          },
+          "C4": {
+            "leader": "US500",
+            "followers": {
+              "JPN225-F": 1,
+              "HK50": 1,
+              "AUS200": 1,
+              "GER40": 1,
+              "UK100": 1
+            },
+            "why": "global equity lead"
+          },
+          "C5": {
+            "leader": "BTCUSD",
+            "followers": {
+              "ETHUSD": 1,
+              "SOLUSD": 1,
+              "XRPUSD": 1,
+              "ADAUSD": 1,
+              "DOGEUSD": 1
+            },
+            "why": "BTC leads alts"
+          }
+        },
+        "signal": "s(j,t) = sign_j * r_leader(t-1h->t)/max(sigma1h_leader(24),1e-5)",
+        "metric": "pooled IC per cluster (as H13), grid = base grid of H"
+      },
+      "H15": {
+        "family": "F5b_Carry",
+        "ids": [
+          "H15.CDS.H8",
+          "H15.CDS.D1",
+          "H15.CARRYxTS.D1"
+        ],
+        "contaminated": false,
+        "window": "FULL_WF",
+        "status": "PENDING_BROKER_COLLECTION (D13 dated swaps)",
+        "p_if_missing": 1,
+        "items": {
+          "H15.CDS.H8": "FX only: s = sign(SwapLong - SwapShort) (Core carry_dir_sign), pooled IC",
+          "H15.CDS.D1": "same, D1",
+          "H15.CARRYxTS.D1": "FX only: s = carry_z * 1[sign(carry_z)==sign(tsmom_2d)], carry_z=(SwapLong-SwapShort)/sigma24h bps; Menkhoff et al. (2012) carry with momentum filter"
+        }
+      },
+      "H16": {
+        "family": "F9_CostAware",
+        "ids": [
+          "H16.XS24.H4",
+          "H16.XS24.H8",
+          "H16.XS24.D1",
+          "H16.TS48.H4",
+          "H16.TS48.H8",
+          "H16.TS48.D1",
+          "H16.DON24.H4",
+          "H16.DON24.H8",
+          "H16.DON24.D1"
+        ],
+        "contaminated": false,
+        "window": "FULL_WF",
+        "base_signals": {
+          "XS24": "H1.L24.U formula",
+          "TS48": "H3.L48 formula",
+          "DON24": "H4.W24 formula"
+        },
+        "calibration": "K3 per class on TRAIN (signed beta_post), mu_hat = beta_post_c * s_tilde * sigma_H",
+        "filter": "admit (i,t) iff |mu_hat| / c_auth(i,H) >= 1  (Core gmu > c equivalence)",
+        "direction": "sign(mu_hat) (learned on TRAIN only)",
+        "cost": "c_auth(i,H) = authentic round-trip cost from #1310 R0 aggregates; #1307 terms = declared deviation until audited",
+        "metric": "mean NET bps per admitted trade (one-sided >0, block bootstrap over time) + IC_net among admitted; also publish per instrument x H: |mu_hat|/c distribution (p50,p90)",
+        "success": "q_BH<=0.10 AND LB95(mean NET)>0 AND implied IC (IC among admitted) LB95 >= tier"
+      }
+    },
+    "bh": {
+      "q": 0.1,
+      "m": 106,
+      "scope": "single BH over base 54 + A1 9 + A2 43",
+      "p_source": {
+        "contaminated": "DISJOINT window",
+        "others": "full walk-forward"
+      },
+      "finalization": "final q only when all p available; interim q with p=1 for pending (labelled INTERIM)"
+    },
+    "power": {
+      "method": "as A1: thr=max(z_BH*se, 0.03+1.96*se), z_BH=3.107 (0.10/106 one-sided), two-sided 3.307; power=1-Phi((thr-delta)/se); verdict CONFIRMED/NOT_CONFIRMED(power(0.05)>=0.80)/NECONCLUDENT, never KILL",
+      "priors": {
+        "H10_vol(dIC vs naive)": {
+          "all": {
+            "se": 0.01,
+            "thr": 0.0311,
+            "power": {
+              "0.02": 0.13,
+              "0.03": 0.46,
+              "0.05": 0.97
+            }
+          }
+        },
+        "H11_regime_gate_DISJ": {
+          "H4": {
+            "se": 0.0192,
+            "thr": 0.0676,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.18,
+              "0.08": 0.74
+            }
+          },
+          "H8": {
+            "se": 0.0274,
+            "thr": 0.0851,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.1,
+              "0.08": 0.43
+            }
+          },
+          "D1": {
+            "se": 0.0557,
+            "thr": 0.1731,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.01,
+              "0.08": 0.05
+            }
+          }
+        },
+        "H12_regime_dir_DISJ": {
+          "H4": {
+            "se": 0.0136,
+            "thr": 0.0567,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.31,
+              "0.08": 0.96
+            }
+          },
+          "H8": {
+            "se": 0.0194,
+            "thr": 0.068,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.18,
+              "0.08": 0.73
+            }
+          },
+          "D1": {
+            "se": 0.0394,
+            "thr": 0.1224,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.03,
+              "0.08": 0.14
+            }
+          }
+        },
+        "H13_ranaldo": {
+          "EU": {
+            "se": 0.058,
+            "thr": 0.1802,
+            "power": {
+              "0.03": 0,
+              "0.05": 0.01,
+              "0.08": 0.04
+            }
+          },
+          "US": {
+            "se": 0.052,
+            "thr": 0.1616,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.02,
+              "0.08": 0.06
+            }
+          },
+          "ASIA": {
+            "se": 0.054,
+            "thr": 0.1678,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.01,
+              "0.08": 0.05
+            }
+          }
+        },
+        "H13_open_mom": {
+          "LON": {
+            "se": 0.056,
+            "thr": 0.174,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.01,
+              "0.08": 0.05
+            }
+          },
+          "NY": {
+            "se": 0.05,
+            "thr": 0.1554,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.02,
+              "0.08": 0.07
+            }
+          },
+          "ASIA": {
+            "se": 0.056,
+            "thr": 0.174,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.01,
+              "0.08": 0.05
+            }
+          }
+        },
+        "H13_tom": {
+          "D1": {
+            "se": 0.12,
+            "thr": 0.3729,
+            "power": {
+              "0.03": 0,
+              "0.05": 0,
+              "0.08": 0.01
+            }
+          }
+        },
+        "H13_dow_two_sided": {
+          "D1": {
+            "se": 0.14,
+            "thr": 0.463,
+            "power": {
+              "0.03": 0,
+              "0.05": 0,
+              "0.08": 0
+            }
+          }
+        },
+        "H13_rollover": {
+          "H4": {
+            "se": 0.026,
+            "thr": 0.081,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.12,
+              "0.08": 0.49
+            }
+          }
+        },
+        "H14_leadlag": {
+          "C1.H4": {
+            "se": 0.022,
+            "thr": 0.0731,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.15,
+              "0.08": 0.62
+            }
+          },
+          "C1.H8": {
+            "se": 0.031,
+            "thr": 0.0963,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.07,
+              "0.08": 0.3
+            }
+          },
+          "C2.H4": {
+            "se": 0.028,
+            "thr": 0.087,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.09,
+              "0.08": 0.4
+            }
+          },
+          "C2.H8": {
+            "se": 0.04,
+            "thr": 0.1243,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.03,
+              "0.08": 0.13
+            }
+          },
+          "C3.H4": {
+            "se": 0.028,
+            "thr": 0.087,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.09,
+              "0.08": 0.4
+            }
+          },
+          "C3.H8": {
+            "se": 0.04,
+            "thr": 0.1243,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.03,
+              "0.08": 0.13
+            }
+          },
+          "C4.H4": {
+            "se": 0.0216,
+            "thr": 0.0723,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.15,
+              "0.08": 0.64
+            }
+          },
+          "C4.H8": {
+            "se": 0.0305,
+            "thr": 0.0948,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.07,
+              "0.08": 0.31
+            }
+          },
+          "C5.H4": {
+            "se": 0.024,
+            "thr": 0.077,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.13,
+              "0.08": 0.55
+            }
+          },
+          "C5.H8": {
+            "se": 0.034,
+            "thr": 0.1057,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.05,
+              "0.08": 0.23
+            }
+          }
+        },
+        "H15_carry(when D13)": {
+          "H8": {
+            "se": 0.036,
+            "thr": 0.1119,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.04,
+              "0.08": 0.19
+            }
+          },
+          "D1": {
+            "se": 0.051,
+            "thr": 0.1585,
+            "power": {
+              "0.03": 0.01,
+              "0.05": 0.02,
+              "0.08": 0.06
+            }
+          }
+        },
+        "H16_cost_aware_FULLWF": {
+          "H4": {
+            "se": 0.0087,
+            "thr": 0.0471,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.63,
+              "0.08": 1
+            }
+          },
+          "H8": {
+            "se": 0.0124,
+            "thr": 0.0543,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.36,
+              "0.08": 0.98
+            }
+          },
+          "D1": {
+            "se": 0.0253,
+            "thr": 0.0796,
+            "power": {
+              "0.03": 0.02,
+              "0.05": 0.12,
+              "0.08": 0.51
+            }
+          }
+        }
+      }
+    },
+    "data_needed": {
+      "timestamps": "bar close UTC already in bars",
+      "sessions": "fixed UTC hours above; DST not adjusted (declared)",
+      "calendar": "trading days/holidays per symbol (D15 schedule/holidays)",
+      "cross_asset": "all leaders/followers in S1-S4 (38)",
+      "costs": "#1310 authentic aggregates per instrument x H",
+      "swaps": "D13 dated (pending)"
+    },
+    "waves": {
+      "W0": "base 54 + A1 H9 (no change)",
+      "A2_W1": [
+        "H11",
+        "H12",
+        "H14"
+      ],
+      "A2_W2": [
+        "H10",
+        "H13",
+        "H16"
+      ],
+      "A2_W3": [
+        "H15 (after D13)"
+      ]
+    }
+  },
+  "data_exposure_at_writing": {
+    "authentic_data_seen": false,
+    "new_target_computations": false,
+    "custody_job_dispatched": false
+  }
+}
