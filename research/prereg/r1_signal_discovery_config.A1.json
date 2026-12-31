@@ -1,0 +1,178 @@
+{
+  "schema": "mxm.r1.signal-discovery-config.v1",
+  "role": "AMENDMENT A1 (delta față de config-ul de bază)",
+  "amendment_id": "A1",
+  "amendment_doc": "resume-2026-12-24/team/quant-r1-signal-discovery-prereg.A1.md (sha256 legat în r1-signal/prereg_manifest.json)",
+  "target_repo_path": "research/prereg/r1_signal_discovery_config.A1.json",
+  "base": {
+    "path": "research/prereg/r1_signal_discovery_config.json",
+    "local_path": "/workspace/mxm-work/r1-signal/r1_signal_discovery_config.json",
+    "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
+    "prereg_sha256": "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b"
+  },
+  "delta": {
+    "add_configurations": {
+      "H9": {
+        "family": "F6_MeanReversion",
+        "direction": "fixed a priori: s_H9 = -s_mirror (negative of the momentum signal = long)",
+        "provenance": "CONTAMINATED: direction and choice of mirrored families from E1 PROXY 2025-02..2025-09 (report quant-r1-explore-proxy.md a116a68c...)",
+        "windows_source": "Core canonical factors (CausalFactorDiscoveryEngine.cs: xs_rel_strength_24h, tsmom_2d, donchian_24h); NOT chosen on PROXY",
+        "horizons": [
+          "H4",
+          "H8",
+          "D1"
+        ],
+        "items": [
+          {
+            "id": "H9.XS24.H4",
+            "mirror_of": "H1.L24.U.H4"
+          },
+          {
+            "id": "H9.XS24.H8",
+            "mirror_of": "H1.L24.U.H8"
+          },
+          {
+            "id": "H9.XS24.D1",
+            "mirror_of": "H1.L24.U.D1"
+          },
+          {
+            "id": "H9.TS48.H4",
+            "mirror_of": "H3.L48.H4"
+          },
+          {
+            "id": "H9.TS48.H8",
+            "mirror_of": "H3.L48.H8"
+          },
+          {
+            "id": "H9.TS48.D1",
+            "mirror_of": "H3.L48.D1"
+          },
+          {
+            "id": "H9.DON24.H4",
+            "mirror_of": "H4.W24.H4"
+          },
+          {
+            "id": "H9.DON24.H8",
+            "mirror_of": "H4.W24.H8"
+          },
+          {
+            "id": "H9.DON24.D1",
+            "mirror_of": "H4.W24.D1"
+          }
+        ],
+        "n": 9,
+        "signal_formula": "s_H9(i,t) = -s_mirror(i,t), s_mirror computed by the BASE formula of mirror_of (no new formula)"
+      }
+    },
+    "bh": {
+      "q": 0.1,
+      "m": 63,
+      "scope": "single BH over 54 base + 9 H9; no separate correction",
+      "p_source": {
+        "base_54": "full Dev walk-forward (base config)",
+        "H9": "DISJOINT window only"
+      }
+    },
+    "windows": {
+      "H9_confirmatory_DISJOINT": {
+        "from_utc": "2024-10-01T00:00:00Z",
+        "to_exclusive_utc": "2025-02-01T00:00:00Z",
+        "rule": "t >= from and t + H <= 2025-02-01T00:00:00Z (target fully inside)",
+        "warmup": "S5 prefix 2024-08-27..2024-10-01 lookback only",
+        "folds_reporting": [
+          "2024-10",
+          "2024-11",
+          "2024-12",
+          "2025-01"
+        ],
+        "training": "none for IC (H9 has no fitted parameters); IC uses all 4 months as test",
+        "kelly_calibration_split": {
+          "train": [
+            "2024-10-01",
+            "2024-11-30"
+          ],
+          "test": [
+            "2024-12-01",
+            "2025-01-31"
+          ],
+          "embargo_hours": {
+            "H4": 24,
+            "H8": 24,
+            "D1": 48
+          }
+        }
+      },
+      "H9_OVERLAP_descriptive": {
+        "from_utc": "2025-02-01T00:00:00Z",
+        "to_exclusive_utc": "2025-10-01T00:00:00Z",
+        "use": "reported separately, NO verdict (contaminated)"
+      },
+      "also_report_split_for": [
+        "H1.L24.U.*",
+        "H3.L48.*",
+        "H4.W24.*"
+      ]
+    },
+    "min_n_disjoint": {
+      "timestamps": {
+        "H4": 400,
+        "H8": 190,
+        "D1": 55
+      },
+      "median_cross_section_symbols": 20,
+      "if_below": "NECONCLUDENT"
+    },
+    "power_rule": {
+      "success_H9": "q_BH(m=63) <= 0.10 AND LB95(IC_real) >= tier threshold (T3 0.03 / T2 0.05 / T1 0.08) AND IC_net > 0 AND C1..C3 pass",
+      "power_definition": "P(success at T3 | true IC = 0.05), normal approx with se = realized moving-block bootstrap se of the config in the disjoint window; BH bar approximated by single-discovery threshold z = 2.95 (0.10/63, one-sided)",
+      "verdicts": {
+        "CONFIRMED": "success",
+        "NOT_CONFIRMED": "no success AND power(0.05) >= 0.80",
+        "NECONCLUDENT": "no success AND power(0.05) < 0.80, or min_n not met"
+      },
+      "never": "KILL for H9 from this test",
+      "expected_se_prior": {
+        "H4": 0.0136,
+        "H8": 0.0194,
+        "D1": 0.0394
+      },
+      "expected_power_prior": {
+        "IC=0.05": {
+          "H4": 0.31,
+          "H8": 0.18,
+          "D1": 0.05
+        },
+        "IC=0.08": {
+          "H4": 0.96,
+          "H8": 0.73,
+          "D1": 0.18
+        }
+      }
+    },
+    "kelly": {
+      "design_direction": "K4",
+      "confirm_on_authentic_vs": [
+        "K1",
+        "K2",
+        "K3"
+      ],
+      "core_changes_from_PROXY": "none",
+      "ledger_risk": "mu overestimation CONFIRMED (PROXY): median IC_real/IC_train ~0.08"
+    },
+    "job_pseudocode": [
+      "for cfg in base.configurations ∪ delta.H9.items:",
+      "  s = base_formula(cfg.mirror_of or cfg) ; if cfg in H9: s = -s",
+      "  for window in ([FULL_DEV] if cfg in base else [DISJOINT, OVERLAP]):",
+      "    T = eval_grid(cfg.H) ∩ {t : window.from <= t and t + H <= window.to}",
+      "    IC_t = spearman_cs(s[:,t], y[:,t]) for t in T if n_valid(t) >= 8",
+      "    publish {IC, ci95, p, se, n_t, median_n_sym, IC_net, P_fav, folds}  # aggregates only",
+      "  if cfg in H9: p_BH_input = p[DISJOINT]; power = 1 - Phi((max(2.95*se, 0.03+1.96*se) - 0.05)/se)",
+      "BH(q=0.10, m=63) over p_BH_input of all 63"
+    ]
+  },
+  "data_exposure_at_writing": {
+    "authentic_data_seen": false,
+    "new_target_computations": false,
+    "custody_job_dispatched": false
+  }
+}
