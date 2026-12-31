@@ -284,7 +284,7 @@ public sealed class CashFlowAdjustedPeakEngine
             if (EquityAuthorityUnknown) return decimal.MaxValue; // IG-M2: unknown peak scale -> fail-closed floor
             var peak = EffectivePeakEquityEur;
             if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
-            try { return checked(FloorFraction * peak + SafetyBufferFraction * peak); }
+            try { return checked(NativeContinuousRiskAllocator.AdmissionFloorEur(peak)); }
             catch (OverflowException) { return decimal.MaxValue; }
         }
     }
@@ -300,7 +300,7 @@ public sealed class CashFlowAdjustedPeakEngine
             if (EquityAuthorityUnknown) return decimal.MaxValue; // IG-M2: unknown peak scale -> fail-closed floor
             var peak = EffectivePeakEquityEur;
             if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
-            try { return checked(FloorFraction * peak); }
+            try { return checked(NativeContinuousRiskAllocator.HardDrawdownFloorEur(peak)); }
             catch (OverflowException) { return decimal.MaxValue; }
         }
     }
@@ -1302,7 +1302,10 @@ public sealed class DualModeContinuousRiskAllocator
             {
                 var vol = result.VolumeUnits;
                 var linearRoundTripCost = checked(vol * (c.EntryCostPerUnitEur + c.CloseCostPerUnitEur));
-                var effectiveCommission = minimumCommissionEur > linearRoundTripCost ? minimumCommissionEur : linearRoundTripCost;
+                // Wave 1A (E474): the SAME per-side minimum rule that Replay / revalidation / Wave2Eval realize
+                // (previously one minimum for the whole round trip at admission vs one per side at realization).
+                var effectiveCommission = TrackACostAccounting.EffectiveRoundTripCommissionEur(
+                    checked(vol * c.EntryCostPerUnitEur), checked(vol * c.CloseCostPerUnitEur), minimumCommissionEur);
                 var swapCost = checked(vol * estimatedSwapPerUnitEur);
                 var totalEffectiveCost = checked(effectiveCommission + swapCost);
                 var expectedGross = checked(vol * c.ExpectedGrossPerUnitEur);

@@ -856,6 +856,9 @@ public static class CleanSlateDualModeReplayChecks
                 "MC23 R3-B1: Reconstruct fails closed on BalanceAfterEur mismatch on individual deal inside simultaneous batch");
 
             // MAI-29 R3-B1 Witness 2: C5D_PartialFG_HighMinComm (minComm = 4.00 EUR x 2, flat price, -250 EUR withdrawal).
+            // Wave 1A m3 re-baseline: the synthetic legacy config now applies the single Core per-side minimum (4.00 at entry AND
+            // 4.00 at exit per position) instead of one 4.00 round-trip minimum: 2 positions x 8.00 = 16.00 EUR (was 8.00).
+            // Entry sides (2 x 4.00) are realized at entry: realized balance 292.00 -> 42.00 after -250; pre-CF equity 292 - 8 = 284.
             CleanSlateCandidate? C5dCandidate(CleanSlateReplayBar b, MhTsrSignal? _) =>
                 b.TimestampUtcMs == 1_000
                     ? new CleanSlateCandidate(
@@ -871,7 +874,7 @@ public static class CleanSlateDualModeReplayChecks
 
             var c5dWd = new BrokerCashFlowTransaction(
                 TransactionId: 9102, TimestampUtcMs: 2_000, Kind: BrokerCashFlowKind.Withdrawal,
-                AmountEur: 250m, BalanceAfterEur: 50.00m, PreCashFlowEquityEur: 292.00m);
+                AmountEur: 250m, BalanceAfterEur: 42.00m, PreCashFlowEquityEur: 284.00m);
             var c5dSession = new CleanSlateCoreSession(
                 CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5D_MINCOMM"),
                 candidateOverride: C5dCandidate);
@@ -896,8 +899,8 @@ public static class CleanSlateDualModeReplayChecks
                   c5dOn.DrawdownFraction == c5dRe.DrawdownFraction &&
                   c5dOn.FloorEur == c5dRe.FloorEur &&
                   c5dOn.Units == c5dRe.Units &&
-                  Math.Abs(c5dRe.DrawdownFraction - (8m / 300m)) < 0.0000001m,
-                "MC23 R3-B1 (C5D_PartialFG_HighMinComm): Online == Reconstruct bit-exact (PeakNav == 1.0, DD == 2.6667%, zero 3.26x inflation)");
+                  Math.Abs(c5dRe.DrawdownFraction - (16m / 300m)) < 0.0000001m,
+                $"MC23 R3-B1 (C5D_PartialFG_HighMinComm): Online == Reconstruct bit-exact (PeakNav == 1.0, DD == 5.3333% = 16/300 per-side minimum, zero inflation; dd={c5dRe.DrawdownFraction})");
 
             // MAI-29 R3-B1 Witness 3: C5B_MultiSymbol_MissingBar_Step4c (minComm = 0, linear comm 0.12 EUR x 2,
             // SYM_B missing bar at T=2000, -270 EUR withdrawal, Step 4c closes both using _lastBarBySymbol for SYM_B).
