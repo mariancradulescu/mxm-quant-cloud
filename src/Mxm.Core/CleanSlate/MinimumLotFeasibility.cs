@@ -39,20 +39,14 @@ public static class MinimumLotFeasibility
             foreach (var e in book)
             {
                 if (e is null || e.CloseCostEur < 0m || e.EntryCostEur < 0m || e.MarginEur < 0m) return RejectDegradedBook;
-                var wcl = NativeContinuousRiskAllocator.WorstCaseLoss(e);
-                var effGap = cfg.EffectiveGapFraction(e.Factor, e.Symbol, e.GapFractionQ99, e.CanCrossClose);
-                var baseGap = e.CanCrossClose ? e.GapFractionQ99 : 0m;
-                if (effGap > baseGap) wcl = checked(wcl + e.VolumeUnits * e.ReferencePrice * e.EurPerUnitPerPrice * (effGap - baseGap));
+                var wcl = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(cfg, e); // Wave 1A m2: single Core authority
                 held = checked(held + wcl);
                 if (string.Equals(e.Factor, c.Factor, StringComparison.Ordinal)) factorUsed = checked(factorUsed + wcl);
                 if (e.Kind == CleanSlateExposureKind.Pending) pendingMargin = checked(pendingMargin + e.MarginEur);
             }
             var room = checked(equityEur - floor);
             if (room <= 0m) return "REJECT_EQUITY_AT_OR_BELOW_FLOOR";
-            var cGap = cfg.EffectiveGapFraction(c.Factor, c.Symbol, c.GapFractionQ99, c.CanCrossClose);
-            var perUnit = (c.StopDistancePrice + c.AdverseSlippagePrice) * c.EurPerUnitPerPrice
-                          + (cGap > 0m ? c.ReferencePrice * c.EurPerUnitPerPrice * cGap : 0m)
-                          + c.CloseCostPerUnitEur + c.EntryCostPerUnitEur;
+            var perUnit = NativeContinuousRiskAllocator.CandidateWorstCaseLossEur(cfg, c, 1m); // Wave 1A m2: allocator per-unit WCL
             if (perUnit <= 0m) return RejectInvalid;
             var uWcl = (equityEur - held - floor) / perUnit;
             var uFactor = (NativeContinuousRiskAllocator.FactorCapFraction * room - factorUsed) / perUnit;

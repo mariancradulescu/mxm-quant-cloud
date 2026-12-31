@@ -728,7 +728,8 @@ def run_resumable_collection(
                 "endMs": chunk["endMs"],
                 "readOnly": True,
                 "lane": plan["lane"],
-                "skipContractSpecs": bool(contract_specs_captured and plan["mode"] != "contract_specs"),
+                "skipContractSpecs": bool(contract_specs_captured
+                                          and plan["mode"] not in ("contract_specs", "public_contract_terms")),
             }
             try:
                 runner(chunk_plan, recipient_dir, chunk_dir)

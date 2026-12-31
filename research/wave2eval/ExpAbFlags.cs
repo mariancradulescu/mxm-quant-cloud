@@ -517,7 +517,7 @@ internal sealed partial class ExpAbFlags
         foreach (var e in book)
         {
             if (e is null) continue;
-            try { sum += NativeContinuousRiskAllocator.WorstCaseLoss(e); } catch (ArgumentException) { }
+            try { sum += NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(allocator.Config, e); } catch (ArgumentException) { } // Wave 1A m2: the FloorGuard's own effective WCL
         }
         foreach (var id in selected)
         {
@@ -526,7 +526,7 @@ internal sealed partial class ExpAbFlags
             {
                 ["positionId"] = id, ["symbol"] = sym, ["timestampUtcMs"] = atMs, ["month"] = Month(atMs),
                 ["equityAdverseEur"] = equityAdverse, ["peakEquityEur"] = allocator.PeakEquityEur, ["peakKnown"] = allocator.PeakKnown,
-                ["floorEur_Ft"] = allocator.FloorEur, ["sumWclBookEur_publicBase"] = sum, ["bookExposures"] = book.Count,
+                ["floorEur_Ft"] = allocator.FloorEur, ["sumWclBookEur_effective"] = sum, ["bookExposures"] = book.Count,
                 ["selectedCount"] = selected.Count, ["deferred"] = deferred,
             });
         }
