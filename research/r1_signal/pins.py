@@ -7,7 +7,7 @@ from pathlib import Path
 
 from research import r0_feasibility_aggregates as R0
 from research.r1_signal import constants as K
-from research.r1_signal.errors import fail
+from research.r1_signal.errors import fail, internal
 
 BRANCH_PINS = dict(R0.EVIDENCE_BRANCH_PINS)              # S1 (13 tick symbols), same custody source as #1310
 SUPPLEMENTAL_PINS = {rid: R0.SUPPLEMENTAL_PINS[rid] for rid in K.SUPPLEMENTAL_RUN_IDS}   # S2-S4
@@ -43,6 +43,8 @@ def check_plan(plan: dict) -> None:
     for s in _all_strings(plan):
         if any(x in s for x in K.EXCLUDED_RUN_IDS):
             fail("MXM_R1_PLAN_EXCLUDED_RUN", 12)
+    if plan.get("r1Wave", "W0") not in K.WAVE_INPUTS:
+        fail("MXM_R1_PLAN_WAVE_INVALID", 12)
     for k, v in expected_plan().items():
         if plan.get(k) != v:
             fail("MXM_R1_PLAN_UNIVERSE_NOT_FIXED", 12, k)
@@ -125,16 +127,18 @@ def verify_restored_inputs(work: Path) -> dict:
     work = Path(work)
     prov_p = work / "prepare-provenance.json"
     if not prov_p.is_file():
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "provenance")
+        internal("restore:provenance")       # our prepare output absent: internal, not 'data missing'
     files = json.loads(prov_p.read_text(encoding="utf-8")).get("files") or {}
     if not files:
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "empty")
+        internal("restore:empty")
     plain = work / "plain"
     lines = {"S1": [], "S2S4": [], "S5": []}
     for rel in sorted(files):
         p = plain / rel
-        if not p.is_file() or sha256_file(p) != files[rel]:
-            fail("MXM_R1_INPUT_SHA_MISMATCH", 11)
+        if not p.is_file():
+            internal("restore:file")             # our restore did not produce the file: internal error
+        if sha256_file(p) != files[rel]:
+            fail("MXM_R1_INPUT_SHA_MISMATCH", 11)   # evidence from the bytes themselves
         lines[layer_of(rel)].append(rel + " " + files[rel])
     wp = plain / "warmup-prefix"
     if wp.is_dir():

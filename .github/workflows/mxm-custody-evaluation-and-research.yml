@@ -138,6 +138,17 @@ on:
         required: false
         type: string
         default: ''
+      r1_wave:
+        description: 'r1_signal_aggregates only - wave per QUANT A3 (W0 first; every run is INTERIM except FINAL with all waves). Other profiles: must stay W0.'
+        required: false
+        type: choice
+        options:
+          - W0
+          - A2-1
+          - A2-2
+          - A2-3
+          - FINAL
+        default: W0
 permissions:
   contents: read
   actions: read
@@ -171,6 +182,7 @@ jobs:
           IN_RUN_IDS: ${{ inputs.collection_run_ids }}
           IN_OOS_END: ${{ inputs.oos_end_utc }}
           IN_STUDY_SCRIPT: ${{ inputs.study_script }}
+          IN_R1_WAVE: ${{ inputs.r1_wave }}
           IN_SUPP_RUN_IDS: ${{ inputs.supplemental_dev_collection_run_ids }}
           IN_EXPQ1_NEXT_DEV_ARMS: ${{ inputs.exp_q1_next_dev_arms }}
           IN_REMEDIATION_R1_PAIR: ${{ inputs.remediation_r1_pair }}
@@ -487,7 +499,13 @@ jobs:
               plan["warmupPrefixDevCollectionRunIds"] = wp_ids
           if exp_ab_v5:
               plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
+          r1_wave = (os.environ.get("IN_R1_WAVE", "") or "W0").strip()
+          if r1_wave not in ("W0", "A2-1", "A2-2", "A2-3", "FINAL"):
+              raise SystemExit("MXM_RESEARCH_R1_WAVE_INVALID")
+          if profile != "r1_signal_aggregates" and r1_wave != "W0":
+              raise SystemExit("MXM_RESEARCH_R1_WAVE_ONLY_FOR_R1")
           if profile == "r1_signal_aggregates":
+              plan["r1Wave"] = r1_wave   # QUANT A3 wave; the job fails closed (internal status) for a wave it cannot evaluate
               # S5 (2024-08-27 -> 2024-10-01) is staged through the Wave 2 warm-up prefix path: lookback only, never a target.
               plan["expDevWarmupPrefixEnabled"] = True
               plan["warmupPrefixDevCollectionRunIds"] = ["51980672310", "52003401235"]

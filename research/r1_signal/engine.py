@@ -12,7 +12,7 @@ import time
 from research.r1_signal import constants as K
 from research.r1_signal import core_formulas as CF
 from research.r1_signal import stats as ST
-from research.r1_signal.errors import fail
+from research.r1_signal.errors import fail, internal
 from research.r1_signal.rng import generator
 
 H_LABEL = {4: "H4", 8: "H8", 24: "D1"}
@@ -952,10 +952,40 @@ def core_equivalent(ctx):
 
 
 # ------------------------------------------------------------------------------------------------- run
-def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent=True, with_costs=True):
-    """Compute every requested configuration; returns the aggregate building blocks (no I/O)."""
+def placeholder_record(cid):
+    """A2/A3 waves: an id NOT evaluated in this run -> interim p = 1, no values, no verdict."""
+    fam = K.A2_FAMILY.get(cid) or next((c["family"] for c in K.CONFIGS + K.H9_CONFIGS if c["configId"] == cid), "")
+    h = next((c["H"] for c in K.CONFIGS + K.H9_CONFIGS if c["configId"] == cid), None)
+    return {"configId": cid, "family": fam, "H": H_LABEL[h] if h else cid.rsplit(".", 1)[1], "wave": K.WAVE_OF[cid],
+            "status": K.NOT_EVALUATED, "pOneSided": 1.0, "qBh": None, "bhPass": False, "verdictWindow": K.verdict_window(cid)}
+
+
+def bh_block(configs, pvals, waves_present, q):
+    """A2/A3: ONE BH over all 104 ids, computed ONCE and only when every wave is present (FINAL run). Any other run is
+    INTERIM: p = 1 for ids not evaluated, NO q-value / bhPass / verdict is published."""
+    final = tuple(sorted(waves_present)) == tuple(sorted(K.WAVES))
+    if final:
+        fam_ids = list(K.FINAL_IDS)
+        family = [pvals.get(c, 1.0) for c in fam_ids]
+        qmap = dict(zip(fam_ids, ST.bh_qvalues(family)))
+    for rec in configs:
+        if final and rec["status"] == K.OK:
+            q_ = qmap.get(rec["configId"])
+            rec["qBh"], rec["bhPass"] = _r(q_, 6), q_ is not None and q_ <= q
+        else:
+            rec["qBh"], rec["bhPass"] = None, False
+            if rec["status"] == K.PENDING:
+                rec["pOneSided"] = 1.0
+    return {"m": len(K.FINAL_IDS), "q": q, "runKind": K.RUN_FINAL if final else K.RUN_INTERIM, "final": final,
+            "wavesEvaluated": [w for w in K.WAVES if w in waves_present]}
+
+
+def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent=True, with_costs=True, wave="W0"):
+    """Compute the configurations of one wave (default W0) or an explicit subset; returns the aggregate building blocks."""
+    if config_ids is None and wave not in K.IMPLEMENTED_WAVES:
+        internal("wave_not_implemented:" + str(wave))     # job capability, never a statement about the data
     ctx = Ctx(panel, params, terms_current)
-    ids = list(config_ids) if config_ids is not None else list(K.ALL_CONFIG_IDS)
+    ids = list(config_ids) if config_ids is not None else list(K.wave_ids(wave))
     configs, folds, cells, pvals, c2_pending = [], [], [], {}, []
     for idx, cfg in enumerate(K.CONFIGS):
         if cfg["configId"] not in ids:
@@ -977,21 +1007,15 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
         rec = next((r for r in configs if r["configId"] == mid), None)
         if rec is not None:                    # also in the determinism rerun (the split is part of the hashed subset)
             rec["windowSplit"] = H9.mirror_split(ctx, mid, H9.MIRROR_STREAM_OFFSET + j)
+    for rec in configs:
+        rec["wave"], rec["verdictWindow"] = K.WAVE_OF[rec["configId"]], K.verdict_window(rec["configId"])
     if config_ids is None:
-        # ONE Benjamini-Hochberg family over all 63 (A1: 54 base + 9 H9; H8 p = 1; H9 p from the disjoint window)
-        fam_ids = list(K.ALL_CONFIG_IDS)
-        family = [pvals.get(c, 1.0) for c in fam_ids]
-        qmap = dict(zip(fam_ids, ST.bh_qvalues(family)))
-        for rec in configs:
-            q = qmap.get(rec["configId"])
-            if rec["status"] == K.PENDING:
-                rec["qBh"], rec["bhPass"], rec["pOneSided"] = None, False, 1.0
-            elif rec["status"] != K.OK:        # suppressed: p = 1 enters the family, no value is published
-                rec["qBh"], rec["bhPass"] = None, False
-            else:
-                rec["qBh"] = _r(q, 6)
-                rec["bhPass"] = q is not None and q <= params.q
-        bh = {"m": len(family), "q": params.q}
+        done = {r["configId"] for r in configs}
+        configs.extend(placeholder_record(c) for c in K.FINAL_IDS if c not in done)
+        order = {c: i for i, c in enumerate(K.FINAL_IDS)}
+        configs.sort(key=lambda r: order[r["configId"]])
+        waves = set(K.WAVES) if wave == "FINAL" else {wave}
+        bh = bh_block(configs, pvals, waves, params.q)
     else:
         bh = None
     if with_core_equivalent:

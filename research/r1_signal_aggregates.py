@@ -22,7 +22,7 @@ from research.r1_signal import leak_guard as LG
 from research.r1_signal import pins as PN
 from research.r1_signal import pipeline as PL
 from research.r1_signal import prereg as PR
-from research.r1_signal.errors import R1Error, fail
+from research.r1_signal.errors import INTERNAL_ERROR, INTERNAL_EXIT, R1Error, fail, internal
 from research.r1_signal.loader import Loader, exposure_log
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,7 +30,7 @@ AGG_REL = "public/r1_signal_aggregates.json"
 RECEIPT_REL = "public/r1_receipt.json"
 CODE_FILES = ["research/r1_signal_aggregates.py"] + ["research/r1_signal/%s.py" % n for n in (
     "acceptance", "constants", "core_formulas", "engine", "errors", "leak_guard", "loader", "pins", "pipeline", "prereg",
-    "rng", "stats", "h9")]
+    "rng", "stats", "h9", "wave2_bridge")]
 _CODE = re.compile(r"MXM_R1_[A-Z0-9_]+")
 
 
@@ -68,8 +68,11 @@ def technical() -> int:
     """Secret-free self-check run in the technical job (no data, no prereg needed)."""
     from research.mxm_wave2_custody_eval import ANNUAL_SYMBOLS
     from research.r1_signal.rng import generator
+    waves = {}
+    for c in K.FINAL_IDS:
+        waves[K.WAVE_OF[c]] = waves.get(K.WAVE_OF[c], 0) + 1
     if (len(K.CONFIGS) != 54 or len(set(K.CONFIG_IDS)) != 54 or len(K.CORE_EQUIVALENT_IDS) != 21
-            or len(set(K.ALL_CONFIG_IDS)) != K.BH_M_A1 or len(K.H9_CONFIGS) != 9):
+            or len(set(K.FINAL_IDS)) != K.BH_M_FINAL or len(K.H9_CONFIGS) != 9 or waves != K.WAVE_COUNTS):
         fail("MXM_R1_CONFIG_INCOHERENT", 10, "constants")
     if sorted(ANNUAL_SYMBOLS) != sorted(K.S1_SYMBOLS) or len(K.SYMBOLS) != 38:
         fail("MXM_R1_PLAN_UNIVERSE_NOT_FIXED", 12, "symbols")
@@ -88,19 +91,22 @@ def technical() -> int:
 def _wave2_prepare(work: Path, plan: dict) -> None:
     env = dict(os.environ)
     env["MXM_WAVE2_PLAN"] = json.dumps(plan)
-    p = subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "prepare", "--work", str(work)], env=env)
+    # wave2 decrypt path through the R1 bridge (allows the r1 profile for the S5 warm-up prefix at runtime only)
+    p = subprocess.run([sys.executable, "-m", "research.r1_signal.wave2_bridge", "prepare", "--work", str(work)], env=env)
     if p.returncode != 0:
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "prepare")
+        internal("wave2_prepare")       # download / decrypt / restore failure of our job: never 'data not provided'
 
 
 def prepare(work: Path, plan: dict, fetch=None, decrypt=None, prereg_kw=None, root: Path = ROOT) -> int:
     """Spec 9 order: fixed plan (12) -> prereg/config (10) -> pins + negative control (11) -> ONLY THEN decrypt."""
     PN.check_plan(plan)
+    if plan.get("r1Wave", "W0") not in K.IMPLEMENTED_WAVES:
+        internal("wave_not_implemented")    # before any decryption: a job capability limit, never a data verdict
     PR.check(root, **(prereg_kw or {}))
     if fetch is None:
         token = os.environ.get("GH_TOKEN") or ""
         if not token:
-            fail("MXM_R1_PIN_MISMATCH", 11, "token")
+            internal("token")
         repo = os.environ.get("GITHUB_REPOSITORY", "mariancradulescu/mxm-quant-cloud")
         heads, arts = PN.fetch_pin_metadata(token, repo)
     else:
@@ -132,7 +138,7 @@ def _s1_h1_with_parity(tick_file: Path, scratch: Path, tool: Path) -> tuple[Path
     for p in (py_m5, cs_h1, cs_m5):
         p.unlink(missing_ok=True)
     if not same:
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "barParity")
+        internal("barParity")           # our two bar builders disagree: a code failure, not a data verdict
     return py_h1, "IDENTICAL"
 
 
@@ -160,7 +166,9 @@ def evaluate(work: Path, out_dir: Path, require_isolation: bool = True, tool: Pa
     digests = PN.verify_restored_inputs(work)
     plain = work / "plain"
     sm = _load_and_verify_supplemental_manifest(plain)
-    if sm is None or sorted(str(r["runId"]) for r in sm["runs"]) != sorted(K.SUPPLEMENTAL_RUN_IDS):
+    if sm is None:
+        internal("supplemental_manifest")
+    if sorted(str(r["runId"]) for r in sm["runs"]) != sorted(K.SUPPLEMENTAL_RUN_IDS):
         fail("MXM_R1_PLAN_UNIVERSE_NOT_FIXED", 12, "supplemental")
     wpm = load_warmup_prefix_manifest(plain, list(sm["assembledRoster"]))
     if sorted(str(r.get("runId")) for r in wpm["runs"]) != sorted(K.S5_RUN_IDS):
@@ -205,7 +213,8 @@ def evaluate(work: Path, out_dir: Path, require_isolation: bool = True, tool: Pa
     meta_full = dict(meta, gitHeadCommit=cv["gitHeadCommit"], codeFilesDigest=files_digest(cv),
                      inputsDigest=hashlib.sha256(LG.canonical(inputs)).hexdigest(), barParityStatus=parity,
                      pinNegativeControl=pins["negativeControl"], inputsVerified=True, inputRunIds=run_ids)
-    code, r1, doc = PL.evaluate_bars(bars, ld.counters, ld.per_symbol, meta_full, forbidden_values=forbidden)
+    code, r1, doc = PL.evaluate_bars(bars, ld.counters, ld.per_symbol, meta_full, forbidden_values=forbidden,
+                                     wave=plan.get("r1Wave", "W0"))
     log += exposure_log(meta["preregSha256"], "POST", {k: doc["counters"][k] for k in LG.COUNTER_KEYS},
                         {"exit": code, "runtimeSeconds": int(time.monotonic() - t_start)})
     log_p = work / "r1-exposure.log"
@@ -328,16 +337,16 @@ def main(argv=None) -> int:
         print(ex.r1_code, file=sys.stderr)
         _record(a.codes_dir, ex.r1_code)
         return ex.exit_code
-    except SystemExit as ex:   # upstream custody helpers (MXM_WAVE2_* / MXM_R0_*): inputs not verifiable
+    except SystemExit as ex:   # upstream custody helpers (MXM_WAVE2_* / MXM_R0_*): OUR job failed -> internal error
         if ex.code in (0, None):
             return 0
-        _record(a.codes_dir, "MXM_R1_INPUT_SHA_MISMATCH")
-        print("MXM_R1_INPUT_SHA_MISMATCH", file=sys.stderr)
-        return 11
-    except Exception as ex:    # never print data: class name only
-        print("MXM_R1_INTERNAL_ERROR:" + type(ex).__name__, file=sys.stderr)
-        _record(a.codes_dir, "MXM_R1_INTERNAL_ERROR")
-        return 5
+        _record(a.codes_dir, INTERNAL_ERROR)
+        print(INTERNAL_ERROR + ":upstream", file=sys.stderr)
+        return INTERNAL_EXIT
+    except BaseException as ex:    # exception / timeout / interrupt: never print data, class name only
+        print(INTERNAL_ERROR + ":" + type(ex).__name__, file=sys.stderr)
+        _record(a.codes_dir, INTERNAL_ERROR)
+        return INTERNAL_EXIT
 
 
 if __name__ == "__main__":

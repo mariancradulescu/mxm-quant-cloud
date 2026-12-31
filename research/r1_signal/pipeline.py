@@ -52,11 +52,11 @@ def build_document(res, meta, counters, per_symbol, det, runtime_s) -> dict:
 
 
 def evaluate_bars(bars, counters, per_symbol, meta, params=None, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256,
-                  forbidden_values=(), clock=time.monotonic):
-    """Returns (exit_code, r1_code, doc). Raises R1Error for 14/15/16/17."""
+                  forbidden_values=(), clock=time.monotonic, wave="W0"):
+    """Returns (exit_code, r1_code, doc). Raises R1Error for 14/15/16/17 (20 for a wave this job cannot evaluate)."""
     params = params or E.Params()
     t0 = clock()
-    res = E.run(E.Panel(bars), params)
+    res = E.run(E.Panel(bars), params, wave=wave)
     counters = dict(counters)
     for k in ENGINE_COUNTERS:
         counters[k] = int(res["counters"].get(k, 0))

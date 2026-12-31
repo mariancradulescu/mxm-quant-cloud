@@ -45,7 +45,7 @@ CONFIG_KEYS = {k: None for k in (
     "pOneSided", "qBh", "bhPass", "tNeweyWest", "icNet", "icNetBoot95Low", "icPooled", "pFavGross", "pFavGrossWilson95Low",
     "pFavGrossWilson95High", "pFavNet", "pFavNetWilson95Low", "pFavNetWilson95High", "pFavN", "pFavStatus",
     "foldsPositive", "nSectionsTotal", "icTrainMean", "rhoObs", "rhoObsBoot95Low", "rhoObsBoot95High", "overfitRisk",
-    "icCoreEquivalent", "nCoreEquivalent")}
+    "icCoreEquivalent", "nCoreEquivalent", "wave", "verdictWindow")}
 CONFIG_KEYS.update({"shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
                     "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc"),
                     "monetizable": MONETIZABLE_KEYS})
@@ -55,18 +55,25 @@ WIN_DESC = {**dict.fromkeys(("role", "status", "icMean", "icBoot95Low", "icBoot9
                              "nTimestamps", "medianSymbols", "icNet", "pFavGross", "pFavN", "pFavStatus")), "months": [MONTH]}
 WIN_CONF = {**WIN_DESC, "power": None, "thresholdIc": None, "minNMet": None}
 CONFIG_KEYS["windowSplit"] = {"disjoint": WIN_DESC, "overlap": WIN_DESC}
-H9_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "mirrorOf", "pSource", "pOneSided", "qBh", "bhPass")),
+H9_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "mirrorOf", "pSource", "pOneSided", "qBh", "bhPass", "wave",
+                            "verdictWindow")),
            "disjoint": WIN_CONF, "overlap": WIN_DESC, "shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
            "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
+# A2/A3: an id outside this run's wave (interim p = 1, no values, no verdict)
+PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status", "pOneSided", "qBh", "bhPass", "verdictWindow")
 CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
-ALLOWED_AMENDMENT_PATHS = frozenset({"quant-r1-signal-discovery-prereg.A1.md", "r1_signal_discovery_config.A1.json"})
+ALLOWED_AMENDMENT_PATHS = frozenset(Path(p).name for p in (K.PREREG_A1_PATH, K.PREREG_A2_PATH, K.PREREG_A3_PATH, K.CONFIG_A1_PATH,
+                                                            K.CONFIG_A2_PATH, K.CONFIG_A3_PATH, K.CONFIG_SCHEMA_NOTE_PATH,
+                                                            K.PREREG_MANIFEST_PATH))
 COUNTER_KEYS = ("oos_rows_seen", "oos_rows_dropped_at_load", "s5_lookback_rows_used", "s5_targets_evaluated",
                 "targets_missing_oos_boundary", "sections_skipped_lt8", "invalid_bars_excluded", "pre_window_rows_dropped")
 ACCEPTANCE_CHECKS = ("preregShaMatch", "configShaMatch", "inputPinsVerified", "oosZero", "s5LookbackOnly", "oosRunAbsent",
-                     "configs54", "folds10", "bhFamily54", "controlsPass", "leakGuardPass", "determinismPass",
+                     "configsAll", "folds10", "bhInterimNoVerdict", "controlsPass", "leakGuardPass", "determinismPass",
                      "runtimeWithinLimit", "sizeWithinLimit", "pendingNeverUnknown", "gitHeadRecorded",
                      # Amendment A1
-                     "a1BhFamily63", "a1H9MirrorNegation", "a1VerdictInputsDisjoint", "a1SePowerPublished")
+                     "a1H9MirrorNegation", "a1VerdictInputsDisjoint", "a1SePowerPublished",
+                     # Amendments A2 + A3
+                     "wavesFixed", "contaminatedDisjointOnly")
 TOP = {
     "schema": None, "schemaVersion": None, "preregSha256": None, "configSha256": None,
     "amendments": [("path", "sha256")],
@@ -76,7 +83,7 @@ TOP = {
                    "inputRunIds": [None]},
     "runtime": ("evaluationSeconds", "limitSeconds"),
     "counters": {**{k: None for k in COUNTER_KEYS}, "perSymbol": "SYMBOL_MAP"},
-    "bh": ("m", "q"),
+    "bh": {"m": None, "q": None, "runKind": None, "final": None, "wavesEvaluated": [None]},
     "configRecords": ["CONFIG_RECORD"], "foldRecords": [FOLD_KEYS], "cellRecords": [CELL_KEYS], "costCells": [COST_KEYS],
     "acceptance": {"checks": ACCEPTANCE_CHECKS, "pass": None},
     "determinism": {"pass": None, "subset": [None], "subsetSha256Run1": None, "subsetSha256Run2": None},
@@ -106,7 +113,10 @@ def _shape(v, spec, path):
             leak("UNKNOWN_KEY", path)
         return
     if spec == "CONFIG_RECORD":
-        spec = H9_KEYS if isinstance(v, dict) and v.get("configId") in K.H9_CONFIG_IDS else CONFIG_KEYS
+        if isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED:
+            spec = PLACEHOLDER_KEYS
+        else:
+            spec = H9_KEYS if isinstance(v, dict) and v.get("configId") in K.H9_CONFIG_IDS else CONFIG_KEYS
     if spec == "SYMBOL_MAP":
         if not isinstance(v, dict):
             fail("MXM_R1_VALIDATION_TYPE", 15, path)
@@ -187,6 +197,10 @@ def _enums(doc):
     for i, r in enumerate(doc["configRecords"]):
         if r.get("configId") not in K.ALL_CONFIG_IDS or r.get("H") not in H_LABELS:
             leak("ENUM", "configRecords[%d]" % i)
+        if r.get("wave") != K.WAVE_OF[r["configId"]] or r.get("verdictWindow") != K.verdict_window(r["configId"]):
+            leak("ENUM", "configRecords[%d].wave" % i)
+        if r.get("status") == K.NOT_EVALUATED:
+            continue
         if r.get("configId") in K.H9_CONFIG_IDS:
             if r.get("mirrorOf") != dict(zip(K.H9_CONFIG_IDS, K.H9_MIRROR_IDS))[r["configId"]] or r.get("pSource") != "DISJOINT":
                 leak("ENUM", "configRecords[%d]" % i)
@@ -291,7 +305,16 @@ def validate(doc) -> None:
     ids = [r.get("configId") for r in doc["configRecords"]]
     if sorted(set(ids) & set(K.ALL_CONFIG_IDS)) != sorted(K.ALL_CONFIG_IDS) or len(ids) < len(K.ALL_CONFIG_IDS):
         fail("MXM_R1_CONFIG_MISSING_IN_OUTPUT", 17, str(len(set(ids) & set(K.ALL_CONFIG_IDS))))
+    if len(ids) != len(set(ids)):
+        fail("MXM_R1_CONFIG_MISSING_IN_OUTPUT", 17, "duplicate")
+    bh = doc.get("bh") if isinstance(doc.get("bh"), dict) else {}
     for r in doc["configRecords"]:
+        if bh.get("final") is not True and (r.get("qBh") is not None or r.get("bhPass") is not False):
+            fail("MXM_R1_VALIDATION_INTERIM_VERDICT", 15, str(r.get("configId")))     # interim: never a q-value / verdict
+        if r.get("status") == K.NOT_EVALUATED:
+            if set(r) != set(PLACEHOLDER_KEYS) or r.get("pOneSided") != 1.0:
+                fail("MXM_R1_VALIDATION_PLACEHOLDER", 15, str(r.get("configId")))
+            continue
         if r.get("configId") in K.H9_CONFIG_IDS:
             for k in H9_KEYS:
                 if k not in r:
@@ -323,7 +346,9 @@ def guard_document(doc, forbidden_values=()) -> dict:
     if len(raw) > MAX_AGG_BYTES:
         leak("SIZE", "aggregate")
     counts = {k: len(doc[k]) for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}
-    if (counts["foldRecords"] > 540 or counts["cellRecords"] > 2052 or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
+    folds_max = 10 * sum(1 for r in doc["configRecords"] if isinstance(r, dict) and r.get("configId") in K.BASE_CONFIG_IDS
+                         and r.get("status") not in (K.NOT_EVALUATED, K.PENDING))     # 10 monthly folds per evaluated base id
+    if (counts["foldRecords"] > folds_max or counts["cellRecords"] > 2052 or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
             or counts["costCells"] > 114):
         leak("RECORD_COUNT", ",".join("%s=%d" % kv for kv in sorted(counts.items())))
     _enums(doc)

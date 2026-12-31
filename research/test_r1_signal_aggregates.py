@@ -24,6 +24,7 @@ from research.r1_signal import engine as E
 from research.r1_signal import leak_guard as LG
 from research.r1_signal import pins as PN
 from research.r1_signal import pipeline as PL
+from research.r1_signal import stats as ST
 from research.r1_signal import prereg as PR
 from research.r1_signal.errors import R1Error
 from research.r1_signal.loader import Loader
@@ -31,9 +32,12 @@ from research.r1_signal.rng import generator
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
+# Codes containing MISSING are allowed ONLY where the verdict cites the source itself (repo file check, our own output
+# document), never for a failure of our job (that is MXM_R1_INTERNAL_ERROR, exit 20).
+EVIDENCE_BASED_MISSING_CODES = frozenset({"MXM_R1_PREREG_MISSING", "MXM_R1_CONFIG_FILE_MISSING", "MXM_R1_VALIDATION_TREE_MISSING",
+                                          "MXM_R1_CONFIG_MISSING_IN_OUTPUT"})
 # QUANT's REAL committed prereg/config (#1315); the evaluation tests carry exactly the production pins
-_SYN = {"prereg_sha": K.PREREG_SHA256, "config_sha": K.CONFIG_SHA256, "prereg_a1_sha": K.PREREG_A1_SHA256,
-        "config_a1_sha": K.CONFIG_A1_SHA256}
+_SYN = dict(PR.DEFAULT_SHAS)                 # every pinned #1315 file (base, A1, A2, A3, docs, SCHEMA.md, manifest)
 SYN_PREREG_SHA, SYN_CONFIG_SHA = _SYN["prereg_sha"], _SYN["config_sha"]
 # SCHEMA.md section 3/4 (QUANT #1315): the expected expansion, written out literally
 EXPECTED_BASE = (
@@ -52,6 +56,34 @@ EXPECTED_BASE = (
     ("H7.01", "H7.H4"), ("H7.02", "H7.H8"), ("H7.03", "H7.D1"), ("H8.01", "H8.H4"),
     ("H8.02", "H8.H8"), ("H8.03", "H8.D1"),
 )
+EXPECTED_WAVES = {        # SCHEMA.md section 6 "Id-uri pe val" (QUANT #1315, head 64ff2062), written out literally
+    "W0": (
+        "H1.01", "H1.02", "H1.03", "H1.04", "H1.05", "H1.06",
+        "H1.07", "H1.08", "H1.09", "H1.10", "H1.11", "H1.12",
+        "H1.13", "H1.14", "H1.15", "H1.16", "H1.17", "H1.18",
+        "H2.01", "H2.02", "H2.03", "H3.01", "H3.02", "H3.03",
+        "H3.04", "H3.05", "H3.06", "H3.07", "H3.08", "H3.09",
+        "H4.01", "H4.02", "H4.03", "H4.04", "H4.05", "H4.06",
+        "H5.01", "H5.02", "H5.03", "H5.04", "H5.05", "H5.06",
+        "H6.01", "H6.02", "H6.03", "H6.04", "H6.05", "H6.06",
+        "H7.01", "H7.02", "H7.03", "H9.XS24.H4", "H9.XS24.H8", "H9.XS24.D1",
+        "H9.TS48.H4", "H9.TS48.H8", "H9.TS48.D1", "H9.DON24.H4", "H9.DON24.H8", "H9.DON24.D1",
+    ),
+    "A2-1": (
+        "H11.XS24HV.H4", "H11.XS24HV.H8", "H11.XS24HV.D1", "H12.TS48ER.H4", "H12.TS48ER.H8", "H12.TS48ER.D1",
+        "H14.C1.H4", "H14.C1.H8", "H14.C2.H4", "H14.C2.H8", "H14.C3.H4", "H14.C3.H8",
+        "H14.C4.H4", "H14.C4.H8", "H14.C5.H4", "H14.C5.H8",
+    ),
+    "A2-2": (
+        "H10.EWMA.H4", "H10.EWMA.H8", "H10.EWMA.D1", "H10.HAR.H4", "H10.HAR.H8", "H10.HAR.D1",
+        "H13.RAN.EU.H4", "H13.RAN.US.H4", "H13.RAN.ASIA.H4", "H13.OPEN.LON.H4", "H13.OPEN.NY.H4", "H13.OPEN.ASIA.H4",
+        "H13.ROLL.H4", "H16.XS24.H4", "H16.XS24.H8", "H16.XS24.D1", "H16.TS48.H4", "H16.TS48.H8",
+        "H16.TS48.D1", "H16.DON24.H4", "H16.DON24.H8", "H16.DON24.D1",
+    ),
+    "A2-3": (
+        "H8.01", "H8.02", "H8.03", "H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1",
+    ),
+}
 EXPECTED_H9 = (
     ("H9.XS24.H4", "H1.L24.U.H4", "H1.01"), ("H9.XS24.H8", "H1.L24.U.H8", "H1.02"), ("H9.XS24.D1", "H1.L24.U.D1", "H1.03"),
     ("H9.TS48.H4", "H3.L48.H4", "H3.01"), ("H9.TS48.H8", "H3.L48.H8", "H3.02"), ("H9.TS48.D1", "H3.L48.D1", "H3.03"),
@@ -62,8 +94,8 @@ META = {"preregSha256": SYN_PREREG_SHA, "configSha256": SYN_CONFIG_SHA, "gitHead
         "codeFilesDigest": "d" * 64, "inputsDigest": "e" * 64, "barParityStatus": "IDENTICAL",
         "pinNegativeControl": "PASSED", "inputsVerified": True,
         "inputRunIds": ["49406077996"] + list(K.SUPPLEMENTAL_RUN_IDS) + list(K.S5_RUN_IDS),
-        "amendments": [{"path": Path(K.PREREG_A1_PATH).name, "sha256": _SYN["prereg_a1_sha"]},
-                       {"path": Path(K.CONFIG_A1_PATH).name, "sha256": _SYN["config_a1_sha"]}]}
+        "amendments": [{"path": Path(rel).name, "sha256": _SYN[key]} for key, rel in PR.PINNED
+                       if key not in ("prereg_sha", "config_sha")]}
 
 
 def load_synthetic():
@@ -211,23 +243,41 @@ class PreregTests(unittest.TestCase):
     def _real(self):
         return (json.loads((self.root / K.CONFIG_PATH).read_text()), json.loads((self.root / K.CONFIG_A1_PATH).read_text()))
 
-    def test_expansion_63_ids(self):
-        """SCHEMA.md section 2: grouped config -> exactly 63 ids (54 base, file product order, + 9 explicit H9 ids)."""
+    def test_expansion_104_ids(self):
+        """SCHEMA.md sections 2/5/6: base (54) + A1 H9 (9) + A2 (43) - A3 removals (2) = exactly 104 ids, SCHEMA order,
+        waves W0 60 / A2-1 16 / A2-2 22 / A2-3 6 (A3 id_wave, H2.L24.{H} alias)."""
         base, a1 = self._real()
+        a2 = json.loads((self.root / K.CONFIG_A2_PATH).read_text())
+        a3 = json.loads((self.root / K.CONFIG_A3_PATH).read_text())
         try:
-            exp = PR.expand(base, a1)
-            PR.verify_expansion(exp)
+            fin = PR.expand_final(base, a1, a2, a3)
+            PR.verify_final(fin)
         except R1Error as e:
             self.fail(e.message)
-        self.assertEqual(len(exp), 63)
-        self.assertEqual([c["configId"] for c in exp], [x[0] for x in EXPECTED_BASE] + [x[0] for x in EXPECTED_H9])
-        self.assertEqual(tuple(c["configId"] for c in exp), K.ALL_CONFIG_IDS)
-        self.assertEqual([c["descriptiveId"] for c in exp[:54]], [x[1] for x in EXPECTED_BASE])
-        self.assertEqual([(c["mirrorDescriptiveId"], c["mirrorOf"], c["sign"]) for c in exp[54:]],
+        ids = [c["configId"] for c in fin]
+        self.assertEqual(len(ids), 104)
+        self.assertEqual(len(set(ids)), 104)
+        self.assertEqual(tuple(ids), K.FINAL_IDS)
+        self.assertEqual(ids[:63], [x[0] for x in EXPECTED_BASE] + [x[0] for x in EXPECTED_H9])
+        self.assertEqual([c["descriptiveId"] for c in fin[:54]], [x[1] for x in EXPECTED_BASE])
+        self.assertEqual([(c["mirrorDescriptiveId"], c["mirrorOf"], c["sign"]) for c in fin[54:63]],
                          [(x[1], x[2], -1) for x in EXPECTED_H9])
+        self.assertNotIn("H13.TOM.D1", ids)
+        self.assertNotIn("H13.DOW.FRI.D1", ids)
+        by_wave = {}
+        for c in fin:
+            by_wave.setdefault(c["wave"], []).append(c["configId"])
+        self.assertEqual({w: len(v) for w, v in by_wave.items()}, {"W0": 60, "A2-1": 16, "A2-2": 22, "A2-3": 6})
+        self.assertEqual(set(by_wave), set(EXPECTED_WAVES))
+        for w, v in EXPECTED_WAVES.items():
+            self.assertEqual(sorted(by_wave[w]), sorted(v), w)
+            self.assertEqual(sorted(K.wave_ids(w)), sorted(v), w)          # the job's own wave table
+        self.assertEqual(set(ids), set().union(*[set(v) for v in EXPECTED_WAVES.values()]))
+        self.assertEqual(sorted({c["hypothesis"] for c in fin if c["contaminated"]}), ["H11", "H12", "H14", "H9"])
         job = {c["configId"]: c for c in K.CONFIGS}
         self.assertEqual((job["H1.10"]["L"], job["H1.10"]["med"], job["H1.10"]["H"]), (72, "MED_c", 4))
         self.assertEqual((job["H6.04"]["kappa"], job["H6.04"]["H"]), (-1, 4))
+        exp = PR.expand(base, a1)
         # a changed parameter list in the grouped config => exit 10 (expansion no longer matches what the job computes)
         b2 = copy.deepcopy(base)
         b2["configurations"]["H1"]["L"] = [24, 120, 72]
@@ -291,7 +341,7 @@ class LoaderTests(unittest.TestCase):
         ld.build()
         self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 3)
         ld2 = Loader()   # the same SENTINEL inside the window must fail loudly (proves the sentinel would be detected)
-        self.assertEqual(code_of(lambda: ld2.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS - 6 * K.HOUR_MS, sentinel)]), "S1"))[1], 11)
+        self.assertEqual(code_of(lambda: ld2.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS - 6 * K.HOUR_MS, sentinel)]), "S1"))[1], 20)   # decode error = internal
 
     def test_oos_boundary_exact(self):
         ld = Loader()
@@ -600,18 +650,25 @@ class FullPipelineTests(unittest.TestCase):
         self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_CONFIG_MISSING_IN_OUTPUT", 17))
 
     def test_bh_family_54(self):
-        doc = self.ok_doc()
-        self.assertEqual(doc["bh"], {"m": 63, "q": 0.10})           # A1: base 54 + H9 9 in ONE family
-        self.assertTrue(doc["acceptance"]["checks"]["bhFamily54"])
-        self.assertEqual(sum(1 for r in doc["configRecords"] if r["configId"] in K.BASE_CONFIG_IDS), 54)
+        """Spec M19 (updated to A2/A3): the 3 H8 ids stay INSIDE the single final family (p = 1 while pending)."""
+        configs = [E.placeholder_record(c) for c in K.FINAL_IDS]
+        for r in configs:
+            if r["configId"] in K.PENDING_CONFIG_IDS:
+                r["status"] = K.PENDING
+        pvals = {c: 0.001 * (i + 1) for i, c in enumerate(K.FINAL_IDS) if c not in K.PENDING_CONFIG_IDS}
+        for r in configs:
+            if r["configId"] in pvals:
+                r["status"], r["pOneSided"] = K.OK, pvals[r["configId"]]
+        bh = E.bh_block(configs, dict(pvals), set(K.WAVES), 0.10)
+        self.assertEqual((bh["m"], bh["final"]), (104, True))
+        want = ST.bh_qvalues([pvals.get(c, 1.0) for c in K.FINAL_IDS])
+        got = {r["configId"]: r["qBh"] for r in configs}
+        for c, q in zip(K.FINAL_IDS, want):
+            if c in pvals:
+                self.assertAlmostEqual(got[c], q, places=6)
         for c in K.PENDING_CONFIG_IDS:
-            r = next(x for x in doc["configRecords"] if x["configId"] == c)
+            r = next(x for x in configs if x["configId"] == c)
             self.assertEqual((r["pOneSided"], r["qBh"], r["bhPass"]), (1.0, None, False))
-        d1 = copy.deepcopy(doc)
-        d1["bh"]["m"] = 51
-        acc = AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)
-        self.assertFalse(acc["checks"]["bhFamily54"])
-        self.assertEqual(AC.exit_for(acc)[0], 5)
 
     def _write_tree(self, doc, tree: Path):
         (tree / "public").mkdir(parents=True)
@@ -664,20 +721,83 @@ class A1Tests(unittest.TestCase):
     def h9(self, doc):
         return [r for r in doc["configRecords"] if r["configId"] in K.H9_CONFIG_IDS]
 
-    def test_bh_family_63(self):
+    def test_bh_family_104(self):
         doc = self.ok_doc()
-        self.assertEqual(doc["bh"]["m"], 63)
-        self.assertEqual(K.BH_M_A1, 63)
-        self.assertTrue(doc["acceptance"]["checks"]["a1BhFamily63"])
-        self.assertEqual(len(self.h9(doc)), 9)
-        for r in self.h9(doc):
-            if r["status"] == K.OK:
-                self.assertIsNotNone(r["qBh"])
+        self.assertEqual(doc["bh"], {"m": 104, "q": 0.10, "runKind": "INTERIM", "final": False, "wavesEvaluated": ["W0"]})
+        self.assertEqual(K.BH_M_FINAL, 104)
+        self.assertTrue(doc["acceptance"]["checks"]["bhInterimNoVerdict"])
+        self.assertEqual(len(doc["configRecords"]), 104)
+        configs = [E.placeholder_record(c) for c in K.FINAL_IDS]
+        pv = {c: 0.0005 * (i + 1) for i, c in enumerate(K.FINAL_IDS)}
+        for r in configs:
+            r["status"], r["pOneSided"] = K.OK, pv[r["configId"]]
+        E.bh_block(configs, pv, set(K.WAVES), 0.10)
+        want = ST.bh_qvalues([pv[c] for c in K.FINAL_IDS])           # ONE family over all 104
+        self.assertEqual([r["qBh"] for r in configs], [round(q, 6) for q in want])
         d1 = copy.deepcopy(doc)
-        d1["bh"]["m"] = 54
+        d1["bh"]["m"] = 63
         acc = AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)
-        self.assertFalse(acc["checks"]["a1BhFamily63"])
+        self.assertFalse(acc["checks"]["bhInterimNoVerdict"])
         self.assertEqual(AC.exit_for(acc)[0], 5)
+
+    def test_w0_run_interim_only_its_60_ids(self):
+        doc = self.ok_doc()
+        ev = [r["configId"] for r in doc["configRecords"] if r["status"] != K.NOT_EVALUATED]
+        self.assertEqual(sorted(ev), sorted(EXPECTED_WAVES["W0"]))
+        self.assertEqual(len(ev), 60)
+        for r in doc["configRecords"]:
+            self.assertEqual(r["wave"], K.WAVE_OF[r["configId"]])
+            self.assertIsNone(r["qBh"])                           # INTERIM: never a q-value / verdict
+            self.assertFalse(r["bhPass"])
+            if r["status"] == K.NOT_EVALUATED:
+                self.assertEqual(r["pOneSided"], 1.0)
+                self.assertEqual(set(r), set(LG.PLACEHOLDER_KEYS))
+        self.assertEqual((doc["bh"]["runKind"], doc["bh"]["final"]), ("INTERIM", False))
+        self.assertTrue(doc["acceptance"]["checks"]["configsAll"])
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in d1["configRecords"] if x["status"] == K.NOT_EVALUATED)
+        r["pOneSided"] = 0.01
+        self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["configsAll"])
+        self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_PLACEHOLDER", 15))
+        for w in ("A2-1", "A2-2", "A2-3", "FINAL"):                 # not implemented: internal status, never a data claim
+            self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
+
+    def test_final_bh_requires_all_waves(self):
+        doc = self.ok_doc()
+        self.assertFalse(AC.final_bh_allowed(["W0"]))
+        self.assertFalse(AC.final_bh_allowed(["W0", "A2-1", "A2-2"]))
+        self.assertTrue(AC.final_bh_allowed(K.WAVES))
+        configs = [dict(r) for r in doc["configRecords"]]
+        bh = E.bh_block(configs, {r["configId"]: r["pOneSided"] for r in configs}, {"W0", "A2-1", "A2-2"}, 0.10)
+        self.assertEqual((bh["final"], bh["runKind"]), (False, "INTERIM"))
+        self.assertTrue(all(r["qBh"] is None and r["bhPass"] is False for r in configs))
+        d1 = copy.deepcopy(doc)                                      # a final BH claimed by a W0-only run
+        d1["bh"].update(final=True, runKind="FINAL")
+        ok = next(x for x in d1["configRecords"] if x["status"] == K.OK)
+        ok["qBh"], ok["bhPass"] = 0.01, True
+        self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["bhInterimNoVerdict"])
+        d2 = copy.deepcopy(doc)                                      # an interim run publishing a q-value
+        next(x for x in d2["configRecords"] if x["status"] == K.OK)["qBh"] = 0.01
+        self.assertEqual(code_of(lambda: LG.validate(d2)), ("MXM_R1_VALIDATION_INTERIM_VERDICT", 15))
+
+    def test_contaminated_verdict_window(self):
+        """H9, H11, H12, H14 are contaminated: verdict ONLY on [2024-10-01, 2025-02-01); the rest is descriptive."""
+        self.assertEqual(K.CONTAMINATED_HYPOTHESES, ("H9", "H11", "H12", "H14"))
+        for c in K.FINAL_IDS:
+            want = "DISJOINT_WINDOW_ONLY" if c.split(".")[0] in ("H9", "H11", "H12", "H14") else "FULL_WALK_FORWARD"
+            self.assertEqual(K.verdict_window(c), want, c)
+        doc = self.ok_doc()
+        self.assertTrue(doc["acceptance"]["checks"]["contaminatedDisjointOnly"])
+        for r in doc["configRecords"]:
+            self.assertEqual(r["verdictWindow"], K.verdict_window(r["configId"]))
+            if r["configId"].startswith("H9.") and r["status"] != K.NOT_EVALUATED:
+                self.assertEqual(r["pSource"], "DISJOINT")
+                self.assertEqual(r["disjoint"]["role"], "CONFIRMATORY")
+                self.assertEqual(r["overlap"]["role"], "DESCRIPTIVE")
+        self.assertEqual((K.DISJOINT_FROM_MS, K.DISJOINT_TO_MS), (1_727_740_800_000, 1_738_368_000_000))
+        d1 = copy.deepcopy(doc)
+        next(x for x in d1["configRecords"] if x["configId"] == "H14.C1.H4")["verdictWindow"] = "FULL_WALK_FORWARD"
+        self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["contaminatedDisjointOnly"])
 
     def test_h9_is_negation_of_mirror(self):
         from research.r1_signal import h9 as H9
@@ -814,6 +934,47 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in (tmp / "out").iterdir()), ["codes.txt"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_loader_exception_is_internal_error_not_missing(self):
+        """Permanent rule: a failure of OUR job (exception, timeout, download/decode error, upstream exit) maps to the
+        explicit internal error (exit 20), never to a 'missing / absent / not provided' data label."""
+        forbidden = re.compile(r"MISSING|ABSENT|NOT_PROVIDED|UNAVAILABLE|NO_DATA", re.I)
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            # (a) loader exception inside evaluate (e.g. I/O error / timeout while reading restored bars)
+            for exc in (OSError("read failed"), TimeoutError(), RuntimeError("boom"), SystemExit("MXM_WAVE2_DOWNLOAD_FAILED")):
+                cdir = tmp / ("c-" + type(exc).__name__)
+                with mock.patch.object(CLI, "evaluate", side_effect=exc):
+                    rc = CLI.main(["--codes-dir", str(cdir), "evaluate", "--work", str(tmp), "--out", str(tmp / "o")])
+                self.assertEqual(rc, 20, type(exc).__name__)
+                codes = (cdir / "codes.txt").read_text().split()
+                self.assertEqual(codes, ["MXM_R1_INTERNAL_ERROR"])
+                CLI.diagnostic(cdir, rc, tmp / ("d-" + type(exc).__name__))
+                diag = (tmp / ("d-" + type(exc).__name__) / "codes.txt").read_text()
+                self.assertEqual(diag.split(), ["MXM_R1_INTERNAL_ERROR", "evaluateStatus=20"])
+                self.assertIsNone(forbidden.search(diag))
+            # (b) decode errors in the loader itself
+            for lines in ([], ["garbage"], ["open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c", "x,1,1,1,1,1,1,1,1"],
+                          ["open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c", "%d,1,1,1,1,a,1,1,1" % K.DEV_FROM_MS]):
+                res = code_of(lambda: Loader().add_lines(lines, "S1", "EURUSD"))
+                self.assertEqual(res, ("MXM_R1_INTERNAL_ERROR", 20), lines)
+            # (c) the wave2 download/decrypt path failing, and our restore output absent
+            with mock.patch.object(CLI.subprocess, "run", return_value=mock.Mock(returncode=1)):
+                self.assertEqual(code_of(lambda: CLI._wave2_prepare(tmp, {})), ("MXM_R1_INTERNAL_ERROR", 20))
+            self.assertEqual(code_of(lambda: PN.verify_restored_inputs(tmp / "nowork")), ("MXM_R1_INTERNAL_ERROR", 20))
+            # (d) no source line maps an internal failure to a data-absence label
+            for f in [ROOT / p for p in CLI.CODE_FILES]:
+                for code in set(re.findall(r"MXM_R1_[A-Z0-9_]+", f.read_text())):
+                    if forbidden.search(code):
+                        self.assertIn(code, EVIDENCE_BASED_MISSING_CODES, f.name)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_wave2_source_untouched_r1_profile_runtime_only(self):
+        from research.r1_signal import wave2_bridge as WB
+        src = (ROOT / "research" / "mxm_wave2_custody_eval.py").read_text()
+        self.assertNotIn("r1_signal_aggregates", src)          # pinned source (warm-up-prefix OFF pin) unchanged
+        self.assertIn("r1_signal_aggregates", WB.allow_r1_profile())
 
     def test_main_prints_codes_only(self):
         tmp = Path(tempfile.mkdtemp())

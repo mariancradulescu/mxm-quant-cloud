@@ -1,5 +1,5 @@
 """Mutant definitions for the R1 custody aggregates job (spec quant-r1-custody-aggregates-job-spec.md section 8, M1-M32)
-and Amendment A1 + QUANT config schema note #1315 (MA1-MA8).
+and Amendment A1 + QUANT config schema note #1315 (MA1-MA8) + internal-error rule (MA9-MA11) + A2/A3 waves (MW1-MW4).
 
 Each mutant: (id, description, target file, old_text, new_text, killing test). old_text must occur EXACTLY once in the
 target. A mutant counts as KILLED only when its named test FAILS (assertion failure) on the mutated code, after the
@@ -61,7 +61,7 @@ MUTANTS = [
  ("M18", "H8 computed with current terms", R + "engine.py",
   "        h8_source = HISTORICAL_SWAP_TERMS_D13", "        h8_source = ctx.terms_current", "test_h8_pending_not_computed"),
  ("M19", "H8 excluded from BH", R + "engine.py",
-  "        fam_ids = list(K.ALL_CONFIG_IDS)", "        fam_ids = [c for c in K.ALL_CONFIG_IDS if c not in K.PENDING_CONFIG_IDS]",
+  "        fam_ids = list(K.FINAL_IDS)", "        fam_ids = [c for c in K.FINAL_IDS if c not in K.PENDING_CONFIG_IDS]",
   "test_bh_family_54"),
  ("M20", "VALID upload with if: always()", WF,
   "        if: success() && fromJSON(needs.technical.outputs.plan).profile == 'r1_signal_aggregates' && hashFiles('evidence/r1-signal-aggregates/SHA256SUMS') != ''",
@@ -101,8 +101,8 @@ MUTANTS = [
   "            \"sharePositiveMonths\": None, \"nTrades\": n, \"status\": K.PENDING if pending else K.SUPPRESSED,\n            \"eurStatus\": \"UNKNOWN\",",
   "test_pending_never_unknown"),
  # ---------------------------------------------------------------------------------------------- Amendment A1
- ("MA1", "A1 wrong m: BH family over the 54 base configs only", R + "engine.py",
-  "        fam_ids = list(K.ALL_CONFIG_IDS)", "        fam_ids = list(K.BASE_CONFIG_IDS)", "test_bh_family_63"),
+ ("MA1", "wrong m: BH family over the 63 base+A1 ids instead of all 104", R + "engine.py",
+  "        fam_ids = list(K.FINAL_IDS)", "        fam_ids = list(K.BASE_CONFIG_IDS + K.H9_CONFIG_IDS)", "test_bh_family_104"),
  ("MA2", "A1 H9 not negated", R + "h9.py",
   "    return {s: -v for s, v in base.items()}", "    return {s: v for s, v in base.items()}", "test_h9_is_negation_of_mirror"),
  ("MA3", "A1 target spills outside the disjoint window", R + "h9.py",
@@ -115,11 +115,35 @@ MUTANTS = [
   "        blk.update({\"power\": r6(pw), \"thresholdIc\": r6(thr),", "        blk.update({\"thresholdIc\": r6(thr),",
   "test_h9_se_and_power_published"),
  ("MA6", "A1 config with m != 63 accepted", R + "prereg.py",
-  "        (\"delta.bh.m\", K.BH_M_A1),\n", "", "test_config_a1_coherence"),
+  "        (\"delta.bh.m\", K.A1_DECLARED_BH_M),\n", "", "test_config_a1_coherence"),
  ("MA7", "A1/SCHEMA expansion: product order not the file list order", R + "prereg.py",
   "        out = [dict(o, **{name: v}) for o in out for v in vals]", "        out = [dict(o, **{name: v}) for v in vals for o in out]",
-  "test_expansion_63_ids"),
+  "test_expansion_104_ids"),
  ("MA8", "SCHEMA: unknown top-level config key accepted", R + "prereg.py",
   "    if set(cfg) != set(keys):\n        fail(\"MXM_R1_CONFIG_UNKNOWN_KEY\", 10, what)", "    pass",
   "test_config_unknown_key_exits_10"),
+ ("MA9", "internal failure (upstream SystemExit) relabelled as a data verdict", CLI,
+  "        _record(a.codes_dir, INTERNAL_ERROR)\n        print(INTERNAL_ERROR + \":upstream\", file=sys.stderr)\n        return INTERNAL_EXIT",
+  "        _record(a.codes_dir, \"MXM_R1_INPUT_MISSING\")\n        print(\"MXM_R1_INPUT_MISSING\", file=sys.stderr)\n        return 11",
+  "test_loader_exception_is_internal_error_not_missing"),
+ ("MA10", "loader decode error relabelled as an input verdict", R + "loader.py",
+  "        internal(\"decode:parse\")", "        fail(\"MXM_R1_INPUT_SHA_MISMATCH\", 11, \"parse\")",
+  "test_loader_exception_is_internal_error_not_missing"),
+ ("MA11", "wave2 download/decrypt failure relabelled as an input verdict", CLI,
+  "        internal(\"wave2_prepare\")", "        fail(\"MXM_R1_INPUT_SHA_MISMATCH\", 11, \"prepare\")",
+  "test_loader_exception_is_internal_error_not_missing"),
+ # ---------------------------------------------------------------------------------------------- Amendments A2 + A3 (final 104)
+ ("MW1", "A3 wave table wrong (H14 moved to A2-2)", R + "constants.py",
+  "_A2_WAVE = {\"H10\": \"A2-2\", \"H11\": \"A2-1\", \"H12\": \"A2-1\", \"H13\": \"A2-2\", \"H14\": \"A2-1\",",
+  "_A2_WAVE = {\"H10\": \"A2-2\", \"H11\": \"A2-1\", \"H12\": \"A2-1\", \"H13\": \"A2-2\", \"H14\": \"A2-2\",",
+  "test_expansion_104_ids"),
+ ("MW2", "W0 run: ids outside the wave not given p = 1", R + "engine.py",
+  "            \"status\": K.NOT_EVALUATED, \"pOneSided\": 1.0,", "            \"status\": K.NOT_EVALUATED, \"pOneSided\": 0.5,",
+  "test_w0_run_interim_only_its_60_ids"),
+ ("MW3", "final BH published without all waves", R + "engine.py",
+  "    final = tuple(sorted(waves_present)) == tuple(sorted(K.WAVES))", "    final = True",
+  "test_final_bh_requires_all_waves"),
+ ("MW4", "H14 contamination (A3) dropped: verdict on the full window", R + "constants.py",
+  "CONTAMINATED_HYPOTHESES = (\"H9\", \"H11\", \"H12\", \"H14\")", "CONTAMINATED_HYPOTHESES = (\"H9\", \"H11\", \"H12\")",
+  "test_contaminated_verdict_window"),
 ]

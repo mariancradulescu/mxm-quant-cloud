@@ -13,3 +13,15 @@ class R1Error(SystemExit):
 
 def fail(code: str, exit_code: int, detail: str = ""):
     raise R1Error(code, exit_code, detail)
+
+
+# Permanent rule (COORDINATOR 2026-12-31): a failure of OUR job/code (exception, timeout, missing artifact download, decode
+# error, upstream helper exit) never proves that data does not exist or was not provided. Such failures carry this explicit
+# internal code/exit, never a 'missing / absent / not provided' label; a data verdict must cite evidence from the source.
+INTERNAL_ERROR = "MXM_R1_INTERNAL_ERROR"
+INTERNAL_EXIT = 20
+INTERNAL_STATUS = "INTERNAL_ERROR"
+
+
+def internal(detail: str = ""):
+    raise R1Error(INTERNAL_ERROR, INTERNAL_EXIT, detail)

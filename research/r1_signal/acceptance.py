@@ -29,10 +29,12 @@ def _pending_never_unknown(doc) -> bool:
     for r in doc["configRecords"]:
         if r.get("configId") in K.H9_CONFIG_IDS:     # A1 H9 records publish no monetizable block (schema-enforced)
             continue
+        if r.get("status") == K.NOT_EVALUATED:        # placeholder (outside this run's wave): schema-enforced key set
+            continue
         m = r.get("monetizable") or {}
         if m.get("commissionStatus") != K.PENDING or m.get("swapStatus") != K.PENDING:
             ok = False
-        if r.get("configId") in K.PENDING_CONFIG_IDS and r.get("status") != K.PENDING:
+        if r.get("configId") in K.PENDING_CONFIG_IDS and r.get("status") not in (K.PENDING, K.NOT_EVALUATED):
             ok = False
     for c in doc["costCells"]:
         if c["commissionBps"].get("status") != K.PENDING:
@@ -41,6 +43,60 @@ def _pending_never_unknown(doc) -> bool:
             if c["swapSignedBps"][side].get("status") != K.PENDING:
                 ok = False
     return ok
+
+
+def _evaluated_waves(doc):
+    bh = doc.get("bh") or {}
+    return list(bh.get("wavesEvaluated") or [])
+
+
+def _configs_all(doc, recs) -> bool:
+    """All 104 ids exactly once in SCHEMA order; evaluated ids == the ids of the evaluated waves; every other id is an
+    interim placeholder with p = 1."""
+    if tuple(r["configId"] for r in doc["configRecords"]) != K.FINAL_IDS:
+        return False
+    waves = set(_evaluated_waves(doc))
+    for c, r in recs.items():
+        evaluated = r["status"] != K.NOT_EVALUATED
+        if evaluated != (K.WAVE_OF[c] in waves):
+            return False
+        if not evaluated and r.get("pOneSided") != 1.0:
+            return False
+        if c in K.PENDING_CONFIG_IDS and evaluated and not (r["status"] == K.PENDING and r["pOneSided"] == 1.0):
+            return False
+    return True
+
+
+def _bh_ok(doc) -> bool:
+    """ONE family m = 104, q = 0.10. INTERIM unless all waves are present; an interim run publishes NO q-value / bhPass."""
+    bh = doc["bh"]
+    if bh.get("m") != K.BH_M_FINAL or bh.get("q") != K.BH_Q:
+        return False
+    all_waves = sorted(_evaluated_waves(doc)) == sorted(K.WAVES)
+    if bh.get("final") is True:
+        return all_waves and bh.get("runKind") == K.RUN_FINAL and all(
+            r["status"] != K.NOT_EVALUATED for r in doc["configRecords"])
+    return (bh.get("final") is False and bh.get("runKind") == K.RUN_INTERIM and not all_waves
+            and all(r.get("qBh") is None and r.get("bhPass") is False for r in doc["configRecords"]))
+
+
+def final_bh_allowed(waves_present) -> bool:
+    return sorted(set(waves_present)) == sorted(K.WAVES)
+
+
+def a2a3_checks(doc, recs) -> dict:
+    counts = {}
+    for c in K.FINAL_IDS:
+        counts[K.WAVE_OF[c]] = counts.get(K.WAVE_OF[c], 0) + 1
+    waves_ok = counts == K.WAVE_COUNTS and all(r.get("wave") == K.WAVE_OF[c] for c, r in recs.items())
+    cont_ok = True
+    for c, r in recs.items():
+        want = K.VERDICT_DISJOINT if K.hypothesis_of(c) in K.CONTAMINATED_HYPOTHESES else K.VERDICT_FULL
+        if r.get("verdictWindow") != want:
+            cont_ok = False
+        if K.hypothesis_of(c) == "H9" and r["status"] != K.NOT_EVALUATED and r.get("pSource") != "DISJOINT":
+            cont_ok = False
+    return {"wavesFixed": waves_ok, "contaminatedDisjointOnly": cont_ok}
 
 
 def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok=None) -> dict:
@@ -63,12 +119,10 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         "oosZero": cnt.get("oos_rows_seen") == 0,
         "s5LookbackOnly": cnt.get("s5_targets_evaluated") == 0,
         "oosRunAbsent": prov.get("oosRunAbsent") is True and K.OOS_RUN_ID not in (prov.get("inputRunIds") or []),
-        "configs54": (tuple(r["configId"] for r in doc["configRecords"]) == K.ALL_CONFIG_IDS
-                      and all(recs[c]["status"] == K.PENDING and recs[c]["pOneSided"] == 1.0 for c in K.PENDING_CONFIG_IDS)),
-        "folds10": set(folds) == set(K.BASE_CONFIG_IDS) and all(tuple(v) == K.FOLD_LABELS for v in folds.values()),
-        "bhFamily54": (doc["bh"].get("m") or 0) >= K.BH_M and doc["bh"].get("q") == K.BH_Q
-                      and all(recs[c]["status"] == K.PENDING or recs[c].get("qBh") is not None or recs[c]["status"] != K.OK
-                              for c in K.BASE_CONFIG_IDS if c in recs),
+        "configsAll": _configs_all(doc, recs),
+        "folds10": (set(folds) == {c for c in K.BASE_CONFIG_IDS if c in recs and recs[c]["status"] != K.NOT_EVALUATED}
+                    and all(tuple(v) == K.FOLD_LABELS for v in folds.values())),
+        "bhInterimNoVerdict": _bh_ok(doc),
         "controlsPass": bool(active) and all(r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True
                                              for r in active),
         "leakGuardPass": bool(leak_ok),
@@ -82,6 +136,7 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         "gitHeadRecorded": bool(re.fullmatch(r"[0-9a-f]{40}", prov.get("gitHeadCommit") or "")),
     }
     checks.update(a1_checks(doc, recs))
+    checks.update(a2a3_checks(doc, recs))
     return {"checks": checks, "pass": all(checks.values())}
 
 
@@ -89,7 +144,7 @@ def exit_for(acc) -> tuple[int, str]:
     c = acc["checks"]
     if acc["pass"]:
         return 0, ""
-    if not c["configs54"]:
+    if not c["configsAll"]:
         return 17, "MXM_R1_CONFIG_MISSING_IN_OUTPUT"
     if not c["leakGuardPass"]:
         return 16, "MXM_R1_LEAK_GUARD_FAILED"
@@ -101,10 +156,10 @@ def exit_for(acc) -> tuple[int, str]:
 
 
 def a1_checks(doc, recs) -> dict:
-    """Amendment A1: one BH family m = 63; H9 = exact negation of its mirror; BH input / power from the DISJOINT window
-    only (descriptive window carries no power); bootstrap se and power published."""
-    h9 = [recs[c] for c in K.H9_CONFIG_IDS if c in recs]
-    neg = sel = sep = len(h9) == len(K.H9_CONFIG_IDS)
+    """Amendment A1: H9 = exact negation of its mirror; BH input / power from the DISJOINT window only (descriptive window
+    carries no power); bootstrap se and power published. (BH family: see bhInterimNoVerdict, m = 104.)"""
+    h9 = [recs[c] for c in K.H9_CONFIG_IDS if c in recs and recs[c]["status"] != K.NOT_EVALUATED]
+    neg = sel = sep = len(h9) in (0, len(K.H9_CONFIG_IDS))
     for r in h9:
         d, o = r["disjoint"], r["overlap"]
         ws = (recs.get(r["mirrorOf"]) or {}).get("windowSplit") or {}
@@ -120,5 +175,4 @@ def a1_checks(doc, recs) -> dict:
             sel = False
         if d.get("status") == K.OK and (d.get("seBootstrap") is None or d.get("power") is None or d.get("thresholdIc") is None):
             sep = False
-    return {"a1BhFamily63": doc["bh"].get("m") == K.BH_M_A1 and doc["bh"].get("q") == K.BH_Q,
-            "a1H9MirrorNegation": neg, "a1VerdictInputsDisjoint": sel, "a1SePowerPublished": sep}
+    return {"a1H9MirrorNegation": neg, "a1VerdictInputsDisjoint": sel, "a1SePowerPublished": sep}

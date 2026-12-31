@@ -15,7 +15,6 @@ WINDOW_LABELS = ("2024-10-01", "2025-10-01")   # only calendar dates allowed in 
 PROFILE = "r1_signal_aggregates"
 SCHEMA = "mxm.r1.signal-aggregates.v1"
 RECEIPT_SCHEMA = "mxm.r1.signal-receipt.v1"
-CONFIG_SCHEMA = "mxm.r1.signal-config.v1"
 SCHEMA_VERSION = 1
 
 # ------------------------------------------------------------------ preregistration + frozen configuration (spec 3)
@@ -29,7 +28,18 @@ CONFIG_SHA256 = "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a
 PREREG_A1_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A1.md"
 PREREG_A1_SHA256 = "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4"
 CONFIG_A1_PATH = "research/prereg/r1_signal_discovery_config.A1.json"
-CONFIG_SCHEMA_NOTE_PATH = "research/prereg/r1_signal_discovery_config.SCHEMA.md"   # QUANT schema note (#1315), registered, not a config
+CONFIG_SCHEMA_NOTE_PATH = "research/prereg/r1_signal_discovery_config.SCHEMA.md"   # QUANT schema note (#1315), pinned
+CONFIG_SCHEMA_NOTE_SHA256 = "4d4f40c7f57c3b6451f1d6306bc4877fe62a5caac13409032cf52de63588a467"
+PREREG_A2_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A2.md"
+PREREG_A2_SHA256 = "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055"
+CONFIG_A2_PATH = "research/prereg/r1_signal_discovery_config.A2.json"
+CONFIG_A2_SHA256 = "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d"
+PREREG_A3_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A3.md"
+PREREG_A3_SHA256 = "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f"
+CONFIG_A3_PATH = "research/prereg/r1_signal_discovery_config.A3.json"
+CONFIG_A3_SHA256 = "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128"
+PREREG_MANIFEST_PATH = "research/prereg/r0_r1_prereg_manifest.json"
+PREREG_MANIFEST_SHA256 = "2c874f2fbd24cab7dd9d89c84be2fab00a1929ab06369374714ea3dcb3b12d62"
 CONFIG_A1_SHA256 = "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061"
 QUANT_CONFIG_SCHEMA = "mxm.r1.signal-discovery-config.v1"
 AMENDMENT_PREFIX = "quant-r1-"
@@ -138,7 +148,8 @@ FOLD_ENDS_MS = FOLD_STARTS_MS[1:] + (DEV_UNTIL_MS,)
 OK = "OK"
 SUPPRESSED = "SUPPRESSED_LOW_N"
 PENDING = "PENDING_BROKER_COLLECTION"
-STATUSES = (OK, SUPPRESSED, PENDING)
+NOT_EVALUATED = "NOT_EVALUATED_IN_RUN"      # A2/A3 waves: id outside this run's wave (interim p = 1, no values)
+STATUSES = (OK, SUPPRESSED, PENDING, NOT_EVALUATED)
 
 
 # ------------------------------------------------------------------------------------------------ Amendment A1
@@ -151,8 +162,53 @@ H9_CONFIGS = tuple({"configId": "H9.%s.%s" % (tag, "D1" if h == 24 else "H%d" % 
                    for tag, _, items in H9_MIRRORS for mid, h in items)
 H9_CONFIG_IDS = tuple(c["configId"] for c in H9_CONFIGS)
 H9_MIRROR_IDS = tuple(c["mirrorOf"] for c in H9_CONFIGS)
-ALL_CONFIG_IDS = BASE_CONFIG_IDS + H9_CONFIG_IDS    # m = 63, ONE Benjamini-Hochberg family
-BH_M_A1 = 63
+
+# ------------------------------------------------------------------------------------------------ Amendments A2 + A3
+# A2 ids are explicit in r1_signal_discovery_config.A2.json (file order); A3 removes two and fixes each id's wave.
+A2_IDS = (
+    ("H10", "F7", ("H10.EWMA.H4", "H10.EWMA.H8", "H10.EWMA.D1", "H10.HAR.H4", "H10.HAR.H8", "H10.HAR.D1")),
+    ("H11", "F4", ("H11.XS24HV.H4", "H11.XS24HV.H8", "H11.XS24HV.D1")),
+    ("H12", "F4", ("H12.TS48ER.H4", "H12.TS48ER.H8", "H12.TS48ER.D1")),
+    ("H13", "F8", ("H13.RAN.EU.H4", "H13.RAN.US.H4", "H13.RAN.ASIA.H4", "H13.OPEN.LON.H4", "H13.OPEN.NY.H4",
+                   "H13.OPEN.ASIA.H4", "H13.TOM.D1", "H13.DOW.FRI.D1", "H13.ROLL.H4")),
+    ("H14", "F3b", ("H14.C1.H4", "H14.C1.H8", "H14.C2.H4", "H14.C2.H8", "H14.C3.H4", "H14.C3.H8", "H14.C4.H4", "H14.C4.H8",
+                    "H14.C5.H4", "H14.C5.H8")),
+    ("H15", "F5b", ("H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1")),
+    ("H16", "F9", ("H16.XS24.H4", "H16.XS24.H8", "H16.XS24.D1", "H16.TS48.H4", "H16.TS48.H8", "H16.TS48.D1",
+                   "H16.DON24.H4", "H16.DON24.H8", "H16.DON24.D1")),
+)
+A3_REMOVED_IDS = ("H13.TOM.D1", "H13.DOW.FRI.D1")
+A2_FINAL_IDS = tuple(i for _, _, ids in A2_IDS for i in ids if i not in A3_REMOVED_IDS)
+A2_FAMILY = {i: fam for _, fam, ids in A2_IDS for i in ids}
+FINAL_IDS = BASE_CONFIG_IDS + H9_CONFIG_IDS + A2_FINAL_IDS          # 54 + 9 + 43 - 2 = 104 (SCHEMA.md section 6)
+ALL_CONFIG_IDS = FINAL_IDS                                         # every output carries all 104 ids
+BH_M_FINAL = 104                                                   # ONE Benjamini-Hochberg family, computed ONCE (final run)
+WAVES = ("W0", "A2-1", "A2-2", "A2-3")
+WAVE_COUNTS = {"W0": 60, "A2-1": 16, "A2-2": 22, "A2-3": 6}
+_A2_WAVE = {"H10": "A2-2", "H11": "A2-1", "H12": "A2-1", "H13": "A2-2", "H14": "A2-1", "H15": "A2-3", "H16": "A2-2"}
+WAVE_OF = {**{c: ("A2-3" if c in PENDING_CONFIG_IDS else "W0") for c in BASE_CONFIG_IDS},
+           **{c: "W0" for c in H9_CONFIG_IDS},
+           **{c: _A2_WAVE[c.split(".")[0]] for c in A2_FINAL_IDS}}
+WAVE_INPUTS = WAVES + ("FINAL",)                 # FINAL = all waves in one run (the only run allowed to publish BH / verdicts)
+A1_DECLARED_BH_M = 63          # content of the A1 file (intermediate m); the job's family is BH_M_FINAL = 104
+A2_DECLARED_BH_M = 106         # content of the A2 file (before the A3 removals)
+IMPLEMENTED_WAVES = ("W0",)                      # A2 signal formulas are not implemented in this job version (fail closed, exit 20)
+CONTAMINATED_HYPOTHESES = ("H9", "H11", "H12", "H14")   # A1 + A2 + A3 (H14 modified): verdict ONLY on the disjoint window
+VERDICT_DISJOINT, VERDICT_FULL = "DISJOINT_WINDOW_ONLY", "FULL_WALK_FORWARD"
+RUN_INTERIM, RUN_FINAL = "INTERIM", "FINAL"
+
+
+def hypothesis_of(cid: str) -> str:
+    return cid.split(".")[0]
+
+
+def verdict_window(cid: str) -> str:
+    return VERDICT_DISJOINT if hypothesis_of(cid) in CONTAMINATED_HYPOTHESES else VERDICT_FULL
+
+
+def wave_ids(wave: str) -> tuple:
+    return FINAL_IDS if wave == "FINAL" else tuple(c for c in FINAL_IDS if WAVE_OF[c] == wave)
+
 DISJOINT_FROM_MS = DEV_FROM_MS                       # 2024-10-01T00:00Z
 DISJOINT_TO_MS = 1_738_368_000_000                   # 2025-02-01T00:00Z (exclusive)
 OVERLAP_FROM_MS = DISJOINT_TO_MS

@@ -6,7 +6,7 @@ import math
 
 from research.r1_signal import constants as K
 from research.r1_signal import core_formulas as CF
-from research.r1_signal.errors import fail
+from research.r1_signal.errors import fail, internal
 
 COLLECTOR_HEADER = "open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c"
 SYMBOL_HEADER = "symbol,open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c"
@@ -16,9 +16,9 @@ def _values(fields, ti):
     try:
         v = [float(x) for x in fields[ti + 1: ti + 9]]
     except ValueError:
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "parse")
+        internal("decode:parse")
     if len(v) != 8:
-        fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "width")
+        internal("decode:width")
     return v
 
 
@@ -34,11 +34,11 @@ class Loader:
         it = iter(lines)
         header = next(it, None)
         if header is None:
-            fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "empty")
+            internal("decode:empty")
         h = header.strip().split(",")
         ti = 1 if symbol is None else 0
         if (symbol is None and h[:2] != ["symbol", "open_ms"]) or (symbol is not None and h[0] != "open_ms"):
-            fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "header")
+            internal("decode:header")
         for line in it:
             line = line.strip()
             if not line:
@@ -48,7 +48,7 @@ class Loader:
             try:
                 ts = int(fields[ti])       # timestamp FIRST; values untouched until the boundary checks pass
             except (ValueError, IndexError):
-                fail("MXM_R1_INPUT_SHA_MISMATCH", 11, "ts")
+                internal("decode:ts")
             if ts >= K.DEV_UNTIL_MS:
                 self.counters["oos_rows_dropped_at_load"] += 1
                 continue

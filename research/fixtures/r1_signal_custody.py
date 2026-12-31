@@ -40,8 +40,7 @@ def custody_layers(seed=11, oos_rows=3):
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-REAL_FILES = ((K.PREREG_PATH, "prereg_sha", K.PREREG_SHA256), (K.PREREG_A1_PATH, "prereg_a1_sha", K.PREREG_A1_SHA256),
-              (K.CONFIG_PATH, "config_sha", K.CONFIG_SHA256), (K.CONFIG_A1_PATH, "config_a1_sha", K.CONFIG_A1_SHA256))
+REAL_FILES = tuple((rel, key, PR.DEFAULT_SHAS[key]) for key, rel in PR.PINNED)     # every pinned #1315 file
 
 
 def real_prereg_tree(tmp: Path, repo: Path = REPO_ROOT) -> tuple[Path, dict]:
@@ -57,9 +56,6 @@ def real_prereg_tree(tmp: Path, repo: Path = REPO_ROOT) -> tuple[Path, dict]:
             raise AssertionError("real prereg file differs from its pin: " + rel)
         (root / rel).write_bytes(raw)
         shas[key] = pin
-    note = Path(repo) / K.CONFIG_SCHEMA_NOTE_PATH
-    if note.is_file():
-        (root / K.CONFIG_SCHEMA_NOTE_PATH).write_bytes(note.read_bytes())
     return root, shas
 
 

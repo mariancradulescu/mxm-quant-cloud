@@ -16,8 +16,20 @@ from research.r1_signal import constants as K
 from research.r1_signal.errors import fail
 
 H_LAB = {4: "H4", 8: "H8", 24: "D1"}
-REGISTERED = frozenset(Path(p).name for p in (K.PREREG_PATH, K.PREREG_A1_PATH, K.CONFIG_PATH, K.CONFIG_A1_PATH,
-                                              K.CONFIG_SCHEMA_NOTE_PATH))
+PINNED = (("prereg_sha", K.PREREG_PATH), ("prereg_a1_sha", K.PREREG_A1_PATH), ("prereg_a2_sha", K.PREREG_A2_PATH),
+          ("prereg_a3_sha", K.PREREG_A3_PATH), ("config_sha", K.CONFIG_PATH), ("config_a1_sha", K.CONFIG_A1_PATH),
+          ("config_a2_sha", K.CONFIG_A2_PATH), ("config_a3_sha", K.CONFIG_A3_PATH), ("schema_sha", K.CONFIG_SCHEMA_NOTE_PATH),
+          ("manifest_sha", K.PREREG_MANIFEST_PATH))
+DEFAULT_SHAS = {"prereg_sha": K.PREREG_SHA256, "prereg_a1_sha": K.PREREG_A1_SHA256, "prereg_a2_sha": K.PREREG_A2_SHA256,
+                "prereg_a3_sha": K.PREREG_A3_SHA256, "config_sha": K.CONFIG_SHA256, "config_a1_sha": K.CONFIG_A1_SHA256,
+                "config_a2_sha": K.CONFIG_A2_SHA256, "config_a3_sha": K.CONFIG_A3_SHA256,
+                "schema_sha": K.CONFIG_SCHEMA_NOTE_SHA256, "manifest_sha": K.PREREG_MANIFEST_SHA256}
+REGISTERED = frozenset(Path(p).name for _, p in PINNED)
+A2_TOP_KEYS = ("schema", "role", "amendment_id", "amendment_doc", "target_repo_path", "base", "previous_amendment", "delta",
+               "data_exposure_at_writing")
+A3_TOP_KEYS = ("schema", "role", "amendment_id", "amendment_doc", "target_repo_path", "decision", "base", "previous_amendments",
+               "delta", "data_exposure_at_writing")
+A2_HYPOTHESES = ("H10", "H11", "H12", "H13", "H14", "H15", "H16")
 # QUANT r1_signal_discovery_config.SCHEMA.md section 1: exact top-level keys (anything else => exit 10)
 BASE_TOP_KEYS = ("schema", "role", "prereg", "target_repo_path", "window", "bars", "grid_utc_hours", "horizons_hours", "target",
                  "cross_section_min_symbols", "walk_forward", "bootstrap", "bh", "kelly_variants", "production_candidate",
@@ -94,7 +106,7 @@ def a1_expectations(base_sha: str, prereg_sha: str) -> list:
         ("amendment_id", "A1"),
         ("base.sha256", base_sha),
         ("base.prereg_sha256", prereg_sha),
-        ("delta.bh.m", K.BH_M_A1),
+        ("delta.bh.m", K.A1_DECLARED_BH_M),
         ("delta.bh.q", K.BH_Q),
         ("delta.add_configurations.H9.n", 9),
         ("delta.add_configurations.H9.items", items),
@@ -189,9 +201,9 @@ def _job_params(p, hyp):
     return q
 
 
-def verify_expansion(expanded: list) -> None:
+def verify_expansion(expanded: list, expected_ids=None) -> None:
     """The job computes exactly the expanded configurations: same ids, order, families and parameters as constants.py."""
-    if tuple(c["configId"] for c in expanded) != K.ALL_CONFIG_IDS:
+    if tuple(c["configId"] for c in expanded) != (expected_ids or K.BASE_CONFIG_IDS + K.H9_CONFIG_IDS):
         fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "ids")
     job = {c["configId"]: c for c in K.CONFIGS}
     for c in expanded[:54]:
@@ -203,6 +215,92 @@ def verify_expansion(expanded: list) -> None:
     for c in expanded[54:]:
         if h9[c["configId"]]["mirrorOf"] != c["mirrorOf"]:
             fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, c["configId"])
+
+
+def a2_expectations(sh: dict) -> list:
+    return [("schema", K.QUANT_CONFIG_SCHEMA), ("amendment_id", "A2"), ("base.repo_path", K.CONFIG_PATH),
+            ("base.sha256", sh["config_sha"]), ("base.prereg_sha256", sh["prereg_sha"]), ("previous_amendment.id", "A1"),
+            ("previous_amendment.sha256", sh["config_a1_sha"]), ("previous_amendment.doc_sha256", sh["prereg_a1_sha"]),
+            ("delta.bh.m", K.A2_DECLARED_BH_M), ("delta.bh.q", K.BH_Q)]
+
+
+def a3_expectations(sh: dict) -> list:
+    prev = [{"id": "A1", "sha256": sh["config_a1_sha"], "doc_sha256": sh["prereg_a1_sha"]},
+            {"id": "A2", "sha256": sh["config_a2_sha"], "doc_sha256": sh["prereg_a2_sha"]}]
+    return [("schema", K.QUANT_CONFIG_SCHEMA), ("amendment_id", "A3"), ("base.sha256", sh["config_sha"]),
+            ("previous_amendments", prev), ("delta.remove_configurations.ids", list(K.A3_REMOVED_IDS)),
+            ("delta.waves.counts", dict(K.WAVE_COUNTS)), ("delta.bh.m", K.BH_M_FINAL), ("delta.bh.q", K.BH_Q)]
+
+
+def _a3_key(c: dict) -> str:
+    """SCHEMA.md section 6: A3 id_wave keys are descriptive ids; H2 uses the alias H2.L24.{H}."""
+    if c["hypothesis"] == "H2":
+        return "H2.L24." + c["params"]["H"]
+    return c.get("descriptiveId") or c["configId"]
+
+
+def expand_final(base: dict, a1: dict, a2: dict, a3: dict) -> list:
+    """SCHEMA.md sections 2, 5, 6: base (54) + A1 H9 (9) + A2 H10..H16 (43) = 106; A3 removes 2 -> 104, each with its
+    wave; contaminated hypotheses from A1 (H9), A2 flags and A3 modifications."""
+    configs = expand(base, a1)
+    for c in configs:
+        c["contaminated"] = c["hypothesis"] == "H9"           # A1: H9 direction chosen on the PROXY window
+    adds = _get(a2, "delta.add_configurations")
+    if not isinstance(adds, dict) or tuple(adds) != A2_HYPOTHESES:
+        fail("MXM_R1_CONFIG_UNKNOWN_KEY", 10, "A2.add_configurations")
+    n_a2 = 0
+    for hyp in A2_HYPOTHESES:
+        h = adds[hyp]
+        for cid in h.get("ids") or []:
+            if not isinstance(cid, str) or not cid.startswith(hyp + "."):
+                fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "A2.id")
+            configs.append({"configId": cid, "hypothesis": hyp, "family": str(h.get("family", "")).split("_")[0],
+                            "contaminated": h.get("contaminated") is True, "window": h.get("window")})
+            n_a2 += 1
+    if n_a2 != 43 or len(configs) != 106 or len(configs) != _get(a2, "delta.bh.m"):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "n106")
+    if len({c["configId"] for c in configs}) != len(configs):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "duplicate")
+    removed = set(_get(a3, "delta.remove_configurations.ids") or [])
+    final = [c for c in configs if _a3_key(c) not in removed]
+    id_wave = _get(a3, "delta.waves.id_wave") or {}
+    if len(final) != 104 or {_a3_key(c) for c in final} != set(id_wave):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "n104")
+    mods = _get(a3, "delta.modify_configurations") or {}
+    for c in final:
+        c["wave"] = id_wave[_a3_key(c)]
+        m = mods.get(c["hypothesis"])
+        if isinstance(m, dict) and "contaminated" in m:
+            c["contaminated"] = m["contaminated"] is True
+    counts = {}
+    for c in final:
+        counts[c["wave"]] = counts.get(c["wave"], 0) + 1
+    if counts != _get(a3, "delta.waves.counts") or _get(a3, "delta.bh.m") != len(final):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "waves")
+    return final
+
+
+def verify_final(final: list) -> None:
+    """The job's constants are exactly the expanded final set: ids/order, waves, contaminated hypotheses, A2 families."""
+    verify_expansion([c for c in final if c["hypothesis"] in HYPOTHESES + ("H9",)], K.BASE_CONFIG_IDS + K.H9_CONFIG_IDS)
+    if tuple(c["configId"] for c in final) != K.FINAL_IDS:
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "final_ids")
+    for c in final:
+        if c["wave"] != K.WAVE_OF[c["configId"]]:
+            fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "wave:" + c["configId"])
+        if c["configId"] in K.A2_FAMILY and c["family"] != K.A2_FAMILY[c["configId"]]:
+            fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "family:" + c["configId"])
+    if sorted({c["hypothesis"] for c in final if c["contaminated"]}) != sorted(K.CONTAMINATED_HYPOTHESES):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "contaminated")
+
+
+def _manifest_consistent(man: dict, sh: dict) -> None:
+    files = {f.get("path"): f.get("sha256") for f in (man.get("files") or []) if isinstance(f, dict)}
+    for key, rel in PINNED:
+        if key in ("manifest_sha", "schema_sha"):
+            continue
+        if files.get(rel) != sh[key]:
+            fail("MXM_R1_CONFIG_INCOHERENT", 10, "manifest:" + Path(rel).name)
 
 
 def _top_keys(cfg: dict, keys: tuple, what: str) -> None:
@@ -238,26 +336,39 @@ def _coherent(cfg: dict, expectations: list) -> None:
             fail("MXM_R1_CONFIG_INCOHERENT", 10, key)
 
 
-def check(root: Path, prereg_sha: str = K.PREREG_SHA256, config_sha: str = K.CONFIG_SHA256,
-          prereg_a1_sha: str = K.PREREG_A1_SHA256, config_a1_sha: str = K.CONFIG_A1_SHA256) -> dict:
-    """Returns {preregSha256, configSha256, amendments}; any deviation raises exit 10."""
+def check(root: Path, **pins) -> dict:
+    """Pins every R1 prereg file of QUANT's #1315 by sha256 (base, A1, A2, A3 configs + docs, SCHEMA.md, manifest), checks
+    exact top-level keys, the reference chain and the deterministic expansion to the final 104 ids. Any deviation => exit 10.
+    Returns {preregSha256, configSha256, amendments, expansion}."""
     root = Path(root)
-    _load(root, K.PREREG_PATH, prereg_sha, "MXM_R1_PREREG_MISSING", "MXM_R1_PREREG_SHA_MISMATCH", "MXM_R1_PREREG_SHA_PIN_UNSET")
-    _load(root, K.PREREG_A1_PATH, prereg_a1_sha, "MXM_R1_PREREG_MISSING", "MXM_R1_PREREG_SHA_MISMATCH",
-          "MXM_R1_PREREG_SHA_PIN_UNSET")
-    base = _json(_load(root, K.CONFIG_PATH, config_sha, "MXM_R1_CONFIG_FILE_MISSING", "MXM_R1_CONFIG_SHA_MISMATCH",
-                       "MXM_R1_CONFIG_SHA_PIN_UNSET"))
-    a1 = _json(_load(root, K.CONFIG_A1_PATH, config_a1_sha, "MXM_R1_CONFIG_FILE_MISSING", "MXM_R1_CONFIG_SHA_MISMATCH",
-                     "MXM_R1_CONFIG_SHA_PIN_UNSET"))
+    unknown = set(pins) - set(DEFAULT_SHAS)
+    if unknown:
+        raise TypeError("unknown pin " + sorted(unknown)[0])
+    sh = dict(DEFAULT_SHAS, **pins)
+    raw = {}
+    for key, rel in PINNED:
+        if rel.endswith(".json"):
+            raw[key] = _load(root, rel, sh[key], "MXM_R1_CONFIG_FILE_MISSING", "MXM_R1_CONFIG_SHA_MISMATCH",
+                             "MXM_R1_CONFIG_SHA_PIN_UNSET")
+        else:
+            raw[key] = _load(root, rel, sh[key], "MXM_R1_PREREG_MISSING", "MXM_R1_PREREG_SHA_MISMATCH",
+                             "MXM_R1_PREREG_SHA_PIN_UNSET")
+    base, a1, a2, a3 = (_json(raw[k]) for k in ("config_sha", "config_a1_sha", "config_a2_sha", "config_a3_sha"))
     _top_keys(base, BASE_TOP_KEYS, "base")
     _top_keys(a1, A1_TOP_KEYS, "A1")
-    _coherent(base, base_expectations(prereg_sha))
-    _coherent(a1, a1_expectations(config_sha, prereg_sha))
-    verify_expansion(expand(base, a1))
+    _top_keys(a2, A2_TOP_KEYS, "A2")
+    _top_keys(a3, A3_TOP_KEYS, "A3")
+    _coherent(base, base_expectations(sh["prereg_sha"]))
+    _coherent(a1, a1_expectations(sh["config_sha"], sh["prereg_sha"]))
+    verify_expansion(expand(base, a1))          # base/A1 schema (unknown nested keys) before the A2/A3 chain
+    _coherent(a2, a2_expectations(sh))
+    _coherent(a3, a3_expectations(sh))
+    _manifest_consistent(_json(raw["manifest_sha"]), sh)
+    final = expand_final(base, a1, a2, a3)
+    verify_final(final)
     pdir = root / K.PREREG_DIR
     for f in sorted(pdir.iterdir()) if pdir.is_dir() else []:
         if (f.name.startswith(K.AMENDMENT_PREFIX) or f.name.startswith("r1_signal_discovery_config")) and f.name not in REGISTERED:
             fail("MXM_R1_PREREG_UNREGISTERED_AMENDMENT", 10, f.name)
-    return {"preregSha256": prereg_sha, "configSha256": config_sha,
-            "amendments": [{"path": Path(K.PREREG_A1_PATH).name, "sha256": prereg_a1_sha},
-                           {"path": Path(K.CONFIG_A1_PATH).name, "sha256": config_a1_sha}]}
+    amend = [{"path": Path(rel).name, "sha256": sh[key]} for key, rel in PINNED if key not in ("prereg_sha", "config_sha")]
+    return {"preregSha256": sh["prereg_sha"], "configSha256": sh["config_sha"], "amendments": amend, "expansion": final}
