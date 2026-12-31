@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15062020300,
+  "name": "eur-expansion-checkpoint-Earlier-0-1",
+  "digest": "sha256:274cdab9b8e444c1060001e8884eaecce2748d4e4f9b8fe8547c9f217969c5a7",
+  "size_in_bytes": 5070723,
+  "workflow_run_id": 45695954070,
+  "workflow_path": ".github/workflows/owner-eur-authentic-expansion.yml",
+  "head_sha": "f1eded6ad51f59fdc194eb9d3ad14d8da382bc4c",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T20:32:36Z",
+  "downloaded_at": "2026-12-31T13:31:03Z",
+  "files": [
+    {
+      "sha256": "ede356a386eb79adf21362df03752ca7fec0d55a48f212bb981c538c7a84c577",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

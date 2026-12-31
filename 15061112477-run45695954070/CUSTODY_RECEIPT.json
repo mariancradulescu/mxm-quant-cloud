@@ -1,0 +1,39 @@
+{
+  "artifact_id": 15061112477,
+  "name": "eur-expansion-result-Earlier-0",
+  "digest": "sha256:44f41f2b0d4ccd942c9055d08bcb730a867d1aed9153adb1822cb04bfb4f6673",
+  "size_in_bytes": 1404318,
+  "workflow_run_id": 45695954070,
+  "workflow_path": ".github/workflows/owner-eur-authentic-expansion.yml",
+  "head_sha": "f1eded6ad51f59fdc194eb9d3ad14d8da382bc4c",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T20:32:36Z",
+  "downloaded_at": "2026-12-31T13:31:05Z",
+  "files": [
+    {
+      "sha256": "214899611126c462d6c9a5c4bc7d3b14bf760ffa8c49d4ee9d13024d06e59bb2",
+      "path": "expansion-result.json"
+    },
+    {
+      "sha256": "beb783f3c89a7098cea10a41504fca0c82395c5cdc0445e6e56044d99573e57c",
+      "path": "expansion-source.json"
+    },
+    {
+      "sha256": "4c14d492f468e58baf97ff27f993fcf06278763146d7ab32520b6955d0390525",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "fc495b0945732b2fa670e6b66bf1f952460b7d66eecc9136edb1ca9d9558a534",
+      "path": "window-receipts/09f525c6b63fefc8f5530ffeb86bfb51d92adc2b4acfe210d870c190d058dc2c-fold-001.json"
+    },
+    {
+      "sha256": "c1173d10ae2faf512698736dad3d5e7b0b6dd0f327ec50c6230bd3f8fd47928d",
+      "path": "window-receipts/09f525c6b63fefc8f5530ffeb86bfb51d92adc2b4acfe210d870c190d058dc2c-fold-002.json"
+    },
+    {
+      "sha256": "19c5aec55da7a7b4bb036e3859e73f16be2439550fcf4c75284cd7fecb2ad53f",
+      "path": "window-receipts/09f525c6b63fefc8f5530ffeb86bfb51d92adc2b4acfe210d870c190d058dc2c-fold-003.json"
+    }
+  ],
+  "decrypted": false
+}

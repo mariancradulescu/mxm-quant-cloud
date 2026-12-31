@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15060657519,
+  "name": "eur-adaptive-checkpoint-1-ESTIMATORS-1",
+  "digest": "sha256:d1f61603d13eddc4946ef4335c189f8d1c0a1be96b2e487e89323985ec9c0ed8",
+  "size_in_bytes": 8371745,
+  "workflow_run_id": 45694735715,
+  "workflow_path": ".github/workflows/owner-eur-adaptive-calibration.yml",
+  "head_sha": "4ae1e74b52dc27808fd42ee50b6b46bef34871be",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T20:24:55Z",
+  "downloaded_at": "2026-12-31T13:31:01Z",
+  "files": [
+    {
+      "sha256": "de9a1f548bb5105a08ae8c0d31c18a3f13ae8e029ce6dff17782d4fb7d360d00",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}
