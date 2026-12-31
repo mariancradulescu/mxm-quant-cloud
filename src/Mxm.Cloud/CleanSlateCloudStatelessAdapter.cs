@@ -414,6 +414,9 @@ public sealed class CleanSlateCloudStatelessAdapter
     public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
     /// <summary>Executable candidates actually emitted into the allocator / advisory-intent pipeline (native mode).</summary>
     public IReadOnlyList<ExecutiveEmittedCandidate> ExecutiveEmittedCandidates => _executiveEmitted;
+    // Free margin unică: the gate evaluations of the LAST evaluated closed bar only (bounded, reset every bar: stateless, no growth).
+    private readonly List<CleanSlateGateAccountTrace> _lastBarGateAccountTrace = new();
+    public IReadOnlyList<CleanSlateGateAccountTrace> LastBarGateAccountTrace => _lastBarGateAccountTrace;
     /// <summary>Causal HOLD/REDUCE/CLOSE decisions produced by EvaluateClosedBarTimestamp, in evaluation order.</summary>
     public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
     private readonly List<(long TimestampUtcMs, ActiveManagementBudget Budget)> _activeManagementBudgets = new();
@@ -1767,6 +1770,7 @@ public sealed class CleanSlateCloudStatelessAdapter
         var openSymbols = new HashSet<string>(StringComparer.Ordinal);
         decimal usedMargin = 0m;
         decimal pendingMargin = 0m;
+        _lastBarGateAccountTrace.Clear();
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
         {
             openSymbols.Add(currentLedger.OpenPositions[i].Symbol);
@@ -1876,6 +1880,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                 // Free margin unică: the SAME Core pair as Replay (broker Account.Margin / Account.FreeMargin from the ledger).
                 var (totalCommittedMarginForGate, availFreeMarginForGate) = CleanSlateGateAccountMargin.Compute(
                     currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, usedMargin + pendingMargin);
+                _lastBarGateAccountTrace.Add(new CleanSlateGateAccountTrace(timestampUtcMs, sym, currentLedger.EquityEur, currentLedger.MarginEur,
+                    currentLedger.FreeMarginEur, usedMargin + pendingMargin, totalCommittedMarginForGate, availFreeMarginForGate));
                 var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
                 var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                     symbol: sym,

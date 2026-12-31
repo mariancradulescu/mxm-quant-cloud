@@ -69,7 +69,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
 
     private sealed record CloudRun(CleanSlateCloudStatelessAdapter Cloud, List<(long Ts, CloudActiveManagementIntent Intent)> Management,
         int Halts, Dictionary<long, List<string>> LedgerIdsAt,
-        Dictionary<long, List<CloudAdvisoryOrderIntent>> IntentsAt, Dictionary<long, List<CloudEvaluatedDecision>> DecisionsAt);
+        Dictionary<long, List<CloudAdvisoryOrderIntent>> IntentsAt, Dictionary<long, List<CloudEvaluatedDecision>> DecisionsAt,
+        List<CleanSlateGateAccountTrace> GateAccountTrace);
 
     /// <summary>Cloud fed with the broker ledger a stateless adapter would observe: positions decided before this close
     /// (entries decided at this close are still pending entries, filled at the next open).</summary>
@@ -96,6 +97,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var decisionsAt = new Dictionary<long, List<CloudEvaluatedDecision>>();
         var ledgerIds = new Dictionary<long, List<string>>();
         var halts = 0;
+        var gateTrace = new List<CleanSlateGateAccountTrace>();
         foreach (var row in stream)
         {
             var ts = row[0].TimestampUtcMs;
@@ -156,9 +158,28 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             foreach (var mi in res.ActiveManagementIntents ?? Array.Empty<CloudActiveManagementIntent>()) mgmt.Add((ts, mi));
             intentsAt[ts] = res.AdvisoryOrderIntents.ToList();
             decisionsAt[ts] = res.Decisions.ToList();
+            gateTrace.AddRange(cloud.LastBarGateAccountTrace);
 
         }
-        return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt);
+        return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt, gateTrace);
+    }
+
+    /// <summary>Free margin unică (F-11b): Replay-only session on the same fixture with non-terminating tiered leverages (28-digit
+    /// position margins) and a broker pending entry order resting on the book with a 28-digit reserved margin (a reservation beyond
+    /// the broker Margin, as cTrader reports pending orders); returns its gate evaluations (Core inputs + received pair).</summary>
+    internal static IReadOnlyList<CleanSlateGateAccountTrace> Wave1aFollowupAdversarialMarginReplayGateTrace(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal pendingMarginEur)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
+            RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()));
+        foreach (var row in fx)
+        {
+            var b = row[^1];
+            var pending = new[] { new CleanSlateReplayPendingOrder("PO-F11B", b.Symbol, b.Factor, b.Family, 1, b.MinVolumeUnits, b.Ask,
+                b.Ask * 0.99m, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose, 0m, 0m, pendingMarginEur, b.Ask) };
+            r.StepTimestamp(row[0].TimestampUtcMs, row, null, pending);
+        }
+        return r.GateAccountTrace;
     }
 
     /// <summary>Wave 1A (audit M2 / T2): the Core APM budgets actually fed to the manager by the Replay session and by the Cloud
@@ -190,7 +211,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     /// records (to pair in evaluation order), the bars by (timestamp, symbol), and every Cloud decision (ReservedMarginEur = consumed).</summary>
     internal static (IReadOnlyList<CleanSlateReplayDecisionRecord> ReplayDecisions,
         List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> PostSizing,
-        Dictionary<(long, string), CleanSlateReplayBar> Bars, List<CloudEvaluatedDecision> CloudDecisions)
+        Dictionary<(long, string), CleanSlateReplayBar> Bars, List<CloudEvaluatedDecision> CloudDecisions,
+        IReadOnlyList<CleanSlateGateAccountTrace> ReplayGateTrace, IReadOnlyList<CleanSlateGateAccountTrace> CloudGateTrace)
         Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
     {
         var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
@@ -202,7 +224,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
         // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
         var cloud = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true);
-        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
+        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList(),
+            r.GateAccountTrace, cloud.GateAccountTrace);
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
