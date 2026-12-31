@@ -8,6 +8,40 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 175 · E616–E618 · 31 decembrie 2026
+
+### E616 · De unde vine îmbunătățirea predictivă E613
+
+AnnualMonetaryBook 49748176630 Calibrated H1 istoric. Reproduse distribuțiile la fill E174 pe 326 cicluri și cele 244 perechi stricte la cerere. S = cele 65 din E613. Pe 222 fill-uri care folosesc S, fără → cu S, masa medie pozitivă p scade 70,3330% → 69,2902%, frecvența NET pozitiv 43,6937%. Pentru indicatorul W al NET pozitiv, Brier = (media p − media W)² + Var(p) + Var(W) − 2Cov(p,W), momente cu divizor n. Reducere totală 0,00568838, dintre care 0,00544725 (95,76%) din eroarea medie la pătrat. AUC 0,49381 → 0,49984. C translatează toate scenariile unei decizii identic. Dispersia internă rămâne identică. Schimbarea CRPS/R coincide numeric cu schimbarea distanței absolute medii ponderate scenariu–NET, raportată la R de fill.
+
+Control temporal pe aceleași 222. Din 137 octombrie, închise înainte de prima origine noiembrie, media diferenței de corecție cu minus fără S împărțită la R este −0,00464898. Aplicăm acest singur coeficient la R propriu peste scenariile fără S pe 85 noiembrie. Control al componentei incrementale S, păstrează restul calibrării individuale. Fără optimizare pe rezultat. Toate scorurile de eroare mai mici sunt preferabile.
+
+Noiembrie | Brier | CRPS/R | eroare pătratică medie NET/R | trec fill
+---|---:|---:|---:|---:
+fără S |0,307203|0,049935|0,008766|85
+cu S |0,302276|0,048555|0,008314|85
+deplasare comună |0,299669|0,048417|0,008387|79
+
+Controlul comun câștigă la Brier și CRPS/R fiecare în 7/8 zile. Numai avantajul Brier păstrează semnul la orice eliminare a unei zile din evaluare. Și reducerea directă a p fără S cu 1,14901 puncte procentuale, diferența medie oct, dă Brier 0,301526 cu ordinea neschimbată. Niciuna nu depășește reperul constant 0,5 la Brier (0,25). Cele șase care cad în controlul comun sunt EURUSD, patru câștiguri, două pierderi, NET total −0,53479, dar +0,27159 fără P67170. Nicio propunere de filtru. Lot intern deja investigat, sensibilitate retrospectivă, fără validare externă. Semnul gestionat poate avea altă distribuție decât ieșirea modelată inițial.
+
+### E617 · Cât se schimbă alegerea sensului și ce ascunde media R:R
+
+La cerere, fără S, în 240/244 sensul ales rămâne eligibil și superior opusului eligibil după LowerExpectedLog sau singur eligibil. În trei din 90 duble opusul trece în față (P47675, P47809, P57097, NET însumat al alegerilor efective +0,72805). În P67170 cade alesul și trece opusul (−0,80638). Toate patru în noiembrie. Lipsesc rezultatele executabile ale opusului. Schimbarea eligibilității opusului E615 nu înseamnă automat schimbarea ordinii.
+
+Reprodus E530 pe 326, convenție în probe prognoză minus realizat. Raport câștig mediu condiționat / pierdere medie absolută condiționată pe amestec egal de cicluri, distinct de TP/SL. În cele 90 duble, model 1,1923, gestionat 0,7179. 51,11% rezultate pozitive față de echilibrul contabil la mărimile realizate 58,21%. Din diferența +69,7255 EUR între Mean la fill și NET, frecvența explică +37,4386, mărimea câștigului +38,0583, pierderea −5,7714. În S, raport 0,9752 → 0,9384, frecvență 67,40% → 43,08%. Contribuții +25,5209, +13,4689 și −10,4849. Grupe suprapuse.
+
+Reper istoric E585 Mean la cerere sub 1 EUR, fără prag nou. 240 cicluri, BRUT +19,30411, cost contabil implicit 27,65648, NET −8,35237. Raport realizat 1,0973, frecvență 45% vs echilibru 47,68%. Celelalte 86 au BRUT −38,02179, cost 23,79896, NET −61,82076. Raport 0,7413, frecvență 40,70% vs echilibru 57,43%. Fără GBPUSD, NET devine +0,45616 respectiv +3,95890. Schimbarea compoziției nu simulează realocarea portofoliului.
+
+### E618 · Avantajul aparent al prognozei mari la cereri simultane
+
+Fără tăiere după EUR. Pe toate 52.975 perechi de cicluri, concordanța Mean cerut cu NET este 46,27%, Mean/risc cerut 47,16%. Cu aceeași zi, simbol, sens și volum, 224/459 și 227/459. Perechi dependente, fără inferență de strategie inversă.
+
+La cele 41 ceasuri cu cereri simultane, 85 admiteri, toate din zece zile octombrie, alegem o singură dată extremele Mean per ceas. Maximul bate minimul la NET în 19/41, total +14,33921 vs −3,33520 EUR, BRUT +25,25895 vs +0,50121. Diferența NET pozitivă în 5/10 zile. Rezerva cerută a maximului este mai mare în 41/41. Sume de rezerve peste ceasuri 874,88490 vs 301,47742 EUR, fără interpretare de capital simultan. Maximul Mean coincide cu maximul LowerExpectedLog în 41/41 și cu maximul rezervei în 40/41. 39/41 maxime Mean preced minimul în ordinea jurnalului. Starea resurselor se poate schimba între rezervări.
+
+Prin urmare avantajul agregat observat nu izolează contribuția predicției față de dimensiune, instrument și ordinea alocării. Controlul următor necesită alternative din aceeași stare înainte de orice rezervare, risc comparabil, inclusiv refuzuri, costuri, trasee sincronizate și experiențe regenerate. Rămân de verificat managementul, DD flotant și HARD21 în portofoliul unic. Fără transfer la produs. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și HEAD-uri E567 identice la verificare. E569 și XIX-A deschise.
+
+Probe MXM_Ed175_probe.zip, Library libfile_e30214793b048191a89e76845946d10b, SHA256 fd5ceee01d129eb71d466f99c9c718b749481a8ad23e0696429fabc569c662d0. Reproducere în README.txt.
+
 ## Ediția 174 · E613–E615 · 31 decembrie 2026
 
 ### E613 · Experiențele care depind de calibrare pot modera estimările ulterioare
