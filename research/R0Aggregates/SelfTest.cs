@@ -106,6 +106,26 @@ internal static class SelfTest
         var short90 = R0Engine.Returns(symR, 2, new List<(long, long, long, long)> { (t0 + 70 * 60_000L, t0 + 160 * 60_000L, t0, t0 + 2 * 3_600_000L) });
         var long150 = R0Engine.Returns(symR, 2, new List<(long, long, long, long)> { (t0 + 70 * 60_000L, t0 + 220 * 60_000L, t0, t0 + 3 * 3_600_000L) });
         Check(symR.Bars[3].Count == 3 && short90.Closure == 0 && short90.Valid.Count == 2 && long150.Closure == 2 && long150.Valid.Count == 0, "closure_threshold_2h");
+        // 4c. spec M5/M6/M7: non-overlapping returns between consecutive bars, mid = (bid_c + ask_c) / 2,
+        //     exec long = ln(bid_c[k] / ask_c[k-1]), exec short = ln(bid_c[k-1] / ask_c[k]) (short enters at BID, exits at ASK)
+        var rb = symR.Bars[3];
+        double MidOf(NativeTickBar b) => ((double)b.BidClose + (double)b.AskClose) / 2.0;
+        var okRet = short90.Valid.Count == 2;
+        for (var k = 1; okRet && k < rb.Count; k++)
+        {
+            var w = short90.Valid[k - 1];
+            okRet = w.OpenMs == rb[k].OpenUtcMs && Math.Abs(w.Rmid - Math.Log(MidOf(rb[k]) / MidOf(rb[k - 1]))) < 1e-15;
+        }
+        Check(okRet, "returns_non_overlapping_mid");
+        Check(rb.All(b => b.MidClose == (b.BidClose + b.AskClose) / 2m && b.MidClose != b.BidClose), "mid_close_is_bid_ask_mean");
+        var okExec = true;
+        for (var k = 1; okExec && k < rb.Count; k++)
+        {
+            var w = short90.Valid[k - 1];
+            okExec = Math.Abs(w.Rl - Math.Log((double)rb[k].BidClose / (double)rb[k - 1].AskClose)) < 1e-15 &&
+                     Math.Abs(w.Rs - Math.Log((double)rb[k - 1].BidClose / (double)rb[k].AskClose)) < 1e-15 && w.Rs < 0 && w.Rl < 0;
+        }
+        Check(okExec, "exec_returns_bid_ask_sides");
 
         // 5. OOS fail-closed and prefix excluded (prefix_rows_used stays 0)
         var e = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m);
