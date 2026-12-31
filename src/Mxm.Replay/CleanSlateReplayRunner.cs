@@ -193,7 +193,10 @@ public sealed record CleanSlateReplayDecisionRecord(
     decimal FloorEur,
     decimal NavPerUnit,
     decimal PeakNavPerUnit,
-    decimal DrawdownFraction);
+    decimal DrawdownFraction,
+    // Wave 1A follow-up (m-N3 / A5): the margin this admitted decision RESERVES = the MarginEur of the position it opens (the same
+    // variable); null when not admitted. It is the consumed value, not a separate trace.
+    decimal? ReservedMarginEur = null);
 
 public sealed record CleanSlateReplayOpenPositionView(
     string Id,
@@ -1652,8 +1655,10 @@ public sealed class CleanSlateCoreSession
                 committedMargin,
                 freeMargin,
                 NativeContinuousRiskAllocator.MarginCapFraction,
-                vol => CleanSlateSignalCandidateBuilder.ComputeTieredDynamicLeverageMarginEur(
-                    vol, refPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage.Value, existingSymNotionalEur));
+                // Wave 1A follow-up m-N2: the ONE Core order-margin basis shared with the Cloud adapter (no broker estimate in Replay).
+                vol => CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(
+                    vol, refPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage, existingSymNotionalEur,
+                    brokerEstimatedMarginEur: null, brokerEstimateSupplied: false));
             if (!postCheck.Passed)
             {
                 decision = decision with
@@ -1701,12 +1706,6 @@ public sealed class CleanSlateCoreSession
                 var committedMargin = usedMargin + pendingMargin;
                 var freeMargin = Math.Max(0m, currentEquity - committedMargin);
                 var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur);
-                decimal existingFactorWcl = 0m;
-                for (var ex = 0; ex < openExposures.Count; ex++)
-                {
-                    if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
-                        existingFactorWcl += NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex]); // Wave 1A B1
-                }
                 var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, fillBar.QuoteAsset ?? bar.QuoteAsset);
                 var revalReq = new CleanSlateFillRevalidationRequest(
                     Symbol: sym,
@@ -1741,7 +1740,8 @@ public sealed class CleanSlateCoreSession
                     CurrentFreeMarginEur: freeMargin,
                     RequiredMarginForOrderEur: reqMargin,
                     HeldPendingWorstCaseEur: decision.HeldPendingWorstCaseEur,
-                    ExistingFactorWorstCaseEur: existingFactorWcl,
+                    // Wave 1A B1 + follow-up M-N1: the consumed factor WCL comes ONLY from the Core fill-book authority (effective WCL).
+                    ExistingFactorWorstCaseEur: CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(_config.RiskConfig, openExposures, bar.Factor),
                     RiskConfig: _config.RiskConfig);
                 var reval = CleanSlateFillRevalidator.Validate(revalReq);
                 if (!reval.Passed)
@@ -1760,6 +1760,9 @@ public sealed class CleanSlateCoreSession
             }
         }
 
+        decimal? reservedMarginEur = decision.Admitted && decision.VolumeUnits > 0m
+            ? verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur)
+            : null;
         _decisions.Add(new CleanSlateReplayDecisionRecord(
             TimestampUtcMs: timestampUtcMs,
             Symbol: sym,
@@ -1773,7 +1776,8 @@ public sealed class CleanSlateCoreSession
             FloorEur: decision.FloorEur,
             NavPerUnit: _peakEngine.NavPerUnit,
             PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
-            DrawdownFraction: _peakEngine.DrawdownFraction));
+            DrawdownFraction: _peakEngine.DrawdownFraction,
+            ReservedMarginEur: reservedMarginEur));
 
         EnqueueShadowEpisode(fillBar, sig, candidate, horizonBars, decision.Admitted, decision.Reason);
 
@@ -1802,7 +1806,7 @@ public sealed class CleanSlateCoreSession
             CloseCostEur = decision.VolumeUnits * fillBar.CloseCostPerUnitEur,
             MinimumCommissionEur = fillBar.MinimumCommissionEur,
             SwapPerDayPerUnitEur = fillBar.SwapPerDayPerUnitEur,
-            MarginEur = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur),
+            MarginEur = reservedMarginEur ?? 0m, // admitted here, so never null (single consumed value)
             RolloverUtcMinute = fillBar.RolloverUtcMinute,
             TripleSwapWeekday = fillBar.TripleSwapWeekday,
             ChargeSwapAtWeekends = fillBar.ChargeSwapAtWeekends,

@@ -610,6 +610,13 @@ jobs:
           dotnet run --project research/wave2eval -c Release --no-build -- --selftest
       - name: Wave 1A synthetic end-to-end Wave2Eval decisions and declared delta vs base main
         run: python -m unittest research.test_wave1a_single_authority_e2e -v
+      # PR #1305 (audit I-1): the OFF identity guard of test_exp_warmup_prefix (incl. the separate source pin,
+      # OFF_SOURCE_PIN_CHANGED) was not executed by CI. Baseline efcc1a0c is fetched by SHA (checkout is depth 2).
+      - name: PR #1305 fetch OFF identity baseline efcc1a0c by SHA
+        run: git fetch --no-tags --depth=1 origin efcc1a0c95e3ca34574460cfddaac953f7bd2b9d
+      - name: PR #1305 EXP-DEV warmup-prefix OFF identity, source pin and fail-closed guards
+        timeout-minutes: 45
+        run: python -m unittest research.test_exp_warmup_prefix -v
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
@@ -628,6 +635,10 @@ jobs:
       - run: python -m research.owner_stabilization_source_readback check
       - name: D3b public contract terms leak guard, pinned provenance, sealed Dev bars and OOS guard (network-free)
         run: python -m unittest research.test_mxm_public_contract_terms -v
+      - name: D0/D3c expanded-universe read-only collector guard, batching, completeness, OOS dating and public allowlist (network-free)
+        run: python -m unittest research.test_mxm_universe_collect -v
+      - name: Unified collection workflow + P05 gate suites (#1308, previously local-only)
+        run: python -m unittest research.test_mxm_unified_workflows research.test_p05_live_source research.test_p05_readonly_wire research.test_p05_receipt_gate research.test_p05_source_economic_gate -v
       - run: python -m unittest research.test_intermarket_transmission -v
       - run: python -m unittest research.test_integrated_predictive_funded -v
       - run: python -m unittest research.test_rcp1 -v
