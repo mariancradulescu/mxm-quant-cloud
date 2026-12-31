@@ -124,7 +124,7 @@ internal static class Pve3NativeActionResearch
                     if(!c.FundingKnown && Cross(t,t+M5+H,c.SwapMinute)>0)
                     {Count("UNKNOWN_PRETRADE_FINANCING");continue;}
                     var risk=o.RiskEur[j];
-                    if(risk<=0 || held.Values.Sum(p=>p.Risk)+risk>=eq-0.70m*Math.Max(summary.ObservedPeakEur,eq))
+                    if(risk<=0 || held.Values.Sum(p=>p.Risk)+risk>=eq-Mxm.Core.CleanSlate.NativeContinuousRiskAllocator.HardDrawdownFloorEur(Math.Max(summary.ObservedPeakEur,eq)))
                     {Count("JOINT_MONETARY_DRAWDOWN_HEADROOM");continue;}
                     string id="PVE3/"+variant+"/"+t+"/"+o.Symbol+"/"+side;
                     var grid=new AdaptiveRiskInputs(eq,0,free,c.MinimumUnits,c.StepUnits,c.MinimumUnits,

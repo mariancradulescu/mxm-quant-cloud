@@ -243,7 +243,7 @@ public static partial class NativeBrokerContractCosts
             credit,debit,perUnit,floor,q.MarginRequirementEur/q.Units);
         if(bothDirections && (c.CommissionType is 1 or 3) && c.PreciseRateWire>0)
             ledgerQuote=ledgerQuote with {SellFeePerUnit=CommissionPerUnit(c,q.Bid,q.QuoteDebitToEur,q.UsdToEur)};
-        decimal fee=Math.Max(perUnit*q.Units,floor);
+        decimal fee=CleanSlate.TrackACostAccounting.EffectiveSideCommissionEur(perUnit*q.Units,floor); // Wave 1A: single per-side minimum rule
         decimal spread=(q.Ask-q.Bid)*q.Units*((credit+debit)/2m);
         decimal? funding=null;
         if(holdingOpenedAt is long start && side is int orientation)

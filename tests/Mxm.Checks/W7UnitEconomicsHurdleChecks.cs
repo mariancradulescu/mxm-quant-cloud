@@ -187,9 +187,9 @@ public static class W7UnitEconomicsHurdleChecks
         //    pos.CloseCostEur = 0.10, cand.RotationRoundTripCostEur = 0.30 => totalRotationCost = 0.40, minAdvantage = 0.80.
         var candBelow2x = new CompetingCandidateSnapshot(
             Symbol: "XAUUSD", FamilyId: MultiFamilyCausalSignalEngine.FamilyBreakoutVolCompression, Timeframe: "H1", Direction: 1,
-            ExpectedNetEdgeBps: 35d, ExpectedNetEdgeEur: 1.65m, // advEur = 1.65 - 0.50 - 0.40 = 0.75 < 0.80 -> HOLD
+            ExpectedNetEdgeBps: 35d, ExpectedNetEdgeEur: 1.35m, // Wave 1A (E329): advEur = 1.35 - 0.50 - 0.10 = 0.75 < 0.80 -> HOLD
             RequiredMarginEur: 50m, RequiredRiskBudgetEur: 10m, RotationRoundTripCostEur: 0.30m, EntryCostBps: 3d);
-        var candAbove2x = candBelow2x with { ExpectedNetEdgeEur = 1.75m }; // advEur = 0.85 >= 0.80 -> ROTATE
+        var candAbove2x = candBelow2x with { ExpectedNetEdgeEur = 1.45m }; // advEur = 0.85 >= 0.80 -> ROTATE
 
         var rotBlocked = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
             MakePos(holdingBars: 3), new[] { candBelow2x }, FreeMarginEur: 0m, FreeRiskBudgetEur: 0m, Config: antiChurnCfg));

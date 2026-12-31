@@ -239,6 +239,27 @@ public static class CleanSlateSignalCandidateBuilder
         TryBuildCandidateFromSignal(market, sig, out var candidate, out _) ? candidate : null;
 
     /// <summary>
+    /// Wave 1A (E488): the ONLY basis of the existing same-symbol notional fed to the tiered DynamicLeverage margin, used
+    /// identically by the pre-admission DynamicUniverse gate and by the post-sizing margin verification (Replay and the Cloud
+    /// adapter). Sum over the SAME Held + Pending book the allocator admits against (CleanSlateExposure: Held at the current
+    /// close-side mark, Pending at its worst admissible price, each with the book's EurPerUnitPerPrice) of
+    /// |VolumeUnits| x ReferencePrice x EurPerUnitPerPrice. Before Wave 1A the Replay gate priced the same position at its ENTRY
+    /// price / entry FX and the post-sizing check at the candidate's current price / FX (two bases in one step).
+    /// </summary>
+    public static decimal ExistingSymbolNotionalEur(IReadOnlyList<CleanSlateExposure>? book, string symbol)
+    {
+        decimal notional = 0m;
+        if (book is null) return notional;
+        for (var i = 0; i < book.Count; i++)
+        {
+            var e = book[i];
+            if (e is not null && string.Equals(e.Symbol, symbol, StringComparison.Ordinal))
+                notional = checked(notional + Math.Abs(e.VolumeUnits) * e.ReferencePrice * e.EurPerUnitPerPrice);
+        }
+        return notional;
+    }
+
+    /// <summary>
     /// Computes exact tiered DynamicLeverage margin in EUR for a final sized volume.
     /// Tiers are sorted by VolumeThresholdEur ascending (progressive notional brackets);
     /// effective leverage in each bracket is min(tier.Leverage, accountPreciseLeverage).

@@ -905,7 +905,7 @@ public static class CleanSlateBrokerLedgerBridge
                 EurPerUnitPerPrice: pos.EurPerUnitPerPrice,
                 GapFractionQ99: pos.GapFractionQ99,
                 CanCrossClose: pos.CanCrossClose,
-                CloseCostEur: Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur),
+                CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: observedMarketPrice));
