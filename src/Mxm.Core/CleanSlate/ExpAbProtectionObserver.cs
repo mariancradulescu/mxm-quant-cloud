@@ -56,7 +56,7 @@ public static class ExpAbProtectionObserver
         }
         R(partitionConfig is not null && partitionConfig.MaxMinLotMarginFractionOfEquity == 0.35m, "partition.MaxMinLotMarginFractionOfEquity");
         R(partitionConfig is not null && partitionConfig.MaxMinLotWorstCaseLossFractionOfEquity == 0.045m, "partition.MaxMinLotWorstCaseLossFractionOfEquity");
-        R(CausalUnitEconomicsGovernance.DefaultFloorFraction == 0.72m, "twoTier.FloorFraction");
+        R(CausalUnitEconomicsGovernance.DefaultFloorFraction == NativeContinuousRiskAllocator.FloorFraction + NativeContinuousRiskAllocator.SafetyBufferFraction, "twoTier.FloorFraction");
         R(CausalUnitEconomicsGovernance.DefaultStopRiskRoomCapFraction == 0.22m, "twoTier.StopRiskRoomCapFraction");
         R(CausalUnitEconomicsGovernance.DefaultStopRiskEquityCapFraction == 0.045m, "twoTier.StopRiskEquityCapFraction");
         R(CausalUnitEconomicsGovernance.DefaultStressWclRoomCapFraction == 0.55m, "twoTier.StressWclRoomCapFraction");

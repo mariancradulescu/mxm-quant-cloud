@@ -549,7 +549,7 @@ public partial class MxmCloud
             var vol = double.IsFinite(p.VolumeInUnits) && p.VolumeInUnits > 0d ? (decimal)p.VolumeInUnits : 0m;
             var entryComm = double.IsFinite(p.Commissions) ? Math.Abs((decimal)p.Commissions) : -1m;
             var closeComm = terms is not null && vol > 0m
-                ? Math.Max(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                ? TrackACostAccounting.EffectiveSideCommissionEur(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : -1m;
 
             var posClass = PepperstoneSymbolTaxonomy.Classify(p.SymbolName, terms?.QuoteAsset);
@@ -593,7 +593,7 @@ public partial class MxmCloud
             var dir = o.TradeType == TradeType.Buy ? 1 : -1;
             var estMargin = CloudContractTermsResolver.TryEstimateMarginEur(sym, dir, vol) ?? -1m;
             var oneSideComm = terms is not null && vol > 0m
-                ? Math.Max(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                ? TrackACostAccounting.EffectiveSideCommissionEur(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : 0m;
 
             var ordClass = PepperstoneSymbolTaxonomy.Classify(o.SymbolName, terms?.QuoteAsset);
@@ -1007,6 +1007,8 @@ public partial class MxmCloud
                 // R1-M3: Compute REAL Held + Pending WCL & per-Factor WCL from the broker book (never 0m placeholders).
                 var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(
                     ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);
+                // Wave 1A B1: the allocator's validated EFFECTIVE Core WCL (asset-class / flash-gap floor), never the base WCL.
+                var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;
                 decimal runningHeldPendingWcl = 0m;
                 var runningFactorWcl = new Dictionary<string, decimal>(StringComparer.Ordinal);
                 decimal runningUsedMargin = ledger.MarginEur;
@@ -1016,7 +1018,7 @@ public partial class MxmCloud
                     for (var ex = 0; ex < liveBookExposures.Count; ex++)
                     {
                         var exp = liveBookExposures[ex];
-                        var wcl = NativeContinuousRiskAllocator.WorstCaseLoss(exp);
+                        var wcl = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(revalRiskConfig, exp);
                         runningHeldPendingWcl += wcl;
                         runningFactorWcl[exp.Factor] = runningFactorWcl.TryGetValue(exp.Factor, out var prev) ? prev + wcl : wcl;
                     }
@@ -1074,6 +1076,7 @@ public partial class MxmCloud
                             RequiredMarginForOrderEur: reqMargin,
                             HeldPendingWorstCaseEur: runningHeldPendingWcl,
                             ExistingFactorWorstCaseEur: existingFactorWcl,
+                            RiskConfig: revalRiskConfig,
                             EnforcePositiveNetEdge: true);
                         preFlight = preFlight with { FillRevalidation = revalReq };
                         var receipt = _cleanSlateDryRunGateway.SubmitEntry(

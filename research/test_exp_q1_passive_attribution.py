@@ -26,7 +26,7 @@ from research import expq1_reconcile as rec  # noqa: E402
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "5ff3af1fcf9e8582c42beef60fc236439bca7740")  # main after #1276
+BASE_REF = os.environ.get("MXM_EXPQ1_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was 5ff3af1f, main after #1276)
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
@@ -61,8 +61,15 @@ class ExpQ1PassiveAttribution(unittest.TestCase):
         # Baseline project: a sibling of research/wave2eval so ../../src/Mxm.Core resolves to the SAME product sources.
         cls.base_proj = ROOT / "research" / ("_expq1_baseline_" + next(tempfile._get_candidate_names()))
         cls.base_proj.mkdir()
-        for name in ("Wave2Eval.csproj", "GlobalUsings.cs", "Program.cs"):
-            blob = subprocess.run(["git", "-C", str(ROOT), "show", "%s:research/wave2eval/%s" % (BASE_REF, name)],
+        # Wave 1A (PR #1300, audit M4/M5): copy EVERY tracked file of research/wave2eval at BASE_REF (not a fixed 3-file list),
+        # so the baseline can be re-pointed (MXM_EXPQ1_BASELINE_REF) to any later main, e.g. the #1300 merge commit.
+        names = subprocess.run(["git", "-C", str(ROOT), "ls-tree", "--name-only", BASE_REF, "research/wave2eval/"],
+                               capture_output=True, text=True, check=True).stdout.split()
+        for path in names:
+            name = path.rsplit("/", 1)[-1]
+            if not (name.endswith(".cs") or name.endswith(".csproj")):
+                continue
+            blob = subprocess.run(["git", "-C", str(ROOT), "show", "%s:%s" % (BASE_REF, path)],
                                   capture_output=True, check=True).stdout
             (cls.base_proj / name).write_bytes(blob)
         try:

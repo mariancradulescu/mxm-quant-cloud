@@ -2,7 +2,7 @@
 
 Run from the repository root (dotnet 10 at /workspace/tools/dotnet or on PATH):
     python3 -m unittest research.test_wave1b_calibrator_convergence -v
-- Builds the current Wave2Eval and a baseline Wave2Eval from MXM_W1B_BASELINE_REF (default main c2fdf9ff).
+- Builds the current Wave2Eval and a baseline Wave2Eval from MXM_W1B_BASELINE_REF (default main efcc1a0c, after #1300; F9 re-baseline).
 - Proves that, with the flag absent and with the flag explicitly false, native_summary.json (incl. decisionDigestSha256),
   cycles.csv and equity_daily.csv are byte-identical to the baseline (historical arms cannot change silently).
 - With the flag on: run succeeds, telemetry declares decisionChanging=true / riskLimitsChanged=false / UNDEMONSTRATED,
@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
 from research import test_mxm_wave2_hooks as T  # noqa: E402
 from research import mxm_wave2_custody_eval as ev  # noqa: E402
 
-BASE_REF = os.environ.get("MXM_W1B_BASELINE_REF", "c2fdf9ff99a96d11a3547022d03de2dcfe82bc22")  # main after #1297
+BASE_REF = os.environ.get("MXM_W1B_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after #1300 (F9 re-baseline; was c2fdf9ff, main after #1297)
 MODES = ("CompactAlpha", "MacroMicroArm1MacroDir", "IntradayC3TrendM15Cooldown")
 NATIVE_FILES = ("native_summary.json", "cycles.csv", "equity_daily.csv")
 FLAG = "remediationWave1bCalibratorConvergence"
