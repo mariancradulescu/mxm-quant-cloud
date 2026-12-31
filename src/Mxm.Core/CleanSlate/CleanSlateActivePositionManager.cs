@@ -53,6 +53,12 @@ public sealed record OpenPositionSnapshot(
     decimal BestUnrealizedNetEur,
     decimal InitialExpectedEdgeEur = 0m);
 
+/// <summary>
+/// Rotation candidate priced at its minimum lot. Contract (Wave 1A, E329): ExpectedNetEdgeEur / ExpectedNetEdgeBps are
+/// already NET of the candidate's complete round trip; RotationRoundTripCostEur is that same round-trip cost, used ONLY
+/// for the anti-churn friction hurdle; EntryCostBps is descriptive (never deducted again); RequiredRiskBudgetEur is the
+/// effective Core WCL (NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur) at the minimum lot.
+/// </summary>
 public sealed record CompetingCandidateSnapshot(
     string Symbol,
     string FamilyId,
@@ -228,9 +234,13 @@ public static class CleanSlateActivePositionManager
                 if (unlockedMargin < cand.RequiredMarginEur || unlockedRisk < cand.RequiredRiskBudgetEur)
                     continue;
 
+                // Wave 1A (E329): CompetingCandidateSnapshot.ExpectedNetEdgeEur / Bps are NET of the candidate's own round
+                // trip (gross - spread - commissions - swap - slippage). Subtracting RotationRoundTripCostEur (EUR) or
+                // EntryCostBps (bps) again was a double deduction, and EUR and bps disagreed. Advantage = candidate NET -
+                // residual edge - the close cost realized now; the candidate cost enters ONLY the anti-churn friction hurdle.
                 var totalRotationCostEur = pos.CloseCostEur + cand.RotationRoundTripCostEur;
-                var advantageEur = cand.ExpectedNetEdgeEur - pos.ExpectedResidualEdgeEur - totalRotationCostEur;
-                var advantageBps = cand.ExpectedNetEdgeBps - pos.CurrentExpectedResidualEdgeBps - pos.CloseCostBps - cand.EntryCostBps;
+                var advantageEur = cand.ExpectedNetEdgeEur - pos.ExpectedResidualEdgeEur - pos.CloseCostEur;
+                var advantageBps = cand.ExpectedNetEdgeBps - pos.CurrentExpectedResidualEdgeBps - pos.CloseCostBps;
                 if (!double.IsFinite(advantageBps))
                     continue;
 

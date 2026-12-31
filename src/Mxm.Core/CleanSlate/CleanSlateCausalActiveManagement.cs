@@ -213,7 +213,8 @@ public readonly record struct CleanSlateCompetingCandidateInput(
     bool ChargeSwapAtWeekends,
     long DecisionCloseUtcMs,
     decimal? DirectionalSwapLongPerUnitEur = null,
-    decimal? DirectionalSwapShortPerUnitEur = null);
+    decimal? DirectionalSwapShortPerUnitEur = null,
+    string? Factor = null);
 
 /// <summary>
 /// Opportunity-rotation candidate pricing. Mirrors the Wave2Eval competing-candidate construction
@@ -247,7 +248,7 @@ public static class CleanSlateCompetingCandidatePricing
 
     public static decimal Wave2EvalSlippagePrice(decimal mid) => Math.Max(0m, mid) * Wave2EvalSlippageBpsPerSide / 10_000m;
 
-    public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig)
+    public static CompetingCandidateSnapshot? FromBarTerms(CleanSlateCompetingCandidateInput b, CausalRlsSignalCandidate? sig, ContinuousRiskConfig? riskConfig = null)
     {
         if (sig is null || b.Bid <= 0m || b.Ask < b.Bid || b.EurPerUnitPerPrice <= 0m) return null;
         if (sig.Direction == 0 || !double.IsFinite(sig.StopDistanceFraction) || !double.IsFinite(sig.PredictedGrossEdgeBps)) return null;
@@ -264,8 +265,8 @@ public static class CleanSlateCompetingCandidatePricing
         var gap = Math.Max(0m, b.GapFractionQ99);
         var gross = (decimal)Math.Abs(sig.PredictedGrossEdgeBps) / 10_000m * mid * cv;
         // Wave2Eval Commission(...)/minU with the per-side minimum enforced by the Replay/Cloud contract terms.
-        var entryComm = Math.Max(Math.Max(0m, b.EntryCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
-        var exitComm = Math.Max(Math.Max(0m, b.CloseCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
+        var entryComm = TrackACostAccounting.EffectiveSideCommissionEur(Math.Max(0m, b.EntryCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
+        var exitComm = TrackACostAccounting.EffectiveSideCommissionEur(Math.Max(0m, b.CloseCostPerUnitEur) * minU, Math.Max(0m, b.MinimumCommissionEur)) / minU;
         var horizonHours = Math.Max(0, sig.HorizonHours);
         long horizonEnd;
         try { horizonEnd = checked(b.DecisionCloseUtcMs + horizonHours * 3_600_000L); }
@@ -284,7 +285,11 @@ public static class CleanSlateCompetingCandidatePricing
         var expNetBps = notional > 0m ? (double)(expNetEur / notional * 10_000m) : 0d;
         var entryCostBps = notional > 0m ? (double)((spread * cv / 2m + entryComm + slipPrice * cv) * minU / notional * 10_000m) : 0d;
         var reqMargin = b.MarginPerUnitEur * minU;
-        var reqRisk = (Math.Max(stop, mid * gap) + slip) * cv * minU + (entryComm + exitComm) * minU;
+        // Wave 1A (E258): required risk = the allocator's effective Core WCL of the candidate at the minimum lot
+        // (additive stop + slippage + asset-class-floored gap + close + entry commission), never max(stop, gap).
+        // Audit m5: the session RiskConfig (Replay / Cloud pass their own), Canonical only when none is supplied.
+        var reqRisk = NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(riskConfig, b.Factor ?? string.Empty, b.Symbol, minU, stop, slip, mid, cv,
+            gap, true, exitComm * minU, entryComm * minU);
         var rotCost = expCost * minU;
         if (reqMargin < 0m || reqRisk < 0m || !double.IsFinite(expNetBps) || !double.IsFinite(entryCostBps)) return null;
         return new CompetingCandidateSnapshot(

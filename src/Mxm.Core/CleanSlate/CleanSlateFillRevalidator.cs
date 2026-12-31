@@ -152,8 +152,8 @@ public static class CleanSlateFillRevalidator
                 return Fail(ReasonPriceDriftExceeded, fillPx: execFillPrice);
             }
 
-            var entryComm = Math.Max(checked(req.VolumeUnits * req.EntryCostPerUnitEur), req.MinimumCommissionEur);
-            var closeComm = Math.Max(checked(req.VolumeUnits * req.CloseCostPerUnitEur), req.MinimumCommissionEur);
+            var entryComm = TrackACostAccounting.EffectiveSideCommissionEur(checked(req.VolumeUnits * req.EntryCostPerUnitEur), req.MinimumCommissionEur);
+            var closeComm = TrackACostAccounting.EffectiveSideCommissionEur(checked(req.VolumeUnits * req.CloseCostPerUnitEur), req.MinimumCommissionEur);
             var spreadCostEur = checked(currentSpread * req.VolumeUnits * req.EurPerUnitPerPrice);
             var slippageCostEur = checked(req.AdverseSlippagePrice * req.VolumeUnits * req.EurPerUnitPerPrice);
             var swapCostEur = checked(req.EstimatedSwapPerUnitEur * req.VolumeUnits);
@@ -191,9 +191,11 @@ public static class CleanSlateFillRevalidator
                     netEur: updatedExpectedNetEur);
             }
 
-            // Continuous DD < 30% floor (0.72 * Peak) & FactorRiskCap (0.40 * Room) on Held + Pending + New.
+            // Continuous DD < 30% floor & FactorRiskCap (0.40 * Room) on Held + Pending + New.
+            // Wave 1A (D1): the SAME pre-trade floor F_t = 0.72 * Peak the allocator admitted against (the previous
+            // 0.70 * Peak here silently consumed the 2% execution reserve and contradicted this comment's own intent).
             var cfg = req.RiskConfig ?? ContinuousRiskConfig.Canonical;
-            var floor = checked(req.EffectivePeakEquityEur * NativeContinuousRiskAllocator.FloorFraction);
+            var floor = checked(NativeContinuousRiskAllocator.AdmissionFloorEur(req.EffectivePeakEquityEur));
             var room = checked(req.CurrentEquityEur - floor);
             if (room <= 0m)
             {
@@ -209,8 +211,9 @@ public static class CleanSlateFillRevalidator
             var stopDist = Math.Abs(checked(execFillPrice - req.StopPrice));
             var effGap = cfg.EffectiveGapFraction(req.Factor, req.Symbol, req.GapFractionQ99, req.CanCrossClose);
             var effSlip = Math.Max(req.AdverseSlippagePrice, checked(execFillPrice * cfg.MinAdverseSlippageFractionOfPrice));
-            var priceLoss = checked(Math.Max(stopDist, checked(execFillPrice * effGap)) + effSlip);
-            var priceLossEur = checked(priceLoss * req.VolumeUnits * req.EurPerUnitPerPrice);
+            // Wave 1A (E258): canonical additive Core WCL kernel (stop + slippage + gap), never max(stop, gap).
+            var priceLossEur = checked(NativeContinuousRiskAllocator.WorstCaseLossEur(
+                req.VolumeUnits, stopDist, effSlip, execFillPrice, req.EurPerUnitPerPrice, effGap, 0m, 0m));
             var wclPnlConvEur = (!req.IsEurQuoted && req.PnlConversionFeeRate > 0m)
                 ? checked(priceLossEur * req.PnlConversionFeeRate)
                 : 0m;

@@ -591,6 +591,25 @@ jobs:
       - run: python -m research.verify_epa1_receipt
       - run: python -m research.verify_holding_receipt
       - run: python -m pip install -r research/requirements.txt
+      # Wave 1A (PR #1300, audit M2 / M5 / M7): single Core economic authority gates. Base refs are fetched by SHA (checkout is depth 2).
+      - name: Wave 1A fetch immutable lint base refs by SHA
+        run: git fetch --no-tags --depth=1 origin 5ff3af1fcf9e8582c42beef60fc236439bca7740 34261d40b3d9117d8685253b24943560949aef00 c2fdf9ff99a96d11a3547022d03de2dcfe82bc22
+      - name: Wave 1A Lint D1 single economic authority (no parallel WCL / floor formula outside NativeContinuousRiskAllocator)
+        run: |
+          python -m research.wave1a_d1_authority_lint --selftest
+          python -m research.wave1a_d1_authority_lint
+          python -m unittest research.test_wave1a_d1_authority_lint -v
+      - name: Wave 1A expq1 Wave2Eval diff lint against every frozen base (0 violations)
+        run: |
+          python -m research.expq1_diff_lint 5ff3af1fcf9e8582c42beef60fc236439bca7740
+          python -m research.expq1_diff_lint 34261d40b3d9117d8685253b24943560949aef00
+          python -m research.expq1_diff_lint c2fdf9ff99a96d11a3547022d03de2dcfe82bc22
+      - name: Wave 1A build Wave2Eval with warnings as errors and run its selftest
+        run: |
+          dotnet build research/wave2eval -c Release -p:TreatWarningsAsErrors=true
+          dotnet run --project research/wave2eval -c Release --no-build -- --selftest
+      - name: Wave 1A synthetic end-to-end Wave2Eval decisions and declared delta vs base main
+        run: python -m unittest research.test_wave1a_single_authority_e2e -v
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks

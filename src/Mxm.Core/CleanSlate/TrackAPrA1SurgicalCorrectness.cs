@@ -27,6 +27,20 @@ public static class CalibratorPredictionScale
 /// <summary>A1: per-unit EUR cost accounting shared by the allocator candidate and the XIX-A execution gate.</summary>
 public static class TrackACostAccounting
 {
+    /// <summary>
+    /// Wave 1A (E474 / E476): the ONLY minimum-commission rule in MXM. The broker minimum applies PER SIDE (per ticket
+    /// leg): effective side commission = max(linear side commission at the real volume, minimum per side). Admission
+    /// (CashFlowAdjustedPeakEngine), fill revalidation, rotation pricing, universe eligibility and realization
+    /// (Replay / NativeBrokerContractCosts used by Wave2Eval) all call this function.
+    /// </summary>
+    public static decimal EffectiveSideCommissionEur(decimal linearSideCommissionEur, decimal minimumCommissionPerSideEur) =>
+        Math.Max(linearSideCommissionEur, minimumCommissionPerSideEur);
+
+    /// <summary>Round trip = entry side + close side, each with the per-side minimum (never one minimum for the round trip).</summary>
+    public static decimal EffectiveRoundTripCommissionEur(decimal linearEntryCommissionEur, decimal linearCloseCommissionEur, decimal minimumCommissionPerSideEur) =>
+        EffectiveSideCommissionEur(linearEntryCommissionEur, minimumCommissionPerSideEur) +
+        EffectiveSideCommissionEur(linearCloseCommissionEur, minimumCommissionPerSideEur);
+
     /// <summary>EWMA stop-tail cost (bps of mid notional) converted to EUR per unit. Non-finite/negative -> fail-closed exception.</summary>
     public static decimal StopTailPerUnitEur(double stopTailBps, decimal mid, decimal quoteToEur)
     {

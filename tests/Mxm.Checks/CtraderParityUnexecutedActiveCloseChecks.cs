@@ -80,7 +80,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
     private static CloudRun RunCloud(List<List<CleanSlateReplayBar>> stream, LedgerAt ledgerAt = LedgerAt.PostFillClose,
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
-        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false)
+        string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
+        bool brokerCommissionsOnLedger = false)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -130,7 +131,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
                     p.EntryPrice, p.StopPrice, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose,
-                    0m, 0m, 0m, 0m, p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
+                    0m, brokerCommissionsOnLedger ? p.VolumeUnits * b.CloseCostPerUnitEur : 0m, brokerCommissionsOnLedger ? b.MinimumCommissionEur : 0m, 0m,
+                    p.MarginEur, 0m, p.BarsHeld, CleanSlateOrderLabel.Format(p.HorizonBars, p.Symbol, p.Direction, p.EntryTimeUtcMs));
             }).ToList();
             var bal = Equity + deals.Sum(d => d.NetProfitEur);
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };
@@ -149,6 +151,29 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
 
         }
         return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt);
+    }
+
+    /// <summary>Wave 1A (audit M2 / T2): the Core APM budgets actually fed to the manager by the Replay session and by the Cloud
+    /// adapter on this same deterministic CPR9 scenario (normal decision path, nothing injected).</summary>
+    internal static (IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> Replay, IReadOnlyList<(long TimestampUtcMs, ActiveManagementBudget Budget)> Cloud) Wave1aApmBudgetSessions()
+    {
+        var fx = Fixture();
+        // The broker ledger carries the real close commission and the per-side minimum (as cTrader reports them), so the Cloud book is the
+        // SAME Held + Pending book as Replay's and the two budgets are comparable exactly (T2-32).
+        return (RunReplay(fx).ActiveManagementBudgets, RunCloud(fx, brokerCommissionsOnLedger: true).Cloud.ActiveManagementBudgets);
+    }
+
+    /// <summary>Wave 1A (E488): the shared Replay session (same fixture as T2-28 / T2-32) for the existing-notional basis evidence.</summary>
+    internal static CleanSlateCoreSession Wave1aReplaySession(bool portfolioRanking = false)
+    {
+        // Same stream, with broker tiered DynamicLeverage terms so every admitted candidate reaches the post-sizing margin check;
+        // optionally through the portfolio candidate ranker (audit M3c session evidence).
+        var tiers = new[] { new DynamicLeverageTierSpec(1_000_000m, 30m) };
+        var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
+            RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()) with { UsePortfolioCandidateRanking = portfolioRanking, SignalMode = portfolioRanking ? ExecutiveSignalMode.LegacyMhTsr : ExecutiveSignalMode.NativeExecutiveAuthority });
+        foreach (var row in Fixture())
+            r.StepTimestamp(row[0].TimestampUtcMs, row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = 30m }).ToList());
+        return r;
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
