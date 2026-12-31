@@ -209,11 +209,13 @@ public static class CleanSlateFillRevalidator
             }
 
             var stopDist = Math.Abs(checked(execFillPrice - req.StopPrice));
-            var effGap = cfg.EffectiveGapFraction(req.Factor, req.Symbol, req.GapFractionQ99, req.CanCrossClose);
             var effSlip = Math.Max(req.AdverseSlippagePrice, checked(execFillPrice * cfg.MinAdverseSlippageFractionOfPrice));
-            // Wave 1A (E258): canonical additive Core WCL kernel (stop + slippage + gap), never max(stop, gap).
-            var priceLossEur = checked(NativeContinuousRiskAllocator.WorstCaseLossEur(
-                req.VolumeUnits, stopDist, effSlip, execFillPrice, req.EurPerUnitPerPrice, effGap, 0m, 0m));
+            // Wave 1A (E258): canonical additive Core WCL kernel (stop + slippage + gap), never max(stop, gap). Follow-up (m-N4): through
+            // the EFFECTIVE entry point (same ContinuousRiskConfig.EffectiveGapFraction of the same inputs, identical value), so the raw
+            // kernel is called only inside NativeContinuousRiskAllocator (lint D1-WCL-KERNEL).
+            var priceLossEur = checked(NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(
+                cfg, req.Factor, req.Symbol, req.VolumeUnits, stopDist, effSlip, execFillPrice, req.EurPerUnitPerPrice,
+                req.GapFractionQ99, req.CanCrossClose, 0m, 0m));
             var wclPnlConvEur = (!req.IsEurQuoted && req.PnlConversionFeeRate > 0m)
                 ? checked(priceLossEur * req.PnlConversionFeeRate)
                 : 0m;

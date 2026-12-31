@@ -610,6 +610,13 @@ jobs:
           dotnet run --project research/wave2eval -c Release --no-build -- --selftest
       - name: Wave 1A synthetic end-to-end Wave2Eval decisions and declared delta vs base main
         run: python -m unittest research.test_wave1a_single_authority_e2e -v
+      # PR #1305 (audit I-1): the OFF identity guard of test_exp_warmup_prefix (incl. the separate source pin,
+      # OFF_SOURCE_PIN_CHANGED) was not executed by CI. Baseline efcc1a0c is fetched by SHA (checkout is depth 2).
+      - name: PR #1305 fetch OFF identity baseline efcc1a0c by SHA
+        run: git fetch --no-tags --depth=1 origin efcc1a0c95e3ca34574460cfddaac953f7bd2b9d
+      - name: PR #1305 EXP-DEV warmup-prefix OFF identity, source pin and fail-closed guards
+        timeout-minutes: 45
+        run: python -m unittest research.test_exp_warmup_prefix -v
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
