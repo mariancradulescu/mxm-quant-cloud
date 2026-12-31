@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15085036671,
+  "name": "eur-recent-funded-checkpoint-1-RANKED-1",
+  "digest": "sha256:cd6c99201590bfbee88c90e731f9f4c87a125fb6de5e15f739bfd0c7542d5875",
+  "size_in_bytes": 9754099,
+  "workflow_run_id": 45748263383,
+  "workflow_path": ".github/workflows/owner-eur-recent-funded.yml",
+  "head_sha": "31e09f458a1e5229576292f2deb7e95d1d631aeb",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T03:20:21Z",
+  "downloaded_at": "2026-12-31T13:31:48Z",
+  "files": [
+    {
+      "sha256": "e6343a4e7cef6545e58d6008f708738b9459b3cfe41d02cec027da7aeab6d284",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

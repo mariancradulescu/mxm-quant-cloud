@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15084298985,
+  "name": "eur-recent-funded-checkpoint-1-CONTROL-1",
+  "digest": "sha256:b993e0f29d39837b32fc4634fcc805656c448ea29e12fe27d91bb25899760d0f",
+  "size_in_bytes": 9754181,
+  "workflow_run_id": 45748263383,
+  "workflow_path": ".github/workflows/owner-eur-recent-funded.yml",
+  "head_sha": "31e09f458a1e5229576292f2deb7e95d1d631aeb",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T03:20:21Z",
+  "downloaded_at": "2026-12-31T13:31:48Z",
+  "files": [
+    {
+      "sha256": "a42aa1d1c93e2f74a983e910b8840d343dfdedfa32f8c5bdac83f4064a63eb98",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

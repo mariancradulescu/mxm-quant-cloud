@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15076610522,
+  "name": "recent-source-verified-25",
+  "digest": "sha256:bb1783ed90d825a832b1bd7f27024382dbe4a0ea46e1f1d9cbf57b171cc9282a",
+  "size_in_bytes": 885,
+  "workflow_run_id": 45716198383,
+  "workflow_path": ".github/workflows/owner-eur-recent-continuous.yml",
+  "head_sha": "bd7d403a2da0469472b2984252be91db7bedc2bd",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:47:31Z",
+  "downloaded_at": "2026-12-31T13:31:44Z",
+  "files": [
+    {
+      "sha256": "a3cc94b2957bc45eb7d76ee7532e2042c2924a69dbc5ea2ab16563a8f35a3a85",
+      "path": "recent-verified.json"
+    }
+  ],
+  "decrypted": false
+}

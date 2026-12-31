@@ -1,0 +1,43 @@
+{
+  "artifact_id": 15084997055,
+  "name": "eur-recent-funded-result-1-CONTROL",
+  "digest": "sha256:d4c23ef04f50de19eb29e908592f8f3322d11f7140c81ca5b21f8e89aa43af82",
+  "size_in_bytes": 3471928,
+  "workflow_run_id": 45748263383,
+  "workflow_path": ".github/workflows/owner-eur-recent-funded.yml",
+  "head_sha": "31e09f458a1e5229576292f2deb7e95d1d631aeb",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T03:20:21Z",
+  "downloaded_at": "2026-12-31T13:31:50Z",
+  "files": [
+    {
+      "sha256": "ad758aa0127941b426a39af94748eb93d24a726b23cbddb94ce09a9b60a32d6d",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "92714aa137aadb213874d8b2e33769564daf769069958ffa00f58e59da2f7d8f",
+      "path": "recent-funded-result.json"
+    },
+    {
+      "sha256": "4279e0adec5f49f214df90c4e9f5609c04e9dc462f1dae4709de6062e1df3a19",
+      "path": "recent-funded-source.json"
+    },
+    {
+      "sha256": "5c877eaf0af4169b1e720c7940fcfcd10786d6805061f07bc15a2eb31e39dec3",
+      "path": "window-receipts/9b762469a22c5f8486c3d5db72ae9ea0011424ce3d3b100cb49b08fd1c1eb66e-fold-001.json"
+    },
+    {
+      "sha256": "38c052becd5b7d1ba68e82a24eb927daf03cccc2b761ccfb48d1d84612027ec4",
+      "path": "window-receipts/9b762469a22c5f8486c3d5db72ae9ea0011424ce3d3b100cb49b08fd1c1eb66e-fold-002.json"
+    },
+    {
+      "sha256": "162fc96d82e01754376cd1f37223a7c3f093b05fe1f89aec95c45d06c0bc1b4f",
+      "path": "window-receipts/9b762469a22c5f8486c3d5db72ae9ea0011424ce3d3b100cb49b08fd1c1eb66e-fold-003.json"
+    },
+    {
+      "sha256": "8cdb1a6e18cecf9b98423bd4110c0f6bb41e8bf2edf3485b786b844d0e1a65bb",
+      "path": "window-receipts/9b762469a22c5f8486c3d5db72ae9ea0011424ce3d3b100cb49b08fd1c1eb66e-fold-004.json"
+    }
+  ],
+  "decrypted": false
+}

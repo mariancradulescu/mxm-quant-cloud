@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15084369546,
+  "name": "eur-recent-archive-checkpoint-2-1",
+  "digest": "sha256:e062bb21b1658cda7324e59cee518e43ef01dfc0244dee3dbcfbfe45bec3e094",
+  "size_in_bytes": 1580573,
+  "workflow_run_id": 45749454629,
+  "workflow_path": ".github/workflows/owner-eur-recent-archive.yml",
+  "head_sha": "eb783bd6076ddb153872a419fb565fb629b98cdb",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T03:31:24Z",
+  "downloaded_at": "2026-12-31T13:31:51Z",
+  "files": [
+    {
+      "sha256": "e80539d5d7ba10c1e90ed3ff8b6e96df534dc7a0a015710efd6f17f3848a23ba",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}
