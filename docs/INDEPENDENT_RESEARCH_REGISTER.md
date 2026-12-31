@@ -8,6 +8,46 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 180 · E632–E634 · 31 decembrie 2026
+
+Clarificare OWNER: cercetarea și dezvoltarea trebuie să fie coerente, transversale și convergente, nu două ecosisteme separate, iar Grok și echipa trebuie să devină autonomi pentru întregul lanț de cercetare/dezvoltare/verificare, fără dependență de cercetarea auditorului. Auditorul păstrează independența judecății și dreptul de verificare/contrazicere motivată, nu un obiectiv sau patrimoniu divergent. OWNER dorește intervenții punctuale ale auditorului după reluare, în cazuri extreme și la decizia sa. Continuarea cercetării până la decizia explicită OWNER de reluare nu constituie mesaj executiv sau autorizare de activare. E569, Anexa B și XIX-A rămân active.
+
+### E632 · Poziția monetară și experiența rezultată au valori diferite
+
+AnnualMonetaryBook 49748176630 Calibrated H1 istoric, 326 cicluri 16 oct–14 nov 2024. Reconciliere E621/E629–631 cu E613–615. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2, HEAD-urile #1298–1305 identice E179, registrul anterior 8f06ceee95b2834f574000fdbfcbc5a7ea9d08ce blob af2c95991f2df5e5ed5117ae9069a36c0249e951, integral recuperat. Verificate SHA256 și manifeste E174/E179. Refăcute exact C și eligibilitatea tuturor celor 326 F și 244 Q/O la 1e-8, strictă maturitate înaintea evaluării. Grupa A=37 poziții adăugate E629, NET −3,632909; L=36 lideri, +13,897640. H=9 din A cu ECONOMIC_CONTINUATION exact la H, −4,977399. Cele 28 A-H +1,344490. A și L rămân selectate retrospectiv din aceleași ceasuri; sursele și destinațiile sunt dependente.
+
+Grup | surse reutilizate | utilizări F/Q/O | destinații F | pondere medie surse F afectate
+---|---:|---|---:|---:
+A |37|1481/1177/1277|270|15,2311%
+L |36|1102/872/934|259|9,0131%
+H |9|297/240/292|165|6,8606%
+A-H |28|1184/937/985|266|11,2045%
+
+În F, 1095 utilizări din A provin din experiențe negative, 455 dintre acestea au reziduu pozitiv; în L 691/423, H 254/95. Nu rezultă eroare de semn: reziduul pozitiv poate însemna o pierdere mai mică decât estimarea. Eliminare integrală a surselor de grup din calibrare, cu renormalizarea maselor și a zilelor efective HAC/contracție. Diferența C original−C fără grup A însumată −0,644351 EUR, crește 85, scade 124; L +5,745497, crește 151, scade 28. Sume de prognoze, nu bani realizabili. Pentru F, Brier A 0,320872→0,323239, CRPS/R 0,062659→0,062952; L Brier 0,319180→0,315770, CRPS/R 0,064491→0,063989. Semne identice pe cele două luni. Pe cele 249 destinații F comune, pondere A 13,9248%, L 8,4845%; Brier original 0,319320 vs fără A 0,321695 și fără L 0,315773; CRPS/R 0,064800 vs 0,065167 și 0,064279. Astfel valoarea marginală informațională a unui grup nu coincide cu semnul NET istoric. Nici grupul profitabil nu este neapărat donor mai bun. Scorurile privesc eticheta NET gestionată a poziției alese, nu performanța sensului opus; coloanele de scor pentru O din effects.csv nu sunt interpretabile ca predicții ale payoff-ului opus.
+
+### E633 · Separarea valorii suportului de reziduul etichetei
+
+Pe aceleași distribuții, control zero: păstrăm origini, ponderi, zile, suport, dar înlocuim exclusiv reziduul surselor grupului cu zero. Recalculăm C și gate exact ca E613. Nici zero, nici eliminarea nu sunt recomandări pentru implementare. Pe cele 249 destinații comune:
+Varianta | Brier | CRPS/R
+---|---:|---:
+original |0,319320|0,064800
+fără A |0,321695|0,065167
+zero A |0,319282|0,064547
+fără L |0,315773|0,064279
+zero L |0,313170|0,063736
+fără A+L |0,318645|0,064525
+zero A+L |0,314364|0,063588
+
+Eliminarea A degradează, dar zero A păstrează Brier aproape identic și îmbunătățește ușor CRPS. Nu se identifică o valoare pozitivă robustă a reziduului A independent de suport. Pentru L, zero produce îmbunătățire mai mare decât eliminare. Interacțiunea este neaditivă: în 193/249 diferența C combinată diferă de suma diferențelor individuale la toleranța 1e-8, suma valorilor absolute ale interacțiunii 2,014572 EUR. Pe toate 280 F cu A sau L, Brier original 0,320687, fără ambele 0,320258, zero ambele 0,316448; CRPS/R 0,062450/0,062161/0,061302. Cele două manipulări pierd eligibilitatea la fill în 4 și 21 cazuri respectiv. Nici scorul cel mai bun nu certifică rezultatul financiar; schimbarea ponderilor/contracției și suportului este o cauză alternativă la calitatea etichetelor, iar Brier rămâne peste 0,25. Nu se elimină surse după P&L.
+
+### E634 · Efectul asupra admiterii ulterioare și criteriul convergenței
+
+Excludere permanentă a grupului-rădăcină din surse (nu eliminare din portofoliul simulat), apoi procesare cronologică și excluderea suplimentară a surselor care pierd gate Q verificabil ori F. Fără recalcularea oportunităților, resurselor, prețurilor sau feedbackului înlocuitor. În afara rădăcinilor, direct/recursiv A 1/1 destinații, L 6/5, H 1/1, A-H 3/4. NET istoric al celor pierdute recursiv +1,183691/−0,274048/−0,092321/−0,972301, respectiv, nu efect economic; retragerea L poate chiar readmite o destinație la schimbarea listei de surse. Nu există cascadă extinsă în aceste controale. E613–615 contraprobele rămân valabile.
+
+Aceste rezultate leagă E621/E629–631 de PRED-01/02, LEARN-01/02/03, ID-01, ECON-02/03/04, XIX-A: plata costurilor pentru a finanța o poziție pierzătoare nu este justificată de valoarea predictivă observată a experienței; nici ignorarea experienței negative nu este justificată de pierdere. Trebuie comparată achiziția de informație independentă de admitere (observații cauzale inclusiv WAIT/refuzuri) cu experiența efectivă a politicii gestionate, fără a le amesteca și fără a atribui Shadow profitul fill-urilor reale. Pentru aceeași origine, aceleași cotații, geometrie, tarife și moment de maturitate, comparați efectul surselor asupra distribuției, deciziei, gestiunii și NET marginal al portofoliului cu buget unic. Separat observabilitatea și valoarea informației, valoarea economică a acțiunii, riscul, costul și resursa blocată. A se evalua alternativele recalculate cronologic, inclusiv efectul asupra capitalului, HARD21, DD flotant și feedbackului. Nu este dovadă că un anumit redesign produce profit sau că trebuie forțate tranzacții de explorare. Directorul trebuie să facă autonom acest ciclu complet și să poată reproduce, infirma și integra rezultatele, fără dependență de audit. Nicio rescriere obligatorie ori mandatare executivă acum. Nicio modificare cod/main/PR sau agenți, nicio rulare nativă, ZERO LIVE/DEMO/Cloud operațional; Grok necontactat.
+
+Probe MXM_Ed180_probe.zip, Library libfile_d27f0c6a09a08191b7b9b542e1288486, SHA256 e927b5f757e31892368461a517282e071f5a0c74e40c80bce75ef50fe44d4cfc. Verificate MANIFEST, audit.py, contrast.py executate, ZIP testat. Reproducere în README.txt.
+
 ## Ediția 179 · E629–E631 · 31 decembrie 2026
 
 ### E629 · Traseul celor 37 de poziții incrementale din E621
