@@ -1,0 +1,35 @@
+{
+  "artifact_id": 16807519434,
+  "name": "annual-native-complementary-consumption",
+  "digest": "sha256:0e77ad7a8fe5c1c48dbd98fbfddffe1f33e89b3bf0415c525a4c31d7c4ad3de7",
+  "size_in_bytes": 2730,
+  "workflow_run_id": 49392124571,
+  "workflow_path": ".github/workflows/owner-annual-m15-incremental-prediction.yml",
+  "head_sha": "0efcbd4d326f49727322626b89278d22526a7f79",
+  "head_branch": "main",
+  "expires_at": "2027-03-14T21:03:04Z",
+  "downloaded_at": "2026-12-31T13:35:56Z",
+  "files": [
+    {
+      "sha256": "a719f22dddcaf154fdba586a5735f2d12c24db6e50d76237baa0161dc51aa404",
+      "path": "SHA256SUMS"
+    },
+    {
+      "sha256": "cd2e54eff0e02de640b5a38f276701a17890e20777d8b16b606d2fb4171b9805",
+      "path": "provenance.json"
+    },
+    {
+      "sha256": "2f40de588a29bf30e966fb1d69c50fea79bcd9dfaa44d2dda12c41970260ad1a",
+      "path": "registration.json"
+    },
+    {
+      "sha256": "194fb1e1ae616bdcc9abf3e9cd8266641bfbe9ca375049c8ff56e06f8288e410",
+      "path": "revision.txt"
+    },
+    {
+      "sha256": "6cc5e88eff09259ce535f38673223627b93aca96e855e990f04a1d9162cac6ca",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

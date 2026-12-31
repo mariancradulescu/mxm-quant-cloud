@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16867939468,
+  "name": "recent-estate-plan",
+  "digest": "sha256:c242ccfcd86f343326862a4fab8dba8966b4dfb780963c83970d51cc9ba36fb7",
+  "size_in_bytes": 10436,
+  "workflow_run_id": 49521113373,
+  "workflow_path": ".github/workflows/owner-recent-estate-increment.yml",
+  "head_sha": "1cfd6808f50d2cd3a0a437997229383b72d5b1d5",
+  "head_branch": "main",
+  "expires_at": "2027-03-15T10:40:51Z",
+  "downloaded_at": "2026-12-31T13:35:57Z",
+  "files": [
+    {
+      "sha256": "d69ca44f6ef8f1356b62b302db1569670cdf73ed891658135e7527ddcc61d2b7",
+      "path": "plan.json"
+    }
+  ],
+  "decrypted": false
+}

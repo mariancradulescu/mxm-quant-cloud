@@ -1,0 +1,26 @@
+{
+  "Study": "OWNER_ANNUAL_NATIVE_COMPLEMENTARY_CONSUMPTION_1",
+  "ParentRegistration": "ops/annual-m15-incremental-prediction-20261209.json",
+  "H1Bars": 78605,
+  "M15Bars": 313593,
+  "Symbols": 13,
+  "FromMs": 1727740800000,
+  "UntilMs": 1759276800000,
+  "SplitMs": 1743465600000,
+  "ClockOffsetMs": 15000,
+  "Models": [
+    "ZERO",
+    "COMMON_H1",
+    "FIXED_M15",
+    "ADAPTIVE_NATIVE"
+  ],
+  "Label": "NEXT_ADJACENT_H1_ENDPOINT_NORMALIZED_BY_CURRENT_H1_RANGE",
+  "Evidence": "EXPOSED_OFFICIAL_BAR_SUCCESSOR_CLOCK_PROXY_NOT_AUTHENTIC_ONLINE_AVAILABILITY",
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}

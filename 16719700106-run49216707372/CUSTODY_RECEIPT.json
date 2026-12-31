@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16719700106,
+  "name": "native-context-recovered-fx-capital-replay-net10",
+  "digest": "sha256:85014f065c40ebec88427cb10705ab4bbc681fbcd5243754f939c5434b24c12e",
+  "size_in_bytes": 3794339,
+  "workflow_run_id": 49216707372,
+  "workflow_path": ".github/workflows/owner-native-context-recovered-fx-capital.yml",
+  "head_sha": "757105babd4f56573be546bc3c8d07b1eb6a3d2b",
+  "head_branch": "director/strict-protective-ledger-receipt-20261214",
+  "expires_at": "2027-03-14T05:04:32Z",
+  "downloaded_at": "2026-12-31T13:35:48Z",
+  "files": [
+    {
+      "sha256": "05ae9bc3a56d33ea82943b412363a747c6289994363189868313433001311a92",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "256d04bd66497347279432750d591cc3bab83318f42f181c18eca82f07b553fe",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "e4223020d2bc87b73e70b7868db2455a439cd20706d3cf0056a97332c1b6e6b0",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "60f5cc9b20ba824491f16cad7ee6cd989dc612a9c80e5e032dbe3fd1e5a531a0",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

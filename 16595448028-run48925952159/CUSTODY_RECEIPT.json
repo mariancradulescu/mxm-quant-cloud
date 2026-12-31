@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16595448028,
+  "name": "annual-common-book-admission-bridge-replay-net10",
+  "digest": "sha256:b175ce5e36162e355f52273a0ed5b6378bcc625b555ed51604d597a333f2943e",
+  "size_in_bytes": 2147817,
+  "workflow_run_id": 48925952159,
+  "workflow_path": ".github/workflows/owner-annual-common-book-admission-bridge.yml",
+  "head_sha": "1eb0b746ea838b37cd04ed768b3757536c83ce87",
+  "head_branch": "director/annual-common-book-admission-bridge",
+  "expires_at": "2027-03-12T03:35:20Z",
+  "downloaded_at": "2026-12-31T13:35:45Z",
+  "files": [
+    {
+      "sha256": "ba3c4924c02381b2c959503fe7418e5903df2ac6155e37c3fb6d2e689a3ccfd5",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "5d513257b64c8a101333f792eeb97d475bc4af0c70ccbe2178571ef8557b5d1f",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "22cc9b204cc8235a6be76701e3f0c32bd089764050cd83928a4748bd007b913c",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "c213314a862285f5ea2f55aabf8bc755644fed470f97cfee96c8b0e2783ea220",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}

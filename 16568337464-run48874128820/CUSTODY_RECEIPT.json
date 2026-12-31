@@ -1,0 +1,43 @@
+{
+  "artifact_id": 16568337464,
+  "name": "recovered-held-action-labels-replay-net10",
+  "digest": "sha256:f814821352ed010131627001ae5b88988a742793d9b6de88e708d126c8055213",
+  "size_in_bytes": 3728895,
+  "workflow_run_id": 48874128820,
+  "workflow_path": ".github/workflows/owner-recovered-held-action-labels.yml",
+  "head_sha": "b3051f7c9b0b690bc8ce5ff73e6f3e4d96ff3e38",
+  "head_branch": "development/authentic-held-action-labels-20261211",
+  "expires_at": "2027-03-11T20:57:10Z",
+  "downloaded_at": "2026-12-31T13:35:44Z",
+  "files": [
+    {
+      "sha256": "b5abbab6712663cd35a9a21fe9c26bd384b8947554a85cc715e5c7111ebc46a2",
+      "path": "Mxm.Core.dll"
+    },
+    {
+      "sha256": "acacbcd49203674a63608958101c03e961aaa9bf606fd070080fc31b8e747268",
+      "path": "Mxm.Core.pdb"
+    },
+    {
+      "sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415",
+      "path": "Mxm.Replay"
+    },
+    {
+      "sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610",
+      "path": "Mxm.Replay.deps.json"
+    },
+    {
+      "sha256": "19330b1757f34290c6fe88b4e5a314da399f014a2ba711304363e1504ad71ad9",
+      "path": "Mxm.Replay.dll"
+    },
+    {
+      "sha256": "bdfc017cf9f16b90f5b8bd21a6c7ffe1f86f1f5590ec41e1d9e61904eb5b98e0",
+      "path": "Mxm.Replay.pdb"
+    },
+    {
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f",
+      "path": "Mxm.Replay.runtimeconfig.json"
+    }
+  ],
+  "decrypted": false
+}
