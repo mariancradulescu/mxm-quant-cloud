@@ -194,20 +194,47 @@ internal static class Wave1aFollowupFillOracleChecks
             var cAdm = cloudDecisions.Count(d => d.Admitted);
             // Strict decision-sequence parity: every decision (admitted or not), in order, identical on key, verdict, volume, effective peak
             // and reserved margin (F-09 root-cause: a Cloud peak that misses the intrabar peak changes the floor, the room and the volume).
-            // Residual (open, reported): the REJECT REASON of a non-admitted decision is compared and counted, not enforced (1 known:
-            // US500 h48 @2491200000 Replay UNIVERSE_INELIGIBLE:REJECT_INVALID_ACCOUNT_STATE vs Cloud REJECT_RESERVE_BELOW_MINIMUM, both vol 0).
-            var seqEqual = replayDecisions.Count == cloudDecisions.Count; var firstDiv = ""; var rejectReasonDiffs = 0; var rrS = "";
-            for (var i = 0; seqEqual && i < replayDecisions.Count; i++)
+            // Free margin unică: the reject REASON is now part of the strict parity (was 1 divergence before the single Core gate pair:
+            // US500 h48 @2491200000 Replay UNIVERSE_INELIGIBLE:REJECT_INVALID_ACCOUNT_STATE vs Cloud REJECT_RESERVE_BELOW_MINIMUM).
+            var seqEqual = replayDecisions.Count == cloudDecisions.Count; var rejectReasonDiffs = 0; var rrS = "";
+            var firstDiv = seqEqual ? "" : $"decision counts replay={replayDecisions.Count} cloud={cloudDecisions.Count};";
+            var seqOk = true;
+            for (var i = 0; seqOk && i < Math.Min(replayDecisions.Count, cloudDecisions.Count); i++)
             {
                 var a = replayDecisions[i]; var c = cloudDecisions[i];
                 if (a.Reason != c.Reason && !a.Admitted && !c.Admitted) { rejectReasonDiffs++; if (rrS.Length == 0) rrS = $"{a.TimestampUtcMs} {a.Symbol} h={a.Horizon} replay={a.Reason} cloud={c.Reason}"; }
                 if (a.TimestampUtcMs != c.TimestampUtcMs || a.Symbol != c.Symbol || a.Horizon != c.HorizonBars || a.Direction != c.Direction ||
-                    a.Admitted != c.Admitted || (a.Admitted && a.Reason != c.Reason) || a.VolumeUnits != c.VolumeUnits ||
+                    a.Admitted != c.Admitted || a.Reason != c.Reason || a.VolumeUnits != c.VolumeUnits ||
                     a.EffectivePeakEquityEur != c.EffectivePeakEquityEur || a.ReservedMarginEur != c.ReservedMarginEur)
-                { seqEqual = false; firstDiv = $"first divergence #{i} {a.TimestampUtcMs} {a.Symbol}: replay(adm={a.Admitted} vol={a.VolumeUnits} peak={a.EffectivePeakEquityEur} margin={a.ReservedMarginEur}) cloud(adm={c.Admitted} vol={c.VolumeUnits} peak={c.EffectivePeakEquityEur} margin={c.ReservedMarginEur})"; }
+                { seqOk = false; seqEqual = false; firstDiv += $"first divergence #{i} {a.TimestampUtcMs} {a.Symbol}: replay(adm={a.Admitted} vol={a.VolumeUnits} peak={a.EffectivePeakEquityEur} margin={a.ReservedMarginEur}) cloud(adm={c.Admitted} vol={c.VolumeUnits} peak={c.EffectivePeakEquityEur} margin={c.ReservedMarginEur})"; }
             }
-            C(seqEqual && matched > 0 && matched == cAdm && cAdm == rAdm && mism == 0 && discMatched > 0,
-                $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers, real intrabar range as the cBot supplies it): STRICT parity, every one of the {replayDecisions.Count} decisions identical in order (verdict, volume, effective peak, reserved margin) and every admitted Cloud decision paired 1:1 with Replay ({matched}/{cAdm}, Replay {rAdm}), incl. {discMatched} entries where the existing notional changes the margin (E488 in Cloud closed); reject-reason label differences on non-admitted decisions (reported, not enforced): {rejectReasonDiffs} {rrS} ({firstDiv} {mS})");
+            C(seqEqual && rejectReasonDiffs == 0 && matched > 0 && matched == cAdm && cAdm == rAdm && mism == 0 && discMatched > 0,
+                $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers, real intrabar range as the cBot supplies it): STRICT parity, every one of the {replayDecisions.Count} decisions identical in order (verdict, volume, effective peak, reserved margin) and every admitted Cloud decision paired 1:1 with Replay ({matched}/{cAdm}, Replay {rAdm}), incl. {discMatched} entries where the existing notional changes the margin (E488 in Cloud closed); reject-reason differences {rejectReasonDiffs} {rrS} ({firstDiv} {mS})");
+        }
+
+        // ---- Free margin unică: the ONE Core gate pair + the EXACT engine identity on the literal F-09 residual values ----------------
+        {
+            // Literal CPR9 state @2491200000 (US500 h48): E = 958.5991287729880241050340000; open + held + pending margin
+            // 3.686081666..68 + 11.04433..01 + 94.516996666..67 = 109.24740833333333333333333334. Legacy: Free = E − Committed, then the
+            // engine reconstructed E − Free = 109.2474083333333333333333333 (28-digit rounding) < Used -> REJECT_INVALID_ACCOUNT_STATE.
+            var eq = 958.5991287729880241050340000m;
+            var open = 3.6860816666666666666666666668m + 11.044330000000000000000000001m;
+            var used = open + 94.51699666666666666666666667m;
+            var legacyFree = Math.Max(0m, eq - used);
+            var legacyRejects = used > eq - legacyFree;
+            var (u, f) = CleanSlateGateAccountMargin.Compute(eq, used, eq - used, used);              // Replay form (broker Margin = open + held)
+            var (uc, fc) = CleanSlateGateAccountMargin.Compute(eq, open, eq - open, used);            // Cloud ledger form (Margin + reservations beyond)
+            var (uo, fo) = CleanSlateGateAccountMargin.Compute(eq, 900m, 58m, 1000m);                  // over-committed
+            var (ub, fb) = CleanSlateGateAccountMargin.Compute(eq, 10m, 900m, 20m);                    // broker FreeMargin below E − Margin
+            bool Valid(decimal uu, decimal ff) => DynamicUniverseEligibilityEngine.Evaluate(
+                new DynamicUniverseAccountState(EquityEur: eq, PeakEquityEur: 1001.1855726533464617298250000m, UsedMarginEur: uu, FreeMarginEur: ff, AsOfUtcMs: 2491200000L),
+                Array.Empty<DynamicUniverseSymbolSpec>()).AccountStateValid;
+            // Exact boundary (no tolerance): Free = E − Used is valid; one decimal ulp more (1e-25 at this scale) is invalid.
+            var ulp = 0.0000000000000000000000001m;
+            C(legacyRejects && u == used && f == eq - used && uc == used && fc <= eq - used && Valid(u, f) && Valid(uc, fc) &&
+              Valid(used, eq - used) && !Valid(used, eq - used + ulp) && Valid(used, eq - used - ulp) &&
+              uo == 1000m && fo == 0m && !Valid(uo, fo) && fb == 890m && ub == 20m && Valid(ub, fb),
+                $"WAVE1A-F-10: free margin unică: Used = Committed passed through (never E − (E − Used)); Free = min(broker free net of reservations, E − Used); the engine checks Free <= E − Used exactly (legacy pair rejected: used={used} > E−free={eq - legacyFree}); Replay form ({u}, {f}) and Cloud ledger form ({uc}, {fc}) both VALID; exact boundary E−Used valid, +1 ulp invalid, −1 ulp valid; over-committed ({uo}, {fo}) invalid; broker free below E − Margin honoured ({fb})");
         }
 
         DistinctChecks = names.Count;

@@ -1856,8 +1856,9 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 // Wave 1A (E488): single Core basis of the existing same-symbol notional (identical function in Replay).
                 var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
-                var totalCommittedMarginForGate = usedMargin + pendingMargin;
-                var availFreeMarginForGate = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMarginForGate - currentLedger.MarginEur));
+                // Free margin unică: the SAME Core pair as Replay (broker Account.Margin / Account.FreeMargin from the ledger).
+                var (totalCommittedMarginForGate, availFreeMarginForGate) = CleanSlateGateAccountMargin.Compute(
+                    currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, usedMargin + pendingMargin);
                 var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
                 var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                     symbol: sym,
