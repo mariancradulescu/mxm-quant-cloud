@@ -125,5 +125,7 @@ _AU = [
  ("AU-I6 counts values skip forbidden ints", '                if cv in forbidden_ints:  # I-6', '                if False:  # I-6', TARGET),
  ("AU-I1 consumer gate ignores FX status", '    if summary_doc.get("fxStatus") != "OK" or summary_doc.get("eurUsdForConversion") is None:', '    if False:', TARGET),
  ("AU-I2 consumer gate ignores contemporaneity", 'abs(obs - ref) > FX_MAX_AGE_MS:', 'False:', TARGET),
+ ("AU-m5a refDateUtc vs refDateMs not checked", '    if type(ref_ms) is int and doc.get("refDateUtc") != _iso_utc_ms(ref_ms):\n        _fail("FX_REF_DATE_UTC_MISMATCH")', '    pass', TARGET),
+ ("AU-m5b EURUSD refBarOpenMs vs sigma1h_24_lastBarOpenMs not checked", '    if type(bar_ms) is int and fx.get("sigma1h_24_lastBarOpenMs") != bar_ms:\n        _fail("FX_REF_BAR_SIGMA_MISMATCH")', '    pass', TARGET),
 ]
 MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _AU]

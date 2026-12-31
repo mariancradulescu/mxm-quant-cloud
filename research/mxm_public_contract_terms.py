@@ -863,6 +863,11 @@ def validate_market_summary(doc) -> None:
     _check_fx_freshness(doc)
 
 
+def _iso_utc_ms(ms: int) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _check_fx_freshness(doc) -> None:
     """N-b1: a stale or missing EURUSD reference can never be published as a usable EUR conversion."""
     st = doc.get("fxStatus")
@@ -885,6 +890,11 @@ def _check_fx_freshness(doc) -> None:
         if true_age < 0:
             _fail("FX_REF_BAR_AFTER_REF_DATE")
         derived = "OK" if true_age <= FX_MAX_AGE_MS else "STALE"
+    # m-5: the two inputs of the recomputed age must agree with their sibling fields in the same document.
+    if type(ref_ms) is int and doc.get("refDateUtc") != _iso_utc_ms(ref_ms):
+        _fail("FX_REF_DATE_UTC_MISMATCH")
+    if type(bar_ms) is int and fx.get("sigma1h_24_lastBarOpenMs") != bar_ms:
+        _fail("FX_REF_BAR_SIGMA_MISMATCH")
     if age != true_age:
         _fail("FX_AGE_MISMATCH")
     if st != derived:

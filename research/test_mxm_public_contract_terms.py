@@ -1041,6 +1041,32 @@ class Audit1306FixesTest(unittest.TestCase):
         self.assertEqual(self._ms_code(dict(st, symbols=nobar)), "FX_AGE_MISMATCH")
         pct.validate_market_summary(dict(st, symbols=nobar, fxStatus="MISSING", fxStale=False, fxRefAgeMs=None))
 
+    # m-5 (AUDITOR #1306 @08a79b0b): fields feeding the recomputed age must agree with their siblings
+    def test_m5_ref_date_moved_without_ref_date_utc_rejected_N3(self):
+        st, _ = self._doc(31 * DAY, "n3")
+        eur = next(r for r in st["symbols"] if r["symbolName"] == "EURUSD")
+        bar = eur["refBarOpenMs"]
+        syms = [dict(r, **({"refClose": 1.11, "refCloseBid": 1.1099, "refCloseAsk": 1.1101}
+                           if r["symbolName"] == "EURUSD" else {})) for r in st["symbols"]]
+        n3 = dict(st, symbols=syms, refDateMs=bar + 2 * H, fxStatus="OK", fxStale=False, fxRefAgeMs=H,
+                  eurUsdForConversion=1.11)  # refDateUtc left at the original reference date
+        self.assertNotEqual(n3["refDateUtc"], pct._iso_utc_ms(n3["refDateMs"]))
+        self.assertEqual(self._ms_code(n3), "FX_REF_DATE_UTC_MISMATCH")
+        self.assertEqual(self._ms_code(dict(st, refDateUtc="2024-10-30T00:00:00Z")), "FX_REF_DATE_UTC_MISMATCH")
+        pct.validate_market_summary(st)  # the untouched producer document stays accepted
+
+    def test_m5_ref_bar_faked_fresh_without_sigma_last_bar_rejected_N4(self):
+        st, _ = self._doc(31 * DAY, "n4")
+        ref = st["refDateMs"]
+        syms = [dict(r, **({"refBarOpenMs": ref - 2 * H, "refClose": 1.11, "refCloseBid": 1.1099,
+                            "refCloseAsk": 1.1101} if r["symbolName"] == "EURUSD" else {})) for r in st["symbols"]]
+        n4 = dict(st, symbols=syms, fxStatus="OK", fxStale=False, fxRefAgeMs=H, eurUsdForConversion=1.11)
+        eur = next(r for r in n4["symbols"] if r["symbolName"] == "EURUSD")
+        self.assertNotEqual(eur["refBarOpenMs"], eur["sigma1h_24_lastBarOpenMs"])
+        self.assertEqual(self._ms_code(n4), "FX_REF_BAR_SIGMA_MISMATCH")
+        ok, _ = self._doc(H, "n4ok")
+        pct.validate_market_summary(ok)
+
     def test_stale_with_fresh_age_rejected_A09(self):
         ok, rows = self._doc(H, "a09")
         syms = [{k: v for k, v in r.items() if not (r["symbolName"] == "EURUSD" and k in pct.FX_PRICE_FIELDS)}
