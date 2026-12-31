@@ -2150,7 +2150,8 @@ public sealed class CleanSlateCloudStatelessAdapter
                     CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(decision.VolumeUnits * effectiveBar.CloseCostPerUnitEur, effectiveBar.MinimumCommissionEur),
                     EntryCostEur: 0m,
                     MarginEur: addedMargin,
-                    ObservedMarketPrice: effectiveBar.ObservedMarketPrice));
+                    ObservedMarketPrice: effectiveBar.ObservedMarketPrice,
+                    InitialStopDistancePrice: CleanSlateBrokerLedgerBridge.InitialStopDistanceFromBroker(entryPrice, stopPrice)));
             }
         }
 
