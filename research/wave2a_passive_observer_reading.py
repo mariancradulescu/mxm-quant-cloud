@@ -254,7 +254,7 @@ FORBIDDEN_CHANGES = ("ALPHA", "MIN_NEFF", "GATE_NEFF_FIELD", "IC_REQ", "family /
 
 # Literal pin of the preregistration fingerprint, checked AT RUNTIME by gate_reading / rerun_decision / attempt_state / verify_artifact
 # (mismatch => MXM_WAVE2A_PREREGISTRATION_MISMATCH, run INVALID). Changing any preregistered constant OR any gate logic below changes it.
-PREREGISTRATION_SHA256_PINNED = "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174"
+PREREGISTRATION_SHA256_PINNED = "011f8c82756c5bc925172f4dce157c113a5e42fa9f3ffd91792a83c8d87ceea1"
 ATTEMPT_LEDGER_PATH = "research/wave2a_dev_attempt_ledger.json"
 ATTEMPT_LEDGER_SCHEMA = "mxm.wave2a.dev-attempt-ledger.v1"
 LOGIC_FUNCTIONS = ("_phi", "ic_from_sums", "one_sided_p", "ic_lcb95", "holm", "_z", "expected_n_eff", "mde_ic", "power_one_sided", "mde_table",
@@ -686,13 +686,13 @@ def prior_run_index(ledger_file) -> list[str]:
         raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_INVALID")
     if abs(time.time() - float(d["generatedAtUnix"])) > PRIOR_RUN_INDEX_MAX_AGE_S:
         raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_STALE")
-    sha = os.environ.get("GITHUB_SHA", "")
-    if not sha:  # the isolated evaluation runs with env -i: use the checkout revision
-        import subprocess
-        try:
-            sha = subprocess.run(["git", "-C", str(f.parent), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            sha = ""
+    # Revision = HEAD of the checkout that holds the ledger (NOT GITHUB_SHA: on pull_request GITHUB_SHA is the PR head, while the
+    # checkout is the merge commit; the isolated evaluation runs with env -i anyway).
+    import subprocess
+    try:
+        sha = subprocess.run(["git", "-C", str(f.parent), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        sha = ""
     if required and (not sha or d.get("headSha") != sha):
         raise SystemExit("MXM_WAVE2A_PRIOR_RUN_INDEX_REVISION_MISMATCH")
     return [str(x) for x in d["priorWave2aDevRunIds"]]
@@ -706,6 +706,7 @@ def build_prior_run_index(out_path: str) -> dict[str, Any]:
     import io
     import json
     import os
+    import subprocess
     import time
     import urllib.error
     import urllib.request
@@ -750,7 +751,7 @@ def build_prior_run_index(out_path: str) -> dict[str, Any]:
         if len(batch) < 100:
             break
         page += 1
-    doc = {"schema": PRIOR_RUN_INDEX_SCHEMA, "complete": True, "generatedAtUnix": int(time.time()), "headSha": os.environ.get("GITHUB_SHA", ""),
+    doc = {"schema": PRIOR_RUN_INDEX_SCHEMA, "complete": True, "generatedAtUnix": int(time.time()), "headSha": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
            "currentRunId": cur, "runsCheckedWithWave2aInput": checked, "priorWave2aDevRunIds": prior}
     from pathlib import Path
     Path(out_path).write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")

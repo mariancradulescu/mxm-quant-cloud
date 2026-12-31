@@ -656,8 +656,8 @@ class Wave2AKillSwitchesAndOutcomes(unittest.TestCase):
             R.rerun_decision(0, "MXM_WAVE2A_ARM_MISSING", "doc")
 
     def test_preregistration_fingerprint_pinned(self):
-        self.assertEqual(R.preregistration_sha256(), "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174")
-        self.assertEqual(R.PREREGISTRATION_SHA256_PINNED, "6a0e113566ce09bf586ea49ea8a83528e742dc1b380a4a8ab2909dd92bb31174")
+        self.assertEqual(R.preregistration_sha256(), "011f8c82756c5bc925172f4dce157c113a5e42fa9f3ffd91792a83c8d87ceea1")
+        self.assertEqual(R.PREREGISTRATION_SHA256_PINNED, "011f8c82756c5bc925172f4dce157c113a5e42fa9f3ffd91792a83c8d87ceea1")
         self.assertEqual(R.PRIMARY_ARM, "W2A_observer_UX")
         self.assertEqual(R.FAMILY_SIZE, 126)
         self.assertEqual(R.GATE_NEFF_FIELD, "nTimeBlocksNonOverlap")
