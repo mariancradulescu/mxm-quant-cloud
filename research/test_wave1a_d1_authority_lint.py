@@ -39,8 +39,9 @@ class Wave1aD1Lint(unittest.TestCase):
         self.assertIn("D1-FILL-BOOK", found)
 
     def test_cbot_fill_book_raw_kernel_mutant_is_flagged(self):
-        # Follow-up M-N1 / A3: MxmCloud.CleanSlate.cs is not compiled by Mxm.Checks; a base-gap raw kernel at its fill site must fail.
-        path = "src/Mxm.Cloud/MxmCloud.CleanSlate.cs"
+        # Follow-up M-N1 / A3: a base-gap raw kernel at the cBot fill site must fail.
+        # M-N1 cBot (ask-ybdutd): the fill request now lives in the pure CleanSlateCbotFillLoop.cs (compiled by Mxm.Checks).
+        path = "src/Mxm.Cloud/CleanSlateCbotFillLoop.cs"
         text = (ROOT / path).read_text()
         bad = text.replace("ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),",
                            "ExistingFactorWorstCaseEur: liveBookExposures.Sum(e => NativeContinuousRiskAllocator.WorstCaseLossEur(e.VolumeUnits, Math.Abs(e.ReferencePrice - e.StopPrice), e.AdverseSlippagePrice, e.ReferencePrice, e.EurPerUnitPerPrice, e.CanCrossClose ? e.GapFractionQ99 : 0m, e.CloseCostEur, 0m)),", 1)
