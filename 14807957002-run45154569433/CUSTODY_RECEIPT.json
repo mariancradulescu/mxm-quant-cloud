@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14807957002,
+  "name": "v32-one-integrated-full-economic-results-public",
+  "digest": "sha256:8054202e8349b9463bcbe043993aa3b85ffc7b36da0b096aff3f396005fff81c",
+  "size_in_bytes": 452474,
+  "workflow_run_id": 45154569433,
+  "workflow_path": ".github/workflows/v32-unified-integrated-economics.yml",
+  "head_sha": "e75276842f6ec4d4c97a2a8bd70054c6c05b060d",
+  "head_branch": "main",
+  "expires_at": "2027-02-21T10:16:23Z",
+  "downloaded_at": "2026-12-31T13:30:51Z",
+  "files": [
+    {
+      "sha256": "c2d91e328ce5b01dd163822bfed421a67bb0f21d30f381fa62c46f61d06949dc",
+      "path": "v32-integrated-full-public.json"
+    },
+    {
+      "sha256": "7fc5881ef2dd4cce515acb5cc3ebbce9fac1520bce231a76ee87666330a600f7",
+      "path": "v32-integrated-gate-public.json"
+    }
+  ],
+  "decrypted": false
+}

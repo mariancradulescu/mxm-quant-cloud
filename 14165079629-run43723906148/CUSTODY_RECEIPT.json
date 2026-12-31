@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14165079629,
+  "name": "gcr1-a2-original-source-public",
+  "digest": "sha256:de14fc74411bcd1f91988b13331be3ad9683c93c13bdb39b99f8a32a958acd0a",
+  "size_in_bytes": 786,
+  "workflow_run_id": 43723906148,
+  "workflow_path": ".github/workflows/gcr1-original-eur.yml",
+  "head_sha": "8cc1d3961390a418c766c953fb86a5592ca56fb5",
+  "head_branch": "main",
+  "expires_at": "2027-02-13T14:21:23Z",
+  "downloaded_at": "2026-12-31T13:30:40Z",
+  "files": [
+    {
+      "sha256": "4b2985a6639b0f1ba66dc293eb159a914e582c0d20886cfbf50e0bebc0426120",
+      "path": "gcr1-original-source-public.json"
+    }
+  ],
+  "decrypted": false
+}

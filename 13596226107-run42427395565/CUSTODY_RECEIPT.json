@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13596226107,
+  "name": "cma1-original-current-contract-terms-public-only",
+  "digest": "sha256:a61141d759a5a1ce574423eec03b1ae8c4b304eb313ac7e7a3f63276dcd46817",
+  "size_in_bytes": 1978,
+  "workflow_run_id": 42427395565,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "b5d9196c890f53bac728a1de86be35466c587dc5",
+  "head_branch": "main",
+  "expires_at": "2027-02-05T23:55:15Z",
+  "downloaded_at": "2026-12-31T13:30:20Z",
+  "files": [
+    {
+      "sha256": "d0d658ab8ef0960bf9bc0f489d4d5b4af538b302a178a707cffbbfb8836442f7",
+      "path": "cma1-current-terms-public.json"
+    }
+  ],
+  "decrypted": false
+}

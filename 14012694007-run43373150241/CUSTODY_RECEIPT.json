@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14012694007,
+  "name": "mse1-coffee-new-targeted-raw-ticks-encrypted",
+  "digest": "sha256:a667e1f224033eb7b7612f999814381b4927e4169e56f1a971cbb92490108507",
+  "size_in_bytes": 916978,
+  "workflow_run_id": 43373150241,
+  "workflow_path": ".github/workflows/mse1-coffee-targeted-tick-diagnostic.yml",
+  "head_sha": "7232e61a91c21125bd47d122a05e2c60fdd7f01d",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T05:36:42Z",
+  "downloaded_at": "2026-12-31T13:30:32Z",
+  "files": [
+    {
+      "sha256": "397ff27d139e2212062254967734bb7d31c2e67ac0b74a887cd6da2406c32e80",
+      "path": "mse1-coffee-targeted-ticks.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

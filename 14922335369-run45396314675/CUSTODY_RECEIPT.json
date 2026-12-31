@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14922335369,
+  "name": "source-history-protected-readback",
+  "digest": "sha256:319e6f8851df196d6321c3ad776d8be3e2234d92b02ccdf967678e5380f6acc8",
+  "size_in_bytes": 475,
+  "workflow_run_id": 45396314675,
+  "workflow_path": ".github/workflows/source-history-universe.yml",
+  "head_sha": "b733535e000aecd1af5fd787f2569c870a0091da",
+  "head_branch": "main",
+  "expires_at": "2027-02-22T12:43:43Z",
+  "downloaded_at": "2026-12-31T13:30:54Z",
+  "files": [
+    {
+      "sha256": "b65bb80454d5289361d106674b2bf188cf9d1cacfe047662f6aa4f3b4e935f54",
+      "path": "source-history-readback.json"
+    }
+  ],
+  "decrypted": false
+}

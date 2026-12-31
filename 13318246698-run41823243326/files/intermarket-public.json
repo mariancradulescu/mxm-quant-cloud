@@ -1,0 +1,4930 @@
+{
+  "allCurrentMarginIsNotHistorical": true,
+  "closedForecastsCalled": 0,
+  "cloudActivated": false,
+  "completeRoundTrips": 0,
+  "executionRunId": 41823243326,
+  "fundedNetEur": null,
+  "groupCount": 108,
+  "groups": [
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -200.29998788914227,
+      "complete": 1035,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.231117645856999,
+          "observed": 1035,
+          "sum": -2309.206763461994
+        },
+        "centralBps": {
+          "mean": -1.3213497577379756,
+          "observed": 1035,
+          "sum": -1367.5969992588048
+        },
+        "grossBps": {
+          "mean": -0.10676298957666269,
+          "observed": 1035,
+          "sum": -110.49969421184589
+        },
+        "stressBps": {
+          "mean": -3.4450512871555716,
+          "observed": 1035,
+          "sum": -3565.6280822060166
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -168.57515784242344,
+      "complete": 532,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.5333322863672114,
+          "observed": 532,
+          "sum": -1347.7327763473563
+        },
+        "centralBps": {
+          "mean": -1.623564398248188,
+          "observed": 532,
+          "sum": -863.7362598680361
+        },
+        "grossBps": {
+          "mean": -0.4089776300868751,
+          "observed": 532,
+          "sum": -217.57609920621755
+        },
+        "stressBps": {
+          "mean": -3.7472659276657843,
+          "observed": 532,
+          "sum": -1993.5454735181972
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -153.17875698857114,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.7251220750215033,
+          "observed": 525,
+          "sum": -905.6890893862893
+        },
+        "centralBps": {
+          "mean": -0.8153541869024802,
+          "observed": 525,
+          "sum": -428.0609481238021
+        },
+        "grossBps": {
+          "mean": 0.39923258125883276,
+          "observed": 525,
+          "sum": 209.5971051608872
+        },
+        "stressBps": {
+          "mean": -2.9390557163200763,
+          "observed": 525,
+          "sum": -1543.00425106804
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -96.33600157855929,
+      "complete": 365,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.392795739683699,
+          "observed": 365,
+          "sum": -873.3704449845502
+        },
+        "centralBps": {
+          "mean": -1.483027851564676,
+          "observed": 365,
+          "sum": -541.3051658211068
+        },
+        "grossBps": {
+          "mean": -0.26844108340336326,
+          "observed": 365,
+          "sum": -97.98099544222758
+        },
+        "stressBps": {
+          "mean": -3.606729380982272,
+          "observed": 365,
+          "sum": -1316.4562240585294
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -87.59784980563619,
+      "complete": 185,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.694739989439505,
+          "observed": 185,
+          "sum": -313.5268980463084
+        },
+        "centralBps": {
+          "mean": -0.7849721013204818,
+          "observed": 185,
+          "sum": -145.21983874428915
+        },
+        "grossBps": {
+          "mean": 0.42961466684083105,
+          "observed": 185,
+          "sum": 79.47871336555374
+        },
+        "stressBps": {
+          "mean": -2.908673630738078,
+          "observed": 185,
+          "sum": -538.1046216865444
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -156.6019866069469,
+      "complete": 187,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.388243568942773,
+          "observed": 187,
+          "sum": -446.6015473922986
+        },
+        "centralBps": {
+          "mean": -1.4784756808237498,
+          "observed": 187,
+          "sum": -276.4749523140412
+        },
+        "grossBps": {
+          "mean": -0.263888912662437,
+          "observed": 187,
+          "sum": -49.347226667875724
+        },
+        "stressBps": {
+          "mean": -3.6021772102413463,
+          "observed": 187,
+          "sum": -673.6071383151317
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -87.50523559922317,
+      "complete": 333,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.2780981212186795,
+          "observed": 333,
+          "sum": -758.6066743658204
+        },
+        "centralBps": {
+          "mean": -1.3683302330996565,
+          "observed": 333,
+          "sum": -455.6539676221856
+        },
+        "grossBps": {
+          "mean": -0.15374346493834357,
+          "observed": 333,
+          "sum": -51.19657382446841
+        },
+        "stressBps": {
+          "mean": -3.492031762517253,
+          "observed": 333,
+          "sum": -1162.846576918245
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 333,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -67.37310911444976,
+      "complete": 141,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.4225624496467484,
+          "observed": 141,
+          "sum": -341.5813054001915
+        },
+        "centralBps": {
+          "mean": -1.5127945615277252,
+          "observed": 141,
+          "sum": -213.30403317540927
+        },
+        "grossBps": {
+          "mean": -0.29820779336641234,
+          "observed": 141,
+          "sum": -42.04729886466414
+        },
+        "stressBps": {
+          "mean": -3.6364960909453212,
+          "observed": 141,
+          "sum": -512.7459488232903
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 141,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -54.83633640339075,
+      "complete": 144,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.661585320317209,
+          "observed": 144,
+          "sum": -239.26828612567812
+        },
+        "centralBps": {
+          "mean": -0.7518174321981859,
+          "observed": 144,
+          "sum": -108.26171023653878
+        },
+        "grossBps": {
+          "mean": 0.462769335963127,
+          "observed": 144,
+          "sum": 66.63878437869029
+        },
+        "stressBps": {
+          "mean": -2.875518961615782,
+          "observed": 144,
+          "sum": -414.0747304726726
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 144,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -70.72741622511015,
+      "complete": 193,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.7934911667838005,
+          "observed": 193,
+          "sum": -539.1437951892735
+        },
+        "centralBps": {
+          "mean": -1.8837232786647775,
+          "observed": 193,
+          "sum": -363.55859278230207
+        },
+        "grossBps": {
+          "mean": -0.6691365105034647,
+          "observed": 193,
+          "sum": -129.1433465271687
+        },
+        "stressBps": {
+          "mean": -4.007424808082374,
+          "observed": 193,
+          "sum": -773.4329879598981
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 193,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -67.97687558558299,
+      "complete": 92,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.735349422250422,
+          "observed": 92,
+          "sum": -343.65214684703886
+        },
+        "centralBps": {
+          "mean": -2.825581534131399,
+          "observed": 92,
+          "sum": -259.9535011400887
+        },
+        "grossBps": {
+          "mean": -1.610994765970086,
+          "observed": 92,
+          "sum": -148.21151846924792
+        },
+        "stressBps": {
+          "mean": -4.949283063548995,
+          "observed": 92,
+          "sum": -455.33404184650755
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 92,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -61.57619253528249,
+      "complete": 94,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.7405200250657693,
+          "observed": 94,
+          "sum": -163.6088823561823
+        },
+        "centralBps": {
+          "mean": -0.830752136946746,
+          "observed": 94,
+          "sum": -78.09070087299413
+        },
+        "grossBps": {
+          "mean": 0.3838346312145669,
+          "observed": 94,
+          "sum": 36.080455334169294
+        },
+        "stressBps": {
+          "mean": -2.954453666364342,
+          "observed": 94,
+          "sum": -277.7186446382482
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.124354656280336,
+        "centralBps": 1.214586768161313,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.5221205054126492,
+        "marginEur": 33.33,
+        "spreadMeanBps": 0.028737000315483072,
+        "spreadP90Bps": 0.0864912499818233,
+        "stressBps": 3.338288297578909
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 94,
+      "symbol": "EURUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -238.43102694132872,
+      "complete": 1035,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.535617750113462,
+          "observed": 1035,
+          "sum": -2624.364371367433
+        },
+        "centralBps": {
+          "mean": -1.4177263105884121,
+          "observed": 1035,
+          "sum": -1467.3467314590064
+        },
+        "grossBps": {
+          "mean": -0.10251282095367235,
+          "observed": 1035,
+          "sum": -106.10076968705089
+        },
+        "stressBps": {
+          "mean": -4.107923976663605,
+          "observed": 1035,
+          "sum": -4251.701315846831
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -212.01263274632575,
+      "complete": 532,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.019670892188913,
+          "observed": 532,
+          "sum": -1606.4649146445017
+        },
+        "centralBps": {
+          "mean": -1.9017794526638636,
+          "observed": 532,
+          "sum": -1011.7466688171754
+        },
+        "grossBps": {
+          "mean": -0.5865659630291239,
+          "observed": 532,
+          "sum": -312.05309233149393
+        },
+        "stressBps": {
+          "mean": -4.591977118739057,
+          "observed": 532,
+          "sum": -2442.931827169178
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -127.53982035886735,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.9858313161416636,
+          "observed": 525,
+          "sum": -1042.5614409743735
+        },
+        "centralBps": {
+          "mean": -0.8679398766166141,
+          "observed": 525,
+          "sum": -455.6684352237224
+        },
+        "grossBps": {
+          "mean": 0.4472736130181256,
+          "observed": 525,
+          "sum": 234.81864683451596
+        },
+        "stressBps": {
+          "mean": -3.558137542691807,
+          "observed": 525,
+          "sum": -1868.0222099131986
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -155.90568819294404,
+      "complete": 365,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.7054848397355613,
+          "observed": 365,
+          "sum": -1352.50196650348
+        },
+        "centralBps": {
+          "mean": -2.5875934002105114,
+          "observed": 365,
+          "sum": -944.4715910768366
+        },
+        "grossBps": {
+          "mean": -1.2723799105757718,
+          "observed": 365,
+          "sum": -464.41866736015675
+        },
+        "stressBps": {
+          "mean": -5.277791066285705,
+          "observed": 365,
+          "sum": -1926.393739194282
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -134.51401167613386,
+      "complete": 185,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.215160314208119,
+          "observed": 185,
+          "sum": -409.80465812850207
+        },
+        "centralBps": {
+          "mean": -1.0972688746830694,
+          "observed": 185,
+          "sum": -202.99474181636785
+        },
+        "grossBps": {
+          "mean": 0.21794461495167,
+          "observed": 185,
+          "sum": 40.31975376605895
+        },
+        "stressBps": {
+          "mean": -3.7874665407582624,
+          "observed": 185,
+          "sum": -700.6813100402786
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -143.06180424635608,
+      "complete": 187,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.3172134716057973,
+          "observed": 187,
+          "sum": -620.3189191902841
+        },
+        "centralBps": {
+          "mean": -2.1993220320807474,
+          "observed": 187,
+          "sum": -411.2732199990998
+        },
+        "grossBps": {
+          "mean": -0.8841085424460079,
+          "observed": 187,
+          "sum": -165.32829743740348
+        },
+        "stressBps": {
+          "mean": -4.88951969815594,
+          "observed": 187,
+          "sum": -914.3401835551608
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -84.40666964107592,
+      "complete": 344,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.544718721267702,
+          "observed": 344,
+          "sum": -875.3832401160895
+        },
+        "centralBps": {
+          "mean": -1.4268272817426524,
+          "observed": 344,
+          "sum": -490.8285849194724
+        },
+        "grossBps": {
+          "mean": -0.11161379210791272,
+          "observed": 344,
+          "sum": -38.395144485121975
+        },
+        "stressBps": {
+          "mean": -4.117024947817845,
+          "observed": 344,
+          "sum": -1416.2565820493387
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 344,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -87.2261246608503,
+      "complete": 164,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.0874094267814214,
+          "observed": 164,
+          "sum": -506.3351459921531
+        },
+        "centralBps": {
+          "mean": -1.9695179872563717,
+          "observed": 164,
+          "sum": -323.000949910045
+        },
+        "grossBps": {
+          "mean": -0.6543044976216321,
+          "observed": 164,
+          "sum": -107.30593760994768
+        },
+        "stressBps": {
+          "mean": -4.659715653331564,
+          "observed": 164,
+          "sum": -764.1933671463767
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 164,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -61.88897305431778,
+      "complete": 152,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.1471983357622086,
+          "observed": 152,
+          "sum": -326.37414703585574
+        },
+        "centralBps": {
+          "mean": -1.0293068962371592,
+          "observed": 152,
+          "sum": -156.4546482280482
+        },
+        "grossBps": {
+          "mean": 0.2859065933975805,
+          "observed": 152,
+          "sum": 43.45780219643224
+        },
+        "stressBps": {
+          "mean": -3.719504562312352,
+          "observed": 152,
+          "sum": -565.3646934714775
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 152,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -75.94992585288594,
+      "complete": 197,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.414048715127923,
+          "observed": 197,
+          "sum": -475.5675968802008
+        },
+        "centralBps": {
+          "mean": -1.296157275602873,
+          "observed": 197,
+          "sum": -255.34298329376597
+        },
+        "grossBps": {
+          "mean": 0.01905621403186644,
+          "observed": 197,
+          "sum": 3.7540741642776885
+        },
+        "stressBps": {
+          "mean": -3.986354941678066,
+          "observed": 197,
+          "sum": -785.311923510579
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 197,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -110.35501683929874,
+      "complete": 100,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.8043940370804235,
+          "observed": 100,
+          "sum": -480.43940370804233
+        },
+        "centralBps": {
+          "mean": -3.6865025975553736,
+          "observed": 100,
+          "sum": -368.6502597555373
+        },
+        "grossBps": {
+          "mean": -2.371289107920634,
+          "observed": 100,
+          "sum": -237.1289107920634
+        },
+        "stressBps": {
+          "mean": -6.376700263630567,
+          "observed": 100,
+          "sum": -637.6700263630566
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 100,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -47.9921926217127,
+      "complete": 94,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.7976048172725676,
+          "observed": 94,
+          "sum": -168.97485282362135
+        },
+        "centralBps": {
+          "mean": -0.679713377747518,
+          "observed": 94,
+          "sum": -63.89305750826669
+        },
+        "grossBps": {
+          "mean": 0.6355001118872217,
+          "observed": 94,
+          "sum": 59.737010517398836
+        },
+        "stressBps": {
+          "mean": -3.369911043822711,
+          "observed": 94,
+          "sum": -316.77163811933485
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.4331049291597893,
+        "centralBps": 1.3152134896347396,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.4598828831590888,
+        "marginEur": 39.96,
+        "spreadMeanBps": 0.1496488969636991,
+        "spreadP90Bps": 0.29826840157536205,
+        "stressBps": 4.005411155709933
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 94,
+      "symbol": "GBPUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -281.11163768842414,
+      "complete": 1035,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.677338559224056,
+          "observed": 1035,
+          "sum": -3806.0454087968983
+        },
+        "centralBps": {
+          "mean": -2.275564979406277,
+          "observed": 1035,
+          "sum": -2355.209753685497
+        },
+        "grossBps": {
+          "mean": -0.1275348381466667,
+          "observed": 1035,
+          "sum": -131.99855748180002
+        },
+        "stressBps": {
+          "mean": -5.761469449809101,
+          "observed": 1035,
+          "sum": -5963.120880552419
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -242.9295786551054,
+      "complete": 531,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.6617378954916755,
+          "observed": 531,
+          "sum": -1944.3828225060797
+        },
+        "centralBps": {
+          "mean": -2.2599643156738964,
+          "observed": 531,
+          "sum": -1200.0410516228392
+        },
+        "grossBps": {
+          "mean": -0.11193417441428605,
+          "observed": 531,
+          "sum": -59.437046613985885
+        },
+        "stressBps": {
+          "mean": -5.745868786076721,
+          "observed": 531,
+          "sum": -3051.056325406739
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "AUDUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -215.0437741416476,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.184704441351545,
+          "observed": 525,
+          "sum": -1671.969831709561
+        },
+        "centralBps": {
+          "mean": -1.782930861533766,
+          "observed": 525,
+          "sum": -936.038702305227
+        },
+        "grossBps": {
+          "mean": 0.36509927972584466,
+          "observed": 525,
+          "sum": 191.67712185606845
+        },
+        "stressBps": {
+          "mean": -5.2688353319365895,
+          "observed": 525,
+          "sum": -2766.1385492667096
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -149.8290240867835,
+      "complete": 365,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.8032443358803185,
+          "observed": 365,
+          "sum": -1388.1841825963163
+        },
+        "centralBps": {
+          "mean": -2.40147075606254,
+          "observed": 365,
+          "sum": -876.536825962827
+        },
+        "grossBps": {
+          "mean": -0.2534406148029292,
+          "observed": 365,
+          "sum": -92.50582440306914
+        },
+        "stressBps": {
+          "mean": -5.887375226465363,
+          "observed": 365,
+          "sum": -2148.891957659858
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -92.28586166497936,
+      "complete": 184,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.3559199673878886,
+          "observed": 184,
+          "sum": -433.48927399937145
+        },
+        "centralBps": {
+          "mean": -0.9541463875701095,
+          "observed": 184,
+          "sum": -175.56293531290015
+        },
+        "grossBps": {
+          "mean": 1.193883753689501,
+          "observed": 184,
+          "sum": 219.6746106788682
+        },
+        "stressBps": {
+          "mean": -4.440050857972933,
+          "observed": 184,
+          "sum": -816.9693578670198
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "AUDUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -189.60811913791912,
+      "complete": 187,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.268680637662429,
+          "observed": 187,
+          "sum": -798.2432792428743
+        },
+        "centralBps": {
+          "mean": -2.8669070578446507,
+          "observed": 187,
+          "sum": -536.1116198169497
+        },
+        "grossBps": {
+          "mean": -0.71887691658504,
+          "observed": 187,
+          "sum": -134.4299834014025
+        },
+        "stressBps": {
+          "mean": -6.352811528247474,
+          "observed": 187,
+          "sum": -1187.9757557822777
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -83.17351931875453,
+      "complete": 283,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.921181957743911,
+          "observed": 283,
+          "sum": -826.6944940415268
+        },
+        "centralBps": {
+          "mean": -1.519408377926132,
+          "observed": 283,
+          "sum": -429.99257095309537
+        },
+        "grossBps": {
+          "mean": 0.6286217633334785,
+          "observed": 283,
+          "sum": 177.89995902337444
+        },
+        "stressBps": {
+          "mean": -5.005312848328956,
+          "observed": 283,
+          "sum": -1416.5035360770946
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 283,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -64.13744405235619,
+      "complete": 128,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.659201964016421,
+          "observed": 128,
+          "sum": -340.37785139410187
+        },
+        "centralBps": {
+          "mean": -1.257428384198642,
+          "observed": 128,
+          "sum": -160.95083317742618
+        },
+        "grossBps": {
+          "mean": 0.8906017570609686,
+          "observed": 128,
+          "sum": 113.99702490380398
+        },
+        "stressBps": {
+          "mean": -4.743332854601466,
+          "observed": 128,
+          "sum": -607.1466053889876
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 128,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -73.58237930731467,
+      "complete": 136,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.065893263322323,
+          "observed": 136,
+          "sum": -552.961483811836
+        },
+        "centralBps": {
+          "mean": -2.6641196835045444,
+          "observed": 136,
+          "sum": -362.32027695661805
+        },
+        "grossBps": {
+          "mean": -0.516089542244934,
+          "observed": 136,
+          "sum": -70.18817774531102
+        },
+        "stressBps": {
+          "mean": -6.150024153907369,
+          "observed": 136,
+          "sum": -836.4032849314021
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 136,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -100.28326178671865,
+      "complete": 183,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.4769114600335547,
+          "observed": 183,
+          "sum": -270.2747971861405
+        },
+        "centralBps": {
+          "mean": -0.07513788021577575,
+          "observed": 183,
+          "sum": -13.750232079486963
+        },
+        "grossBps": {
+          "mean": 2.072892261043835,
+          "observed": 183,
+          "sum": 379.33928377102177
+        },
+        "stressBps": {
+          "mean": -3.5610423506185995,
+          "observed": 183,
+          "sum": -651.6707501632037
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 183,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -61.15682072593546,
+      "complete": 80,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.5873344803370166,
+          "observed": 80,
+          "sum": -206.98675842696136
+        },
+        "centralBps": {
+          "mean": -1.185560900519238,
+          "observed": 80,
+          "sum": -94.84487204153905
+        },
+        "grossBps": {
+          "mean": 0.9624692407403725,
+          "observed": 80,
+          "sum": 76.9975392592298
+        },
+        "stressBps": {
+          "mean": -4.6714653709220615,
+          "observed": 80,
+          "sum": -373.71722967376496
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 80,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -56.160555931429776,
+      "complete": 91,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.8287851948053677,
+          "observed": 91,
+          "sum": -257.41945272728844
+        },
+        "centralBps": {
+          "mean": -1.4270116149875887,
+          "observed": 91,
+          "sum": -129.85805696387058
+        },
+        "grossBps": {
+          "mean": 0.7210185262720218,
+          "observed": 91,
+          "sum": 65.612685890754
+        },
+        "stressBps": {
+          "mean": -4.912916085390413,
+          "observed": 91,
+          "sum": -447.07536377052753
+        }
+      },
+      "costBps": {
+        "adverseBps": 3.5498037210773896,
+        "centralBps": 2.1480301412596106,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.922722029988466,
+        "marginEur": 31.13,
+        "spreadMeanBps": 0.14733086384868885,
+        "spreadP90Bps": 0.19388877629779208,
+        "stressBps": 5.6339346116624345
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 91,
+      "symbol": "AUDUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -200.2111393379476,
+      "complete": 1035,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.6838719678876637,
+          "observed": 1035,
+          "sum": -2777.807486763732
+        },
+        "centralBps": {
+          "mean": -1.8065853001437562,
+          "observed": 1035,
+          "sum": -1869.8157856487876
+        },
+        "grossBps": {
+          "mean": -0.47939189959329487,
+          "observed": 1035,
+          "sum": -496.1706160790602
+        },
+        "stressBps": {
+          "mean": -4.117358542586662,
+          "observed": 1035,
+          "sum": -4261.466091577195
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -127.29684954438258,
+      "complete": 532,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.2135076765650625,
+          "observed": 532,
+          "sum": -1177.5860839326133
+        },
+        "centralBps": {
+          "mean": -1.3362210088211552,
+          "observed": 532,
+          "sum": -710.8695766928545
+        },
+        "grossBps": {
+          "mean": -0.009027608270693805,
+          "observed": 532,
+          "sum": -4.802687600009104
+        },
+        "stressBps": {
+          "mean": -3.646994251264061,
+          "observed": 532,
+          "sum": -1940.2009416724804
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -160.3069698296371,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.486963994402847,
+          "observed": 525,
+          "sum": -1305.6560970614946
+        },
+        "centralBps": {
+          "mean": -1.6096773266589395,
+          "observed": 525,
+          "sum": -845.0805964959433
+        },
+        "grossBps": {
+          "mean": -0.28248392610847817,
+          "observed": 525,
+          "sum": -148.30406120695105
+        },
+        "stressBps": {
+          "mean": -3.9204505691018454,
+          "observed": 525,
+          "sum": -2058.2365487784687
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -136.2152452575446,
+      "complete": 365,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.723959015402613,
+          "observed": 365,
+          "sum": -994.2450406219538
+        },
+        "centralBps": {
+          "mean": -1.8466723476587055,
+          "observed": 365,
+          "sum": -674.0354068954275
+        },
+        "grossBps": {
+          "mean": -0.5194789471082444,
+          "observed": 365,
+          "sum": -189.6098156945092
+        },
+        "stressBps": {
+          "mean": -4.157445590101611,
+          "observed": 365,
+          "sum": -1517.467640387088
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -101.67654414877259,
+      "complete": 185,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.2722403799331072,
+          "observed": 185,
+          "sum": -605.3644702876248
+        },
+        "centralBps": {
+          "mean": -2.3949537121891997,
+          "observed": 185,
+          "sum": -443.066436755002
+        },
+        "grossBps": {
+          "mean": -1.0677603116387384,
+          "observed": 185,
+          "sum": -197.5356576531666
+        },
+        "stressBps": {
+          "mean": -4.705726954632105,
+          "observed": 185,
+          "sum": -870.5594866069396
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -92.13364186398529,
+      "complete": 187,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.235991061757643,
+          "observed": 187,
+          "sum": -418.13032854867924
+        },
+        "centralBps": {
+          "mean": -1.3587043940137353,
+          "observed": 187,
+          "sum": -254.07772168056852
+        },
+        "grossBps": {
+          "mean": -0.03151099346327423,
+          "observed": 187,
+          "sum": -5.892555777632282
+        },
+        "stressBps": {
+          "mean": -3.6694776364566413,
+          "observed": 187,
+          "sum": -686.1923180173919
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -73.34469502029913,
+      "complete": 497,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.1076166323998016,
+          "observed": 497,
+          "sum": -1047.4854663027013
+        },
+        "centralBps": {
+          "mean": -1.230329964655894,
+          "observed": 497,
+          "sum": -611.4739924339793
+        },
+        "grossBps": {
+          "mean": 0.09686343589456721,
+          "observed": 497,
+          "sum": 48.1411276395999
+        },
+        "stressBps": {
+          "mean": -3.5411032070988,
+          "observed": 497,
+          "sum": -1759.9282939281036
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 497,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -66.61791466169436,
+      "complete": 176,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.041146723338176,
+          "observed": 176,
+          "sum": -535.241823307519
+        },
+        "centralBps": {
+          "mean": -2.1638600555942684,
+          "observed": 176,
+          "sum": -380.83936978459127
+        },
+        "grossBps": {
+          "mean": -0.8366666550438072,
+          "observed": 176,
+          "sum": -147.25333128771007
+        },
+        "stressBps": {
+          "mean": -4.474633298037174,
+          "observed": 176,
+          "sum": -787.5354604545427
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 176,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -76.39639712600477,
+      "complete": 248,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.8140210291747025,
+          "observed": 248,
+          "sum": -449.8772152353263
+        },
+        "centralBps": {
+          "mean": -0.9367343614307954,
+          "observed": 248,
+          "sum": -232.31012163483723
+        },
+        "grossBps": {
+          "mean": 0.390459039119666,
+          "observed": 248,
+          "sum": 96.83384170167717
+        },
+        "stressBps": {
+          "mean": -3.247507603873701,
+          "observed": 248,
+          "sum": -805.3818857606778
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 248,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -65.21519680140693,
+      "complete": 244,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.8042456801356017,
+          "observed": 244,
+          "sum": -440.2359459530868
+        },
+        "centralBps": {
+          "mean": -0.9269590123916939,
+          "observed": 244,
+          "sum": -226.1779990235733
+        },
+        "grossBps": {
+          "mean": 0.4002343881587672,
+          "observed": 244,
+          "sum": 97.6571907107392
+        },
+        "stressBps": {
+          "mean": -3.2377322548346,
+          "observed": 244,
+          "sum": -790.0066701796424
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 244,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -52.94924802824177,
+      "complete": 98,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.9178591380841377,
+          "observed": 98,
+          "sum": -187.9501955322455
+        },
+        "centralBps": {
+          "mean": -1.0405724703402301,
+          "observed": 98,
+          "sum": -101.97610209334256
+        },
+        "grossBps": {
+          "mean": 0.28662093021023105,
+          "observed": 98,
+          "sum": 28.088851160602644
+        },
+        "stressBps": {
+          "mean": -3.351345712783136,
+          "observed": 98,
+          "sum": -328.43187985274733
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 98,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -68.727232587563,
+      "complete": 129,
+      "conditional": {
+        "adverseBps": {
+          "mean": -0.13871837180840318,
+          "observed": 129,
+          "sum": -17.89466996328401
+        },
+        "centralBps": {
+          "mean": 0.7385682959355043,
+          "observed": 129,
+          "sum": 95.27531017568006
+        },
+        "grossBps": {
+          "mean": 2.0657616964859655,
+          "observed": 129,
+          "sum": 266.4832588466896
+        },
+        "stressBps": {
+          "mean": -1.5722049465074015,
+          "observed": 129,
+          "sum": -202.81443809945478
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.2044800682943686,
+        "centralBps": 1.3271934005504613,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000121905266079,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.17079587446119138,
+        "spreadP90Bps": 0.25624501673598815,
+        "stressBps": 3.637966642993367
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 129,
+      "symbol": "USDJPY",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -172.5198585384495,
+      "complete": 1035,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.5836506179056657,
+          "observed": 1035,
+          "sum": -2674.078389532364
+        },
+        "centralBps": {
+          "mean": -1.6494790053468777,
+          "observed": 1035,
+          "sum": -1707.2107705340186
+        },
+        "grossBps": {
+          "mean": -0.21270318424662812,
+          "observed": 1035,
+          "sum": -220.1477956952601
+        },
+        "stressBps": {
+          "mean": -4.136675771755156,
+          "observed": 1035,
+          "sum": -4281.459423766586
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -142.26104725121127,
+      "complete": 531,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.647593185863453,
+          "observed": 531,
+          "sum": -1405.8719816934936
+        },
+        "centralBps": {
+          "mean": -1.7134215733046652,
+          "observed": 531,
+          "sum": -909.8268554247772
+        },
+        "grossBps": {
+          "mean": -0.27664575220441545,
+          "observed": 531,
+          "sum": -146.89889442054462
+        },
+        "stressBps": {
+          "mean": -4.2006183397129435,
+          "observed": 531,
+          "sum": -2230.5283383875726
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "USDCAD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -128.58003345609396,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.0508610251581327,
+          "observed": 525,
+          "sum": -1076.7020382080195
+        },
+        "centralBps": {
+          "mean": -1.1166894125993445,
+          "observed": 525,
+          "sum": -586.2619416146559
+        },
+        "grossBps": {
+          "mean": 0.32008640850090514,
+          "observed": 525,
+          "sum": 168.0453644629752
+        },
+        "stressBps": {
+          "mean": -3.6038861790076226,
+          "observed": 525,
+          "sum": -1892.0402439790018
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -77.71616947371952,
+      "complete": 365,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.4788659406266023,
+          "observed": 365,
+          "sum": -904.7860683287098
+        },
+        "centralBps": {
+          "mean": -1.5446943280678143,
+          "observed": 365,
+          "sum": -563.8134297447522
+        },
+        "grossBps": {
+          "mean": -0.10791850696756472,
+          "observed": 365,
+          "sum": -39.390255043161126
+        },
+        "stressBps": {
+          "mean": -4.031891094476093,
+          "observed": 365,
+          "sum": -1471.6402494837737
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -78.72854808631384,
+      "complete": 184,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.486540180968082,
+          "observed": 184,
+          "sum": -457.5233932981271
+        },
+        "centralBps": {
+          "mean": -1.5523685684092938,
+          "observed": 184,
+          "sum": -285.63581658731005
+        },
+        "grossBps": {
+          "mean": -0.11559274730904415,
+          "observed": 184,
+          "sum": -21.269065504864123
+        },
+        "stressBps": {
+          "mean": -4.0395653348175715,
+          "observed": 184,
+          "sum": -743.2800216064333
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "USDCAD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -87.31336053704466,
+      "complete": 187,
+      "conditional": {
+        "adverseBps": {
+          "mean": -0.9574052194428433,
+          "observed": 187,
+          "sum": -179.03477603581172
+        },
+        "centralBps": {
+          "mean": -0.023233606884055246,
+          "observed": 187,
+          "sum": -4.3446844873183315
+        },
+        "grossBps": {
+          "mean": 1.4135422142161944,
+          "observed": 187,
+          "sum": 264.33239405842835
+        },
+        "stressBps": {
+          "mean": -2.5104303732923334,
+          "observed": 187,
+          "sum": -469.4504798056663
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -67.53095300186881,
+      "complete": 292,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.043706486264077,
+          "observed": 292,
+          "sum": -596.7622939891104
+        },
+        "centralBps": {
+          "mean": -1.1095348737052888,
+          "observed": 292,
+          "sum": -323.9841831219443
+        },
+        "grossBps": {
+          "mean": 0.32724094739496096,
+          "observed": 292,
+          "sum": 95.5543566393286
+        },
+        "stressBps": {
+          "mean": -3.5967316401135667,
+          "observed": 292,
+          "sum": -1050.2456389131614
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 292,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -65.08137265862541,
+      "complete": 148,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.5184134039089825,
+          "observed": 148,
+          "sum": -372.7251837785294
+        },
+        "centralBps": {
+          "mean": -1.5842417913501947,
+          "observed": 148,
+          "sum": -234.46778511982882
+        },
+        "grossBps": {
+          "mean": -0.147465970249945,
+          "observed": 148,
+          "sum": -21.82496359699186
+        },
+        "stressBps": {
+          "mean": -4.071438557758473,
+          "observed": 148,
+          "sum": -602.572906548254
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 149,
+      "symbol": "USDCAD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -63.45501008370678,
+      "complete": 156,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.721595530217904,
+          "observed": 156,
+          "sum": -424.56890271399305
+        },
+        "centralBps": {
+          "mean": -1.7874239176591162,
+          "observed": 156,
+          "sum": -278.8381311548221
+        },
+        "grossBps": {
+          "mean": -0.3506480965588665,
+          "observed": 156,
+          "sum": -54.70110306318317
+        },
+        "stressBps": {
+          "mean": -4.274620684067394,
+          "observed": 156,
+          "sum": -666.8408267145135
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 156,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -65.86818254609915,
+      "complete": 194,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.3914345838597355,
+          "observed": 194,
+          "sum": -463.93830926878866
+        },
+        "centralBps": {
+          "mean": -1.4572629713009473,
+          "observed": 194,
+          "sum": -282.70901643238375
+        },
+        "grossBps": {
+          "mean": -0.020487150200697756,
+          "observed": 194,
+          "sum": -3.974507138935365
+        },
+        "stressBps": {
+          "mean": -3.9444597377092254,
+          "observed": 194,
+          "sum": -765.2251891155897
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 194,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -60.74436082081948,
+      "complete": 92,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.364995020461346,
+          "observed": 92,
+          "sum": -309.57954188244383
+        },
+        "centralBps": {
+          "mean": -2.4308234079025577,
+          "observed": 92,
+          "sum": -223.63575352703532
+        },
+        "grossBps": {
+          "mean": -0.9940475868023081,
+          "observed": 92,
+          "sum": -91.45237798581235
+        },
+        "stressBps": {
+          "mean": -4.918020174310835,
+          "observed": 92,
+          "sum": -452.45785603659687
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 93,
+      "symbol": "USDCAD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -82.6762126718806,
+      "complete": 91,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.2995808625204313,
+          "observed": 91,
+          "sum": -300.26185848935927
+        },
+        "centralBps": {
+          "mean": -2.3654092499616435,
+          "observed": 91,
+          "sum": -215.25224174650953
+        },
+        "grossBps": {
+          "mean": -0.9286334288613938,
+          "observed": 91,
+          "sum": -84.50564202638684
+        },
+        "stressBps": {
+          "mean": -4.852606016369921,
+          "observed": 91,
+          "sum": -441.58714748966287
+        }
+      },
+      "costBps": {
+        "adverseBps": 2.3709474336590377,
+        "centralBps": 1.4367758211002497,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.6000138174236834,
+        "marginEur": 29.79,
+        "spreadMeanBps": 0.21256442171924012,
+        "spreadP90Bps": 0.29254970984201056,
+        "stressBps": 3.9239725875085276
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 91,
+      "symbol": "USDCAD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -645.0875895020234,
+      "complete": 1031,
+      "conditional": {
+        "adverseBps": {
+          "mean": -10.516839498545092,
+          "observed": 1031,
+          "sum": -10842.861522999989
+        },
+        "centralBps": {
+          "mean": -6.319589003573774,
+          "observed": 1031,
+          "sum": -6515.496262684561
+        },
+        "grossBps": {
+          "mean": -1.774224607251143,
+          "observed": 1031,
+          "sum": -1829.2255700759285
+        },
+        "stressBps": {
+          "mean": -15.724117632622303,
+          "observed": 1031,
+          "sum": -16211.565279233595
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1031,
+      "symbol": "XAUUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -469.48318393537363,
+      "complete": 531,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.1075540304132145,
+          "observed": 531,
+          "sum": -3243.1111901494173
+        },
+        "centralBps": {
+          "mean": -1.9103035354418973,
+          "observed": 531,
+          "sum": -1014.3711773196475
+        },
+        "grossBps": {
+          "mean": 2.6350608608807335,
+          "observed": 531,
+          "sum": 1399.2173171276695
+        },
+        "stressBps": {
+          "mean": -11.314832164490428,
+          "observed": 531,
+          "sum": -6008.175879344417
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "XAUUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -611.4516106541166,
+      "complete": 525,
+      "conditional": {
+        "adverseBps": {
+          "mean": -9.6176047449408,
+          "observed": 525,
+          "sum": -5049.24249109392
+        },
+        "centralBps": {
+          "mean": -5.420354249969483,
+          "observed": 525,
+          "sum": -2845.6859812339785
+        },
+        "grossBps": {
+          "mean": -0.874989853646852,
+          "observed": 525,
+          "sum": -459.3696731645973
+        },
+        "stressBps": {
+          "mean": -14.824882879018013,
+          "observed": 525,
+          "sum": -7783.063511484456
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "XAUUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -512.5513790692886,
+      "complete": 361,
+      "conditional": {
+        "adverseBps": {
+          "mean": -15.870915935846654,
+          "observed": 361,
+          "sum": -5729.400652840642
+        },
+        "centralBps": {
+          "mean": -11.673665440875334,
+          "observed": 361,
+          "sum": -4214.193224155995
+        },
+        "grossBps": {
+          "mean": -7.128301044552703,
+          "observed": 361,
+          "sum": -2573.316677083526
+        },
+        "stressBps": {
+          "mean": -21.078194069923864,
+          "observed": 361,
+          "sum": -7609.228059242515
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 363,
+      "symbol": "XAUUSD",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -445.3573450461061,
+      "complete": 183,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.933029265754689,
+          "observed": 183,
+          "sum": -1268.744355633108
+        },
+        "centralBps": {
+          "mean": -2.7357787707833703,
+          "observed": 183,
+          "sum": -500.6475150533567
+        },
+        "grossBps": {
+          "mean": 1.8095856255392604,
+          "observed": 183,
+          "sum": 331.15416947368465
+        },
+        "stressBps": {
+          "mean": -12.1403073998319,
+          "observed": 183,
+          "sum": -2221.676254169238
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "XAUUSD",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -415.06855766786254,
+      "complete": 186,
+      "conditional": {
+        "adverseBps": {
+          "mean": -9.497868523865645,
+          "observed": 186,
+          "sum": -1766.60354543901
+        },
+        "centralBps": {
+          "mean": -5.300618028894327,
+          "observed": 186,
+          "sum": -985.9149533743448
+        },
+        "grossBps": {
+          "mean": -0.7552536325716962,
+          "observed": 186,
+          "sum": -140.47717565833548
+        },
+        "stressBps": {
+          "mean": -14.705146657942857,
+          "observed": 186,
+          "sum": -2735.1572783773713
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "XAUUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -590.3674114116307,
+      "complete": 749,
+      "conditional": {
+        "adverseBps": {
+          "mean": -11.071633642553994,
+          "observed": 749,
+          "sum": -8292.653598272942
+        },
+        "centralBps": {
+          "mean": -6.8743831475826775,
+          "observed": 749,
+          "sum": -5148.912977539425
+        },
+        "grossBps": {
+          "mean": -2.329018751260046,
+          "observed": 749,
+          "sum": -1744.4350446937747
+        },
+        "stressBps": {
+          "mean": -16.278911776631208,
+          "observed": 749,
+          "sum": -12192.904920696774
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 749,
+      "symbol": "XAUUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -402.0816013681865,
+      "complete": 402,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.679975426770831,
+          "observed": 402,
+          "sum": -2685.350121561874
+        },
+        "centralBps": {
+          "mean": -2.4827249317995133,
+          "observed": 402,
+          "sum": -998.0554225834044
+        },
+        "grossBps": {
+          "mean": 2.0626394645231176,
+          "observed": 402,
+          "sum": 829.1810647382933
+        },
+        "stressBps": {
+          "mean": -11.887253560848043,
+          "observed": 402,
+          "sum": -4778.6759314609135
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 403,
+      "symbol": "XAUUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -509.0931482096425,
+      "complete": 395,
+      "conditional": {
+        "adverseBps": {
+          "mean": -9.323550793921713,
+          "observed": 395,
+          "sum": -3682.8025635990766
+        },
+        "centralBps": {
+          "mean": -5.126300298950396,
+          "observed": 395,
+          "sum": -2024.8886180854063
+        },
+        "grossBps": {
+          "mean": -0.5809359026277644,
+          "observed": 395,
+          "sum": -229.46968153796692
+        },
+        "stressBps": {
+          "mean": -14.530828927998925,
+          "observed": 395,
+          "sum": -5739.677426559575
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 395,
+      "symbol": "XAUUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -406.35728087298014,
+      "complete": 291,
+      "conditional": {
+        "adverseBps": {
+          "mean": -12.520013172947753,
+          "observed": 291,
+          "sum": -3643.3238333277964
+        },
+        "centralBps": {
+          "mean": -8.322762677976435,
+          "observed": 291,
+          "sum": -2421.9239392911422
+        },
+        "grossBps": {
+          "mean": -3.7773982816538036,
+          "observed": 291,
+          "sum": -1099.2228999612569
+        },
+        "stressBps": {
+          "mean": -17.727291307024963,
+          "observed": 291,
+          "sum": -5158.641770344265
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 294,
+      "symbol": "XAUUSD",
+      "unknown": 3
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -297.6773078720425,
+      "complete": 155,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.0322157042524385,
+          "observed": 155,
+          "sum": -314.993434159128
+        },
+        "centralBps": {
+          "mean": 2.1650347907188796,
+          "observed": 155,
+          "sum": 335.5803925614263
+        },
+        "grossBps": {
+          "mean": 6.71039918704151,
+          "observed": 155,
+          "sum": 1040.111873991434
+        },
+        "stressBps": {
+          "mean": -7.2394938383296505,
+          "observed": 155,
+          "sum": -1122.1215449410959
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 156,
+      "symbol": "XAUUSD",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -360.341928177199,
+      "complete": 152,
+      "conditional": {
+        "adverseBps": {
+          "mean": -11.32642674467002,
+          "observed": 152,
+          "sum": -1721.616865189843
+        },
+        "centralBps": {
+          "mean": -7.129176249698703,
+          "observed": 152,
+          "sum": -1083.6347899542027
+        },
+        "grossBps": {
+          "mean": -2.5838118533760714,
+          "observed": 152,
+          "sum": -392.73940171316286
+        },
+        "stressBps": {
+          "mean": -16.533704878747233,
+          "observed": 152,
+          "sum": -2513.1231415695793
+        }
+      },
+      "costBps": {
+        "adverseBps": 8.742614891293949,
+        "centralBps": 4.545364396322631,
+        "contexts": 18,
+        "currentCommissionMaxBps": 0.176906163916197,
+        "marginEur": 175.58,
+        "spreadMeanBps": 0.6143830380985302,
+        "spreadP90Bps": 0.8138574179407124,
+        "stressBps": 13.94989302537116
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 152,
+      "symbol": "XAUUSD",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -321.63219460566177,
+      "complete": 1010,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.9593893490046614,
+          "observed": 1010,
+          "sum": -3998.983242494708
+        },
+        "centralBps": {
+          "mean": -2.113008632457565,
+          "observed": 1010,
+          "sum": -2134.138718782141
+        },
+        "grossBps": {
+          "mean": 0.6141906074932315,
+          "observed": 1010,
+          "sum": 620.3325135681638
+        },
+        "stressBps": {
+          "mean": -7.491881575614931,
+          "observed": 1010,
+          "sum": -7566.80039137108
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1012,
+      "symbol": "UK100",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -384.78717324874185,
+      "complete": 518,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.209764210291927,
+          "observed": 518,
+          "sum": -2698.657860931218
+        },
+        "centralBps": {
+          "mean": -3.36338349374483,
+          "observed": 518,
+          "sum": -1742.232649759822
+        },
+        "grossBps": {
+          "mean": -0.6361842537940333,
+          "observed": 518,
+          "sum": -329.5434434653093
+        },
+        "stressBps": {
+          "mean": -8.742256436902196,
+          "observed": 518,
+          "sum": -4528.488834315337
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 518,
+      "symbol": "UK100",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -282.14892379043806,
+      "complete": 519,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.720334662261324,
+          "observed": 519,
+          "sum": -2449.8536897136273
+        },
+        "centralBps": {
+          "mean": -2.873953945714228,
+          "observed": 519,
+          "sum": -1491.5820978256843
+        },
+        "grossBps": {
+          "mean": -0.14675470576343133,
+          "observed": 519,
+          "sum": -76.16569229122086
+        },
+        "stressBps": {
+          "mean": -8.252826888871594,
+          "observed": 519,
+          "sum": -4283.217155324357
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 519,
+      "symbol": "UK100",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -144.9798463770402,
+      "complete": 340,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.3094210981178975,
+          "observed": 340,
+          "sum": -445.20317336008515
+        },
+        "centralBps": {
+          "mean": 0.5369596184291994,
+          "observed": 340,
+          "sum": 182.56627026592778
+        },
+        "grossBps": {
+          "mean": 3.264158858379996,
+          "observed": 340,
+          "sum": 1109.8140118491988
+        },
+        "stressBps": {
+          "mean": -4.841913324728167,
+          "observed": 340,
+          "sum": -1646.2505304075767
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 357,
+      "symbol": "UK100",
+      "unknown": 17
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -205.02925266794568,
+      "complete": 140,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.746913211199755,
+          "observed": 140,
+          "sum": -664.5678495679657
+        },
+        "centralBps": {
+          "mean": -2.900532494652658,
+          "observed": 140,
+          "sum": -406.07454925137216
+        },
+        "grossBps": {
+          "mean": -0.17333325470186137,
+          "observed": 140,
+          "sum": -24.266655658260593
+        },
+        "stressBps": {
+          "mean": -8.279405437810023,
+          "observed": 140,
+          "sum": -1159.1167612934034
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 180,
+      "symbol": "UK100",
+      "unknown": 40
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -180.5688211176904,
+      "complete": 150,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.457115282290478,
+          "observed": 150,
+          "sum": -818.5672923435718
+        },
+        "centralBps": {
+          "mean": -3.610734565743382,
+          "observed": 150,
+          "sum": -541.6101848615073
+        },
+        "grossBps": {
+          "mean": -0.883535325792585,
+          "observed": 150,
+          "sum": -132.53029886888774
+        },
+        "stressBps": {
+          "mean": -8.989607508900747,
+          "observed": 150,
+          "sum": -1348.4411263351121
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 185,
+      "symbol": "UK100",
+      "unknown": 35
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -144.28480222491976,
+      "complete": 338,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.191059800064949,
+          "observed": 338,
+          "sum": -1416.5782124219527
+        },
+        "centralBps": {
+          "mean": -2.344679083517853,
+          "observed": 338,
+          "sum": -792.5015302290342
+        },
+        "grossBps": {
+          "mean": 0.3825201564329442,
+          "observed": 338,
+          "sum": 129.29181287433514
+        },
+        "stressBps": {
+          "mean": -7.723552026675218,
+          "observed": 338,
+          "sum": -2610.5605850162237
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 339,
+      "symbol": "UK100",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -196.31381989342663,
+      "complete": 198,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.964256882376924,
+          "observed": 198,
+          "sum": -982.922862710631
+        },
+        "centralBps": {
+          "mean": -3.1178761658298275,
+          "observed": 198,
+          "sum": -617.3394808343058
+        },
+        "grossBps": {
+          "mean": -0.39067692587903097,
+          "observed": 198,
+          "sum": -77.35403132404814
+        },
+        "stressBps": {
+          "mean": -8.496749108987194,
+          "observed": 198,
+          "sum": -1682.3563235794643
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 198,
+      "symbol": "UK100",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -145.60069657517147,
+      "complete": 194,
+      "conditional": {
+        "adverseBps": {
+          "mean": -3.2342718303568256,
+          "observed": 194,
+          "sum": -627.4487350892242
+        },
+        "centralBps": {
+          "mean": -1.3878911138097294,
+          "observed": 194,
+          "sum": -269.2508760790875
+        },
+        "grossBps": {
+          "mean": 1.339308126141067,
+          "observed": 194,
+          "sum": 259.825776471367
+        },
+        "stressBps": {
+          "mean": -6.766764056967095,
+          "observed": 194,
+          "sum": -1312.7522270516165
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 194,
+      "symbol": "UK100",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -178.35469545348195,
+      "complete": 200,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.436316502204825,
+          "observed": 200,
+          "sum": -1087.2633004409652
+        },
+        "centralBps": {
+          "mean": -3.5899357856577283,
+          "observed": 200,
+          "sum": -717.9871571315457
+        },
+        "grossBps": {
+          "mean": -0.8627365457069318,
+          "observed": 200,
+          "sum": -172.54730914138636
+        },
+        "stressBps": {
+          "mean": -8.968808728815095,
+          "observed": 200,
+          "sum": -1793.761745763019
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 202,
+      "symbol": "UK100",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -309.3528572668525,
+      "complete": 109,
+      "conditional": {
+        "adverseBps": {
+          "mean": -13.615909150969191,
+          "observed": 109,
+          "sum": -1484.1340974556417
+        },
+        "centralBps": {
+          "mean": -11.769528434422094,
+          "observed": 109,
+          "sum": -1282.8785993520082
+        },
+        "grossBps": {
+          "mean": -9.042329194471296,
+          "observed": 109,
+          "sum": -985.6138821973714
+        },
+        "stressBps": {
+          "mean": -17.14840137757946,
+          "observed": 109,
+          "sum": -1869.175750156161
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 113,
+      "symbol": "UK100",
+      "unknown": 4
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -109.13578171102637,
+      "complete": 104,
+      "conditional": {
+        "adverseBps": {
+          "mean": -2.922381358641932,
+          "observed": 104,
+          "sum": -303.9276612987609
+        },
+        "centralBps": {
+          "mean": -1.076000642094835,
+          "observed": 104,
+          "sum": -111.90406677786284
+        },
+        "grossBps": {
+          "mean": 1.6511985978559618,
+          "observed": 104,
+          "sum": 171.72465417702003
+        },
+        "stressBps": {
+          "mean": -6.454873585252201,
+          "observed": 104,
+          "sum": -671.3068528662288
+        }
+      },
+      "costBps": {
+        "adverseBps": 4.573579956497893,
+        "centralBps": 2.7271992399507967,
+        "contexts": 6,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 63.5,
+        "spreadMeanBps": 1.1240743400421163,
+        "spreadP90Bps": 1.245702248361324,
+        "stressBps": 8.106072183108163
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 108,
+      "symbol": "UK100",
+      "unknown": 4
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -381.0584531623581,
+      "complete": 1001,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.484849894447159,
+          "observed": 1001,
+          "sum": -6491.334744341605
+        },
+        "centralBps": {
+          "mean": -3.7209280315264777,
+          "observed": 1001,
+          "sum": -3724.648959558004
+        },
+        "grossBps": {
+          "mean": -0.32453427603804696,
+          "observed": 1001,
+          "sum": -324.858810314085
+        },
+        "stressBps": {
+          "mean": -11.61550640668543,
+          "observed": 1001,
+          "sum": -11627.121913092114
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1005,
+      "symbol": "AUS200",
+      "unknown": 4
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -484.9273214453134,
+      "complete": 531,
+      "conditional": {
+        "adverseBps": {
+          "mean": -8.027592122739035,
+          "observed": 531,
+          "sum": -4262.6514171744275
+        },
+        "centralBps": {
+          "mean": -5.263670259818355,
+          "observed": 531,
+          "sum": -2795.0089079635463
+        },
+        "grossBps": {
+          "mean": -1.867276504329924,
+          "observed": 531,
+          "sum": -991.5238237991896
+        },
+        "stressBps": {
+          "mean": -13.158248634977307,
+          "observed": 531,
+          "sum": -6987.0300251729495
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "AUS200",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -332.51421806315005,
+      "complete": 524,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.9964534515233225,
+          "observed": 524,
+          "sum": -3142.1416085982214
+        },
+        "centralBps": {
+          "mean": -3.2325315886026424,
+          "observed": 524,
+          "sum": -1693.8465524277847
+        },
+        "grossBps": {
+          "mean": 0.16386216688578834,
+          "observed": 524,
+          "sum": 85.86377544815309
+        },
+        "stressBps": {
+          "mean": -11.127109963761594,
+          "observed": 524,
+          "sum": -5830.6056210110755
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "AUS200",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -147.74033520292096,
+      "complete": 307,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.2390768152641245,
+          "observed": 307,
+          "sum": -1608.3965822860862
+        },
+        "centralBps": {
+          "mean": -2.475154952343444,
+          "observed": 307,
+          "sum": -759.8725703694373
+        },
+        "grossBps": {
+          "mean": 0.9212388031449871,
+          "observed": 307,
+          "sum": 282.820312565511
+        },
+        "stressBps": {
+          "mean": -10.369733327502395,
+          "observed": 307,
+          "sum": -3183.5081315432353
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 354,
+      "symbol": "AUS200",
+      "unknown": 47
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -221.55502968206852,
+      "complete": 183,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.336354019490554,
+          "observed": 183,
+          "sum": -1159.5527855667715
+        },
+        "centralBps": {
+          "mean": -3.5724321565698736,
+          "observed": 183,
+          "sum": -653.7550846522869
+        },
+        "grossBps": {
+          "mean": -0.1760384010814424,
+          "observed": 183,
+          "sum": -32.21502739790396
+        },
+        "stressBps": {
+          "mean": -11.467010531728825,
+          "observed": 183,
+          "sum": -2098.462927306375
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "AUS200",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -190.05416162505503,
+      "complete": 175,
+      "conditional": {
+        "adverseBps": {
+          "mean": -7.262685936665879,
+          "observed": 175,
+          "sum": -1270.970038916529
+        },
+        "centralBps": {
+          "mean": -4.498764073745199,
+          "observed": 175,
+          "sum": -787.2837129054097
+        },
+        "grossBps": {
+          "mean": -1.1023703182567675,
+          "observed": 175,
+          "sum": -192.9148056949343
+        },
+        "stressBps": {
+          "mean": -12.39334244890415,
+          "observed": 175,
+          "sum": -2168.8349285582262
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "AUS200",
+      "unknown": 12
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -102.26256911021066,
+      "complete": 162,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.791023146123121,
+          "observed": 162,
+          "sum": -1100.1457496719456
+        },
+        "centralBps": {
+          "mean": -4.02710128320244,
+          "observed": 162,
+          "sum": -652.3904078787953
+        },
+        "grossBps": {
+          "mean": -0.6307075277140093,
+          "observed": 162,
+          "sum": -102.17461948966951
+        },
+        "stressBps": {
+          "mean": -11.921679658361391,
+          "observed": 162,
+          "sum": -1931.3121046545455
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 162,
+      "symbol": "AUS200",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -114.73900248827478,
+      "complete": 97,
+      "conditional": {
+        "adverseBps": {
+          "mean": -7.745078676784789,
+          "observed": 97,
+          "sum": -751.2726316481245
+        },
+        "centralBps": {
+          "mean": -4.981156813864108,
+          "observed": 97,
+          "sum": -483.1722109448185
+        },
+        "grossBps": {
+          "mean": -1.5847630583756773,
+          "observed": 97,
+          "sum": -153.7220166624407
+        },
+        "stressBps": {
+          "mean": -12.875735189023061,
+          "observed": 97,
+          "sum": -1248.9463133352367
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 97,
+      "symbol": "AUS200",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -111.86685220240345,
+      "complete": 117,
+      "conditional": {
+        "adverseBps": {
+          "mean": -7.209075823943158,
+          "observed": 117,
+          "sum": -843.4618714013495
+        },
+        "centralBps": {
+          "mean": -4.445153961022478,
+          "observed": 117,
+          "sum": -520.0830134396299
+        },
+        "grossBps": {
+          "mean": -1.0487602055340468,
+          "observed": 117,
+          "sum": -122.70494404748348
+        },
+        "stressBps": {
+          "mean": -12.339732336181429,
+          "observed": 117,
+          "sum": -1443.7486833332273
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 117,
+      "symbol": "AUS200",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -132.13746134989145,
+      "complete": 110,
+      "conditional": {
+        "adverseBps": {
+          "mean": -7.440871090663241,
+          "observed": 110,
+          "sum": -818.4958199729565
+        },
+        "centralBps": {
+          "mean": -4.67694922774256,
+          "observed": 110,
+          "sum": -514.4644150516816
+        },
+        "grossBps": {
+          "mean": -1.2805554722541295,
+          "observed": 110,
+          "sum": -140.86110194795424
+        },
+        "stressBps": {
+          "mean": -12.571527602901512,
+          "observed": 110,
+          "sum": -1382.8680363191663
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 117,
+      "symbol": "AUS200",
+      "unknown": 7
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -171.90228206824952,
+      "complete": 69,
+      "conditional": {
+        "adverseBps": {
+          "mean": -17.860874436760064,
+          "observed": 69,
+          "sum": -1232.4003361364444
+        },
+        "centralBps": {
+          "mean": -15.096952573839383,
+          "observed": 69,
+          "sum": -1041.6897275949175
+        },
+        "grossBps": {
+          "mean": -11.700558818350952,
+          "observed": 69,
+          "sum": -807.3385584662157
+        },
+        "stressBps": {
+          "mean": -22.991530948998335,
+          "observed": 69,
+          "sum": -1586.4156354808852
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 70,
+      "symbol": "AUS200",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -109.88073396372874,
+      "complete": 78,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.203035118340498,
+          "observed": 78,
+          "sum": -483.83673923055886
+        },
+        "centralBps": {
+          "mean": -3.4391132554198185,
+          "observed": 78,
+          "sum": -268.2508339227458
+        },
+        "grossBps": {
+          "mean": -0.042719499931387454,
+          "observed": 78,
+          "sum": -3.3321209946482213
+        },
+        "stressBps": {
+          "mean": -11.33369163057877,
+          "observed": 78,
+          "sum": -884.0279471851441
+        }
+      },
+      "costBps": {
+        "adverseBps": 6.160315618409111,
+        "centralBps": 3.3963937554884307,
+        "contexts": 10,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 27.5,
+        "spreadMeanBps": 1.5778230995450608,
+        "spreadP90Bps": 2.050498703033716,
+        "stressBps": 11.290972130647383
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 78,
+      "symbol": "AUS200",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -559.4979149865687,
+      "complete": 1033,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.856236473054006,
+          "observed": 1033,
+          "sum": -7082.492276664788
+        },
+        "centralBps": {
+          "mean": -3.928478018447087,
+          "observed": 1033,
+          "sum": -4058.117793055841
+        },
+        "grossBps": {
+          "mean": 0.21557715361997365,
+          "observed": 1033,
+          "sum": 222.69119968943278
+        },
+        "stressBps": {
+          "mean": -11.750425021188427,
+          "observed": 1033,
+          "sum": -12138.189046887645
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 1035,
+      "symbol": "JPN225",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -582.3595886253662,
+      "complete": 530,
+      "conditional": {
+        "adverseBps": {
+          "mean": -8.011994675072833,
+          "observed": 530,
+          "sum": -4246.357177788601
+        },
+        "centralBps": {
+          "mean": -5.084236220465914,
+          "observed": 530,
+          "sum": -2694.6451968469346
+        },
+        "grossBps": {
+          "mean": -0.9401810483988531,
+          "observed": 530,
+          "sum": -498.29595565139215
+        },
+        "stressBps": {
+          "mean": -12.906183223207254,
+          "observed": 530,
+          "sum": -6840.277108299844
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 532,
+      "symbol": "JPN225",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -510.8966979917807,
+      "complete": 524,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.611510683893182,
+          "observed": 524,
+          "sum": -3464.4315983600277
+        },
+        "centralBps": {
+          "mean": -3.683752229286264,
+          "observed": 524,
+          "sum": -1930.2861681460024
+        },
+        "grossBps": {
+          "mean": 0.4603029427807968,
+          "observed": 524,
+          "sum": 241.19874201713753
+        },
+        "stressBps": {
+          "mean": -11.505699232027604,
+          "observed": 524,
+          "sum": -6028.986397582465
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 525,
+      "symbol": "JPN225",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -344.6121460438285,
+      "complete": 360,
+      "conditional": {
+        "adverseBps": {
+          "mean": -4.2680732980699645,
+          "observed": 360,
+          "sum": -1536.5063873051872
+        },
+        "centralBps": {
+          "mean": -1.340314843463045,
+          "observed": 360,
+          "sum": -482.51334364669617
+        },
+        "grossBps": {
+          "mean": 2.803740328604015,
+          "observed": 360,
+          "sum": 1009.3465182974454
+        },
+        "stressBps": {
+          "mean": -9.162261846204386,
+          "observed": 360,
+          "sum": -3298.4142646335786
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 365,
+      "symbol": "JPN225",
+      "unknown": 5
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -261.0504735437363,
+      "complete": 182,
+      "conditional": {
+        "adverseBps": {
+          "mean": 0.16792003798033897,
+          "observed": 182,
+          "sum": 30.561446912421694
+        },
+        "centralBps": {
+          "mean": 3.0956784925872594,
+          "observed": 182,
+          "sum": 563.4134856508812
+        },
+        "grossBps": {
+          "mean": 7.2397336646543184,
+          "observed": 182,
+          "sum": 1317.631526967086
+        },
+        "stressBps": {
+          "mean": -4.726268510154082,
+          "observed": 182,
+          "sum": -860.1808688480429
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 185,
+      "symbol": "JPN225",
+      "unknown": 3
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -390.75122675249736,
+      "complete": 186,
+      "conditional": {
+        "adverseBps": {
+          "mean": -12.657679823191508,
+          "observed": 186,
+          "sum": -2354.3284471136203
+        },
+        "centralBps": {
+          "mean": -9.72992136858459,
+          "observed": 186,
+          "sum": -1809.7653745567336
+        },
+        "grossBps": {
+          "mean": -5.585866196517529,
+          "observed": 186,
+          "sum": -1038.9711125522604
+        },
+        "stressBps": {
+          "mean": -17.55186837132593,
+          "observed": 186,
+          "sum": -3264.6475170666226
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "RISK_IMPULSE_TRANSFER",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 187,
+      "symbol": "JPN225",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -116.82606264755363,
+      "complete": 154,
+      "conditional": {
+        "adverseBps": {
+          "mean": -5.7586795451807165,
+          "observed": 154,
+          "sum": -886.8366499578302
+        },
+        "centralBps": {
+          "mean": -2.830921090573798,
+          "observed": 154,
+          "sum": -435.96184794836483
+        },
+        "grossBps": {
+          "mean": 1.3131340814932633,
+          "observed": 154,
+          "sum": 202.22264854996254
+        },
+        "stressBps": {
+          "mean": -10.652868093315137,
+          "observed": 154,
+          "sum": -1640.5416863705311
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 60,
+      "phase": "development",
+      "proposed": 155,
+      "symbol": "JPN225",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -230.65591741453238,
+      "complete": 96,
+      "conditional": {
+        "adverseBps": {
+          "mean": -14.564746233624257,
+          "observed": 96,
+          "sum": -1398.2156384279285
+        },
+        "centralBps": {
+          "mean": -11.636987779017337,
+          "observed": 96,
+          "sum": -1117.1508267856643
+        },
+        "grossBps": {
+          "mean": -7.492932606950277,
+          "observed": 96,
+          "sum": -719.3215302672266
+        },
+        "stressBps": {
+          "mean": -19.45893478175868,
+          "observed": 96,
+          "sum": -1868.057739048833
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "selection",
+      "proposed": 96,
+      "symbol": "JPN225",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -108.32090692014111,
+      "complete": 90,
+      "conditional": {
+        "adverseBps": {
+          "mean": -6.360641237873182,
+          "observed": 90,
+          "sum": -572.4577114085863
+        },
+        "centralBps": {
+          "mean": -3.4328827832662636,
+          "observed": 90,
+          "sum": -308.95945049396374
+        },
+        "grossBps": {
+          "mean": 0.7111723888007974,
+          "observed": 90,
+          "sum": 64.00551499207177
+        },
+        "stressBps": {
+          "mean": -11.254829786007603,
+          "observed": 90,
+          "sum": -1012.9346807406843
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 60,
+      "phase": "exposed_audit",
+      "proposed": 90,
+      "symbol": "JPN225",
+      "unknown": 0
+    },
+    {
+      "activeWeeks": 26,
+      "adverseWeeklyTenthPercentileBpsProxy": -149.92084274035656,
+      "complete": 111,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.4775766911351935,
+          "observed": 111,
+          "sum": -164.0110127160065
+        },
+        "centralBps": {
+          "mean": 1.4501817634717258,
+          "observed": 111,
+          "sum": 160.97017574536156
+        },
+        "grossBps": {
+          "mean": 5.594236935538786,
+          "observed": 111,
+          "sum": 620.9602998448053
+        },
+        "stressBps": {
+          "mean": -6.371765239269615,
+          "observed": 111,
+          "sum": -707.2659415589272
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 26,
+      "horizonMinutes": 240,
+      "phase": "development",
+      "proposed": 112,
+      "symbol": "JPN225",
+      "unknown": 1
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -331.0087249482077,
+      "complete": 70,
+      "conditional": {
+        "adverseBps": {
+          "mean": -18.604973767586195,
+          "observed": 70,
+          "sum": -1302.3481637310338
+        },
+        "centralBps": {
+          "mean": -15.677215312979275,
+          "observed": 70,
+          "sum": -1097.4050719085492
+        },
+        "grossBps": {
+          "mean": -11.533160140912216,
+          "observed": 70,
+          "sum": -807.3212098638551
+        },
+        "stressBps": {
+          "mean": -23.499162315720618,
+          "observed": 70,
+          "sum": -1644.9413621004433
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "selection",
+      "proposed": 72,
+      "symbol": "JPN225",
+      "unknown": 2
+    },
+    {
+      "activeWeeks": 13,
+      "adverseWeeklyTenthPercentileBpsProxy": -141.0480396284431,
+      "complete": 63,
+      "conditional": {
+        "adverseBps": {
+          "mean": -1.9421964292881042,
+          "observed": 63,
+          "sum": -122.35837504515057
+        },
+        "centralBps": {
+          "mean": 0.9855620253188156,
+          "observed": 63,
+          "sum": 62.09040759508539
+        },
+        "grossBps": {
+          "mean": 5.129617197385875,
+          "observed": 63,
+          "sum": 323.16588343531015
+        },
+        "stressBps": {
+          "mean": -6.836384977422525,
+          "observed": 63,
+          "sum": -430.69225357761906
+        }
+      },
+      "costBps": {
+        "adverseBps": 7.071813626673979,
+        "centralBps": 4.144055172067061,
+        "contexts": 11,
+        "currentCommissionMaxBps": 0.0,
+        "marginEur": 177.95,
+        "spreadMeanBps": 1.310953395685002,
+        "spreadP90Bps": 1.3582817347974316,
+        "stressBps": 11.9660021748084
+      },
+      "family": "TARGET_UNDERREACTION",
+      "followupEligibleSelectionOnly": false,
+      "fullWeeks": 13,
+      "horizonMinutes": 240,
+      "phase": "exposed_audit",
+      "proposed": 63,
+      "symbol": "JPN225",
+      "unknown": 0
+    }
+  ],
+  "independentConfirmation": false,
+  "maxDistinctTargetsAtCommonClock": 9,
+  "nativeFundedAllocationNotRun": true,
+  "observedJointCandidateClocks": 4511,
+  "ordersSubmitted": 0,
+  "protocolSha256": "33ec38c3f011f1a3edc81ba6b4c7e8befb54422b76f744105f0f89a7661251bc",
+  "readOnly": true,
+  "schema": "IMT1_CONDITIONAL_DEVELOPMENT",
+  "selectionSupport": [],
+  "sourceAudits": [
+    {
+      "costMissing": [],
+      "observedCostContexts": 108,
+      "readback": {
+        "ciphertextSha256": "e47ba7204ca7e07e7bb523ede8a8171f49b216cad09914142ed548839660a370",
+        "closedModelsCalled": 0,
+        "newBrokerRequests": 0,
+        "rawAccountAndBarsReconstructed": true,
+        "rawBars": {
+          "AUDUSD": 74177,
+          "EURUSD": 74195,
+          "GBPUSD": 74126,
+          "USDCAD": 74161,
+          "USDJPY": 74031,
+          "XAUUSD": 70550
+        },
+        "sourceRunId": 41724643418
+      },
+      "sourceRunId": 41724643418
+    },
+    {
+      "costMissing": [],
+      "observedCostContexts": 58,
+      "readback": {
+        "ciphertextSha256": "fa684ca1de58c6d1e8bdee410834855d05389af0c0ae4523b095367dce0e5331",
+        "closedModelsCalled": 0,
+        "newBrokerRequests": 0,
+        "rawAccountAndBarsReconstructed": true,
+        "rawBars": {
+          "AUS200": 62310,
+          "GER40": 60903,
+          "JPN225": 70463,
+          "NAS100": 70495,
+          "UK100": 60186,
+          "US500": 70490
+        },
+        "sourceRunId": 41735441128
+      },
+      "sourceRunId": 41735441128
+    }
+  ],
+  "sourceGates": {
+    "candidateIndexClocks": 9274,
+    "unavailableIndexClocks": 2740,
+    "usableIndexBreadthClocks": 6534
+  },
+  "sourceRecollected": false,
+  "systemHard21Proven": false,
+  "totalOriginalM5Bars": 836087
+}

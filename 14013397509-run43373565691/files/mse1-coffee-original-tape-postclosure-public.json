@@ -1,0 +1,94 @@
+{
+  "CloudActivated": false,
+  "GapStageAtSpecificClocks": [
+    {
+      "ClockUtc": "2026-09-02T17:00:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-02T17:10:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-02T17:15:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": true,
+      "EurUsdOriginalModelReadyMark": false,
+      "EurUsdOriginalRawPair": false,
+      "MissingStage": "ORIGINAL_USDEUR_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-02T17:30:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-02T17:35:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-03T08:15:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": false,
+      "EurUsdOriginalRawPair": false,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-03T08:20:01.500Z",
+      "CoffeeOriginalModelReadyMark": false,
+      "CoffeeOriginalRawPair": false,
+      "EurUsdOriginalModelReadyMark": false,
+      "EurUsdOriginalRawPair": false,
+      "MissingStage": "ORIGINAL_COFFEE_BIDASK_PAIR_MISSING"
+    },
+    {
+      "ClockUtc": "2026-09-03T14:00:01.500Z",
+      "CoffeeOriginalModelReadyMark": true,
+      "CoffeeOriginalRawPair": true,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "MODEL_READY_COFFEE_MARK"
+    },
+    {
+      "ClockUtc": "2026-09-03T14:05:01.500Z",
+      "CoffeeOriginalModelReadyMark": true,
+      "CoffeeOriginalRawPair": true,
+      "EurUsdOriginalModelReadyMark": true,
+      "EurUsdOriginalRawPair": true,
+      "MissingStage": "MODEL_READY_COFFEE_MARK"
+    }
+  ],
+  "HistoricalSessionHolidayCertification": false,
+  "ImmutableSourceVerified": true,
+  "NoBrokerCalls": true,
+  "Note": "Original captured as-of paired marks are not complete intrabar tick paths or actual broker orders",
+  "OrdersSubmitted": 0,
+  "OriginalCiphertextSha256": "e10bec88a954d11d7a68d8079dcf382084aecf6a7cdc474e76f37db93fd1cf29",
+  "OriginalCoffeeModelReadyMarks": 1598,
+  "OriginalCoffeeRawPairClocks": 1599,
+  "OriginalEURUSDRawPairClocks": 2875,
+  "OriginalEvidenceModified": false,
+  "OriginalMarksCount": 13018,
+  "OriginalPlaintextSha256": "068cf7a396d0cddfc59b856f95f930b7bff83eddef4c8beae556243e168c4f7e",
+  "OriginalPublicReceiptSha256": "53db93ff14866b703ea77051e9859033df39e17401991d485e2323f13feb3535",
+  "OriginalReplayRerun": false,
+  "OriginalRun": 43366399346,
+  "ProfitLossRecomputed": false,
+  "Study": "MSE1_COFFEE_ORIGINAL_TAPE_POSTCLOSURE_READBACK"
+}

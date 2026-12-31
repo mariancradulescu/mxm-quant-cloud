@@ -1,0 +1,295 @@
+{
+  "SourceRun": "44733062339",
+  "ProtocolSha256": "0e1b61646e0aaf0136d92463338ae4f612a334e1a88f9f7fe72f423897fb242b",
+  "NativeTrendbarRequests": 480,
+  "AliasResolution": {
+    "EURUSD": "EURUSD",
+    "GBPUSD": "GBPUSD",
+    "XAUUSD": "XAUUSD",
+    "SpotBrent": "SpotBrent",
+    "US500": "US500",
+    "AAPL": "AAPL.US",
+    "NAS100": "NAS100",
+    "GER40": "GER40"
+  },
+  "Coverage": [
+    {
+      "Symbol": "EURUSD",
+      "Timeframe": "M1",
+      "Bars": 7175,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1792368000000,
+      "PageStatusCounts": {
+        "EMPTY": 3
+      }
+    },
+    {
+      "Symbol": "EURUSD",
+      "Timeframe": "M30",
+      "Bars": 1438,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "EURUSD",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "EURUSD",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Timeframe": "M1",
+      "Bars": 35803,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {
+        "EMPTY": 15
+      }
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Timeframe": "M30",
+      "Bars": 1438,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Timeframe": "M1",
+      "Bars": 6886,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1792368000000,
+      "PageStatusCounts": {
+        "EMPTY": 3
+      }
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Timeframe": "M30",
+      "Bars": 1378,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Timeframe": "M1",
+      "Bars": 31992,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {
+        "EMPTY": 15
+      }
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Timeframe": "M30",
+      "Bars": 1282,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "US500",
+      "Timeframe": "M1",
+      "Bars": 6890,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1792368000000,
+      "PageStatusCounts": {
+        "EMPTY": 3
+      }
+    },
+    {
+      "Symbol": "US500",
+      "Timeframe": "M30",
+      "Bars": 1378,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "US500",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "US500",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Timeframe": "M1",
+      "Bars": 9685,
+      "FirstOpenAt": 1791811860000,
+      "LastCloseAt": 1794603300000,
+      "PageStatusCounts": {
+        "EMPTY": 45
+      }
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Timeframe": "M30",
+      "Bars": 390,
+      "FirstOpenAt": 1791207000000,
+      "LastCloseAt": 1794603600000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Timeframe": "H4",
+      "Bars": 60,
+      "FirstOpenAt": 1791205200000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "NAS100",
+      "Timeframe": "M1",
+      "Bars": 6893,
+      "FirstOpenAt": 1791763200000,
+      "LastCloseAt": 1792368000000,
+      "PageStatusCounts": {
+        "EMPTY": 3
+      }
+    },
+    {
+      "Symbol": "NAS100",
+      "Timeframe": "M30",
+      "Bars": 1378,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "NAS100",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "NAS100",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GER40",
+      "Timeframe": "M1",
+      "Bars": 30620,
+      "FirstOpenAt": 1791764100000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {
+        "EMPTY": 18
+      }
+    },
+    {
+      "Symbol": "GER40",
+      "Timeframe": "M30",
+      "Bars": 1232,
+      "FirstOpenAt": 1791158400000,
+      "LastCloseAt": 1794787200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GER40",
+      "Timeframe": "H4",
+      "Bars": 174,
+      "FirstOpenAt": 1791162000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    },
+    {
+      "Symbol": "GER40",
+      "Timeframe": "D1",
+      "Bars": 24,
+      "FirstOpenAt": 1791234000000,
+      "LastCloseAt": 1794607200000,
+      "PageStatusCounts": {}
+    }
+  ],
+  "OriginalPepperstoneEurAccount": true,
+  "BrokerOrders": 0,
+  "CloudActivated": false,
+  "EconomicEvaluations": 0,
+  "CipherSha256": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "CompressedPlainSha256": "d2d9fbfd5b0167df1530717c41f63f0e0e3be7bfb152140f9c5b40ee8378b7a4"
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14804287151,
+  "name": "p05-original-source-mathematical-cost-frontier-public",
+  "digest": "sha256:8cc0b5d9e1e15de38396dd77152bac3553d92c0faf72114ce08fffe343eac1d3",
+  "size_in_bytes": 1435,
+  "workflow_run_id": 45147077651,
+  "workflow_path": ".github/workflows/p05-live-readonly-source.yml",
+  "head_sha": "56a1be1313165e2236e9674aef9d0490c6165905",
+  "head_branch": "main",
+  "expires_at": "2027-02-21T09:26:43Z",
+  "downloaded_at": "2026-12-31T13:30:50Z",
+  "files": [
+    {
+      "sha256": "70eb1757d621f733e81c12ddc51dd02783ebe178548b4bd0001b954377bcff00",
+      "path": "p05-original-economic-aggregate.json"
+    }
+  ],
+  "decrypted": false
+}

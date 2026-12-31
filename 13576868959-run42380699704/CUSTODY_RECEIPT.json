@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13576868959,
+  "name": "fls1-authentic-exposed-economic-result-public-only",
+  "digest": "sha256:60399dc839face66fd4209b1ad53021a6e289175750d06be96c80539a633a0c8",
+  "size_in_bytes": 1568,
+  "workflow_run_id": 42380699704,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "741bf9d3dc15ffbf3f31f422fff18b1d916f5114",
+  "head_branch": "main",
+  "expires_at": "2027-02-05T14:14:58Z",
+  "downloaded_at": "2026-12-31T13:30:20Z",
+  "files": [
+    {
+      "sha256": "e92757d3d068a73c7d9eda44687119f2d4cee218a9f4c6ac958efe1fc635aa77",
+      "path": "fls1-authentic-public.json"
+    }
+  ],
+  "decrypted": false
+}

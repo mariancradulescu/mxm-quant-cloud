@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14219880358,
+  "name": "wps1-original-bwr1-preoutcome-source-support",
+  "digest": "sha256:841442530a4f87d01c2aa9e6e9f32cdb71424a1dc6e6d1872817d238ecb5df7f",
+  "size_in_bytes": 1330,
+  "workflow_run_id": 43853479781,
+  "workflow_path": ".github/workflows/wps1-source-support-only.yml",
+  "head_sha": "ad995b961469330568c66eff08ce48f4947dcc1a",
+  "head_branch": "main",
+  "expires_at": "2027-02-14T10:57:50Z",
+  "downloaded_at": "2026-12-31T13:30:42Z",
+  "files": [
+    {
+      "sha256": "e030101eba23e57561615e9777f9e2da77ba42d32fe3de97bf6f5a7ca57c6b6d",
+      "path": "wps1-original-event-support-cost-preflight-public.json"
+    }
+  ],
+  "decrypted": false
+}

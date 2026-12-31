@@ -1,0 +1,57 @@
+{
+  "ProtocolSha256": "b8b28565d667346c96a24773bd48deb3ad994e658386ab0573f7af245e364b91",
+  "InputSha256": "2e03ca10a65ea251c75b76edbb8c79e6e195f658b8f5762667842db8687d8b3e",
+  "ArchiveRun": "44687919474",
+  "SupplementaryRun": "44733062339",
+  "OriginalSupplementaryHash": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "RolloverRun": "45549613144",
+  "RolloverValuesSha256": "d0e08124fcbf2f373fa99b79826d42b7a2352b76945318da8b1ed049701851cb",
+  "RolloverAcquiredAt": 1795582410757,
+  "UpdatedMatrixSha256": "6ffbe6d6bda9c57fde3ce92f3d851edc14e3930c79552bf31093ad27fd2b0d1c",
+  "ResultSha256": "0dba395b1a9ce6ba94e9e5447353e4b6454cd89cdecc1dd3357eec842d8e3f74",
+  "CalibrationSha256": "284c1b19426a2fabef80d4878daeabed0a2378ef24641c5b48d8634facd86a40",
+  "MarketSources": [
+    {
+      "Symbol": "EURUSD",
+      "RawQuoteMarks": 42759,
+      "PrecedingTerms": true,
+      "AssetClass": "Forex (Spot)"
+    },
+    {
+      "Symbol": "GBPUSD",
+      "RawQuoteMarks": 42704,
+      "PrecedingTerms": true,
+      "AssetClass": "Forex (Spot)"
+    },
+    {
+      "Symbol": "XAUUSD",
+      "RawQuoteMarks": 41211,
+      "PrecedingTerms": true,
+      "AssetClass": "Metals (Spot)"
+    },
+    {
+      "Symbol": "SpotBrent",
+      "RawQuoteMarks": 38270,
+      "PrecedingTerms": false,
+      "AssetClass": "Energies (Spot)"
+    },
+    {
+      "Symbol": "US500",
+      "RawQuoteMarks": 41236,
+      "PrecedingTerms": true,
+      "AssetClass": "Indices (Spot)"
+    },
+    {
+      "Symbol": "AAPL.US",
+      "RawQuoteMarks": 11627,
+      "PrecedingTerms": false,
+      "AssetClass": "US Equities"
+    }
+  ],
+  "ExposedDevelopment": true,
+  "IndependentConfirmation": false,
+  "BrokerNetCertified": false,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

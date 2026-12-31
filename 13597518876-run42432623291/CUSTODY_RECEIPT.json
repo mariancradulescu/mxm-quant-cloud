@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13597518876,
+  "name": "sfx1-original-fx-m15-sealed-source",
+  "digest": "sha256:bf1261934381ece888b03b9729ca6d12b5091eb0dc484cb9fba987c58c4ed6fc",
+  "size_in_bytes": 4859866,
+  "workflow_run_id": 42432623291,
+  "workflow_path": ".github/workflows/sfx1.yml",
+  "head_sha": "94fb2fbca1b6ecfc0cc4ac9367ab7f5453335a92",
+  "head_branch": "main",
+  "expires_at": "2027-02-06T01:04:21Z",
+  "downloaded_at": "2026-12-31T13:30:22Z",
+  "files": [
+    {
+      "sha256": "9e8de86c7e21319f8c431d9b453ea72da688831ce23ed2d4e5bd7fe90312f9ec",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "5e1884020cf4bd0c16b7da10ea392fff94d5156b04107ba12affd36f5f87e3a5",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

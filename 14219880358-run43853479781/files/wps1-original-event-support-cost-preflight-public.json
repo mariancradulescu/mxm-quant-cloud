@@ -1,0 +1,51 @@
+{
+  "assumedAdverseAdditionalSlippageBps": 2.0,
+  "brokerRealizedNetEur": null,
+  "capitalCostPotentialGate": false,
+  "cloudActivated": false,
+  "currentContractCommissionExplicitlyZero": true,
+  "currentMinimumBrentMarginEur": 8.94,
+  "disclosure": "All WPS1 features are <=10:45 NY. No WPS1 future Brent prices, return labels or decisions scored. Initial cost scale is a necessary historical-terms-uncertain heuristic, not alpha or NET. Original BWR1 study untouched.",
+  "fundedNetEur": null,
+  "genuineSourceDailyBarsVerified": 520,
+  "globallyExposedDevelopment": true,
+  "halfResidualCostPassFirst19Second19": [
+    4,
+    2
+  ],
+  "historicalExecutableNetCertified": false,
+  "independentConfirmation": false,
+  "necessaryCostHurdleExcludingHistoricalUnknownsBps": 5.552736,
+  "newBrokerRequests": 0,
+  "originalBwr1CiphertextSha256": "a019aaf2131173832630863d83bfa2127fb3a3d8ed6a6c22002fc42dc2b280e7",
+  "originalBwr1PlaintextSha256": "df5f7f39e24921112bf89adde9aa47dccbee00f14d2b843a97860b2eb693e042",
+  "originalBwr1SourceRunId": 43576022822,
+  "originalRawReadonlyProtobufCallsRebuilt": 979,
+  "predecisionOnly": true,
+  "predecisionSourceStates": {
+    "PLACEBO_OTHER": 15,
+    "PLACEBO_WTI_LEADS": 23,
+    "RELEASE_OTHER": 19,
+    "RELEASE_WTI_LEADS": 19
+  },
+  "preregisteredProtocolSha256": "bfb923db2f3d38b065c0854ca0f7363586674e77bfe1f305b486ef38f1a1920a",
+  "priorObservedBrentSpreadBpsNotUpperBound": 3.552736,
+  "registeredShiftedReleaseWednesdays": 5,
+  "releaseLeadingFirst19Second19": [
+    12,
+    7
+  ],
+  "requiresFutureOriginalBidAskFxForNetEur": true,
+  "scheduledEiaRegularEvents": 38,
+  "scheduledTuesdayPlacebo": 38,
+  "schema": "MXM_WPS1_ORIGINAL_PREOUTCOME_EIA_PETROLEUM_SOURCE_SUPPORT_V1",
+  "sourceBrokerOrders": 0,
+  "sourceGate": true,
+  "status": "WPS1_PREFLIGHT_STOP_NO_FUTURE_SCORING",
+  "twoObservableStatesAndSidesGate": true,
+  "wprFutureReturnLabelsInspected": false,
+  "wtiLeadingBothSigns": {
+    "long": 11,
+    "short": 8
+  }
+}

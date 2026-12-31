@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13849673141,
+  "name": "mef1-source-and-cost-technical-impact-no-new-broker-reads",
+  "digest": "sha256:f75b7ed1bd8c48bb3e14a06a8d140df06ec829f52e0263a3883bf317436546c7",
+  "size_in_bytes": 1338,
+  "workflow_run_id": 43010114720,
+  "workflow_path": ".github/workflows/mef1-technical-impact.yml",
+  "head_sha": "28e72777373bf0387ddd89277eb054d2629c374e",
+  "head_branch": "main",
+  "expires_at": "2027-02-09T11:13:14Z",
+  "downloaded_at": "2026-12-31T13:30:22Z",
+  "files": [
+    {
+      "sha256": "cf7dedac733d712b62ef0c322dec675c42dd5f3c8e96ffc9aac6c814deb6f4f4",
+      "path": "mef1-technical-impact-public.json"
+    }
+  ],
+  "decrypted": false
+}

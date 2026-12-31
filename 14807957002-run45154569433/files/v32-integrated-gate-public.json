@@ -1,0 +1,155 @@
+{
+  "AuthenticMarketCount": 57,
+  "BrokerNETCertified": false,
+  "CloudActivated": false,
+  "EligibleWeeksCertified": 0,
+  "FloatingIntrabarDDCertified": false,
+  "FullCases": [
+    {
+      "CompleteModeledFinancedTrips": 298,
+      "HARD21Certified": false,
+      "Multiplier": 1,
+      "NET_EUR": -89.2466555118765,
+      "NET_Pct": -29.7488851706255,
+      "SampledDD_Pct": 30.037584550784754,
+      "Weekly": [
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 62,
+          "HARD21_Conditional": true,
+          "NET_EUR": -16.20967953487718,
+          "Week": "2025-W47"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 52,
+          "HARD21_Conditional": true,
+          "NET_EUR": -10.04665941096161,
+          "Week": "2025-W48"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 61,
+          "HARD21_Conditional": true,
+          "NET_EUR": -29.02569430768839,
+          "Week": "2025-W49"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 61,
+          "HARD21_Conditional": true,
+          "NET_EUR": -4.056935303170944,
+          "Week": "2025-W50"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 57,
+          "HARD21_Conditional": true,
+          "NET_EUR": -26.288974734450083,
+          "Week": "2025-W51"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 5,
+          "HARD21_Conditional": false,
+          "NET_EUR": -3.618712220728291,
+          "Week": "2025-W52"
+        }
+      ]
+    },
+    {
+      "CompleteModeledFinancedTrips": 243,
+      "HARD21Certified": false,
+      "Multiplier": 1.5,
+      "NET_EUR": -89.8730910859876,
+      "NET_Pct": -29.957697028662533,
+      "SampledDD_Pct": 30.27562739147184,
+      "Weekly": [
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 62,
+          "HARD21_Conditional": true,
+          "NET_EUR": -23.950412728035808,
+          "Week": "2025-W47"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 52,
+          "HARD21_Conditional": true,
+          "NET_EUR": -15.131364466241537,
+          "Week": "2025-W48"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 58,
+          "HARD21_Conditional": true,
+          "NET_EUR": -18.50793602062993,
+          "Week": "2025-W49"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 61,
+          "HARD21_Conditional": true,
+          "NET_EUR": -13.047006748765597,
+          "Week": "2025-W50"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 10,
+          "HARD21_Conditional": false,
+          "NET_EUR": -19.236371122314726,
+          "Week": "2025-W51"
+        }
+      ]
+    },
+    {
+      "CompleteModeledFinancedTrips": 237,
+      "HARD21Certified": false,
+      "Multiplier": 2,
+      "NET_EUR": -89.96791761884512,
+      "NET_Pct": -29.98930587294837,
+      "SampledDD_Pct": 30.181832497403793,
+      "Weekly": [
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 62,
+          "HARD21_Conditional": true,
+          "NET_EUR": -27.37891860901326,
+          "Week": "2025-W47"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 56,
+          "HARD21_Conditional": true,
+          "NET_EUR": -19.66767760166947,
+          "Week": "2025-W48"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 57,
+          "HARD21_Conditional": true,
+          "NET_EUR": -22.458216130370992,
+          "Week": "2025-W49"
+        },
+        {
+          "CalendarEligibleCertified": false,
+          "Completed": 62,
+          "HARD21_Conditional": true,
+          "NET_EUR": -20.463105277791396,
+          "Week": "2025-W50"
+        }
+      ]
+    }
+  ],
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "ProtocolSha256": "886d9a9f244bdaa355678ee394f6e0c44cd18ab62fc019f22d782a41af7dd512",
+  "SourceRuns": [
+    "41724643418",
+    "41735441128",
+    "43817213663",
+    "44352570167",
+    "45134137836"
+  ],
+  "VERDICT": "NOT_QUALIFIED"
+}

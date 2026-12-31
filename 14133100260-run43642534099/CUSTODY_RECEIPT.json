@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14133100260,
+  "name": "sfv1-original-encrypted-contract-source",
+  "digest": "sha256:dd0409c899fae252b4d60e48c27fad6250bc2c9e5140528ad13679dc37f68c72",
+  "size_in_bytes": 922977,
+  "workflow_run_id": 43642534099,
+  "workflow_path": ".github/workflows/sfv1-term-pairs-original.yml",
+  "head_sha": "879736c29a581a83285b2d01f1978677a47c4d50",
+  "head_branch": "main",
+  "expires_at": "2027-02-12T21:23:07Z",
+  "downloaded_at": "2026-12-31T13:30:40Z",
+  "files": [
+    {
+      "sha256": "aa6f5f18dfc77add5401a42b5b18e26d833377923566d0ddb28b2c2852e60023",
+      "path": "sfv1-original-protected.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

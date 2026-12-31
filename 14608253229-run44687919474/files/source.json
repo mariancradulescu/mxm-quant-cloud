@@ -1,0 +1,1071 @@
+{
+  "Study": "INTEGRATED_ECONOMIC_DISCOVERY",
+  "Status": "AUTHENTIC_READ_ONLY_SOURCE_CAPTURED",
+  "RunId": "44687919474",
+  "ProtocolSha256": "165e9eb04471ebc684581a667114c0b67bac9be162a8dfb9d0233648baf3a4c8",
+  "Requests": 5581,
+  "Shards": [
+    {
+      "File": "account-contracts.enc",
+      "CompressedPlainSha256": "2240f4dc0675738498919dcf35f0cabe4e8d7af525f8f782432b79472be4a41e",
+      "CipherSha256": "73080a700e67c7a6f02ef64b4278b670b5056767a685a4eb700d6035759adbe3"
+    },
+    {
+      "File": "EURUSD-bars.enc",
+      "CompressedPlainSha256": "d305488b634f2a486d35ee2bb23cde1235d87b7704bf61ad9167caae43b82a8f",
+      "CipherSha256": "1120b73ef203ad3bb2b543da01f0bd77cfd0ec41dce0013d3ea9e5296723c844"
+    },
+    {
+      "File": "EURUSD-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "1bbd9f33ccb9ab1d8f8d2ce1e1c31b029d3b5d7436f75f45be88891816c46a2e",
+      "CipherSha256": "72521ee58dcc96ada9475260d24579a1cae1fa4cae018ce5d63ccf254d956b04"
+    },
+    {
+      "File": "EURUSD-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "c46dd942a3d6a39efa7eea6910cf7f295bc00abb5d31f4869008a62a03960419",
+      "CipherSha256": "042c35fc8875b36fb37be055655e3e5c49cb2783b7e820f0b4e8beeced24ce53"
+    },
+    {
+      "File": "EURUSD-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "f594f62ced79560299e50d4162f5f1a4af13dd64951812dc2b9ebc6134648bcb",
+      "CipherSha256": "3a05fe650635d3f41ca8deedd7fcc5f4312aa3bfb44fc73cb26e711cc941bd88"
+    },
+    {
+      "File": "EURUSD-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "7c7e256cec8b8a52143c0c4db5b449bf3cb7a6dac2498b9ef650cb7e21b9a67f",
+      "CipherSha256": "9f958b4bb7ec9ca217f77a64a8f50738a03dc1707e645dae79914fd12f14b5a5"
+    },
+    {
+      "File": "EURUSD-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "e86d35a44b1384212700058bbaa8d2c77a58561435ecb6e054858e54c01ed155",
+      "CipherSha256": "7c7f9e018d359ff30922c2023496961d15695969d6d6513369f989ad472e4fe5"
+    },
+    {
+      "File": "EURUSD-1793491200000-ticks.enc",
+      "CompressedPlainSha256": "64f6497a115ebec5cb839c0066fb2fcb83f8bf4cdb3fef97def02e16af4cd62d",
+      "CipherSha256": "71d54bf1c895382578d3cdb2624be11c614c246ada64b300ea7f58aae29f783f"
+    },
+    {
+      "File": "EURUSD-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "0a351f5010dc8df5b9f59ba3f010f7a04cae71824d8d271b8bf22d46eddff8fe",
+      "CipherSha256": "0c31e0f3f7db670827d178aceffdd840886c53e5a97611ee329a1fb15d6c4ea3"
+    },
+    {
+      "File": "EURUSD-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "db4617f2eb2ac05a420766009a1dad23031c421c776a81036259d15f114dfa6d",
+      "CipherSha256": "147684e0ce5ca15df22ef1ab7df6e0e40a515206e053c8ef6afd4cc3d316eb1d"
+    },
+    {
+      "File": "EURUSD-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "072111e7052f131d8619b16068e285175519919ce42e0f6916777d9242b409d2",
+      "CipherSha256": "5e011a44f8938ae800432454dece9cdde018c164c5c4360dab513d7e4225c138"
+    },
+    {
+      "File": "EURUSD-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "74c7f6a5447b0387aa461279f2ddafd44b182f783faf5ac603506dfa44185b6c",
+      "CipherSha256": "4b88c3eaf461d88c1fddb24cee9cad8b6700eda0b596f55d4cf6f4b56fdaaf98"
+    },
+    {
+      "File": "EURUSD-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "3ce91495d114dba3411307292ffcc72eaa53548d8884bb82468ae97cd51dbcdb",
+      "CipherSha256": "ec450b59a940e8a06c434d1a4db55f482a2e724772fed94646924319d00eb837"
+    },
+    {
+      "File": "EURUSD-1794096000000-ticks.enc",
+      "CompressedPlainSha256": "b452b746d01b811efbad25331eb21a708a29576ce95ce530994fa00c12ecbbc9",
+      "CipherSha256": "3d460141b8b20afef5dc80da08b62c0f04584856307329313a8f163a278c04a2"
+    },
+    {
+      "File": "EURUSD-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "9bf82887fccd913ba7ca9a1cabcdf2a0b7b0d804204bc3eb26e834cead8ce2ef",
+      "CipherSha256": "7f41f1e243d40c8a8737f19c893948274785caeb0a0a3c59b602df05926a0022"
+    },
+    {
+      "File": "EURUSD-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "a67c2f1035aa3cd51e3855a1e28841bf06be6a559cf54fed26d337cd31f67a1f",
+      "CipherSha256": "4798c0c5c25843fe485438e41ba7195e302b0c7f0a46090fdec061d211b946cf"
+    },
+    {
+      "File": "EURUSD-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "2983dac9f93ac6d84c26040a76799de30032d91519feb82f74b2ca53d18f8728",
+      "CipherSha256": "a7151c4779c9e5c80a57cf3d1b42482bc3b2f8623416209466209a58af61108f"
+    },
+    {
+      "File": "EURUSD-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "967b70719f68354145b537fb87b9a98ce0528199844f4142e87c22ee7fde3506",
+      "CipherSha256": "c0ac8556d077a97cd899edd441fb36d00b825c6c109193c1e6e16b44315720fc"
+    },
+    {
+      "File": "EURUSD-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "36483eb16d80b8b23ff4177297f02d4a5c3b4f2efb0984796c13b27dac817824",
+      "CipherSha256": "e5fbd4954a4f640661b730a04cc4fde5ef55648af9fad07203ec82caca6228f9"
+    },
+    {
+      "File": "EURUSD-1794700800000-ticks.enc",
+      "CompressedPlainSha256": "0bde66f9112817677006c05e8a735141bb74966209c5d1392240b91249bc9ada",
+      "CipherSha256": "a6dc9af43563fe74ee3612aa80b1c629a588ecd64634d21141886da4f698939c"
+    },
+    {
+      "File": "GBPUSD-bars.enc",
+      "CompressedPlainSha256": "04cf99433ba0b7597d58ff4baef0a986793bf1b590c5c09e7f1c4d4123c39286",
+      "CipherSha256": "b3891a4d06abefa0128747e38de3652f3bb72b179873486f9d087e2f900127fd"
+    },
+    {
+      "File": "GBPUSD-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "5b8d0b381c7a98ccbbd9998cf87bb9f5239f54f54dc0925e0b0c07c8dd0b98cf",
+      "CipherSha256": "d07b27149d8bc53e285c0c7fb5b6927fb616982edcafe08e15a73a887984005d"
+    },
+    {
+      "File": "GBPUSD-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "ae9b6ef2fb6b800991338a6b7e703022c65065b4e15947266e1b7396b32bacad",
+      "CipherSha256": "a193bc570d8a23d5418dac654c00a17bde664cd5b7361d3a48d82cd71708f565"
+    },
+    {
+      "File": "GBPUSD-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "1c9e95e39782512f61d60bec5211392129114a2475bd3c372b0afa1979979934",
+      "CipherSha256": "ab72649249084b0284ad7812056ba46a496d39f60f890cacea58b923015da053"
+    },
+    {
+      "File": "GBPUSD-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "3567b879b9dfe05b2610a90c139cc10d0b8c57238a31fd134ea9cc775b0dfd85",
+      "CipherSha256": "d4a8fb248cb06d4cdc60d22c69ebd031fb0078da32439e533b9c7cfd8d550215"
+    },
+    {
+      "File": "GBPUSD-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "24ded3aed6f01f551249bda5158cb03f82a567d3c1f768ea676efeb9fdea8a11",
+      "CipherSha256": "6434ca7f8d4d46ba6170c595c8e14d9bc60a0e6abdf8786e9fbe0a1832f32852"
+    },
+    {
+      "File": "GBPUSD-1793491200000-ticks.enc",
+      "CompressedPlainSha256": "2480283a2a0e490b158bed193f5b436437740dc0054a068d1a518ab71c9f74bb",
+      "CipherSha256": "a8b75e931d05be6db32ff54809ef7028b90cdb1cbf71b7a7cb1ce0fc705be8f3"
+    },
+    {
+      "File": "GBPUSD-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "97c5b8aa0df9d9bbaf35bd1425f8f666e478ff652cf868484abd7fa85dc1e666",
+      "CipherSha256": "d6c0d3625bd4b28808b89bf80690e5e6c697d3bd3a4d139fd2b828eaa84cbe7a"
+    },
+    {
+      "File": "GBPUSD-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "06ede400b2e67d5119bf9e30bf22780f1947a42a43840af2913c0c59afa34de6",
+      "CipherSha256": "c17029a84ae39f4da651540bb459a287268f5712faf0338e5a6bbcc6b88a8767"
+    },
+    {
+      "File": "GBPUSD-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "6bf39899e0510337d0dda07e678f212ad8548e3fd5b15c9d1af58d59022e0f44",
+      "CipherSha256": "a5168cd827aeaf7469f1f71ff0ddf7d9ccda5e971b9cec34ec2bfbb542f187e9"
+    },
+    {
+      "File": "GBPUSD-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "83173006578a3f5bf560dfcedd271cf6b0ca3e3e3b7fcf71cd6723b5a5cbd64c",
+      "CipherSha256": "56cd40d46a3dfe29f3e5ad5c89be047b041ec2a02233192af261b62d0d90c96e"
+    },
+    {
+      "File": "GBPUSD-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "842b09518fbd293ecee7c9584b91ea65214fead107cbe400d50ba61841cc2d21",
+      "CipherSha256": "7821dcb4d62f06c8e02f7382420243229cda008e662aa5239fcf3d26e684b5d6"
+    },
+    {
+      "File": "GBPUSD-1794096000000-ticks.enc",
+      "CompressedPlainSha256": "e4a5ead026effcc6f2c6be26d6f7509cd8203100b66e7439e3df424088bae108",
+      "CipherSha256": "6f4b4d694f91c63ef82e12d736b3dfa2c3e9b959877290cfc01219b18447ed41"
+    },
+    {
+      "File": "GBPUSD-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "4431fe38a1a0e8e613edfbe385638695c4ffc3f857961a0259a80a192748c187",
+      "CipherSha256": "dbfdd9818101bb97e0a3776f10cdd90e6df228d2e26ea046342ad58adcedd13c"
+    },
+    {
+      "File": "GBPUSD-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "76bb82acbfa493cce3e09e30d67b2122e1b4ebd0eb7242e48bd737f982d18677",
+      "CipherSha256": "31b2d16c70de0c9a365bc49f3c53cd1de7e21ade3e8c46bcb1c7bc4a8edd7427"
+    },
+    {
+      "File": "GBPUSD-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "e73c173f919508a2f4b4f8fef0ab81558ed48826d5bf993b257d2cdf5265f00d",
+      "CipherSha256": "d70518d6dbe913886694e7ed34fc157ca8e86cdc4a40f740d361e180901cab85"
+    },
+    {
+      "File": "GBPUSD-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "e051c5782c82a31a21a911d7aa75bb0facd5d544a54cdc8b43b02b1346ecaa1b",
+      "CipherSha256": "bc81c02c2da0e31ee499a9ae6e47822d4bc24ba3e8caa9127ba9bc8a9cb6ff33"
+    },
+    {
+      "File": "GBPUSD-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "6b67495d455335b27221160432cba4e7a257cbadada11df54df9645e33e5636e",
+      "CipherSha256": "92d1a754184e8b27af20eeb423e48623ba25df0594829725edc5a1bebfb54af0"
+    },
+    {
+      "File": "GBPUSD-1794700800000-ticks.enc",
+      "CompressedPlainSha256": "5890cb66d192a2ce0f762fcbdd3c4bcd0f9da7c9a34f572c35bd618b6a9c112f",
+      "CipherSha256": "679cb7b7d7fee5b25afecea73e039b5a27900ac7a8f836ae5fb4e06de2f3d0a8"
+    },
+    {
+      "File": "XAUUSD-bars.enc",
+      "CompressedPlainSha256": "a1f810fb4d8f4ddcef16e15a2034db2997732041f482545eb78ec7a0dca7fece",
+      "CipherSha256": "ad4336ff1c9d14ac5423264e308589fd8601dea9de20d0c74601ed27d12bf905"
+    },
+    {
+      "File": "XAUUSD-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "b7e1638ce1b5f5813a3f641df01e0e5b14fc69a2ee7a87ff7463adcad93cad39",
+      "CipherSha256": "4ac80b85eb45be594f5872b8ad1826697c8bc829442921c7a7f69e3e93900d86"
+    },
+    {
+      "File": "XAUUSD-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "a7efd3dd66ae7de4322a5ad925faa0e4c981399a6b61479037e63e1728958004",
+      "CipherSha256": "5c303bd4c7f77346a855daaefb1a5ac809cd2dc331ef3918f81bff0bef7eda99"
+    },
+    {
+      "File": "XAUUSD-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "eeb51441c49bbfacbee2f47269ec649879393a67b4c20a8027f7238052563888",
+      "CipherSha256": "0c90e4438307549c7cd35b000ecff2d666e553bbd107bc6358a324488fdcde4c"
+    },
+    {
+      "File": "XAUUSD-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "d599d8b8d99c305c634ba0d802d8aba6b904b07feace9b42fe1bda3f52a3d7f8",
+      "CipherSha256": "37d5756090348643c129d0fb1406c710a5b95130141bbf8e252e2ef6656b2ab4"
+    },
+    {
+      "File": "XAUUSD-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "836205dd7ea808dd11550605d330102ae6e274fb753f8d1f504cd883f8067b14",
+      "CipherSha256": "b0955a547a6bf760296e674d46478b2a0a8635f4d1f5aff21558e5d0deb701b6"
+    },
+    {
+      "File": "XAUUSD-1793491200000-ticks.enc",
+      "CompressedPlainSha256": "aa8b14596fc5eadc119697ddd86b78438087b88c2509dc5d1efdc09f3a26810b",
+      "CipherSha256": "156d4cad21c7b4919d3e35b0217c583a2adffc324dbdd7de18524a7f7adcd25b"
+    },
+    {
+      "File": "XAUUSD-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "aa29c3d7c1304c068dc3165c4952c9422c2ebc6de4bc357b25303476f3eb0430",
+      "CipherSha256": "d1eebbc510769b16d6a2069686dfde8c9c07f2d06693684e11402f5f212b05e9"
+    },
+    {
+      "File": "XAUUSD-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "3743dcbce05f54fd9db64ecdf6b047711709ec25d94eb4b74365c5a63c84b735",
+      "CipherSha256": "d220bf1db67740dca12a3a69fe7cc9695a86940f4c4294531a84aa782ac54be4"
+    },
+    {
+      "File": "XAUUSD-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "21d2f62c4a9eea4453302c50fa4b187e002853a1a8c3521f8e433e1ad9666be9",
+      "CipherSha256": "b807f9a5eb703674fe3e44bf8b90976191e753621702aee205de8e40d7b95992"
+    },
+    {
+      "File": "XAUUSD-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "aad2f659599e8ce653eb8948afc50481cd6ce29c7bace09d797d6ca60f106710",
+      "CipherSha256": "e0af6e16b8e9247831c2f6e9f4a95c4e3e072dc2db39d927f708e19eea89dcc4"
+    },
+    {
+      "File": "XAUUSD-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "e469888e50a46e82e02fc0cf5135beb18b23cfb705cfd92aeb34555d7074346f",
+      "CipherSha256": "f8dd1fbf20ccbad0f7f896669e833a0405f5e26f9189eea72303eb3fc3965950"
+    },
+    {
+      "File": "XAUUSD-1794096000000-ticks.enc",
+      "CompressedPlainSha256": "672177101061936e5fb758dce9e5f3dccd167f4b748f91c13d289a7fb3b6e440",
+      "CipherSha256": "96ad59d7b5c2e008a86c9a290d128257eca017d58232b965d66629606a35e85c"
+    },
+    {
+      "File": "XAUUSD-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "b38ef952a3ccf961ad40ea6d172769db9e5c68fa7939dd146197e3960a07e170",
+      "CipherSha256": "99121e4bda607730baf3732f3b5c275565992b6e2e9d49b1f3bbb3e8c69a01ea"
+    },
+    {
+      "File": "XAUUSD-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "60c8879274ab5444f746d54ee93da46ad479a470358145a1d096b7a135f79716",
+      "CipherSha256": "8f3e18ce4776639ca3d9ebb00a502b7ac58b4c3379acd209b4e2af0d420578b7"
+    },
+    {
+      "File": "XAUUSD-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "5505232286dd937953b98aa89da06f16e4e93bbd022fe90eefa855c2f4a79aef",
+      "CipherSha256": "9d3ffcab3045a747010b46e60d149b16e81e7e22e08c676107c1c8b5f40e251e"
+    },
+    {
+      "File": "XAUUSD-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "3fce65b5023b7b84cb16e88599d968332b8c28661df91fa24bda3a321f179dfd",
+      "CipherSha256": "423096521ed53e87a97a6f0df4e324ad6913da21f1762cc772df8538700ff0bb"
+    },
+    {
+      "File": "XAUUSD-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "6d622ccc24576763d4f343e0c6d495d6f1bca3355958342e5eb68fafc9e11184",
+      "CipherSha256": "d679112ffcd9d0c1e055ef4e3a6d90b77d57dfc78c77e6fc48b122dee5aa08aa"
+    },
+    {
+      "File": "XAUUSD-1794700800000-ticks.enc",
+      "CompressedPlainSha256": "74fbbbe69c8d13f69dc4387229841c6685bf151860d1e480ae6978a4cf2c2e7a",
+      "CipherSha256": "513decbec063e17d55097609cffa3fe4d2d42d894c0e942b746a82250aff6178"
+    },
+    {
+      "File": "SpotBrent-bars.enc",
+      "CompressedPlainSha256": "4770f6033ba71ac92b2a0929fa032bc46fbe555c876bd17254926e38f8fd13fa",
+      "CipherSha256": "2cbbb5dd5f7406c56b50bf2d704fc0a12f03db8140f7140b8cb9ece0b2069399"
+    },
+    {
+      "File": "SpotBrent-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "b542a88af9acbc848b61f108655ec3ffdb89c410337823ded4c848f1a0a329e9",
+      "CipherSha256": "e40cca5bd79208c8b14ebed698263c4a2b2186fd586432d8f89784b55eeb864c"
+    },
+    {
+      "File": "SpotBrent-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "85a643ab7feaa15be5c260c77ac67ea3d595d5b203a8a7cb6303482e6960366f",
+      "CipherSha256": "9270ec67eef66487cc23edc50207498765f476baef40e0b21f15a723c75326ed"
+    },
+    {
+      "File": "SpotBrent-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "c3b88bf051fbd433f6228e59b6d1994987aa2c8e396b19732fdfa99f60778e7d",
+      "CipherSha256": "3095e2a3c86864cb2135d199636a26f25e3511e2d2979b0ea7e67d9faab83872"
+    },
+    {
+      "File": "SpotBrent-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "5696aca31b0fd91aaceffd4d8cbc97d4464377d75280cf0e6cf44bdb6e8409bd",
+      "CipherSha256": "33cd82a41375820a312449c8d939587d3e5ac3be97e75b448e40cec455463bfc"
+    },
+    {
+      "File": "SpotBrent-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "2a50bb4aa8032de1b8f11a299d2ede780f5815cb2e66bb6b97883dffb8c51d8e",
+      "CipherSha256": "6ca678e6df66f22a4a7ca5630a74d01dfd055053ac92ecfdb76bb6f08c3d1326"
+    },
+    {
+      "File": "SpotBrent-1793491200000-ticks.enc",
+      "CompressedPlainSha256": "5ddc20d1d592e8cf07ffeb21de6328217c4a8fc5cdcc9c4ef9e262ca75946e09",
+      "CipherSha256": "4d5853720742369cf7d22ee45e467e4e7cd7f4f49f185e23b3d6108cd596af44"
+    },
+    {
+      "File": "SpotBrent-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "f910e15f934867daf864e08b523a20073340b685db2ba61e374968c30844d5aa",
+      "CipherSha256": "5dd4a314c22455b6c69f97e2bed92479f17f812226960d8e55a980da61cadede"
+    },
+    {
+      "File": "SpotBrent-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "c9155edae3a1090bca9d73cea3c22276bedde862f0bedf9085217162b407b2ec",
+      "CipherSha256": "616ac17ae2ce50830ef889c11a36c89b341df2357003ced2c69dbebe681fb611"
+    },
+    {
+      "File": "SpotBrent-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "f1313b8c3a6de9a56b9d6a01aaa26a7a8542d796d4f0bdc842aa169847c41422",
+      "CipherSha256": "a1c906bc06ecb323c74516042b92634703468a0f1c449d0bb35b4136a37de990"
+    },
+    {
+      "File": "SpotBrent-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "805c1e3f722f46c45d8d42be0ba3228a509d2968cb488413fd8c43e529577866",
+      "CipherSha256": "e1ab51edd3e2193066e274ad6cb57af27e1dbb33d691fa063ec1cb0f8bdd9c1e"
+    },
+    {
+      "File": "SpotBrent-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "97f2a8aa3c47a4d187200091dbeef4e4ab2847cc64fbad02a7650266c7a6572d",
+      "CipherSha256": "535fb417569a4913a20240ddd9d289dc7281b32a4a27390b7f1c9bad0db6352d"
+    },
+    {
+      "File": "SpotBrent-1794096000000-ticks.enc",
+      "CompressedPlainSha256": "98063539fc7adc1921962fca2260cd359b6cb6c0375e8bceb2a942af55639b47",
+      "CipherSha256": "9e21933074710ac372d839a34a5ea696af6937d91b07c7348b3a22f5b222ca04"
+    },
+    {
+      "File": "SpotBrent-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "aeffedb0d8b5a2f77edb6181360884a17b27c33e7189406e38a9539c4e51530b",
+      "CipherSha256": "11ecee617eddf7102f41e5a8b2118163cb78ca5cd262e932cb518407bd1d1f14"
+    },
+    {
+      "File": "SpotBrent-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "3010645ae43f9f728ef8c67242e33bdcdd40ea5092f00096c7512183b3468d1c",
+      "CipherSha256": "f996b938df700c2e220d6224985cca89bd9a8024d6787837e3530f5f1becfc09"
+    },
+    {
+      "File": "SpotBrent-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "a0a3079899781767a9dea4a8ad599ed507ca47ebbd2d935403e46026f5bc60df",
+      "CipherSha256": "f488ae8320c034504a36b1d3af71a83197769b94cf3e907185a2979c6bd3b69a"
+    },
+    {
+      "File": "SpotBrent-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "c643dd2c62c26a18b4fe9c257092683feb5edd6550e1569df465c147c19f9442",
+      "CipherSha256": "1ec4293bde5af22b41a92267271e27d6a09158f4cdf958e9f79b7d0d1a479065"
+    },
+    {
+      "File": "SpotBrent-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "bcf196a4a64bfded7ae15517a1a298bcfb2505b62b40648ec91bcb621e53bc06",
+      "CipherSha256": "2f7058fc7103f6721b08633c65649849ac96a0f4ceb10c0f20dcf0c6461cdec4"
+    },
+    {
+      "File": "SpotBrent-1794700800000-ticks.enc",
+      "CompressedPlainSha256": "8cd895d4b1791ef845d62a6eb5dab834f4ae118e1d80baa95aa38d0d52b80b01",
+      "CipherSha256": "ca87e5aec65c523739f805d93999d783364c56fd9dcbcc5ae7f99a64604e274f"
+    },
+    {
+      "File": "US500-bars.enc",
+      "CompressedPlainSha256": "1b0fcb39179ec4c6cff6f8a2e049573a7e4139c80e987afd1e39322b990aff8a",
+      "CipherSha256": "5f91ee4ad180e18959fbecae26a7c6eb0419a5e8067868a214c3acf6eb4c0f2a"
+    },
+    {
+      "File": "US500-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "75bce9a17dd1204d316dddd1edd5a4aeece52f84234b005ef986d98286777447",
+      "CipherSha256": "c0d8ffc43dd5dd4dcfc62a5b1b1ec0b3c5b128bb271a9a3f8d9a43f5f163e55b"
+    },
+    {
+      "File": "US500-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "5fbb4a24b64b1a8f3ff14073852d86309d8c2e5edcc5f217d1c3c732831637f1",
+      "CipherSha256": "a478ef13ddbab3cc4a2702994edb7bb88997b3e536afe11fe007a9b44207da93"
+    },
+    {
+      "File": "US500-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "b03039ba57514844461de4c288522aeb3dd108dfa1a5819dfbe35d241817d163",
+      "CipherSha256": "e026e66043e5f78761306b70e9f0101efc63d957a382082fde438017f74aa123"
+    },
+    {
+      "File": "US500-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "e006c4e213a6984bbaa15819bcf3d1fe3a5f40c4fb3d87d439fec1335b77bcb2",
+      "CipherSha256": "a849f10258d9b022f20f3aba28065d5852dd79942815de643bef795c77f2c99c"
+    },
+    {
+      "File": "US500-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "d5632381d0eed1e14d6152375470a36e55cd9869b45e66f0995429e5de73822b",
+      "CipherSha256": "650fd33b0d5bdcd2df751df7b55f63e9d0ddf9a5245a3f0c4fdc324873f45de4"
+    },
+    {
+      "File": "US500-1793491200000-ticks.enc",
+      "CompressedPlainSha256": "9e730901ef90cf015a280fc5cc83ae01f11b9e01277fa735216ebe172273d4b2",
+      "CipherSha256": "1966f6967e799f6b18b4315267b267e884de094436f53de0fd8b5dea45921bf9"
+    },
+    {
+      "File": "US500-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "996da5cfea744e6646474ef94e0b03cbf3a682cff555afc0d45cfd2fba657e53",
+      "CipherSha256": "82ced7c7beffc4f067f913b629e8d50e7d16c6d8e1e49f01e6bd6188746862dd"
+    },
+    {
+      "File": "US500-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "53291b2d69f4da0785a495197956758decc83e8eb14c219d585a072471aa903e",
+      "CipherSha256": "4e1eb98916b47b0e23df67672e82d4740cb98bc1f191f1501270f4b32b7c2915"
+    },
+    {
+      "File": "US500-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "2579cdb8899f00e13d20b953911e523d2505a73648377eac574811cc138b0c0c",
+      "CipherSha256": "62cfad1171c5fd9a3155201267f94b064bce35188cc56f9cc9f243f865534a7c"
+    },
+    {
+      "File": "US500-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "364ca57367868e936d2c6ccffd1618b3bee5d8b81c2b1101da721e80597fe031",
+      "CipherSha256": "2b169df1d97baab486d7c207ae3ac90f70a110c1b4263fc336f258e4be37787b"
+    },
+    {
+      "File": "US500-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "f2526b7d20e5511b8400a77b47ef9030b50f6952f80684a355b152a972a958f4",
+      "CipherSha256": "f9a130297c873a2e25580053b2af5e52e37b3e60b83988130618fd1af9a061d5"
+    },
+    {
+      "File": "US500-1794096000000-ticks.enc",
+      "CompressedPlainSha256": "f26c834d1913d5cea858c9582914c1302513e805af390ae7e9bb0a8433e5f360",
+      "CipherSha256": "3f942a4bc298cade0f5f5ea91e3095e4e5b36b37eea085f3b3569f75bfa192b2"
+    },
+    {
+      "File": "US500-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "de7ae4eaa36ad8ca9863f1595db2946356d69f49b6780527a7d287de0c44dd20",
+      "CipherSha256": "6a4e79bb18f33e6a365a2cdb20977d85e95de67605ef0d08488f0db822f2652c"
+    },
+    {
+      "File": "US500-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "f0865f79831f0f86d9272131a30607a8f9fd72dd75e0ee04cd0b3ee57234a767",
+      "CipherSha256": "f5d28d4fe456e32a4cba30a256c994c23ad3f0a3fdeb2692c244cfb0769e1f87"
+    },
+    {
+      "File": "US500-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "45198e9eda998521769df421d673e32734f65ec40d5bfba7d9ec2bf1250fe3e9",
+      "CipherSha256": "b0606e79a4a0bec1da7a9bf0e771a7e3387e8725aabaa2e37ac93b719df4eb96"
+    },
+    {
+      "File": "US500-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "35fee2dbb7d043ffda29eaad606081bb4c75f83a68eeca039ac581e6303b2fd3",
+      "CipherSha256": "4baee6769b82f72c8d64a6fc44743c5ea6df3b0a8dae4c6206d7a3e5971bba69"
+    },
+    {
+      "File": "US500-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "d43c0e7f86317e2863c52922ebe0c3afc5f9dfadfbc15a06043f7229ef2cefcd",
+      "CipherSha256": "93113195e55e763da1c40d3addcb2728e04e111a561a79ef016b1f06f4193584"
+    },
+    {
+      "File": "US500-1794700800000-ticks.enc",
+      "CompressedPlainSha256": "40e5557ede046510aa3546838064cf7bc60daa157627d9d64e231081bc4440b4",
+      "CipherSha256": "a0fdbc8e1d5f24e67619ddf582b57d0fabd7535057a414aeafe18dfa5e07d9e1"
+    },
+    {
+      "File": "AAPL.US-bars.enc",
+      "CompressedPlainSha256": "a3b2bd3feb1a8db13e230465da9bbf584680134a015d83d531b74e360cafe1c4",
+      "CipherSha256": "72dfc157392f78f3fa2bdf531ca4408ff92c8e6214db9ad1df06b3299f77a326"
+    },
+    {
+      "File": "AAPL.US-1792972800000-ticks.enc",
+      "CompressedPlainSha256": "532850af566f106b1f5ff1766994f3a0970a31e7646d0aebe83f487add2c6784",
+      "CipherSha256": "17f56363f4ed16d9d3841c740fa8950a94bc21c7bb43d840059073a48c2660c3"
+    },
+    {
+      "File": "AAPL.US-1793059200000-ticks.enc",
+      "CompressedPlainSha256": "e1cbe93ebd3aba63db748c53f554d11185410485a1dfa105d9eaa745a8affb90",
+      "CipherSha256": "bb538ece6225e8747054822519020fcb5dd5ad5ba60cdedf9bad5201ff8d470a"
+    },
+    {
+      "File": "AAPL.US-1793145600000-ticks.enc",
+      "CompressedPlainSha256": "dd350539b4768179be8f19987802b5994d5f7ff01a9f603e69628ff64a62b877",
+      "CipherSha256": "495eb0dd0e58217f000f88002a0720231faeb4c1cee4476e471b400fa20972c9"
+    },
+    {
+      "File": "AAPL.US-1793232000000-ticks.enc",
+      "CompressedPlainSha256": "3f3ac0dea538991bb508985bbbdac0824e86900365e9755eb4ebb921803a8f32",
+      "CipherSha256": "04c8734f5568dc11ddc80a6a90c1c1328b03f9839c1015a6c9826f281adeb7ef"
+    },
+    {
+      "File": "AAPL.US-1793318400000-ticks.enc",
+      "CompressedPlainSha256": "d08ccc42f6432aefd04f08f24547c4b0dcdb6056cf0e35cf02fed6384d9c5d17",
+      "CipherSha256": "4937fce6e63b2e9ef4b86591dcf297ef01f951e7d3df4f6ae1457017e322f7c5"
+    },
+    {
+      "File": "AAPL.US-1793577600000-ticks.enc",
+      "CompressedPlainSha256": "8679e964bce7f8ad43ee3b6e37970c9e3ef1c25750590bc82467894928598f5d",
+      "CipherSha256": "c08aa68b6dbd1685ae95b48ab7172b704abcd828260a5de3d8435b8e02abf2bc"
+    },
+    {
+      "File": "AAPL.US-1793664000000-ticks.enc",
+      "CompressedPlainSha256": "886fb00cd8ef4af4af7784b7bafd306622ed77d98582be16cf79407e40565117",
+      "CipherSha256": "57caecffeb14169e8e42de0a0a967979b5a8c3a98743c043421e5ebe014453cb"
+    },
+    {
+      "File": "AAPL.US-1793750400000-ticks.enc",
+      "CompressedPlainSha256": "e67ce66af5374cc17bac2ea4b6b2556791e0fdf461114f844e3424091ae07379",
+      "CipherSha256": "681007e434e68de102088e37880b38ed1f37b58e0385c8acd1fc41210c0afdc7"
+    },
+    {
+      "File": "AAPL.US-1793836800000-ticks.enc",
+      "CompressedPlainSha256": "370ce423f153069e5fb4585522f34bc98a9f07e2a10745e4b03d69b16902eb02",
+      "CipherSha256": "5312724835b68774839b55f2a19a221a942f140d764f70ef23b541f9a5c35962"
+    },
+    {
+      "File": "AAPL.US-1793923200000-ticks.enc",
+      "CompressedPlainSha256": "e34356223f0b7955eff39e6ef1e43cf33d34227b89e645d8eaa867cd5e4fbf64",
+      "CipherSha256": "b9551a5af7cc2b34d23075572135207768f25c686c7071506801536583c90991"
+    },
+    {
+      "File": "AAPL.US-1794182400000-ticks.enc",
+      "CompressedPlainSha256": "9844a0eb172cc558d84424d63ba285b20b451a63004f32550426e0c0b1ebe029",
+      "CipherSha256": "bfb0b26a5ea19bc1a35cfd8a8a5cdf9d7a310c937f4da05f3431e296508524fa"
+    },
+    {
+      "File": "AAPL.US-1794268800000-ticks.enc",
+      "CompressedPlainSha256": "60bff3cad06a2eaf43a8c787cd674ac4b75910205e5d4ef35ef2b4b221df6fc7",
+      "CipherSha256": "d47c2ca444a53ebc77e8f2700e7a962aca31d0e8af3904f68cb8cb8cd41b4b5b"
+    },
+    {
+      "File": "AAPL.US-1794355200000-ticks.enc",
+      "CompressedPlainSha256": "fe023e10485dc93e1bf030fcdf96f4695ad372872cab7ce9d41d3b831f7afbfb",
+      "CipherSha256": "318fad40f291836c58a5a58dfb97279c862c87ad87bce9b9085318abdf969fbf"
+    },
+    {
+      "File": "AAPL.US-1794441600000-ticks.enc",
+      "CompressedPlainSha256": "3bbcc62c7db426bab0b77e0bfe79b726fdd3fc248aafd2ca21ac9696c63f83bb",
+      "CipherSha256": "0df990ade1ad04ff7572d71f858d22f72bbf4caa443c63694f5ea9b402dfa77f"
+    },
+    {
+      "File": "AAPL.US-1794528000000-ticks.enc",
+      "CompressedPlainSha256": "a548ea1117127e2600b5597c65fb518792a46c0dcdb396b4d3e1c32a95120055",
+      "CipherSha256": "095b8f0532031b2e832d19cbe5e585f4e5261a14d099785376d56bdb2898b582"
+    }
+  ],
+  "Warmup": 1791763200000,
+  "Start": 1792972800000,
+  "End": 1794787200000,
+  "Markets": {
+    "EURUSD": {
+      "Name": "EURUSD",
+      "Class": "FX",
+      "Contract": {
+        "Symbol": "EURUSD",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156109452,
+        "MinimumUnits": "1000",
+        "VolumeStepUnits": "1000",
+        "MaximumUnits": "10000000",
+        "LotUnits": "100000",
+        "CommissionType": 2,
+        "PreciseRateWire": 300000000,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 0,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 0,
+        "LongSwap": "-0.71",
+        "ShortSwap": "0.14",
+        "PipPosition": 4,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 3,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.00001",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "1000",
+          "BuyMargin": "33.33",
+          "SellMargin": "33.33"
+        },
+        {
+          "Units": "2000",
+          "BuyMargin": "66.67",
+          "SellMargin": "66.67"
+        },
+        {
+          "Units": "4000",
+          "BuyMargin": "133.33",
+          "SellMargin": "133.33"
+        }
+      ],
+      "Bars": {
+        "M5": 7179,
+        "M15": 2396,
+        "H1": 599
+      },
+      "ActiveHours": 359,
+      "SourceTickHours": 359,
+      "Bid": 1693680,
+      "Ask": 1685479
+    },
+    "GBPUSD": {
+      "Name": "GBPUSD",
+      "Class": "FX",
+      "Contract": {
+        "Symbol": "GBPUSD",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156109872,
+        "MinimumUnits": "1000",
+        "VolumeStepUnits": "1000",
+        "MaximumUnits": "10000000",
+        "LotUnits": "100000",
+        "CommissionType": 2,
+        "PreciseRateWire": 300000000,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 0,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 0,
+        "LongSwap": "-0.25",
+        "ShortSwap": "-0.25",
+        "PipPosition": 4,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 3,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.00001",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "1000",
+          "BuyMargin": "39.79",
+          "SellMargin": "39.79"
+        },
+        {
+          "Units": "2000",
+          "BuyMargin": "79.58",
+          "SellMargin": "79.58"
+        },
+        {
+          "Units": "4000",
+          "BuyMargin": "159.17",
+          "SellMargin": "159.16"
+        }
+      ],
+      "Bars": {
+        "M5": 7176,
+        "M15": 2396,
+        "H1": 599
+      },
+      "ActiveHours": 359,
+      "SourceTickHours": 359,
+      "Bid": 1837883,
+      "Ask": 1833500
+    },
+    "XAUUSD": {
+      "Name": "XAUUSD",
+      "Class": "METAL",
+      "Contract": {
+        "Symbol": "XAUUSD",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156110293,
+        "MinimumUnits": "1",
+        "VolumeStepUnits": "1",
+        "MaximumUnits": "5000",
+        "LotUnits": "100",
+        "CommissionType": 2,
+        "PreciseRateWire": 350000000,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 0,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 0,
+        "LongSwap": "-7.25",
+        "ShortSwap": "2.47",
+        "PipPosition": 1,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 3,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.01",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          64860,
+          147540
+        ],
+        [
+          151260,
+          233940
+        ],
+        [
+          237660,
+          320340
+        ],
+        [
+          324060,
+          406740
+        ],
+        [
+          410460,
+          492900
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "1",
+          "BuyMargin": "161.74",
+          "SellMargin": "161.71"
+        },
+        {
+          "Units": "2",
+          "BuyMargin": "323.49",
+          "SellMargin": "323.41"
+        },
+        {
+          "Units": "4",
+          "BuyMargin": "646.98",
+          "SellMargin": "646.82"
+        }
+      ],
+      "Bars": {
+        "M5": 6883,
+        "M15": 2296,
+        "H1": 574
+      },
+      "ActiveHours": 344,
+      "SourceTickHours": 344,
+      "Bid": 4051972,
+      "Ask": 4045280
+    },
+    "SpotBrent": {
+      "Name": "SpotBrent",
+      "Class": "ENERGY",
+      "Contract": {
+        "Symbol": "SpotBrent",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156110712,
+        "MinimumUnits": "1",
+        "VolumeStepUnits": "1",
+        "MaximumUnits": "5000",
+        "LotUnits": "100",
+        "CommissionType": 2,
+        "PreciseRateWire": 0,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 0,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 0,
+        "LongSwap": "13.7",
+        "ShortSwap": "-14.93",
+        "PipPosition": 2,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 5,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.001",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          64800,
+          147540
+        ],
+        [
+          158400,
+          233940
+        ],
+        [
+          244800,
+          320340
+        ],
+        [
+          331200,
+          406740
+        ],
+        [
+          417600,
+          492900
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "1",
+          "BuyMargin": "8.55",
+          "SellMargin": "8.55"
+        },
+        {
+          "Units": "2",
+          "BuyMargin": "17.1",
+          "SellMargin": "17.1"
+        },
+        {
+          "Units": "4",
+          "BuyMargin": "34.21",
+          "SellMargin": "34.2"
+        }
+      ],
+      "Bars": {
+        "M5": 6403,
+        "M15": 2136,
+        "H1": 534
+      },
+      "ActiveHours": 320,
+      "SourceTickHours": 320,
+      "Bid": 1240467,
+      "Ask": 1240799
+    },
+    "US500": {
+      "Name": "US500",
+      "Class": "INDEX",
+      "Contract": {
+        "Symbol": "US500",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156111133,
+        "MinimumUnits": "0.1",
+        "VolumeStepUnits": "0.1",
+        "MaximumUnits": "500",
+        "LotUnits": "1",
+        "CommissionType": 2,
+        "PreciseRateWire": 0,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 0,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 1,
+        "LongSwap": "-6.42",
+        "ShortSwap": "1.42",
+        "PipPosition": 0,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 5,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.1",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          64800,
+          147540
+        ],
+        [
+          151200,
+          233940
+        ],
+        [
+          237600,
+          320340
+        ],
+        [
+          324000,
+          406740
+        ],
+        [
+          410400,
+          492900
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "0.1",
+          "BuyMargin": "32.5",
+          "SellMargin": "32.5"
+        },
+        {
+          "Units": "0.2",
+          "BuyMargin": "64.99",
+          "SellMargin": "64.99"
+        },
+        {
+          "Units": "0.4",
+          "BuyMargin": "129.99",
+          "SellMargin": "129.98"
+        }
+      ],
+      "Bars": {
+        "M5": 6884,
+        "M15": 2296,
+        "H1": 574
+      },
+      "ActiveHours": 344,
+      "SourceTickHours": 344,
+      "Bid": 2257437,
+      "Ask": 2257494
+    },
+    "AAPL.US": {
+      "Name": "AAPL.US",
+      "Class": "SHARE",
+      "Contract": {
+        "Symbol": "AAPL.US",
+        "QuoteAsset": "USD",
+        "ObservedAtUtcMs": 1795156111554,
+        "MinimumUnits": "0.1",
+        "VolumeStepUnits": "0.1",
+        "MaximumUnits": "250",
+        "LotUnits": "1",
+        "CommissionType": 2,
+        "PreciseRateWire": 2000000,
+        "MinimumCommissionType": 1,
+        "PreciseMinimumWire": 2000000,
+        "MinimumCommissionAsset": "USD",
+        "PnlConversionFeeBps": 0,
+        "SwapCalculationType": 1,
+        "LongSwap": "-6.42",
+        "ShortSwap": "1.32",
+        "PipPosition": 1,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "TripleSwapWeekday": 5,
+        "ChargeSwapAtWeekends": false,
+        "SkipSwapPeriods": 0,
+        "OriginalBrokerAuthenticated": true,
+        "HistoricalTariffContinuityCertified": false
+      },
+      "TickSize": "0.01",
+      "TradingMode": 0,
+      "ShortAllowed": true,
+      "Schedule": [
+        [
+          120660,
+          143940
+        ],
+        [
+          207060,
+          230340
+        ],
+        [
+          293460,
+          316740
+        ],
+        [
+          379860,
+          403140
+        ],
+        [
+          466260,
+          489300
+        ]
+      ],
+      "ScheduleTimeZone": "America/New_York",
+      "Margin": [
+        {
+          "Units": "0.1",
+          "BuyMargin": "6.36",
+          "SellMargin": "6.36"
+        },
+        {
+          "Units": "0.2",
+          "BuyMargin": "12.72",
+          "SellMargin": "12.71"
+        },
+        {
+          "Units": "0.4",
+          "BuyMargin": "25.44",
+          "SellMargin": "25.43"
+        }
+      ],
+      "Bars": {
+        "M5": 1946,
+        "M15": 650,
+        "H1": 175
+      },
+      "ActiveHours": 105,
+      "SourceTickHours": 105,
+      "Bid": 212118,
+      "Ask": 201120
+    }
+  },
+  "Unavailable": {},
+  "NewOrders": 0,
+  "CloudActivated": false,
+  "EconomicEvaluations": 0,
+  "EnabledSymbols": 1717
+}

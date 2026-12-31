@@ -1,0 +1,3456 @@
+{
+  "Protocol": "AHR1_AUTHENTIC_H1_EVENT_CORE_V1",
+  "SourceClass": "AUTHENTIC_PEPPERSTONE_ORIGINAL_HXC1_H1",
+  "SourceRunId": "43817213663",
+  "ProtocolSha256": "b741165d32f02fa01f0bbeb690acfc52d494c90dd4622c9544cf2fb57317be74",
+  "CiphertextSha256": "445195a645f5427a04bb62b8a2b755715226a3893dda27c26ec7c80786c1077d",
+  "SourceTimeStartUtc": "2025-11-16",
+  "SourceTimeEndUtc": "2026-11-16",
+  "SplitTrainEndUtc": "2026-05-16",
+  "SplitCalibrationEndUtc": "2026-07-16",
+  "SplitEvaluationEndUtc": "2026-11-16",
+  "Models": [
+    "PRIOR",
+    "BAYES_CONTEXT",
+    "VOLATILITY_STATE",
+    "DEPTH2_TREE"
+  ],
+  "Results": [
+    {
+      "Symbol": "AUDUSD",
+      "Source": {
+        "all_warmup_candidates": 6166,
+        "label_DOWN": 2211,
+        "label_UP": 2068,
+        "same_hour_barrier_order_unknown": 126,
+        "label_NO_TOUCH": 169,
+        "future_path_gap": 312,
+        "incomplete_24h_warmup": 1274,
+        "six_hour_embargo_or_source_end": 6,
+        "original_h1_bars": 6190,
+        "admissible_labels": 4448
+      },
+      "TrainDistribution": [
+        0.4727272727272727,
+        0.4859090909090909,
+        0.041363636363636366
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 2188,
+            "Brier": 0.5373067875866794,
+            "LogLoss": 0.8327154066403389,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2188,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1065,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 2188,
+            "Brier": 0.5353599657694824,
+            "LogLoss": 0.8301936962034052,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2188,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1111,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 2188,
+            "Brier": 0.5367928549389746,
+            "LogLoss": 0.8313142700944922,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2188,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1079,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 2188,
+            "Brier": 0.5373029388629906,
+            "LogLoss": 0.8326826665578355,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2188,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1065,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 740,
+            "Brier": 0.5462429863748051,
+            "LogLoss": 0.8598397392198364,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              740,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              390,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 740,
+            "Brier": 0.5501144686361905,
+            "LogLoss": 0.8640488492890058,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              740,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              355,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 740,
+            "Brier": 0.546282824411202,
+            "LogLoss": 0.862168595865589,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              740,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              393,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 740,
+            "Brier": 0.5462878805536145,
+            "LogLoss": 0.8602764388228162,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              740,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              390,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 1520,
+            "Brier": 0.527696367986067,
+            "LogLoss": 0.8060767252943283,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              756,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 1520,
+            "Brier": 0.5241291146907013,
+            "LogLoss": 0.8017840436031555,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              809,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 1520,
+            "Brier": 0.5260582186909306,
+            "LogLoss": 0.8039802136258548,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              741,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 1520,
+            "Brier": 0.5276400987918448,
+            "LogLoss": 0.8056008776059287,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              756,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "AUS200",
+      "Source": {
+        "all_warmup_candidates": 5574,
+        "incomplete_24h_warmup": 5478,
+        "label_UP": 45,
+        "label_DOWN": 42,
+        "label_NO_TOUCH": 1,
+        "same_hour_barrier_order_unknown": 2,
+        "future_path_gap": 6,
+        "original_h1_bars": 5598,
+        "admissible_labels": 88
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 88,
+            "Brier": 0.6666666666666659,
+            "LogLoss": 1.0986122886681082,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              88,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              45,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 88,
+            "Brier": 0.6666666666666659,
+            "LogLoss": 1.0986122886681082,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              88,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              45,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 88,
+            "Brier": 0.6666666666666659,
+            "LogLoss": 1.0986122886681082,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              88,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              45,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 88,
+            "Brier": 0.6666666666666659,
+            "LogLoss": 1.0986122886681082,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              88,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              45,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "EURUSD",
+      "Source": {
+        "all_warmup_candidates": 6166,
+        "label_UP": 2008,
+        "label_DOWN": 2148,
+        "same_hour_barrier_order_unknown": 163,
+        "label_NO_TOUCH": 255,
+        "future_path_gap": 312,
+        "incomplete_24h_warmup": 1274,
+        "six_hour_embargo_or_source_end": 6,
+        "original_h1_bars": 6190,
+        "admissible_labels": 4411
+      },
+      "TrainDistribution": [
+        0.45500459136822774,
+        0.480257116620753,
+        0.06473829201101929
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 2166,
+            "Brier": 0.5569302868527362,
+            "LogLoss": 0.8847982231306931,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2166,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1042,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 2166,
+            "Brier": 0.556116535252472,
+            "LogLoss": 0.8817797740199896,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2166,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1045,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 2166,
+            "Brier": 0.5533581291423276,
+            "LogLoss": 0.8693114650304398,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2166,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1042,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 2166,
+            "Brier": 0.5569269556783263,
+            "LogLoss": 0.8847798005152631,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2166,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1042,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 733,
+            "Brier": 0.5542134559154114,
+            "LogLoss": 0.8798198347269419,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              733,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              371,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 733,
+            "Brier": 0.5563111480369719,
+            "LogLoss": 0.8847080793090103,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              733,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              353,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 733,
+            "Brier": 0.551118346835595,
+            "LogLoss": 0.8591048220508263,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              733,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              371,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 733,
+            "Brier": 0.5541951559755217,
+            "LogLoss": 0.8797503825484223,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              733,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              371,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 1512,
+            "Brier": 0.544991317979476,
+            "LogLoss": 0.8553355455794317,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1512,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              735,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 1512,
+            "Brier": 0.5465631959865497,
+            "LogLoss": 0.8591344514788006,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1512,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              737,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 1512,
+            "Brier": 0.545135031880133,
+            "LogLoss": 0.8447205901948766,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1512,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              735,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 1512,
+            "Brier": 0.5449222073622274,
+            "LogLoss": 0.854947847047114,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1512,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              735,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Source": {
+        "all_warmup_candidates": 6166,
+        "label_UP": 1947,
+        "label_NO_TOUCH": 255,
+        "label_DOWN": 2236,
+        "same_hour_barrier_order_unknown": 136,
+        "future_path_gap": 312,
+        "incomplete_24h_warmup": 1274,
+        "six_hour_embargo_or_source_end": 6,
+        "original_h1_bars": 6190,
+        "admissible_labels": 4438
+      },
+      "TrainDistribution": [
+        0.43912448700410395,
+        0.49247606019151846,
+        0.06839945280437756
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 2181,
+            "Brier": 0.5587843000671279,
+            "LogLoss": 0.8908759385601531,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2181,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1076,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 2181,
+            "Brier": 0.5577875107924594,
+            "LogLoss": 0.889027321782428,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2181,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1078,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 2181,
+            "Brier": 0.5547651579250098,
+            "LogLoss": 0.873029757752912,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2181,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1076,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 2181,
+            "Brier": 0.55878106982044,
+            "LogLoss": 0.8908591314070532,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2181,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1076,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 739,
+            "Brier": 0.5497860319193092,
+            "LogLoss": 0.8704648539721619,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              739,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              375,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 739,
+            "Brier": 0.550962726049068,
+            "LogLoss": 0.8705116478885867,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              739,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              375,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 739,
+            "Brier": 0.5429265374940815,
+            "LogLoss": 0.8423136901559971,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              739,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              375,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 739,
+            "Brier": 0.5497335635431958,
+            "LogLoss": 0.8702118558044586,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              739,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              375,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 1518,
+            "Brier": 0.5393387310501903,
+            "LogLoss": 0.8457461382368214,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1518,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              785,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 1518,
+            "Brier": 0.5375654026863547,
+            "LogLoss": 0.8420150059819776,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1518,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              787,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 1518,
+            "Brier": 0.5378930208700446,
+            "LogLoss": 0.8330201325563054,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1518,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              785,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 1518,
+            "Brier": 0.5392290955010745,
+            "LogLoss": 0.8452000700221345,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1518,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              785,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "GER40",
+      "Source": {
+        "all_warmup_candidates": 5122,
+        "incomplete_24h_warmup": 5122,
+        "original_h1_bars": 5146,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "JPN225",
+      "Source": {
+        "all_warmup_candidates": 5858,
+        "incomplete_24h_warmup": 5858,
+        "original_h1_bars": 5882,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "NAS100",
+      "Source": {
+        "all_warmup_candidates": 5859,
+        "incomplete_24h_warmup": 5859,
+        "original_h1_bars": 5883,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "UK100",
+      "Source": {
+        "all_warmup_candidates": 5016,
+        "incomplete_24h_warmup": 5016,
+        "original_h1_bars": 5040,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "US500",
+      "Source": {
+        "all_warmup_candidates": 5860,
+        "incomplete_24h_warmup": 5860,
+        "original_h1_bars": 5884,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "USDCAD",
+      "Source": {
+        "all_warmup_candidates": 6166,
+        "label_UP": 2166,
+        "label_DOWN": 2059,
+        "label_NO_TOUCH": 222,
+        "same_hour_barrier_order_unknown": 127,
+        "future_path_gap": 312,
+        "incomplete_24h_warmup": 1274,
+        "six_hour_embargo_or_source_end": 6,
+        "original_h1_bars": 6190,
+        "admissible_labels": 4447
+      },
+      "TrainDistribution": [
+        0.4858447488584475,
+        0.4589041095890411,
+        0.055251141552511415
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 2178,
+            "Brier": 0.5490270337302772,
+            "LogLoss": 0.8648702446451734,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2178,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1060,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 2178,
+            "Brier": 0.5477431084649044,
+            "LogLoss": 0.8620174774308011,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2178,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1063,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 2178,
+            "Brier": 0.5446270140380922,
+            "LogLoss": 0.8455824303064082,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2178,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1076,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 2178,
+            "Brier": 0.5490235016714888,
+            "LogLoss": 0.864847555426717,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2178,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1060,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 749,
+            "Brier": 0.5395396604645657,
+            "LogLoss": 0.8426321057901603,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              749,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              388,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 749,
+            "Brier": 0.5381324410308518,
+            "LogLoss": 0.8399008544201962,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              749,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              393,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 749,
+            "Brier": 0.540601944433442,
+            "LogLoss": 0.8398453634299631,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              749,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              380,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 749,
+            "Brier": 0.5394841427988448,
+            "LogLoss": 0.8423178806342139,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              749,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              388,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 1520,
+            "Brier": 0.5446715642863236,
+            "LogLoss": 0.8522430864734947,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              718,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 1520,
+            "Brier": 0.5459858777384159,
+            "LogLoss": 0.8544804316384392,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              730,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 1520,
+            "Brier": 0.5475957879285779,
+            "LogLoss": 0.8495177003022666,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              705,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 1520,
+            "Brier": 0.5446441666415537,
+            "LogLoss": 0.8520364378324138,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1520,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              718,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "USDJPY",
+      "Source": {
+        "all_warmup_candidates": 6166,
+        "label_UP": 2100,
+        "label_DOWN": 2079,
+        "same_hour_barrier_order_unknown": 183,
+        "future_path_gap": 312,
+        "incomplete_24h_warmup": 1274,
+        "label_NO_TOUCH": 212,
+        "six_hour_embargo_or_source_end": 6,
+        "original_h1_bars": 6190,
+        "admissible_labels": 4391
+      },
+      "TrainDistribution": [
+        0.4851439182915506,
+        0.46843082636954503,
+        0.04642525533890436
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 2142,
+            "Brier": 0.5416676039523739,
+            "LogLoss": 0.8449279097940431,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2142,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1041,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 2142,
+            "Brier": 0.540230900608501,
+            "LogLoss": 0.8423341628325692,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2142,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1075,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 2142,
+            "Brier": 0.5398827445481793,
+            "LogLoss": 0.841415775250067,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2142,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1072,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 2142,
+            "Brier": 0.5416637244336696,
+            "LogLoss": 0.8448984034825805,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              2142,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              1041,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 734,
+            "Brier": 0.5583732653673176,
+            "LogLoss": 0.8898557138961095,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              734,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              346,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 734,
+            "Brier": 0.5561536337245282,
+            "LogLoss": 0.8863231883684972,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              734,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              377,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 734,
+            "Brier": 0.5569266861000323,
+            "LogLoss": 0.8855161005692989,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              734,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              346,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 734,
+            "Brier": 0.5584624536002208,
+            "LogLoss": 0.8905322478200949,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              734,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              346,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 1515,
+            "Brier": 0.54279455684335,
+            "LogLoss": 0.8471462762187664,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1515,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              713,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 1515,
+            "Brier": 0.5429658336936968,
+            "LogLoss": 0.8457251059423749,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1515,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              742,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 1515,
+            "Brier": 0.5412474299152452,
+            "LogLoss": 0.8474883787989421,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1515,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              739,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 1515,
+            "Brier": 0.5427969556137288,
+            "LogLoss": 0.847145489486464,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              1515,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              713,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Source": {
+        "all_warmup_candidates": 5863,
+        "incomplete_24h_warmup": 5863,
+        "original_h1_bars": 5887,
+        "admissible_labels": 0
+      },
+      "TrainDistribution": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "Eval": {
+        "TRAIN": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "CAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "EVAL": {
+          "PRIOR": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "BAYES_CONTEXT": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "VOLATILITY_STATE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "DEPTH2_TREE": {
+            "Count": 0,
+            "Brier": null,
+            "LogLoss": null,
+            "ProposalCount": 0,
+            "ProposalCountsByWeek": {},
+            "ReliabilityBinCounts": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "ReliabilityDirectionalHits": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "TreeRootSplit": -1,
+      "ValidPriceObservationsOnly": true,
+      "FundedTrades": null,
+      "BrokerCostEur": null,
+      "NetEur": null,
+      "Hard21Certified": false,
+      "FloatingDdCertified": false,
+      "IndependentConfirmation": false
+    }
+  ],
+  "Limitations": [
+    "EXPOSED_HISTORICAL_EVALUATION_NOT_INDEPENDENT_12_MONTHS",
+    "H1_BAR_BARRIERS_NO_INTRABAR_FILL_TIMING",
+    "NO_AUTHENTIC_HISTORICAL_BIDASK_OR_ORDER_FILLS_IN_THIS_STUDY",
+    "NO_VERIFIED_EUR300_LEGAL_MINIMUM_COSTS_CONVERSIONS_OR_CONTINUOUS_DD",
+    "NO_SYSTEMIC_FUNDED_HARD21_OR_NET_EUR_CLAIM",
+    "OVERLAPPING_LABELS_PRECLUDE_NAIVE_INDEPENDENCE_SIGNIFICANCE"
+  ],
+  "OwnerOneBookInitialCapitalEur": 300,
+  "GenuineFundedTrades": null,
+  "NetEur": null,
+  "SystemicHard21Certified": false,
+  "MaximumFloatingDrawdownCertified": false,
+  "IndependentTwelveMonthsConfirmed": false,
+  "OrdersSubmitted": 0,
+  "CloudActivated": false,
+  "EconomicQualification": false
+}

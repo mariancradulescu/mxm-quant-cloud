@@ -1,0 +1,618 @@
+{
+  "accountNormalSwapFlagFromWire": true,
+  "accountSwapFreeFieldExplicit": true,
+  "additionalBrokerRequests": 0,
+  "authority": "OWNER_SPEC_v2.0_2026-11-08",
+  "brokerFeeIsNotAssumedSlippage": true,
+  "cloudActivated": false,
+  "contractRows": {
+    "AUDJPY": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "30.97",
+          "SellEur": "30.97",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "61.94",
+          "SellEur": "61.93",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "92.9",
+          "SellEur": "92.9",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "123.87",
+          "SellEur": "123.87",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "154.84",
+          "SellEur": "154.83",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "185.81",
+          "SellEur": "185.8",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": 0.34,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -1.35,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "AUDUSD": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "30.97",
+          "SellEur": "30.97",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "61.94",
+          "SellEur": "61.93",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "92.9",
+          "SellEur": "92.9",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "123.87",
+          "SellEur": "123.87",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "154.84",
+          "SellEur": "154.83",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "185.81",
+          "SellEur": "185.8",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": 0.01,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -0.32,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "EURJPY": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "33.33",
+          "SellEur": "33.33",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "66.67",
+          "SellEur": "66.67",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "100",
+          "SellEur": "100",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "133.33",
+          "SellEur": "133.33",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "166.67",
+          "SellEur": "166.67",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "200",
+          "SellEur": "200",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": -0.37,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -1.08,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "EURUSD": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "33.33",
+          "SellEur": "33.33",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "66.67",
+          "SellEur": "66.67",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "100",
+          "SellEur": "100",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "133.33",
+          "SellEur": "133.33",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "166.67",
+          "SellEur": "166.67",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "200",
+          "SellEur": "200",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": -0.73,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": 0.15,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "GBPJPY": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "39.91",
+          "SellEur": "39.91",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "79.83",
+          "SellEur": "79.82",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "119.74",
+          "SellEur": "119.74",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "159.65",
+          "SellEur": "159.65",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "199.56",
+          "SellEur": "199.56",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "239.48",
+          "SellEur": "239.47",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": 0.09,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -2.13,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "GBPUSD": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "39.91",
+          "SellEur": "39.91",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "79.83",
+          "SellEur": "79.82",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "119.74",
+          "SellEur": "119.74",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "159.65",
+          "SellEur": "159.65",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "199.56",
+          "SellEur": "199.56",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "239.48",
+          "SellEur": "239.47",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": -0.25,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -0.27,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "NZDJPY": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "24.88",
+          "SellEur": "24.88",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "49.77",
+          "SellEur": "49.76",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "74.65",
+          "SellEur": "74.65",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "99.54",
+          "SellEur": "99.53",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "124.42",
+          "SellEur": "124.41",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "149.31",
+          "SellEur": "149.29",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": -0.3,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -0.57,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "NZDUSD": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "24.88",
+          "SellEur": "24.88",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "49.77",
+          "SellEur": "49.76",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "74.65",
+          "SellEur": "74.65",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "99.54",
+          "SellEur": "99.53",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "124.42",
+          "SellEur": "124.41",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "149.31",
+          "SellEur": "149.29",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": -0.34,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": 0.08,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    },
+    "USDJPY": {
+      "allRequiredCommissionWireFieldsExplicit": true,
+      "brokerRoundTripFeeEur": null,
+      "chargeSwapAtWeekendsExplicit": false,
+      "commissionRateScale": 100000000,
+      "commissionTypeExplicit": 2,
+      "currentQueriedMarginsEur": [
+        {
+          "BuyEur": "29.64",
+          "SellEur": "29.64",
+          "Units": "1000"
+        },
+        {
+          "BuyEur": "59.28",
+          "SellEur": "59.27",
+          "Units": "2000"
+        },
+        {
+          "BuyEur": "88.91",
+          "SellEur": "88.91",
+          "Units": "3000"
+        },
+        {
+          "BuyEur": "118.55",
+          "SellEur": "118.55",
+          "Units": "4000"
+        },
+        {
+          "BuyEur": "148.19",
+          "SellEur": "148.19",
+          "Units": "5000"
+        },
+        {
+          "BuyEur": "177.83",
+          "SellEur": "177.82",
+          "Units": "6000"
+        }
+      ],
+      "historicalTariffContinuityCertified": false,
+      "longHorizonFundingCertified": false,
+      "lotSizeUnits": "100000.0",
+      "maxVolumeUnits": "10000000.0",
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minVolumeUnits": "1000.0",
+      "pnlConversionFeeRateBasisPointsExplicit": 0,
+      "preciseCommissionRateWire": 300000000,
+      "preciseMinCommissionWire": 0,
+      "reasonEurUnknown": "REQUIRES_CAUSAL_PRICE_SIZE_AND_QUOTE_TO_EUR_CONVERSION",
+      "rolloverCommission3DaysExplicit": 3,
+      "scheduleIntervals": 5,
+      "scheduleTimeZoneExplicit": "America/New_York",
+      "skipSwapPeriodsExplicit": 0,
+      "slippageAssumed": false,
+      "stepVolumeUnits": "1000.0",
+      "swapCalculationTypeExplicit": 0,
+      "swapFreeRolloverCommissionWire": 0,
+      "swapLongExplicit": 0.29,
+      "swapPeriodHoursExplicit": 24,
+      "swapRollover3DaysExplicit": 3,
+      "swapShortExplicit": -1.57,
+      "swapTimeMinutesFromUtcMidnightExplicit": 1320,
+      "tradingModeExplicit": 0
+    }
+  },
+  "drawdown30Proven": false,
+  "fundedEurNet": null,
+  "hard21Proven": false,
+  "independentConfirmation": false,
+  "newOutsidePreviously18CandidatesForSourceTriage": [
+    "EURJPY",
+    "AUDJPY",
+    "NZDJPY",
+    "NZDUSD"
+  ],
+  "nextTemporalEvidence": {
+    "FXSessionRepricing": [
+      "M15",
+      "H4_as_regime_context"
+    ],
+    "JPYMultiMarketVolatility": [
+      "H1",
+      "H4"
+    ],
+    "nativeCloudMultiTimeframeAPI": "MarketData.GetBars",
+    "noOutcomeScoring": true
+  },
+  "noBacktestOrStudyReclassification": true,
+  "ordersSubmitted": 0,
+  "originalBrokerAccountBoundByCCP1": true,
+  "originalSourceNominalUtcMs": 1793765700000,
+  "originalSourceReadbackVerified": true,
+  "schema": "MXM_CMA1_ORIGINAL_CCP1_CONTRACT_FEE_ROLLOVER_READBACK_V1",
+  "sourceCiphertextSha256": "d0d080c94fa1208a2973bd230b9727a14b3596ccbdb81b373ae2df4361e3ce52",
+  "sourceRunId": 41774823771,
+  "sourceWasAlreadyCollected": true,
+  "unknownHistoricalTradingTariffsAndFunding": true
+}

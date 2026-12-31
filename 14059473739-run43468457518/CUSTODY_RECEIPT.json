@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14059473739,
+  "name": "rne1-original-encrypted-source",
+  "digest": "sha256:c54d709e0d1ccd730b60e4b461ecb034b40e8de59864a58e73c69e76f8c1a159",
+  "size_in_bytes": 1178897,
+  "workflow_run_id": 43468457518,
+  "workflow_path": ".github/workflows/rne1-eia-gas-release.yml",
+  "head_sha": "168782a1cbf282a0ab7cdd3b19a77dd917c42089",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T17:00:44Z",
+  "downloaded_at": "2026-12-31T13:30:33Z",
+  "files": [
+    {
+      "sha256": "3da628356a40679442d65a048f37b278356cda6060afe85510195e3131bcac14",
+      "path": "rne1-eia-protected-original.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

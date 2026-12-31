@@ -1,0 +1,9 @@
+{
+  "actualBrokerOrders": 0,
+  "originalProtobufRequests": 11,
+  "protocolSha256": "6d3b721eb2fa9e7db48dc8b5913c3a60117fc6f8971dea1103d643324deefc6e",
+  "publishedRawTickData": false,
+  "schema": "mxm-jfc1-exact-jpn225-original-broker-cost-source-v1",
+  "sourceCiphertextSha256": "2ce7f10bae7a0e8cb3c3f6a6e904b7080a706e8a0288b0338c66d6118fdd021c",
+  "sourceRunId": "44398230072"
+}

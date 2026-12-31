@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14010653603,
+  "name": "mse1-original-pepperstone-public-economic-receipt",
+  "digest": "sha256:404e9aa67e5498edf50a2abd570968798ba958cc0adafa92c14fcd07896f9a78",
+  "size_in_bytes": 8987,
+  "workflow_run_id": 43366399346,
+  "workflow_path": ".github/workflows/mse1.yml",
+  "head_sha": "39055893248a250fc129c353c91b00f83c3c3613",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T04:34:26Z",
+  "downloaded_at": "2026-12-31T13:30:30Z",
+  "files": [
+    {
+      "sha256": "53db93ff14866b703ea77051e9859033df39e17401991d485e2323f13feb3535",
+      "path": "mse1-public.json"
+    }
+  ],
+  "decrypted": false
+}

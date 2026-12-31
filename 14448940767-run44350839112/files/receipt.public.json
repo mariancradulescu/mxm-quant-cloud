@@ -1,0 +1,27 @@
+{
+  "ciphertextSha256": "b57789e578c9690b3d8b45b49778f00ad6fdf46ee4840c2b9eb40b20545e3b37",
+  "cloudActivated": false,
+  "economicQualification": false,
+  "emptyWindows": 0,
+  "netEur": null,
+  "ordersSubmitted": 0,
+  "protocolSha256": "41ecf5416ecf597832355dabaa8c47111809eabeae97d335c5faba03a2a237c8",
+  "researchScored": false,
+  "schema": "MXM_HXC1_PUBLIC_SOURCE_CUSTODY_RECEIPT_V1",
+  "sourceCounts": {
+    "AUDUSD/M15": 576,
+    "AUS200/M15": 506,
+    "EURUSD/M15": 576,
+    "GBPUSD/M15": 576,
+    "GER40/M15": 490,
+    "JPN225/M15": 552,
+    "NAS100/M15": 552,
+    "UK100/M15": 480,
+    "US500/M15": 552,
+    "USDCAD/M15": 576,
+    "USDJPY/M15": 576,
+    "XAUUSD/M15": 552
+  },
+  "sourceRunId": "44350839112",
+  "windowRequests": 36
+}

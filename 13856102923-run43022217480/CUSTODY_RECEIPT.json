@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13856102923,
+  "name": "lfr1-original-pepperstone-encrypted-source",
+  "digest": "sha256:194c2967eab9ec202dc31ab619c3da272c62d7e0952b188c078a162dafabf719",
+  "size_in_bytes": 5786932,
+  "workflow_run_id": 43022217480,
+  "workflow_path": ".github/workflows/london-fix-residual.yml",
+  "head_sha": "8679a401a96615f3579b2f852fb4aba26f1fc0a0",
+  "head_branch": "main",
+  "expires_at": "2027-02-09T12:39:23Z",
+  "downloaded_at": "2026-12-31T13:30:24Z",
+  "files": [
+    {
+      "sha256": "498b842947b8015a4d200651d6c6295909d1d2ec38139bec7a3a537e58032995",
+      "path": "lfr1-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15008703449,
+  "name": "eer1-natgas-stop-trigger-source",
+  "digest": "sha256:a9e67de695e25fc287bfc394f53c23b8bec8c9e37f54f5014337a28067a6e2a6",
+  "size_in_bytes": 722,
+  "workflow_run_id": 45587413916,
+  "workflow_path": ".github/workflows/owner-eer1-stop-trigger-source.yml",
+  "head_sha": "58283abe22ca4bca94e1014a42c2d8b31ea9f3de",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T09:39:04Z",
+  "downloaded_at": "2026-12-31T13:30:58Z",
+  "files": [
+    {
+      "sha256": "21fd4ce9af3547f2aacec15088dd4c657eac79011b3c27bdc6922125ebb414c7",
+      "path": "eer1-stop-trigger-source.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13318246698,
+  "name": "imt1-intermarket-public-conditional-only",
+  "digest": "sha256:3ae765c64c58c3e507cb466cc3bb774169a955305b68079c31ca6afb7574e47f",
+  "size_in_bytes": 16307,
+  "workflow_run_id": 41823243326,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "dcd42aa27148ecba8d3196f623e653ae3048ec25",
+  "head_branch": "main",
+  "expires_at": "2027-02-02T11:43:31Z",
+  "downloaded_at": "2026-12-31T13:30:17Z",
+  "files": [
+    {
+      "sha256": "62680f17a20e49883feae3e16963b4757d8a9048b6f7e65ce5f71422b2b13c06",
+      "path": "intermarket-public.json"
+    }
+  ],
+  "decrypted": false
+}

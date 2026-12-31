@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15051247558,
+  "name": "eur-contextual-net-checkpoint-0-1",
+  "digest": "sha256:dc8bd09de3908b4c0fd77a97de5e06f3a4aba4aa40bb128a1da906cf8ada9bde",
+  "size_in_bytes": 8870923,
+  "workflow_run_id": 45674352625,
+  "workflow_path": ".github/workflows/owner-eur-contextual-net-recovery.yml",
+  "head_sha": "a3d0c2ee5dea9c1920b17720a925076cb4a745de",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T18:21:44Z",
+  "downloaded_at": "2026-12-31T13:30:58Z",
+  "files": [
+    {
+      "sha256": "677d0585f0c4773a8f3ec8476fb9678d3fdcc7f16756875273d5b592c70a084a",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14228186356,
+  "name": "gcl1-original-sealed-bidask-source",
+  "digest": "sha256:bc7d7b8fd720a4d84ad6d7e540c190a313b2319ec69c4c39256e3d57e3c7d298",
+  "size_in_bytes": 2107086,
+  "workflow_run_id": 43870570983,
+  "workflow_path": ".github/workflows/gcl1-original-financial-readonly.yml",
+  "head_sha": "e73539a3c76ad74af10baf50e0d02d62d2fd2d3a",
+  "head_branch": "main",
+  "expires_at": "2027-02-14T12:52:57Z",
+  "downloaded_at": "2026-12-31T13:30:43Z",
+  "files": [
+    {
+      "sha256": "38bbb51d09096317fdfac9cf88b88e328bb24c0038badcdaae97a89df3c3b3cb",
+      "path": "gcl1-original-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13298288376,
+  "name": "depth-channel-sealed-source",
+  "digest": "sha256:7ec66cdb1d50b5ce10821c5ecbede9e54aedae2e5bf05172905331bf41c88441",
+  "size_in_bytes": 2393682,
+  "workflow_run_id": 41779527411,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "1becfc7a1d67a05080c01b5025fc210b3e05b817",
+  "head_branch": "main",
+  "expires_at": "2027-02-02T05:29:13Z",
+  "downloaded_at": "2026-12-31T13:30:17Z",
+  "files": [
+    {
+      "sha256": "fff159d6092169fd26982d1ebc2c988b69bcb2c9cc1f82d1159359d2c02c69ad",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "2e9bc8b47bf5caa77b35577005a33e4cc1d3fd08a4a5729d3dacde1f55d4e428",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

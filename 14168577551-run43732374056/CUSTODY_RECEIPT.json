@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14168577551,
+  "name": "gcr1-original-sources-composite-after-bounded-readback",
+  "digest": "sha256:b23440a86352ed763dd47b117212cce9cbdfe213b68cc6405f113866e6f0ae23",
+  "size_in_bytes": 4878608,
+  "workflow_run_id": 43732374056,
+  "workflow_path": ".github/workflows/gcr1-a2-readback-only.yml",
+  "head_sha": "8477249b88c9c815408fd41fbb4cd4609a344a91",
+  "head_branch": "main",
+  "expires_at": "2027-02-13T15:53:25Z",
+  "downloaded_at": "2026-12-31T13:30:41Z",
+  "files": [
+    {
+      "sha256": "d36460bbb7600f2b3d565b883914733e0dfce98746cd1e91062e0af71e7a33f9",
+      "path": "gcr1-a2-composite-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

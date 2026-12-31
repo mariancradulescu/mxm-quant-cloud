@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14815348914,
+  "name": "v33-one-preregistered-causal-native-full-economic-result",
+  "digest": "sha256:bfce81ebd658477735a25459898b3b60bbfe6354195c1a80611694ac541c4f2d",
+  "size_in_bytes": 109222,
+  "workflow_run_id": 45169097512,
+  "workflow_path": ".github/workflows/v33-one-preregistered-predictive-economics.yml",
+  "head_sha": "1a493173234203292c4507142dcccbdb8b434339",
+  "head_branch": "main",
+  "expires_at": "2027-02-21T11:52:43Z",
+  "downloaded_at": "2026-12-31T13:30:51Z",
+  "files": [
+    {
+      "sha256": "2b51e3f783e93ae7501e6224b74552d3e8b3a817bddb3e085f808420dba2b565",
+      "path": "v33-one-integrated-complete-original-public.json"
+    },
+    {
+      "sha256": "b4c478cd22cff832c31b9fa59cab3ecc729c102fdb0f6579132cf42eda4e4171",
+      "path": "v33-one-integrated-economic-gate-public.json"
+    }
+  ],
+  "decrypted": false
+}

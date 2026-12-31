@@ -1,0 +1,27 @@
+{
+  "artifact_id": 14994880188,
+  "name": "owner-eur-conditional-pilot-ledgers",
+  "digest": "sha256:e47e4c365b406701031949bf3659421de8c9ae072b28834fe2990c68fd3a9eca",
+  "size_in_bytes": 346001,
+  "workflow_run_id": 45552716026,
+  "workflow_path": ".github/workflows/owner-eur-conditional-source.yml",
+  "head_sha": "dbe8319029db12827aa150cb80fe43130c53eddf",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T05:19:00Z",
+  "downloaded_at": "2026-12-31T13:30:56Z",
+  "files": [
+    {
+      "sha256": "284c1b19426a2fabef80d4878daeabed0a2378ef24641c5b48d8634facd86a40",
+      "path": "calibration.json"
+    },
+    {
+      "sha256": "0dba395b1a9ce6ba94e9e5447353e4b6454cd89cdecc1dd3357eec842d8e3f74",
+      "path": "economic.json"
+    },
+    {
+      "sha256": "1c66c42709fdbb5bcc7d3b91a5c82c513f9937bd1fe7088e60ef06ae4d745342",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

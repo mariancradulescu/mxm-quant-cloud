@@ -1,0 +1,417 @@
+{
+  "Study": "NXE1",
+  "OriginalBrokerSourceSha256": "9a1c980230049103cc3713451622ab7c2b566816cbabc3c382e1b83ec5cc028f",
+  "SourceLabel": "ORIGINAL_PEPPERSTONE_NXE1_CROSS_ASSET_INDUSTRIAL_2026",
+  "Symbols": [
+    "EURUSD",
+    "US30",
+    "US500"
+  ],
+  "BarsBySymbol": {
+    "EURUSD": 24734,
+    "US500": 23661,
+    "US30": 23661
+  },
+  "OriginalPairedBidAskWithEurConversionMarks": 39638,
+  "FirstOriginalMarketClock": 1783929601500,
+  "LastOriginalMarketClock": 1793998501500,
+  "Receipt": {
+    "SourceLabel": "ORIGINAL_PEPPERSTONE_NXE1_CROSS_ASSET_INDUSTRIAL_2026",
+    "OriginalProviderAuthenticity": "INPUT_FILE_NOT_CRYPTOGRAPHICALLY_AUTHENTICATED_BY_THIS_ADAPTER",
+    "InstrumentsWithCompleteM5": 3,
+    "OriginalM5Bars": 72056,
+    "CausalM15Bars": 23982,
+    "QuoteObservations": 39638,
+    "DistinctQuoteClocks": 13247,
+    "CompletedModelRoundTrips": 0,
+    "ModelIntentCount": 0,
+    "ModelRejectedCount": 1159,
+    "ModelFinalCashEur": 300,
+    "ModelClosedGrossEur": 0,
+    "ModelClosedCentralNetEur": 0,
+    "ModelClosedAdverseNetEur": 0,
+    "MatchedLongBenchmarkNetEur": 0,
+    "IncrementalVsLongNetEur": 0,
+    "MaximumSampledCentralDrawdown": 0,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W29": 0,
+      "2026-W30": 0,
+      "2026-W31": 0,
+      "2026-W32": 0,
+      "2026-W33": 0,
+      "2026-W34": 0,
+      "2026-W35": 0,
+      "2026-W36": 0,
+      "2026-W37": 0,
+      "2026-W38": 0,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 0,
+      "2026-W43": 0,
+      "2026-W44": 0,
+      "2026-W45": 0
+    },
+    "SampledEquity": [],
+    "UnscoredM5ClockSlots": 61054,
+    "ContinuousHistoricalEquityObserved": false,
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "IndependentConfirmation": false,
+    "BrokerNetCertified": false,
+    "OrdersEnabled": false,
+    "Verdict": "EXPLORATORY_ONLY_NOT_BROKER_QUALIFIED",
+    "ForecastsGenerated": 1159,
+    "ObservedSymbols": [
+      "EURUSD",
+      "US30",
+      "US500"
+    ],
+    "ActuallyScoredTimeframes": [
+      "M5",
+      "M15_AGGREGATED_FROM_COMPLETED_M5"
+    ],
+    "CompleteSampledSnapshotCalendar": false,
+    "BenchmarkContract": "CASH_ZERO_AND_MATCHED_SAME_CLOCK_ALWAYS_LONG_UNFUNDED_DESCRIPTIVE",
+    "RejectionReasons": {
+      "SESSION_MARGINAL_ADVERSE_LOSS_UNDERSTATED": 1159
+    },
+    "RejectionCategories": {
+      "FINANCING_CAPACITY": 1159
+    },
+    "SignalsByMechanism": {
+      "NXE1_US30_BROAD_INDEX_INDUSTRIAL_RESIDUAL": 930,
+      "NXE1_EURUSD_US500_RISK_TRANSFER": 229
+    },
+    "ClosedNetByMechanismEur": {},
+    "MaximumObservedMarginEur": 0,
+    "ResearchMode": "NXE1_JOINT",
+    "ExitReasonCounts": {},
+    "MatchedShortBenchmarkNetEur": 0,
+    "MatchedOppositeSignalBenchmarkNetEur": 0,
+    "IncrementalVsBestConstantSideEur": 0,
+    "IncrementalVsOppositeSignalEur": 0,
+    "UnfinancedModelOpenCancellations": 0,
+    "AdverseFailureKind": "",
+    "AdverseFailureAt": null,
+    "AdverseFailureEventKind": ""
+  },
+  "Cash": {
+    "CompletedModelRoundTrips": 0,
+    "ModelClosedCentralNetEur": 0,
+    "ModelClosedAdverseNetEur": 0
+  },
+  "NewFamilyPresent": true,
+  "ExploratoryFixedHorizon": {
+    "NXE1_US30_BROAD_INDEX_INDUSTRIAL_RESIDUAL": {
+      "Signals": 930,
+      "CompleteMatchedLabels": 913,
+      "MissingOrUnsafeLabels": 17,
+      "DistinctCalendarWeeks": 17,
+      "MeanCentralEur": -0.022993476226915534,
+      "MeanAdverseEur": -0.5637133723646747,
+      "SumOverlappingUnfundedCentralEur": -20.993043795173882,
+      "SumOverlappingUnfundedAdverseEur": -514.670308968948,
+      "MeanMatchedLongEur": -1.1825849485041746,
+      "MeanMatchedShortEur": 0.6418368584933657,
+      "MeanRoundtripSpreadEur": 0.3604799307585061,
+      "MeanCommissionsEur": 0.0,
+      "MeanSlippageEur": 0.09011998268962652,
+      "WeeklyCompleteLabels": {
+        "2026-W29": 69,
+        "2026-W30": 64,
+        "2026-W31": 61,
+        "2026-W32": 70,
+        "2026-W33": 49,
+        "2026-W34": 52,
+        "2026-W35": 55,
+        "2026-W36": 37,
+        "2026-W37": 36,
+        "2026-W38": 31,
+        "2026-W39": 54,
+        "2026-W40": 57,
+        "2026-W41": 52,
+        "2026-W42": 68,
+        "2026-W43": 46,
+        "2026-W44": 57,
+        "2026-W45": 55
+      },
+      "MissingReasons": {
+        "MISSING_HELD_BIDASK_OR_EUR_CONVERSION_CLOCK": 17
+      }
+    },
+    "NXE1_EURUSD_US500_RISK_TRANSFER": {
+      "Signals": 229,
+      "CompleteMatchedLabels": 226,
+      "MissingOrUnsafeLabels": 3,
+      "DistinctCalendarWeeks": 17,
+      "MeanCentralEur": -0.23441109200109322,
+      "MeanAdverseEur": -0.27256206986491716,
+      "SumOverlappingUnfundedCentralEur": -52.976906792247064,
+      "SumOverlappingUnfundedAdverseEur": -61.59902778947128,
+      "MeanMatchedLongEur": 0.09106619910046802,
+      "MeanMatchedShortEur": -0.23441109200109322,
+      "MeanRoundtripSpreadEur": 0.0030897162589444143,
+      "MeanCommissionsEur": 0.05259615833441674,
+      "MeanSlippageEur": 0.01753063080243977,
+      "WeeklyCompleteLabels": {
+        "2026-W29": 12,
+        "2026-W30": 15,
+        "2026-W31": 19,
+        "2026-W32": 14,
+        "2026-W33": 13,
+        "2026-W34": 13,
+        "2026-W35": 14,
+        "2026-W36": 14,
+        "2026-W37": 15,
+        "2026-W38": 7,
+        "2026-W39": 11,
+        "2026-W40": 12,
+        "2026-W41": 9,
+        "2026-W42": 14,
+        "2026-W43": 16,
+        "2026-W44": 13,
+        "2026-W45": 15
+      },
+      "MissingReasons": {
+        "MISSING_HELD_BIDASK_OR_EUR_CONVERSION_CLOCK": 3
+      }
+    }
+  },
+  "CrossFamilyHypotheticalSignals": 1159,
+  "CausalPrequentialForecasts": 895,
+  "CausalPrequentialPositiveNetForecasts": 0,
+  "CausalPrequentialSignAccuracy": 0.547486033519553,
+  "CausalPrequentialBrier": 0.24967896069992337,
+  "CausalPrequentialMeanPredictedAdverseEur": -1.519530471726598,
+  "CausalPrequentialMeanActualAdverseEur": 0.13290828736446558,
+  "InitialCommonModelCapitalEur": 300,
+  "AdmittedPortfolioCapitalEur": 300,
+  "AdmittedPortfolioModelNetCentralEur": 0,
+  "AdmittedPortfolioModelNetAdverseEur": 0,
+  "AdmittedModelTrades": 0,
+  "NoFinancedTradesReason": "POSTDATED_CURRENT_BROKER_SESSION_TERMS_ARE_NOT_HISTORICAL_ASOF_PERMISSION",
+  "HypotheticalResultsAreNotFinancedOrIndependentlyConfirmed": true,
+  "OriginalContractTermsExPostNotHistoricalTariffCertified": true,
+  "AdaptiveExitBrokerFillCertified": false,
+  "ContinuousDrawdownCertified": false,
+  "CashBenchmarkEur": 300,
+  "StrictHeldFiveMinuteQuoteCoverageRequired": true,
+  "MissingQuoteAndSwapWindowsRemainUnscored": true,
+  "IndependentConfirmation": false,
+  "OrdersSubmitted": 0,
+  "CloudActivated": false,
+  "Verdict": "EXPLORATORY_PREDICTIVE_DATA_ONLY_NO_PORTFOLIO_PROMOTION",
+  "OriginalPepperstoneAccountAuthenticated": true,
+  "PostAuthenticationReadOnlyRequests": 5811,
+  "OriginalBarsBySymbol": {
+    "EURUSD": 24734,
+    "US500": 23661,
+    "US30": 23661
+  },
+  "OriginalBidAskAsOfMarks": 39638,
+  "QuoteWindows": 595,
+  "MissingQuoteInstrumentClocks": 142,
+  "ExpectedClocksPerSymbol": 13260,
+  "ObservedMarginGridBySymbol": {
+    "EURUSD": [
+      {
+        "VolumeUnits": "1000",
+        "BuyMarginEur": "33.33",
+        "SellMarginEur": "33.33"
+      },
+      {
+        "VolumeUnits": "2000",
+        "BuyMarginEur": "66.67",
+        "SellMarginEur": "66.67"
+      }
+    ],
+    "US500": [
+      {
+        "VolumeUnits": "0.1",
+        "BuyMarginEur": "34.29",
+        "SellMarginEur": "34.29"
+      },
+      {
+        "VolumeUnits": "0.2",
+        "BuyMarginEur": "68.58",
+        "SellMarginEur": "68.58"
+      }
+    ],
+    "US30": [
+      {
+        "VolumeUnits": "0.1",
+        "BuyMarginEur": "236.48",
+        "SellMarginEur": "236.47"
+      },
+      {
+        "VolumeUnits": "0.2",
+        "BuyMarginEur": "472.96",
+        "SellMarginEur": "472.94"
+      }
+    ]
+  },
+  "ExcludedOptionalSymbols": {},
+  "CurrentScheduleBySymbol": {
+    "EURUSD": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ]
+    },
+    "US500": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          64800,
+          147540
+        ],
+        [
+          151200,
+          233940
+        ],
+        [
+          237600,
+          320340
+        ],
+        [
+          324000,
+          406740
+        ],
+        [
+          410400,
+          492900
+        ]
+      ]
+    },
+    "US30": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          64800,
+          147540
+        ],
+        [
+          151200,
+          233940
+        ],
+        [
+          237600,
+          320340
+        ],
+        [
+          324000,
+          406740
+        ],
+        [
+          410400,
+          492900
+        ]
+      ]
+    }
+  },
+  "CurrentContractsBySymbol": {
+    "EURUSD": {
+      "Symbol": "EURUSD",
+      "QuoteAsset": "USD",
+      "ObservedAtUtcMs": 1794550529348,
+      "MinimumUnits": "1000",
+      "VolumeStepUnits": "1000",
+      "MaximumUnits": "10000000",
+      "LotUnits": "100000",
+      "CommissionType": 2,
+      "PreciseRateWire": 300000000,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 0,
+      "LongSwap": "-0.71",
+      "ShortSwap": "0.14",
+      "PipPosition": 4,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 3,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    },
+    "US500": {
+      "Symbol": "US500",
+      "QuoteAsset": "USD",
+      "ObservedAtUtcMs": 1794550529767,
+      "MinimumUnits": "0.1",
+      "VolumeStepUnits": "0.1",
+      "MaximumUnits": "500",
+      "LotUnits": "1",
+      "CommissionType": 2,
+      "PreciseRateWire": 0,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 1,
+      "LongSwap": "-6.41",
+      "ShortSwap": "1.41",
+      "PipPosition": 0,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 5,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    },
+    "US30": {
+      "Symbol": "US30",
+      "QuoteAsset": "USD",
+      "ObservedAtUtcMs": 1794550530188,
+      "MinimumUnits": "0.1",
+      "VolumeStepUnits": "0.1",
+      "MaximumUnits": "150",
+      "LotUnits": "1",
+      "CommissionType": 2,
+      "PreciseRateWire": 0,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 1,
+      "LongSwap": "-6.41",
+      "ShortSwap": "1.41",
+      "PipPosition": 0,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 5,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    }
+  },
+  "InitialModelCapitalEur": 300,
+  "SourceCiphertextSha256": "3e6ac925da0eaf686ff1b2cf3aae860fae1ef06813e97b2f4a88d90849c8c441",
+  "ProtocolSha256": "4f3faa64b984211e9c185b8f7749ff4f2e8860e4cceced7967e279a177ed040a",
+  "NoOrders": true,
+  "CloudTradingActivated": false
+}

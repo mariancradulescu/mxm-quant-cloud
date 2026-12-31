@@ -1,0 +1,60 @@
+{
+  "BrokerRequests": 0,
+  "ClosedModelsCalled": 0,
+  "CloudActivated": false,
+  "HistoricalBrokerNetCertified": false,
+  "HistoricalTariffContinuityCertified": false,
+  "Orders": 0,
+  "Scope": "ORIGINAL_BDP1_SOURCE_ONLY_NO_ECONOMIC_ENGINE",
+  "Source": {
+    "ciphertextSha256": "e47ba7204ca7e07e7bb523ede8a8171f49b216cad09914142ed548839660a370",
+    "closedModelsCalled": 0,
+    "newBrokerRequests": 0,
+    "rawAccountAndBarsReconstructed": true,
+    "rawBars": {
+      "AUDUSD": 74177,
+      "EURUSD": 74195,
+      "GBPUSD": 74126,
+      "USDCAD": 74161,
+      "USDJPY": 74031,
+      "XAUUSD": 70550
+    },
+    "sourceRunId": 41724643418
+  },
+  "Symbols": {
+    "EURUSD": {
+      "Fields": {
+        "chargeSwapAtWeekends": false,
+        "pipPosition": 4,
+        "skipSWAPPeriods": 0,
+        "swapCalculationType": 0,
+        "swapLong": -0.73,
+        "swapPeriod": 24,
+        "swapRollover3Days": 3,
+        "swapShort": 0.15,
+        "swapTime": 1320
+      },
+      "MissingFields": [],
+      "ObservedAtUtcMs": 1793577600000,
+      "OriginalBrokerAuthenticated": true,
+      "Status": "COMPLETE_SUPPORTED_CURRENT_SCHEDULE"
+    },
+    "GBPUSD": {
+      "Fields": {
+        "chargeSwapAtWeekends": false,
+        "pipPosition": 4,
+        "skipSWAPPeriods": 0,
+        "swapCalculationType": 0,
+        "swapLong": -0.25,
+        "swapPeriod": 24,
+        "swapRollover3Days": 3,
+        "swapShort": -0.27,
+        "swapTime": 1320
+      },
+      "MissingFields": [],
+      "ObservedAtUtcMs": 1793577600000,
+      "OriginalBrokerAuthenticated": true,
+      "Status": "COMPLETE_SUPPORTED_CURRENT_SCHEDULE"
+    }
+  }
+}

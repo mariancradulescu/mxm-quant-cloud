@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14917229383,
+  "name": "funding-point-source-original-sealed",
+  "digest": "sha256:47d6a4e76992ddbd5a6d5a1b0f166c728388ba06fa0f53cb48de5d8876463a16",
+  "size_in_bytes": 793255,
+  "workflow_run_id": 45390363694,
+  "workflow_path": ".github/workflows/p05-live-readonly-source.yml",
+  "head_sha": "74013498eba17920a3715adf6ad350fb0cad1028",
+  "head_branch": "main",
+  "expires_at": "2027-02-22T12:06:39Z",
+  "downloaded_at": "2026-12-31T13:30:53Z",
+  "files": [
+    {
+      "sha256": "1204311957e0202aceb1352e3915e9ed8ef6fba2857802f2b96d989f8c57609a",
+      "path": "original.sealed"
+    }
+  ],
+  "decrypted": false
+}

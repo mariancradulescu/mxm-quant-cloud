@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14102559825,
+  "name": "sro1-original-eca1-archive-gross-economic-verdict",
+  "digest": "sha256:ca3a897f08d9af3aaa7ef7b61dfcd0959c9d977a3ae28a416d53c820afda56c0",
+  "size_in_bytes": 2283,
+  "workflow_run_id": 43569134729,
+  "workflow_path": ".github/workflows/sro1-existing-original-archive-gross.yml",
+  "head_sha": "6527c68c47b2bb6106678fc9421b0189366693ab",
+  "head_branch": "main",
+  "expires_at": "2027-02-12T07:01:46Z",
+  "downloaded_at": "2026-12-31T13:30:37Z",
+  "files": [
+    {
+      "sha256": "353f2275f3b1f5b0600ace3b183cbac756632f9873933c592f135fa115f49ada",
+      "path": "sro1-archived-original-economic-gross.json"
+    }
+  ],
+  "decrypted": false
+}

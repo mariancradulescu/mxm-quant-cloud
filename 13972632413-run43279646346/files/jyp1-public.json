@@ -1,0 +1,1410 @@
+{
+  "Study": "JYP1",
+  "SourceSha256": "d46992085574fe19ef44f2d97de2eb21e0131a12bc14fde551d17fbae7e2068b",
+  "OriginalInputLabel": "ORIGINAL_PEPPERSTONE_JYP1_PACIFIC_2026",
+  "OriginalBarCounts": {
+    "AUDJPY": 11744,
+    "NZDJPY": 11738,
+    "USDJPY": 11730,
+    "EURUSD": 11797
+  },
+  "OriginalMarkCounts": {
+    "AUDJPY": 2398,
+    "NZDJPY": 2398,
+    "USDJPY": 2398,
+    "EURUSD": 2398
+  },
+  "Receipt": {
+    "SourceLabel": "ORIGINAL_PEPPERSTONE_JYP1_PACIFIC_2026",
+    "OriginalProviderAuthenticity": "INPUT_FILE_NOT_CRYPTOGRAPHICALLY_AUTHENTICATED_BY_THIS_ADAPTER",
+    "InstrumentsWithCompleteM5": 4,
+    "OriginalM5Bars": 47009,
+    "CausalM15Bars": 15599,
+    "QuoteObservations": 9592,
+    "DistinctQuoteClocks": 2398,
+    "CompletedModelRoundTrips": 8,
+    "ModelIntentCount": 8,
+    "ModelRejectedCount": 120,
+    "ModelFinalCashEur": 299.21350741577237,
+    "ModelClosedGrossEur": 0.17843748238571472,
+    "ModelClosedCentralNetEur": -0.7864925842276088,
+    "ModelClosedAdverseNetEur": -1.754795261102424,
+    "MatchedLongBenchmarkNetEur": 0.7874174609810211,
+    "IncrementalVsLongNetEur": -1.5739100452086299,
+    "MaximumSampledCentralDrawdown": 0.005648838223834811,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 2,
+      "2026-W37": 0,
+      "2026-W38": 2,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 1,
+      "2026-W43": 3
+    },
+    "SampledEquity": [
+      {
+        "At": 1788322801500,
+        "CentralEquityEur": 299.8996355045976,
+        "AdverseEquityEur": 299.79917394832813,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.0091739483281
+      },
+      {
+        "At": 1788323101500,
+        "CentralEquityEur": 299.98591320473764,
+        "AdverseEquityEur": 299.88553871700265,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.0955387170026
+      },
+      {
+        "At": 1788323401500,
+        "CentralEquityEur": 300.12610550292413,
+        "AdverseEquityEur": 300.0202292610636,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.23022926106364
+      },
+      {
+        "At": 1788323701500,
+        "CentralEquityEur": 300.2771675927868,
+        "AdverseEquityEur": 300.1738190993144,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3838190993144
+      },
+      {
+        "At": 1788324001500,
+        "CentralEquityEur": 300.3148617857144,
+        "AdverseEquityEur": 300.2114848610835,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.4214848610835
+      },
+      {
+        "At": 1788324301500,
+        "CentralEquityEur": 300.3688803473449,
+        "AdverseEquityEur": 300.26543859344713,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.47543859344717
+      },
+      {
+        "At": 1788324601500,
+        "CentralEquityEur": 300.428324685286,
+        "AdverseEquityEur": 300.32211374478356,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.5321137447836
+      },
+      {
+        "At": 1788324901500,
+        "CentralEquityEur": 300.66589342845134,
+        "AdverseEquityEur": 300.5567385062192,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 11,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.76673850621916
+      },
+      {
+        "At": 1788325201500,
+        "CentralEquityEur": 300.6010192378768,
+        "AdverseEquityEur": 300.49732771087054,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 12,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.7073277108706
+      },
+      {
+        "At": 1788325501500,
+        "CentralEquityEur": 300.5848245637921,
+        "AdverseEquityEur": 300.4811469899062,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 12,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.69114698990626
+      },
+      {
+        "At": 1788325801500,
+        "CentralEquityEur": 300.60117542876895,
+        "AdverseEquityEur": 300.50016549296674,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 12,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.7101654929667
+      },
+      {
+        "At": 1788326101500,
+        "CentralEquityEur": 300.471715876737,
+        "AdverseEquityEur": 300.3681372289641,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 12,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.57813722896407
+      },
+      {
+        "At": 1788326401500,
+        "CentralEquityEur": 300.2503751666824,
+        "AdverseEquityEur": 300.1443333960006,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 0,
+        "ForecastCount": 12,
+        "CumulativeUnknownM5Slots": 1824,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3543333960006
+      },
+      {
+        "At": 1788405601500,
+        "CentralEquityEur": 300.0627352565503,
+        "AdverseEquityEur": 299.8337218121647,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 14,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.74372181216467
+      },
+      {
+        "At": 1788405901500,
+        "CentralEquityEur": 299.87694366922756,
+        "AdverseEquityEur": 299.65049539678125,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 14,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.5604953967813
+      },
+      {
+        "At": 1788406201500,
+        "CentralEquityEur": 300.05181623907725,
+        "AdverseEquityEur": 299.8228035507543,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 15,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.7328035507543
+      },
+      {
+        "At": 1788406501500,
+        "CentralEquityEur": 299.95346700527335,
+        "AdverseEquityEur": 299.721632944972,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 15,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.631632944972
+      },
+      {
+        "At": 1788406801500,
+        "CentralEquityEur": 299.60395432420165,
+        "AdverseEquityEur": 299.3745380211007,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 15,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.2845380211007
+      },
+      {
+        "At": 1788407101500,
+        "CentralEquityEur": 299.72955944974063,
+        "AdverseEquityEur": 299.5029994812789,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 1,
+        "ForecastCount": 15,
+        "CumulativeUnknownM5Slots": 2736,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.4129994812789
+      },
+      {
+        "At": 1789445101500,
+        "CentralEquityEur": 299.771437226485,
+        "AdverseEquityEur": 299.4311578259644,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.6411578259644
+      },
+      {
+        "At": 1789445401500,
+        "CentralEquityEur": 299.86110630707674,
+        "AdverseEquityEur": 299.52091615003894,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.7309161500389
+      },
+      {
+        "At": 1789445701500,
+        "CentralEquityEur": 299.82187500200575,
+        "AdverseEquityEur": 299.48164224815486,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.6916422481549
+      },
+      {
+        "At": 1789446001500,
+        "CentralEquityEur": 299.8330815207614,
+        "AdverseEquityEur": 299.4984762693609,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.7084762693609
+      },
+      {
+        "At": 1789446301500,
+        "CentralEquityEur": 299.86670141643884,
+        "AdverseEquityEur": 299.52652546368785,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.7365254636878
+      },
+      {
+        "At": 1789446601500,
+        "CentralEquityEur": 299.6482103478587,
+        "AdverseEquityEur": 299.3106335586004,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.52063355860037
+      },
+      {
+        "At": 1789446901500,
+        "CentralEquityEur": 299.8442905457157,
+        "AdverseEquityEur": 299.50409865748657,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.71409865748655
+      },
+      {
+        "At": 1789447201500,
+        "CentralEquityEur": 299.96198552095353,
+        "AdverseEquityEur": 299.62177585014246,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 43,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.8317758501425
+      },
+      {
+        "At": 1789447501500,
+        "CentralEquityEur": 299.7322047043603,
+        "AdverseEquityEur": 299.39468970967516,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 2,
+        "ForecastCount": 44,
+        "CumulativeUnknownM5Slots": 14640,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.60468970967514
+      },
+      {
+        "At": 1789701601500,
+        "CentralEquityEur": 299.4956537437939,
+        "AdverseEquityEur": 299.04180271456727,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 48,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.25180271456725
+      },
+      {
+        "At": 1789701901500,
+        "CentralEquityEur": 299.7009428999432,
+        "AdverseEquityEur": 299.2305274342713,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 48,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.4405274342713
+      },
+      {
+        "At": 1789702201500,
+        "CentralEquityEur": 299.76197896654264,
+        "AdverseEquityEur": 299.31367051325776,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 50,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.5236705132578
+      },
+      {
+        "At": 1789702501500,
+        "CentralEquityEur": 299.88963674261225,
+        "AdverseEquityEur": 299.430109568316,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 50,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.640109568316
+      },
+      {
+        "At": 1789702801500,
+        "CentralEquityEur": 300.54355648346643,
+        "AdverseEquityEur": 300.0889681485448,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 50,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.2989681485448
+      },
+      {
+        "At": 1789703101500,
+        "CentralEquityEur": 300.8421706123351,
+        "AdverseEquityEur": 300.38455729366797,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.594557293668
+      },
+      {
+        "At": 1789703401500,
+        "CentralEquityEur": 300.75374640999485,
+        "AdverseEquityEur": 300.2989796744638,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.50897967446383
+      },
+      {
+        "At": 1789703701500,
+        "CentralEquityEur": 300.798083439593,
+        "AdverseEquityEur": 300.33773715216574,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.5477371521658
+      },
+      {
+        "At": 1789704001500,
+        "CentralEquityEur": 300.7870071531501,
+        "AdverseEquityEur": 300.3322098960455,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.54220989604556
+      },
+      {
+        "At": 1789704301500,
+        "CentralEquityEur": 300.68736145116986,
+        "AdverseEquityEur": 300.21328420910584,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.4232842091059
+      },
+      {
+        "At": 1789704601500,
+        "CentralEquityEur": 300.5102631688115,
+        "AdverseEquityEur": 300.0557260573924,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.26572605739244
+      },
+      {
+        "At": 1789704901500,
+        "CentralEquityEur": 300.57654902134317,
+        "AdverseEquityEur": 300.12472848212326,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.33472848212324
+      },
+      {
+        "At": 1789705201500,
+        "CentralEquityEur": 300.0779934369273,
+        "AdverseEquityEur": 299.62387147640743,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.8338714764074
+      },
+      {
+        "At": 1789705501500,
+        "CentralEquityEur": 300.3383288566279,
+        "AdverseEquityEur": 299.88396877981324,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.0939687798132
+      },
+      {
+        "At": 1789705801500,
+        "CentralEquityEur": 300.26080560208777,
+        "AdverseEquityEur": 299.8037453800756,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.01374538007565
+      },
+      {
+        "At": 1789706101500,
+        "CentralEquityEur": 300.4710499009889,
+        "AdverseEquityEur": 300.0138072454247,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.22380724542467
+      },
+      {
+        "At": 1789706401500,
+        "CentralEquityEur": 300.6037149454939,
+        "AdverseEquityEur": 300.1491254771401,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3591254771401
+      },
+      {
+        "At": 1789706701500,
+        "CentralEquityEur": 300.5595442634672,
+        "AdverseEquityEur": 300.1022239127598,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3122239127598
+      },
+      {
+        "At": 1789707001500,
+        "CentralEquityEur": 300.5705111672793,
+        "AdverseEquityEur": 300.11595248174945,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3259524817495
+      },
+      {
+        "At": 1789707301500,
+        "CentralEquityEur": 300.4322965232255,
+        "AdverseEquityEur": 299.97508703795484,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 52,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.1850870379548
+      },
+      {
+        "At": 1789707601500,
+        "CentralEquityEur": 300.6259396047036,
+        "AdverseEquityEur": 300.1740858789945,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3840858789945
+      },
+      {
+        "At": 1789707901500,
+        "CentralEquityEur": 300.64796556614,
+        "AdverseEquityEur": 300.1850288246356,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.3950288246356
+      },
+      {
+        "At": 1789708201500,
+        "CentralEquityEur": 300.79183448466785,
+        "AdverseEquityEur": 300.3425958498584,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.5525958498584
+      },
+      {
+        "At": 1789708501500,
+        "CentralEquityEur": 300.885773382181,
+        "AdverseEquityEur": 300.4281472752951,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.63814727529507
+      },
+      {
+        "At": 1789708801500,
+        "CentralEquityEur": 300.9133180689412,
+        "AdverseEquityEur": 300.4529065468904,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.6629065468904
+      },
+      {
+        "At": 1789709101500,
+        "CentralEquityEur": 300.90197702657724,
+        "AdverseEquityEur": 300.4443512240189,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.65435122401885
+      },
+      {
+        "At": 1789709401500,
+        "CentralEquityEur": 300.89653867909647,
+        "AdverseEquityEur": 300.436144244309,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.646144244309
+      },
+      {
+        "At": 1789709701500,
+        "CentralEquityEur": 300.8191274048816,
+        "AdverseEquityEur": 300.3643327254927,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 3,
+        "ForecastCount": 53,
+        "CumulativeUnknownM5Slots": 17376,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.5743327254927
+      },
+      {
+        "At": 1792123501500,
+        "CentralEquityEur": 300.55170281155057,
+        "AdverseEquityEur": 299.97592210478297,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 4,
+        "ForecastCount": 108,
+        "CumulativeUnknownM5Slots": 44836,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 269.185922104783
+      },
+      {
+        "At": 1792123801500,
+        "CentralEquityEur": 300.26958568484264,
+        "AdverseEquityEur": 299.696276063055,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 4,
+        "ForecastCount": 108,
+        "CumulativeUnknownM5Slots": 44836,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.906276063055
+      },
+      {
+        "At": 1792470001500,
+        "CentralEquityEur": 300.213520772509,
+        "AdverseEquityEur": 299.51074189768235,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 5,
+        "ForecastCount": 114,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.4207418976823
+      },
+      {
+        "At": 1792470301500,
+        "CentralEquityEur": 300.29792136423424,
+        "AdverseEquityEur": 299.6036659166456,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 5,
+        "ForecastCount": 114,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.51366591664555
+      },
+      {
+        "At": 1792470901500,
+        "CentralEquityEur": 300.2163718747175,
+        "AdverseEquityEur": 299.36445063075007,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.2744506307501
+      },
+      {
+        "At": 1792471201500,
+        "CentralEquityEur": 300.11509922007025,
+        "AdverseEquityEur": 299.26590484476174,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.17590484476176
+      },
+      {
+        "At": 1792471501500,
+        "CentralEquityEur": 300.13197118472294,
+        "AdverseEquityEur": 299.29405614594305,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.20405614594307
+      },
+      {
+        "At": 1792471801500,
+        "CentralEquityEur": 300.14320465493694,
+        "AdverseEquityEur": 299.30529047187446,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.2152904718744
+      },
+      {
+        "At": 1792472101500,
+        "CentralEquityEur": 300.06446423552484,
+        "AdverseEquityEur": 299.2124085315286,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.1224085315286
+      },
+      {
+        "At": 1792472401500,
+        "CentralEquityEur": 300.1432137569024,
+        "AdverseEquityEur": 299.2968548887692,
+        "UsedMarginEur": 25.09,
+        "ClosedModelRoundTrips": 6,
+        "ForecastCount": 116,
+        "CumulativeUnknownM5Slots": 48968,
+        "AdverseUsedMarginEur": 25.09,
+        "AdverseFreeMarginEur": 274.2068548887692
+      },
+      {
+        "At": 1792641001500,
+        "CentralEquityEur": 299.8112373756145,
+        "AdverseEquityEur": 298.8378924858806,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 7,
+        "ForecastCount": 125,
+        "CumulativeUnknownM5Slots": 50792,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.04789248588065
+      },
+      {
+        "At": 1792641301500,
+        "CentralEquityEur": 299.94094315843347,
+        "AdverseEquityEur": 298.96769980368305,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 7,
+        "ForecastCount": 125,
+        "CumulativeUnknownM5Slots": 50792,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.177699803683
+      },
+      {
+        "At": 1792641601500,
+        "CentralEquityEur": 299.7942851544922,
+        "AdverseEquityEur": 298.82653986100894,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 7,
+        "ForecastCount": 125,
+        "CumulativeUnknownM5Slots": 50792,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 268.0365398610089
+      },
+      {
+        "At": 1792641901500,
+        "CentralEquityEur": 299.4502287748403,
+        "AdverseEquityEur": 298.47367456187965,
+        "UsedMarginEur": 30.79,
+        "ClosedModelRoundTrips": 7,
+        "ForecastCount": 125,
+        "CumulativeUnknownM5Slots": 50792,
+        "AdverseUsedMarginEur": 30.79,
+        "AdverseFreeMarginEur": 267.6836745618797
+      }
+    ],
+    "UnscoredM5ClockSlots": 51704,
+    "ContinuousHistoricalEquityObserved": false,
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "IndependentConfirmation": false,
+    "BrokerNetCertified": false,
+    "OrdersEnabled": false,
+    "Verdict": "EXPLORATORY_ONLY_NOT_BROKER_QUALIFIED",
+    "ForecastsGenerated": 128,
+    "ObservedSymbols": [
+      "AUDJPY",
+      "EURUSD",
+      "NZDJPY",
+      "USDJPY"
+    ],
+    "ActuallyScoredTimeframes": [
+      "M5",
+      "M15_AGGREGATED_FROM_COMPLETED_M5"
+    ],
+    "CompleteSampledSnapshotCalendar": false,
+    "BenchmarkContract": "CASH_ZERO_AND_MATCHED_SAME_CLOCK_ALWAYS_LONG_UNFUNDED_DESCRIPTIVE",
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 116,
+      "SINGLE_POSITION_PER_SYMBOL": 4
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 116,
+      "SYMBOL_OCCUPIED": 4
+    },
+    "SignalsByMechanism": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": 44,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": 84
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": -0.07555435021998248,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": -0.7109382340076263
+    },
+    "MaximumObservedMarginEur": 30.79,
+    "ResearchMode": "JYP1_JOINT",
+    "ExitReasonCounts": {
+      "COMPLETED_BAR_ATR_CHANDELIER": 3,
+      "CLOSED_M15_PREDICTION_REVERSED": 3,
+      "MAXIMUM_EXPOSURE_SAFETY_LIMIT": 1,
+      "ENTRY_VOLATILITY_INVALIDATION": 1
+    },
+    "MatchedShortBenchmarkNetEur": -2.717272275998963,
+    "MatchedOppositeSignalBenchmarkNetEur": -1.143362230790333,
+    "IncrementalVsBestConstantSideEur": -1.5739100452086299,
+    "IncrementalVsOppositeSignalEur": 0.3568696465627243,
+    "UnfinancedModelOpenCancellations": 0,
+    "AdverseFailureKind": "",
+    "AdverseFailureAt": null,
+    "AdverseFailureEventKind": "",
+    "DistinctHistoricalStressDecisions": 96,
+    "DistinctHistoricalStressDecisionsWithExposure": 4
+  },
+  "NzOnly": {
+    "CompletedModelRoundTrips": 3,
+    "ModelIntentCount": 3,
+    "ModelRejectedCount": 81,
+    "ModelClosedGrossEur": -0.31250030833672265,
+    "ModelClosedCentralNetEur": -0.7109382340076263,
+    "ModelClosedAdverseNetEur": -1.1101621102164052,
+    "PercentCentralOfCapital": -0.23697941133587544,
+    "PercentAdverseOfCapital": -0.3700540367388017,
+    "MaximumObservedMarginEur": 25.09,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 1,
+      "2026-W37": 0,
+      "2026-W38": 0,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 0,
+      "2026-W43": 2
+    },
+    "ExitReasonCounts": {
+      "CLOSED_M15_PREDICTION_REVERSED": 3
+    },
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 80,
+      "SINGLE_POSITION_PER_SYMBOL": 1
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 80,
+      "SYMBOL_OCCUPIED": 1
+    },
+    "SignalsByMechanism": {
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": 84
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": -0.7109382340076263
+    },
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "AudOnly": {
+    "CompletedModelRoundTrips": 5,
+    "ModelIntentCount": 5,
+    "ModelRejectedCount": 39,
+    "ModelClosedGrossEur": 0.4909377907224374,
+    "ModelClosedCentralNetEur": -0.07555435021998248,
+    "ModelClosedAdverseNetEur": -0.6446331508860189,
+    "PercentCentralOfCapital": -0.02518478340666083,
+    "PercentAdverseOfCapital": -0.2148777169620063,
+    "MaximumObservedMarginEur": 30.79,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 1,
+      "2026-W37": 0,
+      "2026-W38": 2,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 1,
+      "2026-W43": 1
+    },
+    "ExitReasonCounts": {
+      "COMPLETED_BAR_ATR_CHANDELIER": 3,
+      "MAXIMUM_EXPOSURE_SAFETY_LIMIT": 1,
+      "ENTRY_VOLATILITY_INVALIDATION": 1
+    },
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 36,
+      "SINGLE_POSITION_PER_SYMBOL": 3
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 36,
+      "SYMBOL_OCCUPIED": 3
+    },
+    "SignalsByMechanism": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": 44
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": -0.07555435021998248
+    },
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "FundedLong": {
+    "CompletedModelRoundTrips": 8,
+    "ModelIntentCount": 8,
+    "ModelRejectedCount": 120,
+    "ModelClosedGrossEur": 0.45075989040709297,
+    "ModelClosedCentralNetEur": -0.4932037230134735,
+    "ModelClosedAdverseNetEur": -1.4406748074045328,
+    "PercentCentralOfCapital": -0.16440124100449116,
+    "PercentAdverseOfCapital": -0.48022493580151093,
+    "MaximumObservedMarginEur": 30.79,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 3,
+      "2026-W37": 0,
+      "2026-W38": 2,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 1,
+      "2026-W43": 2
+    },
+    "ExitReasonCounts": {
+      "ENTRY_VOLATILITY_INVALIDATION": 2,
+      "COMPLETED_BAR_ATR_CHANDELIER": 2,
+      "CLOSED_M15_PREDICTION_REVERSED": 2,
+      "MAXIMUM_EXPOSURE_SAFETY_LIMIT": 2
+    },
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 116,
+      "SINGLE_POSITION_PER_SYMBOL": 4
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 116,
+      "SYMBOL_OCCUPIED": 4
+    },
+    "SignalsByMechanism": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": 44,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": 84
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": -0.004494336960117131,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": -0.48870938605335634
+    },
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "FundedShort": {
+    "CompletedModelRoundTrips": 9,
+    "ModelIntentCount": 9,
+    "ModelRejectedCount": 119,
+    "ModelClosedGrossEur": -1.5530313305563366,
+    "ModelClosedCentralNetEur": -2.639455073706576,
+    "ModelClosedAdverseNetEur": -3.7296594689972733,
+    "PercentCentralOfCapital": -0.879818357902192,
+    "PercentAdverseOfCapital": -1.2432198229990912,
+    "MaximumObservedMarginEur": 30.79,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 2,
+      "2026-W37": 0,
+      "2026-W38": 3,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 1,
+      "2026-W43": 3
+    },
+    "ExitReasonCounts": {
+      "COMPLETED_BAR_ATR_CHANDELIER": 3,
+      "CLOSED_M15_PREDICTION_REVERSED": 3,
+      "ENTRY_VOLATILITY_INVALIDATION": 1,
+      "MAXIMUM_EXPOSURE_SAFETY_LIMIT": 2
+    },
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 116,
+      "SINGLE_POSITION_PER_SYMBOL": 3
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 116,
+      "SYMBOL_OCCUPIED": 3
+    },
+    "SignalsByMechanism": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": 44,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": 84
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": -1.9285168396989496,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": -0.7109382340076263
+    },
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "TrueFixed90": {
+    "CompletedModelRoundTrips": 7,
+    "ModelIntentCount": 7,
+    "ModelRejectedCount": 121,
+    "ModelClosedGrossEur": 0.5322345840819788,
+    "ModelClosedCentralNetEur": -0.30596876978175447,
+    "ModelClosedAdverseNetEur": -1.1476379956309442,
+    "PercentCentralOfCapital": -0.10198958992725149,
+    "PercentAdverseOfCapital": -0.38254599854364807,
+    "MaximumObservedMarginEur": 30.79,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 2,
+      "2026-W37": 0,
+      "2026-W38": 2,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 1,
+      "2026-W43": 2
+    },
+    "ExitReasonCounts": {
+      "FROZEN_LEGACY_TIME": 7
+    },
+    "RejectionReasons": {
+      "CONDITIONAL_ESTIMATE_NO_POSITIVE_UNCERTAINTY_ADJUSTED_INCREMENTAL_UTILITY": 113,
+      "SINGLE_POSITION_PER_SYMBOL": 8
+    },
+    "RejectionCategories": {
+      "NO_DEMONSTRATED_EDGE": 113,
+      "SYMBOL_OCCUPIED": 8
+    },
+    "SignalsByMechanism": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": 44,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": 84
+    },
+    "ClosedNetByMechanismEur": {
+      "JYP1_AUDJPY_PACIFIC_ACCEPTANCE": -0.1681048473685963,
+      "JYP1_NZDJPY_YEN_RISK_DELAYED_CATCHUP": -0.13786392241315817
+    },
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "Cash": {
+    "CompletedModelRoundTrips": 0,
+    "ModelIntentCount": 0,
+    "ModelRejectedCount": 0,
+    "ModelClosedGrossEur": 0,
+    "ModelClosedCentralNetEur": 0,
+    "ModelClosedAdverseNetEur": 0,
+    "PercentCentralOfCapital": 0,
+    "PercentAdverseOfCapital": 0,
+    "MaximumObservedMarginEur": 0,
+    "ModelTripsPerObservedIsoWeek": {
+      "2026-W36": 0,
+      "2026-W37": 0,
+      "2026-W38": 0,
+      "2026-W39": 0,
+      "2026-W40": 0,
+      "2026-W41": 0,
+      "2026-W42": 0,
+      "2026-W43": 0
+    },
+    "ExitReasonCounts": {},
+    "RejectionReasons": {},
+    "RejectionCategories": {},
+    "SignalsByMechanism": {},
+    "ClosedNetByMechanismEur": {},
+    "OpenModelPositions": 0,
+    "PendingModelRequests": 0,
+    "AdverseFailureKind": "",
+    "UnfinancedModelOpenCancellations": 0
+  },
+  "NzMarginalAdverseEur": -1.1101621102164052,
+  "AudMarginalAdverseEur": -0.6446331508860189,
+  "AdaptiveVsFixedAdverseEur": -0.60715726547148,
+  "DurationStatistics": {
+    "MeanMinutes": 43.75,
+    "MedianMinutes": 30,
+    "P90Minutes": 65,
+    "MinimumMinutes": 10,
+    "MaximumMinutes": 140
+  },
+  "JointSampledAdverseDrawdown": 0.007690839935281502,
+  "JointMarginEurFiveMinuteClockIntegral": 10377.5,
+  "JointOccupiedFiveMinuteClocks": 70,
+  "JointUnknownAdverseEquityClockCount": 0,
+  "JointRequiredHeldQuoteClocks": 78,
+  "JointMissingHeldQuoteClocks": 0,
+  "FixedRequiredHeldQuoteClocks": 140,
+  "FixedMissingHeldQuoteClocks": 0,
+  "JointFees": {
+    "CommissionsEur": 0.42145850147231584,
+    "FinancingEur": 0,
+    "SpreadEur": 0.36522064946039634,
+    "SlippageEur": 0.17822477509666648
+  },
+  "SharedInitialModelCapitalEur": 300,
+  "IndependentlyConfirmed": false,
+  "HistoricalBrokerFillsCertified": false,
+  "CloudActivated": false,
+  "OrdersSubmitted": 0,
+  "ContinuousDrawdownCertified": false,
+  "Verdict": "EXPOSED_DEVELOPMENT_ONLY_NO_PORTFOLIO_PROMOTION",
+  "OriginalPepperstoneAccountAuthenticated": true,
+  "PostAuthenticationReadOnlyRequests": 3291,
+  "OriginalBarsBySymbol": {
+    "AUDJPY": 11744,
+    "NZDJPY": 11738,
+    "USDJPY": 11730,
+    "EURUSD": 11797
+  },
+  "OriginalBidAskAsOfMarks": 9592,
+  "QuoteWindows": 400,
+  "MissingQuoteInstrumentClocks": 8,
+  "ExpectedClocksPerSymbol": 2400,
+  "ObservedMarginGridBySymbol": {
+    "AUDJPY": [
+      {
+        "VolumeUnits": "1000",
+        "BuyMarginEur": "30.79",
+        "SellMarginEur": "30.79"
+      },
+      {
+        "VolumeUnits": "2000",
+        "BuyMarginEur": "61.58",
+        "SellMarginEur": "61.58"
+      }
+    ],
+    "NZDJPY": [
+      {
+        "VolumeUnits": "1000",
+        "BuyMarginEur": "25.09",
+        "SellMarginEur": "25.08"
+      },
+      {
+        "VolumeUnits": "2000",
+        "BuyMarginEur": "50.17",
+        "SellMarginEur": "50.17"
+      }
+    ]
+  },
+  "CurrentScheduleBySymbol": {
+    "AUDJPY": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ]
+    },
+    "NZDJPY": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          61500,
+          147540
+        ],
+        [
+          147900,
+          233940
+        ],
+        [
+          234300,
+          320340
+        ],
+        [
+          320700,
+          406740
+        ],
+        [
+          407100,
+          492900
+        ]
+      ]
+    },
+    "USDJPY": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ]
+    },
+    "EURUSD": {
+      "TimeZone": "America/New_York",
+      "Intervals": [
+        [
+          61260,
+          147540
+        ],
+        [
+          147660,
+          233940
+        ],
+        [
+          234060,
+          320340
+        ],
+        [
+          320460,
+          406740
+        ],
+        [
+          406860,
+          492900
+        ]
+      ]
+    }
+  },
+  "CurrentContractsBySymbol": {
+    "AUDJPY": {
+      "Symbol": "AUDJPY",
+      "QuoteAsset": "JPY",
+      "ObservedAtUtcMs": 1794507994440,
+      "MinimumUnits": "1000",
+      "VolumeStepUnits": "1000",
+      "MaximumUnits": "10000000",
+      "LotUnits": "100000",
+      "CommissionType": 2,
+      "PreciseRateWire": 300000000,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 0,
+      "LongSwap": "0.35",
+      "ShortSwap": "-1.35",
+      "PipPosition": 2,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 3,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    },
+    "NZDJPY": {
+      "Symbol": "NZDJPY",
+      "QuoteAsset": "JPY",
+      "ObservedAtUtcMs": 1794507994861,
+      "MinimumUnits": "1000",
+      "VolumeStepUnits": "1000",
+      "MaximumUnits": "10000000",
+      "LotUnits": "100000",
+      "CommissionType": 2,
+      "PreciseRateWire": 300000000,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 0,
+      "LongSwap": "-0.28",
+      "ShortSwap": "-0.58",
+      "PipPosition": 2,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 3,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    },
+    "USDJPY": {
+      "Symbol": "USDJPY",
+      "QuoteAsset": "JPY",
+      "ObservedAtUtcMs": 1794507995281,
+      "MinimumUnits": "1000",
+      "VolumeStepUnits": "1000",
+      "MaximumUnits": "10000000",
+      "LotUnits": "100000",
+      "CommissionType": 2,
+      "PreciseRateWire": 300000000,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 0,
+      "LongSwap": "0.31",
+      "ShortSwap": "-1.58",
+      "PipPosition": 2,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 3,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    },
+    "EURUSD": {
+      "Symbol": "EURUSD",
+      "QuoteAsset": "USD",
+      "ObservedAtUtcMs": 1794507995701,
+      "MinimumUnits": "1000",
+      "VolumeStepUnits": "1000",
+      "MaximumUnits": "10000000",
+      "LotUnits": "100000",
+      "CommissionType": 2,
+      "PreciseRateWire": 300000000,
+      "MinimumCommissionType": 1,
+      "PreciseMinimumWire": 0,
+      "MinimumCommissionAsset": "USD",
+      "PnlConversionFeeBps": 0,
+      "SwapCalculationType": 0,
+      "LongSwap": "-0.71",
+      "ShortSwap": "0.14",
+      "PipPosition": 4,
+      "SwapPeriodHours": 24,
+      "SwapTimeUtcMinute": 1320,
+      "TripleSwapWeekday": 3,
+      "ChargeSwapAtWeekends": false,
+      "SkipSwapPeriods": 0,
+      "OriginalBrokerAuthenticated": true,
+      "HistoricalTariffContinuityCertified": false
+    }
+  },
+  "InitialModelCapitalEur": 300,
+  "IndependentConfirmation": false,
+  "SourceCiphertextSha256": "5de163af955e02b7f48017475b74d732253ee903f40a3b6ec15acef4f75aa5c1",
+  "ProtocolSha256": "354e3edc8a0eb6ce5f337d90a79c0419516b1ad06ef4a0f50248a8a221488a59",
+  "BrokerRequestsAfterAuthentication": 3291,
+  "OriginalSourceEncrypted": true
+}

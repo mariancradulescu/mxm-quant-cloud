@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14608253229,
+  "name": "integrated-full-session-source-public",
+  "digest": "sha256:0c63129976d2161f4d605fdaa80635fe45f3111a9888532b3e1c464a005ea564",
+  "size_in_bytes": 11118,
+  "workflow_run_id": 44687919474,
+  "workflow_path": ".github/workflows/integrated-economic-source.yml",
+  "head_sha": "159ee857927b5ac0108ee87e15514a31d413d1d9",
+  "head_branch": "main",
+  "expires_at": "2027-02-18T06:27:25Z",
+  "downloaded_at": "2026-12-31T13:30:47Z",
+  "files": [
+    {
+      "sha256": "1f4621b9e76cb38d0ac69f0d88ea02b4face3d124b5528a56ba853d1ac9877ee",
+      "path": "source.json"
+    }
+  ],
+  "decrypted": false
+}

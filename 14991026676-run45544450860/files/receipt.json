@@ -1,0 +1,75 @@
+{
+  "ArchiveRun": "44687919474",
+  "SupplementaryRun": "44733062339",
+  "HxcRun": "43817213663",
+  "PrecedingContractRuns": [
+    41724643418,
+    41735441128
+  ],
+  "ExposedDevelopment": true,
+  "InputSha256": "d20de07ffb92904aa06046c6e2fa224a2a01a563089e83203ab8ee4a3d704fd0",
+  "ProtocolSha256": "4d2e955fb097641653b0114506bcd1d4b8f5aa95e62a3e6a11b9c854de92a829",
+  "ResultSha256": "6ef19205703d33b69f5e79ab103ebf4638c25a45c251421f300c6f533af9b50a",
+  "CalibrationSha256": null,
+  "EvidenceOnly": true,
+  "OriginalSupplementaryHash": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "MarketSources": [
+    {
+      "Symbol": "EURUSD",
+      "Class": "Forex (Spot)",
+      "Category": "FX Majors",
+      "ArchivedWarmupM5": 69894,
+      "RawQuoteMarks": 42759,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Class": "Forex (Spot)",
+      "Category": "FX Majors",
+      "ArchivedWarmupM5": 69825,
+      "RawQuoteMarks": 42704,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Class": "Metals (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 66425,
+      "RawQuoteMarks": 41211,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Class": "Energies (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 0,
+      "RawQuoteMarks": 38270,
+      "PrecedingTerms": false,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "US500",
+      "Class": "Indices (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 66365,
+      "RawQuoteMarks": 41236,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Class": "US Equities",
+      "Category": "US Equities",
+      "ArchivedWarmupM5": 0,
+      "RawQuoteMarks": 11627,
+      "PrecedingTerms": false,
+      "MissingTimeframes": []
+    }
+  ],
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14891844333,
+  "name": "cpe1-bdp1-authentic-contract-source-only-preflight-main",
+  "digest": "sha256:5c87781b0502feeea6709e0392ecb58c1966faed0e04cb5faf76581fc95c63a3",
+  "size_in_bytes": 793,
+  "workflow_run_id": 45332935228,
+  "workflow_path": ".github/workflows/cpe1-bdp1-source-only-preflight.yml",
+  "head_sha": "2aad3af4b77df07add399ccda618a276a4a36db5",
+  "head_branch": "main",
+  "expires_at": "2027-02-22T05:23:06Z",
+  "downloaded_at": "2026-12-31T13:30:53Z",
+  "files": [
+    {
+      "sha256": "795f6792ab59cef25cf738faa2b1faff134fefdc8ce726c90c9a50ec1dc48d97",
+      "path": "cpe1-bdp1-contract-source-only.json"
+    }
+  ],
+  "decrypted": false
+}

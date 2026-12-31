@@ -1,0 +1,1384 @@
+{
+  "AuthenticMarkets": 57,
+  "BrokerOrders": 0,
+  "Cloud": false,
+  "FULL": [
+    {
+      "Accepted": 28,
+      "Completed": 28,
+      "CostMultiplier": 1,
+      "Evaluated": 1953768,
+      "Financed": 28,
+      "HARD21Certified": false,
+      "NET_EUR": -4.921858636451102,
+      "OpenUnresolved": 0,
+      "Proposed": 326,
+      "Rejected": 1953918,
+      "SampledDDPercent": 12.587874408690979,
+      "Weekly": [
+        {
+          "Completed": 2,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": -3.1976680646143008,
+          "Week": "2025-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W46"
+        },
+        {
+          "Completed": 15,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 20.70112759425536,
+          "Week": "2025-W47"
+        },
+        {
+          "Completed": 4,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15653,
+          "HARD21Mathematical": false,
+          "NET_EUR": -0.31282660467179585,
+          "Week": "2025-W48"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W49"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W50"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W51"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 11541,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W52"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 12347,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W01"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16391,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W02"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W03"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16199,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W04"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16383,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W05"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16453,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W06"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W07"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16267,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W08"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W09"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16562,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W10"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16390,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W11"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W12"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W13"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14948,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W14"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15605,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W15"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16330,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W16"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16327,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W17"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16093,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W18"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16090,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W19"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16320,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W20"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W21"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15907,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W22"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16319,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W23"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16250,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W24"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16135,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W25"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W26"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16126,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W27"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W28"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W29"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W30"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16334,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W31"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16331,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16335,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W33"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W34"
+        },
+        {
+          "Completed": 2,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30676,
+          "HARD21Mathematical": false,
+          "NET_EUR": -6.28469827814623,
+          "Week": "2026-W35"
+        },
+        {
+          "Completed": 4,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30335,
+          "HARD21Mathematical": false,
+          "NET_EUR": -5.242804072026289,
+          "Week": "2026-W36"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30008,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W37"
+        },
+        {
+          "Completed": 1,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30659,
+          "HARD21Mathematical": false,
+          "NET_EUR": -10.584989211247848,
+          "Week": "2026-W38"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30538,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30652,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W40"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30535,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W41"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30646,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30607,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W43"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30372,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19881,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19871,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W46"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14749,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W47"
+        }
+      ]
+    },
+    {
+      "Accepted": 4,
+      "Completed": 3,
+      "CostMultiplier": 1.5,
+      "Evaluated": 1957506,
+      "Financed": 3,
+      "HARD21Certified": false,
+      "NET_EUR": 20.440853060669546,
+      "OpenUnresolved": 0,
+      "Proposed": 70,
+      "Rejected": 1957503,
+      "SampledDDPercent": 1.7557054654789335,
+      "Weekly": [
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W46"
+        },
+        {
+          "Completed": 1,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 16.41296894177102,
+          "Week": "2025-W47"
+        },
+        {
+          "Completed": 2,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15653,
+          "HARD21Mathematical": false,
+          "NET_EUR": 4.027884118898528,
+          "Week": "2025-W48"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W49"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W50"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W51"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 11541,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W52"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 12347,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W01"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16391,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W02"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W03"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16199,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W04"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16383,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W05"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16453,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W06"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W07"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16267,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W08"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W09"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16562,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W10"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16390,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W11"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W12"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W13"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14948,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W14"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15605,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W15"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16330,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W16"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16327,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W17"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16093,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W18"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16090,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W19"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16320,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W20"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W21"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15907,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W22"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16319,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W23"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16250,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W24"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16135,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W25"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W26"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16126,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W27"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W28"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W29"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W30"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16334,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W31"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16331,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16335,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W33"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W34"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30676,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W35"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30335,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30008,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W37"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30659,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30538,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30652,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W40"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30535,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W41"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30646,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30607,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W43"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30372,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19881,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19871,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W46"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14749,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W47"
+        }
+      ]
+    },
+    {
+      "Accepted": 0,
+      "Completed": 0,
+      "CostMultiplier": 2,
+      "Evaluated": 1957506,
+      "Financed": 0,
+      "HARD21Certified": false,
+      "NET_EUR": 0,
+      "OpenUnresolved": 0,
+      "Proposed": 3,
+      "Rejected": 1957506,
+      "SampledDDPercent": 0,
+      "Weekly": [
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16384,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W46"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W47"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15653,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W48"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W49"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W50"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16394,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W51"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 11541,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2025-W52"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 12347,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W01"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16391,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W02"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16392,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W03"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16199,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W04"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16383,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W05"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16453,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W06"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W07"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16267,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W08"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16454,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W09"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16562,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W10"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16390,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W11"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W12"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16385,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W13"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14948,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W14"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15605,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W15"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16330,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W16"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16327,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W17"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16093,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W18"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16090,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W19"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16320,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W20"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W21"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 15907,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W22"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16319,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W23"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16250,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W24"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16135,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W25"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W26"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16126,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W27"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W28"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W29"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16329,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W30"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16334,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W31"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16331,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16335,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W33"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 16332,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W34"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30676,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W35"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30335,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30008,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W37"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30659,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30538,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30652,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W40"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30535,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W41"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30646,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30607,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W43"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 30372,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19881,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W45"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 19871,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W46"
+        },
+        {
+          "Completed": 0,
+          "EligibilityOfficial": false,
+          "GenuineDecisionEvents": 14749,
+          "HARD21Mathematical": false,
+          "NET_EUR": 0,
+          "Week": "2026-W47"
+        }
+      ]
+    }
+  ],
+  "FrozenProtocolSha256": "85cd1131d3e1ed12db570af766bb64723fea023f90578ea39d269f3e74d9a926",
+  "HARD21Certified": false,
+  "HistoricalNETCertified": false,
+  "IndependentConfirmation": false,
+  "IntrabarDDCertified": false,
+  "SourceRuns": [
+    "41724643418",
+    "41735441128",
+    "43817213663",
+    "44352570167",
+    "45134137836"
+  ]
+}

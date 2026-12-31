@@ -1,0 +1,25 @@
+{
+  "schema": "MXM_GCR1_A2_SOURCE_ONLY_NO_FINANCIAL_SCORING",
+  "originalRunId": 43723906148,
+  "originalProtocolSha256": "ede728241050fdec886c0733909cebdb6a0504092a94e554c50f262f131a465a",
+  "a1ProtocolSha256": "319b94d66673d1cc72c05d2c8d7535cd76df1b2fb936e76ffac6464fca3ea03d",
+  "a2SourceReuseProtocolSha256": "b7403fa721f5d5a3025b09dd69e851df29820b0165c02affed3371e3fbf3517e",
+  "originalCiphertextSha256": "f0ace5ff7e260025ebc61f5072a5d7ca89410253972935089ebe143621791d6e",
+  "originalPlaintextSha256": "7725285ef363e7af153da615256f7766130de7f5847d7f0ce68336a1d911e0fa",
+  "readOnlyRequestsAfterAuth": 4428,
+  "fixed260Weekdays": true,
+  "fixed780ClockGrid": true,
+  "sourceEncryptedBeforeAllGCR1OutcomeScoring": true,
+  "reusedSourceRequired": "BDP1_41724643418_SEALED_GOLD_AUD_M5",
+  "newBarTargets": [
+    "Copper"
+  ],
+  "newQuoteTargets": [
+    "AUDUSD",
+    "EURUSD"
+  ],
+  "brokerActualFills": null,
+  "conditionalNetEur": null,
+  "ordersSubmitted": 0,
+  "cloudActivated": false
+}\n

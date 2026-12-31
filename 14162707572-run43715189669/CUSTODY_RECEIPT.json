@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14162707572,
+  "name": "tfx1-original-encrypted-source",
+  "digest": "sha256:d4e5148db9cd3e9253940153f66ad763d169a28841a62198d0e6a4e0a9afa714",
+  "size_in_bytes": 7172029,
+  "workflow_run_id": 43715189669,
+  "workflow_path": ".github/workflows/tfx1-tokyo-fixing-eur.yml",
+  "head_sha": "40471334cbaa8629224b22e4733292abc55a0d09",
+  "head_branch": "main",
+  "expires_at": "2027-02-13T12:42:15Z",
+  "downloaded_at": "2026-12-31T13:30:40Z",
+  "files": [
+    {
+      "sha256": "b32399d5d8517fa26210c8668076a0d2921cbaa330aa5f986009cedf9ebb0cd0",
+      "path": "tfx1-original-protected.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,484 @@
+{
+  "SourceRun": "44687919474",
+  "ProtocolSha256": "4d2e955fb097641653b0114506bcd1d4b8f5aa95e62a3e6a11b9c854de92a829",
+  "Markets": [
+    {
+      "Name": "EURUSD",
+      "OfficialClass": "Forex (Spot)",
+      "M5WitnessClocks": 2291,
+      "DailySessionsReady": 2269,
+      "DailySessionGapsPreserved": 2269,
+      "DailyStatuses": {
+        "Ready": 2269,
+        "LatestBarMissing": 22
+      },
+      "Terms": {
+        "ObservedAtUtcMs": 1793747143000,
+        "SwapCalculationType": 0,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "WeekendFlag": true,
+        "SkipPeriods": true,
+        "TripleWeekday": true,
+        "PipPosition": true,
+        "LongRate": true,
+        "ShortRate": true,
+        "AccountType": 0,
+        "MoneyDigits": 2,
+        "PriceDigits": 5
+      },
+      "Rollovers": [
+        {
+          "At": 1793829600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1793916000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794002400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794088800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794175200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794261600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794348000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794434400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794520800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794607200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794693600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794780000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        }
+      ]
+    },
+    {
+      "Name": "GBPUSD",
+      "OfficialClass": "Forex (Spot)",
+      "M5WitnessClocks": 2286,
+      "DailySessionsReady": 2267,
+      "DailySessionGapsPreserved": 2267,
+      "DailyStatuses": {
+        "Ready": 2267,
+        "LatestBarMissing": 19
+      },
+      "Terms": {
+        "ObservedAtUtcMs": 1793747143000,
+        "SwapCalculationType": 0,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "WeekendFlag": true,
+        "SkipPeriods": true,
+        "TripleWeekday": true,
+        "PipPosition": true,
+        "LongRate": true,
+        "ShortRate": true,
+        "AccountType": 0,
+        "MoneyDigits": 2,
+        "PriceDigits": 5
+      },
+      "Rollovers": [
+        {
+          "At": 1793829600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1793916000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794002400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794088800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794175200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794261600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794348000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794434400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794520800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": true,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794607200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794693600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794780000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        }
+      ]
+    },
+    {
+      "Name": "XAUUSD",
+      "OfficialClass": "Metals (Spot)",
+      "M5WitnessClocks": 2200,
+      "DailySessionsReady": 2189,
+      "DailySessionGapsPreserved": 2189,
+      "DailyStatuses": {
+        "Ready": 2189,
+        "LatestBarMissing": 11
+      },
+      "Terms": {
+        "ObservedAtUtcMs": 1793742764000,
+        "SwapCalculationType": 0,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "WeekendFlag": true,
+        "SkipPeriods": true,
+        "TripleWeekday": true,
+        "PipPosition": true,
+        "LongRate": true,
+        "ShortRate": true,
+        "AccountType": 0,
+        "MoneyDigits": 2,
+        "PriceDigits": 2
+      },
+      "Rollovers": [
+        {
+          "At": 1793829600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1793916000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794002400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794088800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794175200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794261600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794348000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794434400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794520800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794607200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794693600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794780000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        }
+      ]
+    },
+    {
+      "Name": "SpotBrent",
+      "OfficialClass": "Energies (Spot)",
+      "M5WitnessClocks": 2047,
+      "DailySessionsReady": 2036,
+      "DailySessionGapsPreserved": 2036,
+      "DailyStatuses": {
+        "Ready": 2036,
+        "LatestBarMissing": 11
+      },
+      "Terms": null,
+      "Rollovers": []
+    },
+    {
+      "Name": "US500",
+      "OfficialClass": "Indices (Spot)",
+      "M5WitnessClocks": 2208,
+      "DailySessionsReady": 2196,
+      "DailySessionGapsPreserved": 2196,
+      "DailyStatuses": {
+        "Ready": 2196,
+        "LatestBarMissing": 12
+      },
+      "Terms": {
+        "ObservedAtUtcMs": 1793747143000,
+        "SwapCalculationType": 1,
+        "SwapPeriodHours": 24,
+        "SwapTimeUtcMinute": 1320,
+        "WeekendFlag": true,
+        "SkipPeriods": true,
+        "TripleWeekday": true,
+        "PipPosition": true,
+        "LongRate": true,
+        "ShortRate": true,
+        "AccountType": 0,
+        "MoneyDigits": 2,
+        "PriceDigits": 1
+      },
+      "Rollovers": [
+        {
+          "At": 1793829600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1793916000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794002400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794088800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794175200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794261600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794348000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794434400000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794520800000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": true,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794607200000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794693600000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        },
+        {
+          "At": 1794780000000,
+          "MarketBidWitness": false,
+          "MarketArchiveCoversClock": false,
+          "ConversionArchiveCoversClock": false,
+          "ConversionWitness": false
+        }
+      ]
+    },
+    {
+      "Name": "AAPL.US",
+      "OfficialClass": "US Equities",
+      "M5WitnessClocks": 616,
+      "DailySessionsReady": 616,
+      "DailySessionGapsPreserved": 616,
+      "DailyStatuses": {
+        "Ready": 616
+      },
+      "Terms": null,
+      "Rollovers": []
+    }
+  ],
+  "EconomicEvaluations": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalTariffContinuityCertified": false
+}

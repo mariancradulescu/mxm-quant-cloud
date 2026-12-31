@@ -1,0 +1,157 @@
+{
+  "brokerFillCertified": false,
+  "candidates": {
+    "AUDUSD": {
+      "asObservedMedianSpreadBpsDiagnostic": 0.14007687521512607,
+      "costAttributedPairs": [
+        1,
+        8
+      ],
+      "currentFeePlusObservedSpreadMedianBpsDiagnostic": 0.9805381265058825,
+      "feeAttributionAddedToPreviouslyAcceptedQuoteDates": [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-09-22",
+        "2026-09-29"
+      ],
+      "individualCurrentMinMarginsEurDiagnostic": {
+        "buy": 30.83,
+        "sell": 30.82
+      },
+      "newlyAcceptedLockedQuoteDates": [
+        "2026-10-06",
+        "2026-10-20"
+      ],
+      "newlyAcceptedQuoteDates": [
+        "2026-10-06",
+        "2026-10-20"
+      ],
+      "observedQuotePairs": [
+        6,
+        8
+      ],
+      "previouslyAcceptedSpreadChangedDates": [],
+      "sourceEconomicLimitations": "Not a fill, not historically certified tariff; no directional forecast or funded NET; joint margin and slippage not assessed."
+    },
+    "Coffee": {
+      "asObservedMedianSpreadBpsDiagnostic": 16.655653197861575,
+      "costAttributedPairs": [
+        4,
+        8
+      ],
+      "currentFeePlusObservedSpreadMedianBpsDiagnostic": 16.655653197861575,
+      "feeAttributionAddedToPreviouslyAcceptedQuoteDates": [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-10-20"
+      ],
+      "individualCurrentMinMarginsEurDiagnostic": {
+        "buy": 238.39,
+        "sell": 237.96
+      },
+      "newlyAcceptedLockedQuoteDates": [],
+      "newlyAcceptedQuoteDates": [],
+      "observedQuotePairs": [
+        8,
+        8
+      ],
+      "previouslyAcceptedSpreadChangedDates": [],
+      "sourceEconomicLimitations": "Not a fill, not historically certified tariff; no directional forecast or funded NET; joint margin and slippage not assessed."
+    },
+    "SpotCrude": {
+      "asObservedMedianSpreadBpsDiagnostic": 2.549185244239321,
+      "costAttributedPairs": [
+        4,
+        8
+      ],
+      "currentFeePlusObservedSpreadMedianBpsDiagnostic": 2.549185244239321,
+      "feeAttributionAddedToPreviouslyAcceptedQuoteDates": [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-10-20"
+      ],
+      "individualCurrentMinMarginsEurDiagnostic": {
+        "buy": 7.82,
+        "sell": 7.82
+      },
+      "newlyAcceptedLockedQuoteDates": [],
+      "newlyAcceptedQuoteDates": [],
+      "observedQuotePairs": [
+        8,
+        8
+      ],
+      "previouslyAcceptedSpreadChangedDates": [],
+      "sourceEconomicLimitations": "Not a fill, not historically certified tariff; no directional forecast or funded NET; joint margin and slippage not assessed."
+    },
+    "US2000": {
+      "asObservedMedianSpreadBpsDiagnostic": 1.0581015635153213,
+      "costAttributedPairs": [
+        4,
+        8
+      ],
+      "currentFeePlusObservedSpreadMedianBpsDiagnostic": 1.0581015635153213,
+      "feeAttributionAddedToPreviouslyAcceptedQuoteDates": [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-10-20"
+      ],
+      "individualCurrentMinMarginsEurDiagnostic": {
+        "buy": 25.46,
+        "sell": 25.46
+      },
+      "newlyAcceptedLockedQuoteDates": [],
+      "newlyAcceptedQuoteDates": [],
+      "observedQuotePairs": [
+        8,
+        8
+      ],
+      "previouslyAcceptedSpreadChangedDates": [],
+      "sourceEconomicLimitations": "Not a fill, not historically certified tariff; no directional forecast or funded NET; joint margin and slippage not assessed."
+    },
+    "XPTUSD": {
+      "asObservedMedianSpreadBpsDiagnostic": 17.832569116749532,
+      "costAttributedPairs": [
+        4,
+        8
+      ],
+      "currentFeePlusObservedSpreadMedianBpsDiagnostic": 17.832569116749532,
+      "feeAttributionAddedToPreviouslyAcceptedQuoteDates": [
+        "2026-09-01",
+        "2026-09-08",
+        "2026-09-15",
+        "2026-10-20"
+      ],
+      "individualCurrentMinMarginsEurDiagnostic": {
+        "buy": 140.52,
+        "sell": 140.26
+      },
+      "newlyAcceptedLockedQuoteDates": [],
+      "newlyAcceptedQuoteDates": [],
+      "observedQuotePairs": [
+        8,
+        8
+      ],
+      "previouslyAcceptedSpreadChangedDates": [],
+      "sourceEconomicLimitations": "Not a fill, not historically certified tariff; no directional forecast or funded NET; joint margin and slippage not assessed."
+    }
+  },
+  "economicPromotion": false,
+  "fundedNetEur": null,
+  "incidentalDiagnosticRunId": 42999359354,
+  "incidentalReceiptSha256": "80e4a278c67cadadee4314019d784619ba412c6ac7a6954e747b3312bffea62b",
+  "independentEconomicConfirmation": false,
+  "interpretation": "Locked quotes explain two AUDUSD quote admissions. Broader fee attribution changes are also affected by intervening cost/FX code fixes and current contract observations; do not infer all deltas come from the BID=ASK condition. Neither historical run has independently confirmed directional advantage.",
+  "kind": "TECHNICAL_IMPACT_DIAGNOSTIC_UNQUALIFIED",
+  "originalEvidenceSuperseded": false,
+  "originalProtocolSha256": "0ae6bc874b6064d7e92495b4f870a75ab71ed94303f6750abb02bb18efb020bd",
+  "originalReceiptSha256": "ce3a2079296dfe5e68688bbd0782ec5bcd492fc5a00b0c1b2df5555851b47068",
+  "originalRunId": 42889124457,
+  "requestsAfterAuth": [
+    121,
+    125
+  ]
+}

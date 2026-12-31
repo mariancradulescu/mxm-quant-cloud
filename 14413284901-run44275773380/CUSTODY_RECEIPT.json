@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14413284901,
+  "name": "ahr1-authentic-pepperstone-h1-native-aggregate-original",
+  "digest": "sha256:979c38b0e49650b873d82546ce5ba7e4cc24bc40b2d6f8dfc2388bdb6981df7a",
+  "size_in_bytes": 5640,
+  "workflow_run_id": 44275773380,
+  "workflow_path": ".github/workflows/ahr1-authentic-h1-native.yml",
+  "head_sha": "a2c31b829f241a8d08d3c85d71cdf8d41f3dad08",
+  "head_branch": "main",
+  "expires_at": "2027-02-16T09:25:27Z",
+  "downloaded_at": "2026-12-31T13:30:45Z",
+  "files": [
+    {
+      "sha256": "16950d830897680c2e24692210d341443a00a4c1e9e2adab6906dbd593287d31",
+      "path": "ahr1-original-authentic-h1-native-public.json"
+    },
+    {
+      "sha256": "a939f0d9680a8c2b8b53b1fbe4097c84de1fceafa397d6a48052a57aa190b6a9",
+      "path": "ahr1-original-source-custody.public.json"
+    }
+  ],
+  "decrypted": false
+}

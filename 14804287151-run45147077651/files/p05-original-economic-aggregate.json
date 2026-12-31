@@ -1,0 +1,196 @@
+{
+  "CASH_EUR": 0,
+  "HARD21": "UNKNOWN",
+  "NET_EUR": null,
+  "allSourceDatesInPreviouslyExposedA": true,
+  "brokerRequests": 0,
+  "cloudActivated": false,
+  "conditionalVariableSpreadOnlyMultipliers": [
+    1,
+    1.5,
+    2
+  ],
+  "costCertification": "INCOMPLETE_FIXED_FEES_FX_SWAP_SLIPPAGE_FILL_ASOF",
+  "currentMinimumMarginUnder210Sample": 48,
+  "eligibleISOWeeks": null,
+  "floatingDDPercent": null,
+  "hindsightBarsAreNotCausalOpportunities": true,
+  "hindsightBarsAreNotIndependentAcrossTimeframes": true,
+  "horizons": {
+    "D1": {
+      "allInNetEUR": null,
+      "authenticClosedBars": 2995,
+      "causallyDetectableFinancedTrades": null,
+      "formingBarsExcludedAsNotClosed": 0,
+      "hindsightCloseOpenBarsExceedSpreadProxy": {
+        "1": 2307,
+        "1.5": 2193,
+        "2": 2095
+      },
+      "hindsightRangeBarsExceedSpreadProxy": {
+        "1": 2615,
+        "1.5": 2593,
+        "2": 2554
+      },
+      "originalCollectorBarsVerified": 2995,
+      "originalPublicBarCountInUncertainFrames": 0,
+      "symbolTimeframesSkippedOnCountMismatch": 0,
+      "symbolsWithBarsAndPartialVariableCost": 39,
+      "verifiedEligibleWeeks": null,
+      "weeksWithAnyBarsNotEligibleCertified": 13,
+      "weeksWithAtLeast21HindsightOpenCloseEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      },
+      "weeksWithAtLeast21HindsightRangeEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      }
+    },
+    "H1": {
+      "allInNetEUR": null,
+      "authenticClosedBars": 49867,
+      "causallyDetectableFinancedTrades": null,
+      "formingBarsExcludedAsNotClosed": 0,
+      "hindsightCloseOpenBarsExceedSpreadProxy": {
+        "1": 28986,
+        "1.5": 25391,
+        "2": 22868
+      },
+      "hindsightRangeBarsExceedSpreadProxy": {
+        "1": 38683,
+        "1.5": 34817,
+        "2": 31904
+      },
+      "originalCollectorBarsVerified": 49867,
+      "originalPublicBarCountInUncertainFrames": 0,
+      "symbolTimeframesSkippedOnCountMismatch": 0,
+      "symbolsWithBarsAndPartialVariableCost": 39,
+      "verifiedEligibleWeeks": null,
+      "weeksWithAnyBarsNotEligibleCertified": 14,
+      "weeksWithAtLeast21HindsightOpenCloseEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      },
+      "weeksWithAtLeast21HindsightRangeEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      }
+    },
+    "H4": {
+      "allInNetEUR": null,
+      "authenticClosedBars": 13707,
+      "causallyDetectableFinancedTrades": null,
+      "formingBarsExcludedAsNotClosed": 27,
+      "hindsightCloseOpenBarsExceedSpreadProxy": {
+        "1": 9614,
+        "1.5": 8690,
+        "2": 7961
+      },
+      "hindsightRangeBarsExceedSpreadProxy": {
+        "1": 12074,
+        "1.5": 11377,
+        "2": 10707
+      },
+      "originalCollectorBarsVerified": 13734,
+      "originalPublicBarCountInUncertainFrames": 0,
+      "symbolTimeframesSkippedOnCountMismatch": 0,
+      "symbolsWithBarsAndPartialVariableCost": 39,
+      "verifiedEligibleWeeks": null,
+      "weeksWithAnyBarsNotEligibleCertified": 13,
+      "weeksWithAtLeast21HindsightOpenCloseEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      },
+      "weeksWithAtLeast21HindsightRangeEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      }
+    },
+    "M15": {
+      "allInNetEUR": null,
+      "authenticClosedBars": 191394,
+      "causallyDetectableFinancedTrades": null,
+      "formingBarsExcludedAsNotClosed": 0,
+      "hindsightCloseOpenBarsExceedSpreadProxy": {
+        "1": 89669,
+        "1.5": 75653,
+        "2": 66328
+      },
+      "hindsightRangeBarsExceedSpreadProxy": {
+        "1": 122008,
+        "1.5": 108567,
+        "2": 99624
+      },
+      "originalCollectorBarsVerified": 191394,
+      "originalPublicBarCountInUncertainFrames": 0,
+      "symbolTimeframesSkippedOnCountMismatch": 0,
+      "symbolsWithBarsAndPartialVariableCost": 40,
+      "verifiedEligibleWeeks": null,
+      "weeksWithAnyBarsNotEligibleCertified": 14,
+      "weeksWithAtLeast21HindsightOpenCloseEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      },
+      "weeksWithAtLeast21HindsightRangeEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      }
+    },
+    "M30": {
+      "allInNetEUR": null,
+      "authenticClosedBars": 97459,
+      "causallyDetectableFinancedTrades": null,
+      "formingBarsExcludedAsNotClosed": 0,
+      "hindsightCloseOpenBarsExceedSpreadProxy": {
+        "1": 50971,
+        "1.5": 43920,
+        "2": 39100
+      },
+      "hindsightRangeBarsExceedSpreadProxy": {
+        "1": 68711,
+        "1.5": 61275,
+        "2": 56320
+      },
+      "originalCollectorBarsVerified": 97459,
+      "originalPublicBarCountInUncertainFrames": 0,
+      "symbolTimeframesSkippedOnCountMismatch": 0,
+      "symbolsWithBarsAndPartialVariableCost": 39,
+      "verifiedEligibleWeeks": null,
+      "weeksWithAnyBarsNotEligibleCertified": 14,
+      "weeksWithAtLeast21HindsightOpenCloseEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      },
+      "weeksWithAtLeast21HindsightRangeEventsNotFinanceableTrades": {
+        "1": 13,
+        "1.5": 13,
+        "2": 13
+      }
+    }
+  },
+  "initialCommonCapitalEur": 300,
+  "maximumFloatingDrawdownPercent": 30,
+  "ordersSubmitted": 0,
+  "originalContractShardsVerified": 27,
+  "originalSealedShardsVerified": 76,
+  "rawReadbackUncertainFrames": 0,
+  "sampledSymbols": 48,
+  "schema": "MXM_P05_ORIGINAL_AUTHENTIC_DECRYPTED_COST_FRONTIER_V32",
+  "sourceRunId": "45134137836",
+  "symbolsWithAllInHistoricalCostEurCertified": 0,
+  "symbolsWithExplicitCommissionWireTerms": 48,
+  "symbolsWithPositiveFixedClockSpreadProxy": 41,
+  "symbolsWithSwapPairWireValues": 48,
+  "verdict": "P05_PARTIAL_MATHEMATICAL_BOUND_NO_EXECUTABLE_NET",
+  "zeroOrInvalidFixedClockSpreadNotPromoted": 1
+}

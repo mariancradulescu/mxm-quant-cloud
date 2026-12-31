@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13861254511,
+  "name": "prr1-original-pepperstone-encrypted-source",
+  "digest": "sha256:2937449114cd05829deed3fd9aa4954c32155dc0a398d776d6c319555f1cc299",
+  "size_in_bytes": 8306709,
+  "workflow_run_id": 43031103899,
+  "workflow_path": ".github/workflows/prr1.yml",
+  "head_sha": "dad2cbe49ecdd18ddbc505ae85923092776e3677",
+  "head_branch": "main",
+  "expires_at": "2027-02-09T13:39:30Z",
+  "downloaded_at": "2026-12-31T13:30:25Z",
+  "files": [
+    {
+      "sha256": "072184ff6c2a67222d9901826f576e8eb2c2070cf2214d9eeffc20afb64367bb",
+      "path": "prr1-native-tape.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

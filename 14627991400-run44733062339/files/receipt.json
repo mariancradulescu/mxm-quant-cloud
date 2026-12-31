@@ -1,0 +1,15 @@
+{
+  "CurrentSourceRun": "44733062339",
+  "SupplementaryNativeTrendbarRequests": 480,
+  "SupplementaryProtocolSha256": "0e1b61646e0aaf0136d92463338ae4f612a334e1a88f9f7fe72f423897fb242b",
+  "SupplementaryCipherSha256": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "Hxc1OriginalRun": "43817213663",
+  "Hxc1OriginalCipherSha256": "445195a645f5427a04bb62b8a2b755715226a3893dda27c26ec7c80786c1077d",
+  "FullSessionOriginalRun": "44687919474",
+  "FullSessionReceiptSha256": "1f4621b9e76cb38d0ac69f0d88ea02b4face3d124b5528a56ba853d1ac9877ee",
+  "NativeCensusSha256": "eae559ddd08a42c58252eea43bbbaf47e6eecbc2efb381b8a9dc57b59a6e28f7",
+  "EconomicEvaluations": 0,
+  "BrokerOrders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}

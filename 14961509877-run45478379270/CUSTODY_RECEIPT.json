@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14961509877,
+  "name": "official-eur-sealed-and-receipt",
+  "digest": "sha256:d87f2a6a679ceb5438eafa2607585c475f1881edbddc877265324135a8b40e65",
+  "size_in_bytes": 2346685,
+  "workflow_run_id": 45478379270,
+  "workflow_path": ".github/workflows/owner-official-eur.yml",
+  "head_sha": "a158b207b6182c2c6f68f6d84872d8aab6596ab8",
+  "head_branch": "main",
+  "expires_at": "2027-02-22T20:12:41Z",
+  "downloaded_at": "2026-12-31T13:30:55Z",
+  "files": [
+    {
+      "sha256": "8eb1c4adade79b7b5a63c7a7ee8db7dca7171c6793c0788b75db4289a104626e",
+      "path": "original.sealed"
+    },
+    {
+      "sha256": "4e1b63cf50a02dbe04df488a1a0c46270143e1cbd6d5156864b8e62d1fa821d7",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

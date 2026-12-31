@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14301350641,
+  "name": "ivp1-original-vix-scope-view-encrypted",
+  "digest": "sha256:383ca75b2be320248ae2e640318305a983274c71b3dc2fd9c19f0f235e99cdbf",
+  "size_in_bytes": 3125679,
+  "workflow_run_id": 44020275250,
+  "workflow_path": ".github/workflows/ivp1-original-source-only.yml",
+  "head_sha": "04a93a71986e8da297f6145579576dbf26a6e790",
+  "head_branch": "main",
+  "expires_at": "2027-02-15T04:53:40Z",
+  "downloaded_at": "2026-12-31T13:30:45Z",
+  "files": [
+    {
+      "sha256": "e40fd328c9633942fe82bc13250c12b4f80397fca0ba3bc39c0b6ec04d6b6700",
+      "path": "ivp1-original-pilot-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

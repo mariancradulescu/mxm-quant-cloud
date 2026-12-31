@@ -1,0 +1,28 @@
+{
+  "brokerOrders": 0,
+  "closedStudyReruns": 0,
+  "cloudActivated": false,
+  "fundedQualification": false,
+  "nativeOriginalCSharpResultSha256": "66aaabbdaefba1900c10d0f0566bd7831c9ff28ababd1753affdb0eb94bb18ac",
+  "netEur": null,
+  "originalSourceProtocolSha256": "fd8c36f2151552ffc3bdefd363fb53f72ee29219db468577de81832c3edca211",
+  "sourceAuthenticM15Counts": {
+    "AUDUSD/M15": 18524,
+    "AUS200/M15": 15677,
+    "EURUSD/M15": 18524,
+    "GBPUSD/M15": 18519,
+    "GER40/M15": 15133,
+    "JPN225/M15": 17555,
+    "NAS100/M15": 17559,
+    "UK100/M15": 14976,
+    "US500/M15": 17559,
+    "USDCAD/M15": 18520,
+    "USDJPY/M15": 18507,
+    "XAUUSD/M15": 17571
+  },
+  "sourceCiphertextSha256": "7a86c18bcc616f85039d31ed556985e6910350dca962912efda7bcf0220cd2a8",
+  "sourceRawProtobufRequestsChecked": 1644,
+  "sourceRunId": "44352570167",
+  "status": "MCE1_XMH2_NEW_SOURCE_RAW_PROTOBUF_INDEPENDENTLY_REBUILT",
+  "unexposedFutureConfirmation": false
+}

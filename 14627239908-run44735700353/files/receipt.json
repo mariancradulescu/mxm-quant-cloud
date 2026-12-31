@@ -1,0 +1,15 @@
+{
+  "ProtocolSha256": "77806dc13f0fdb6514698c698f3b63e8d27d5ac1fb33beb5269ed8fac2e68332",
+  "FullSessionOriginal": "44687919474",
+  "FullSessionOriginalReceiptSha256": "1f4621b9e76cb38d0ac69f0d88ea02b4face3d124b5528a56ba853d1ac9877ee",
+  "SupplementaryOriginal": "44733062339",
+  "SupplementaryCipherSha256": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "ContextSha256": "7fd4fc6b90b1fe50c2616b3b8483d35fccb7746c3d4e89904ef2be894960b460",
+  "EconomicSha256": "d77603ad36b989b4aa2c3a53dfa3c4323401c4553cb9ecc43793f541f17c45c9",
+  "DataExposed": true,
+  "BrokerNetCertified": false,
+  "IndependentConfirmation": false,
+  "ReadOnlyNewRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

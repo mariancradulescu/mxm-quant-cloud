@@ -1,0 +1,74 @@
+{
+  "ArchiveRun": "44687919474",
+  "SupplementaryRun": "44733062339",
+  "HxcRun": "43817213663",
+  "PrecedingContractRuns": [
+    41724643418,
+    41735441128
+  ],
+  "ExposedDevelopment": true,
+  "InputSha256": "c91509d03462d20f239431ea076e3d3550d77adf2aa7dd738355fac3d824bbbf",
+  "ProtocolSha256": "4d2e955fb097641653b0114506bcd1d4b8f5aa95e62a3e6a11b9c854de92a829",
+  "ResultSha256": "8c9340cfca50cca37dc71eb036303338e7ed331030c92e18205c677e39ea1a24",
+  "CalibrationSha256": "44e8a99983d452b17b968615e1535dc775973e7c2b52c6ccebf41f69d26788e1",
+  "OriginalSupplementaryHash": "443b2dd37d31ea2227de39a19bcce17ba1f0c0804a51483bc3e035eedb5d9d53",
+  "MarketSources": [
+    {
+      "Symbol": "EURUSD",
+      "Class": "Forex (Spot)",
+      "Category": "FX Majors",
+      "ArchivedWarmupM5": 69894,
+      "RawQuoteMarks": 42759,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Class": "Forex (Spot)",
+      "Category": "FX Majors",
+      "ArchivedWarmupM5": 69825,
+      "RawQuoteMarks": 42704,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "XAUUSD",
+      "Class": "Metals (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 66425,
+      "RawQuoteMarks": 41211,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Class": "Energies (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 0,
+      "RawQuoteMarks": 38270,
+      "PrecedingTerms": false,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "US500",
+      "Class": "Indices (Spot)",
+      "Category": "Default Group",
+      "ArchivedWarmupM5": 66365,
+      "RawQuoteMarks": 41236,
+      "PrecedingTerms": true,
+      "MissingTimeframes": []
+    },
+    {
+      "Symbol": "AAPL.US",
+      "Class": "US Equities",
+      "Category": "US Equities",
+      "ArchivedWarmupM5": 0,
+      "RawQuoteMarks": 11627,
+      "PrecedingTerms": false,
+      "MissingTimeframes": []
+    }
+  ],
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

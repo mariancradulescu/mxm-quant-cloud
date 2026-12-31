@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13598112461,
+  "name": "sfx1-bound-custody-recipient-public-only",
+  "digest": "sha256:91efc8c21f2354cea34615e4297ef214d32e4c244dedf7e547fb01d70021fb7f",
+  "size_in_bytes": 961,
+  "workflow_run_id": 42432623291,
+  "workflow_path": ".github/workflows/sfx1.yml",
+  "head_sha": "94fb2fbca1b6ecfc0cc4ac9367ab7f5453335a92",
+  "head_branch": "main",
+  "expires_at": "2027-02-06T01:04:21Z",
+  "downloaded_at": "2026-12-31T13:30:22Z",
+  "files": [
+    {
+      "sha256": "c43adba741c6c68ded98b5c45a13b14293cc745a92247dbf24af3522aac7801b",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

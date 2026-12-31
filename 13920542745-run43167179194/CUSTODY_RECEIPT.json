@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13920542745,
+  "name": "wir1-copper-encrypted-source",
+  "digest": "sha256:981b00b172142e2a4171c63fbd250b661c2b67d2445a559d26972d3370a24348",
+  "size_in_bytes": 716415,
+  "workflow_run_id": 43167179194,
+  "workflow_path": ".github/workflows/wir1.yml",
+  "head_sha": "413748feb64f675292d6f0677d51bc4af0e68b3e",
+  "head_branch": "main",
+  "expires_at": "2027-02-10T06:18:09Z",
+  "downloaded_at": "2026-12-31T13:30:26Z",
+  "files": [
+    {
+      "sha256": "07876f9e5f7049bc3ec869456475366ac3b0c5e2baea19c71339c4fa60efaa25",
+      "path": "wir1-copper-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

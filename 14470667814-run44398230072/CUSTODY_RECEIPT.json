@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14470667814,
+  "name": "jfc1-original-jpn225-cost-encrypted-source",
+  "digest": "sha256:92bcfd6333af6cee479f72e259844ac01386cb7c2dfefa2a13ffcf6de0df9d23",
+  "size_in_bytes": 821351,
+  "workflow_run_id": 44398230072,
+  "workflow_path": ".github/workflows/jfc1-original-jpn225-cost-only.yml",
+  "head_sha": "7ce9268773797e13522ea643eb750f6da7afaead",
+  "head_branch": "main",
+  "expires_at": "2027-02-16T21:07:50Z",
+  "downloaded_at": "2026-12-31T13:30:46Z",
+  "files": [
+    {
+      "sha256": "732ddbeaeaba97d564a268f9dd60b46e0f530b44e02889ce4a71825ff50a70d9",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "2ce7f10bae7a0e8cb3c3f6a6e904b7080a706e8a0288b0338c66d6118fdd021c",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

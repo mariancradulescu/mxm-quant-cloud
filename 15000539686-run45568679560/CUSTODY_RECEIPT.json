@@ -1,0 +1,51 @@
+{
+  "artifact_id": 15000539686,
+  "name": "eer1-recovered-economic-ledgers-and-evidence",
+  "digest": "sha256:fec40efb292ebc71ccb26e82ea063b448f80d17b7330812e8f7ec3b1f6b15da8",
+  "size_in_bytes": 2100896,
+  "workflow_run_id": 45568679560,
+  "workflow_path": ".github/workflows/owner-eer1-recovery.yml",
+  "head_sha": "a2878c4e130fc2ac6eca0940bf441efb96d7bc99",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T07:30:32Z",
+  "downloaded_at": "2026-12-31T13:30:59Z",
+  "files": [
+    {
+      "sha256": "7c424ad2a2d3b54f45a7d04edafda92db224520f2db08399b3ca9ae20890cb72",
+      "path": "S0-calibration.json"
+    },
+    {
+      "sha256": "80a0afdea16baef83ad1a5b672c1d2a44e3d4d7ad07d462d370641b046674e71",
+      "path": "S1-calibration.json"
+    },
+    {
+      "sha256": "ec6301d5de68c34994fcee9384cb85e60d6c2fc7f290970a6bc035c15f7ff622",
+      "path": "S2-calibration.json"
+    },
+    {
+      "sha256": "f9c76ebe7c66e7d7e422fc3076d5a504bc7615406f3458b2a2e06639a608ca1e",
+      "path": "defect-proof.json"
+    },
+    {
+      "sha256": "b8239d32b80c5b6a87722ebb6e07de0a2455cea52e4b2dde460a52be38f4a9e2",
+      "path": "economic.json"
+    },
+    {
+      "sha256": "bd4a063bef5876e649876faea5a4b602b8852483774f48c99881131e8b4082b9",
+      "path": "evidence-manifest.json"
+    },
+    {
+      "sha256": "1d85be6523b456e4c3d0326e2a17c919fe84c2cf75f2033028637edc3aae50c0",
+      "path": "readback-progress.json"
+    },
+    {
+      "sha256": "52784d26e88c773c7141c156f5341703b011070362b6bfc9ac3e638a9dbfb367",
+      "path": "receipt.json"
+    },
+    {
+      "sha256": "0fece43b54d788666fa139141adbf3f9cd07d708b3665adc704cafd39cdf0882",
+      "path": "source-census.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,1931 @@
+{
+  "ObservationThrough": 1794268515000,
+  "LedgerEventChainSha256": "52a5bf4e666fccc0172f109f638ae04de28b078b0435ffa247a1056db1065fa7",
+  "Outcomes": [
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/EQUILIBRIUM_REPAIR/1793750715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793751915000,
+      "AvailableAt": 1793751915000,
+      "GrossEur": -1.8936102905842437463818714499,
+      "NetEur": -1.9605031683718006523449339183,
+      "RiskEur": 0.8035283824080852811456529173,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 5,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0,
+        "CostRiskFraction": 0.1525423728813559322033898516,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/EQUILIBRIUM_REPAIR/1793750715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793751915000,
+      "AvailableAt": 1793751915000,
+      "GrossEur": -1.3099327657218062622029887207,
+      "NetEur": -1.3901897633334381647091503166,
+      "RiskEur": 0.5624698676856596968019570439,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 5,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0,
+        "CostRiskFraction": 0.2631578947368421052631579234,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793752515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793753715000,
+      "AvailableAt": 1793753715000,
+      "GrossEur": -0.3477981700465514473754615014,
+      "NetEur": -0.4012962791682664737574084014,
+      "RiskEur": 0.2228700311126563433268256016,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 35,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2475419744417055777767181977,
+        "CostRiskFraction": 0.0786516853932584269662920693,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/EQUILIBRIUM_REPAIR/1793752215000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793754615000,
+      "AvailableAt": 1793754615000,
+      "GrossEur": -0.0044542437808504945888013704,
+      "NetEur": -0.0890890823349804434729438677,
+      "RiskEur": 0.2316547275384012259880964546,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 30,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1141808992981939325917422927,
+        "CostRiskFraction": 0.2702702702702702702702704334,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793751615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793755215000,
+      "AvailableAt": 1793755215000,
+      "GrossEur": 3.2731477363692964511251445344,
+      "NetEur": 3.2375700435826736636129147025,
+      "RiskEur": 3.0654345520811983710423368593,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 20,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2468446571680606738667365733,
+        "CostRiskFraction": 0.0127795527156549520766773163,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793756415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793771415000,
+      "AvailableAt": 1793771415000,
+      "GrossEur": -3.6122924714143063598578296286,
+      "NetEur": -3.6479140159974375628375432634,
+      "RiskEur": 3.2323949915638042802593020157,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 100,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2426688655708659333567878794,
+        "CostRiskFraction": 0.0113960113960113960113960114,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793771715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793776815000,
+      "AvailableAt": 1793776815000,
+      "GrossEur": 0.8902658333778466250022256646,
+      "NetEur": 0.8546552000427327600021366380,
+      "RiskEur": 0.8988964044143823424706301175,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 355,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2479685058786753335512805795,
+        "CostRiskFraction": 0.0408163265306122448979591836,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793754915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793778615000,
+      "AvailableAt": 1793778615000,
+      "GrossEur": 2.2326888779623381809172427680,
+      "NetEur": 2.1526246294178417351253531349,
+      "RiskEur": 2.1257671440007115538557325079,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 75,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1134196069665488625782089515,
+        "CostRiskFraction": 0.0485436893203883495145630703,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793778315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793780415000,
+      "AvailableAt": 1793780415000,
+      "GrossEur": 2.2512401842369406849703353318,
+      "NetEur": 2.2156375964336243026080457010,
+      "RiskEur": 0.6048745774773172033446006049,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 465,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2453905197136533220836630408,
+        "CostRiskFraction": 0.0615384615384615384615384616,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793781915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793783115000,
+      "AvailableAt": 1793783115000,
+      "GrossEur": -0.2355911559969061991589840243,
+      "NetEur": -0.3111417800920668514101466643,
+      "RiskEur": 1.0928282038524415381334849881,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 525,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2222866180908772682710878735,
+        "CostRiskFraction": 0.072727272727272727272727195,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793780415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793785815000,
+      "AvailableAt": 1793785815000,
+      "GrossEur": 3.6951172933265826382782174613,
+      "NetEur": 3.6595873193522885744486192165,
+      "RiskEur": 0.9877290241059272639906032266,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 500,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.110918462502540036565532609,
+        "CostRiskFraction": 0.0220994475138121546961325967,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793785815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793788515000,
+      "AvailableAt": 1793788515000,
+      "GrossEur": 2.7374614488992383102397056340,
+      "NetEur": 2.7019100015109365140028263400,
+      "RiskEur": 1.2165558150479962348929519682,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 590,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.239747443053401859908764063,
+        "CostRiskFraction": 0.0380952380952380952380952381,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793784015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793789415000,
+      "AvailableAt": 1793789415000,
+      "GrossEur": -0.6311531880027793510715488062,
+      "NetEur": -0.7022515523593884820253505274,
+      "RiskEur": 0.8793824780820579326517378488,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 560,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2217787498708758824960791596,
+        "CostRiskFraction": 0.1058823529411764705882353719,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/EQUILIBRIUM_REPAIR/1793789415000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793790615000,
+      "AvailableAt": 1793790615000,
+      "GrossEur": -0.5381652567626468835339222018,
+      "NetEur": -0.6137567488105378466520623828,
+      "RiskEur": 0.4266780447478599429318114756,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 650,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2189547512527495590085906962,
+        "CostRiskFraction": 0.1206896551724137931034482019,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793788515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793794815000,
+      "AvailableAt": 1793794815000,
+      "GrossEur": -0.3375407491628101155632933318,
+      "NetEur": -0.3730713543378427593067978930,
+      "RiskEur": 0.5688888888888888888888888889,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 635,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2385607223562947628324537902,
+        "CostRiskFraction": 0.0198019801980198019801980198,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793754915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793795715000,
+      "AvailableAt": 1793795715000,
+      "GrossEur": 1.6693601378110071214193113002,
+      "NetEur": 1.6160381426176728958688733002,
+      "RiskEur": 2.6060659966201191852708352385,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 75,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1134196069665488625782089515,
+        "CostRiskFraction": 0.0299145299145299145299144971,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793791815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793795715000,
+      "AvailableAt": 1793795715000,
+      "GrossEur": 0.8923973077127990196948977961,
+      "NetEur": 0.8257711303430035309318919932,
+      "RiskEur": 0.7733745799775988052696143947,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 690,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2185878322380856271387850561,
+        "CostRiskFraction": 0.1066666666666666666666665963,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793794815000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793796615000,
+      "AvailableAt": 1793796615000,
+      "GrossEur": -0.4706091280412004972473805718,
+      "NetEur": -0.5061267980820458177943526904,
+      "RiskEur": 1.3319835899621716660450743248,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 740,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2386033126948305572067118717,
+        "CostRiskFraction": 0.0341880341880341880341880341,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/EQUILIBRIUM_REPAIR/1793795715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793797515000,
+      "AvailableAt": 1793797515000,
+      "GrossEur": -0.7365469260258412608263524066,
+      "NetEur": -0.7898109050607146898589665066,
+      "RiskEur": 0.9324630345011322765418941331,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 755,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1100812978554441037392749137,
+        "CostRiskFraction": 0.0652173913043478260869565083,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/EQUILIBRIUM_REPAIR/1793795715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793797515000,
+      "AvailableAt": 1793797515000,
+      "GrossEur": -0.9583984097685645321595910833,
+      "NetEur": -1.0294105075028558228988642775,
+      "RiskEur": 0.9946272368012077616446870819,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 755,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1100812978554441037392749137,
+        "CostRiskFraction": 0.066037735849056603773584894,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793796615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793798415000,
+      "AvailableAt": 1793798415000,
+      "GrossEur": -1.2689004046283807766025413502,
+      "NetEur": -1.3043941222403634556683467026,
+      "RiskEur": 1.5181916650389757977164976828,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 770,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2388938653690289534761407821,
+        "CostRiskFraction": 0.049382716049382716049382716,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793797515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793800215000,
+      "AvailableAt": 1793800215000,
+      "GrossEur": -0.8167287351074630765743279637,
+      "NetEur": -0.8788660585860498330216223907,
+      "RiskEur": 0.8342059956337303207255816878,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 785,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1110287506153076153816161667,
+        "CostRiskFraction": 0.086021505376344086021505285,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793799315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793800215000,
+      "AvailableAt": 1793800215000,
+      "GrossEur": 0.2485696150327061537400128585,
+      "NetEur": 0.2130587243108881885569710151,
+      "RiskEur": 1.5356483454054821758272972589,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 815,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2419807888513138215354175933,
+        "CostRiskFraction": 0.0322580645161290322580645161,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793797515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793800815000,
+      "AvailableAt": 1793800815000,
+      "GrossEur": -0.7815691777536991313924365419,
+      "NetEur": -0.8348371771460888750728307419,
+      "RiskEur": 0.6389662945279636499174668158,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 785,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1110287506153076153816161667,
+        "CostRiskFraction": 0.076923076923076923076922967,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793800515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793803815000,
+      "AvailableAt": 1793803815000,
+      "GrossEur": 3.4217963986703876850880779281,
+      "NetEur": 3.3862452672556304104378121834,
+      "RiskEur": 0.9680800042631046059292679894,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 835,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1101196201806482440097178684,
+        "CostRiskFraction": 0.0317460317460317460317460318,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793801115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793805615000,
+      "AvailableAt": 1793805615000,
+      "GrossEur": 1.8957261610210220901048434467,
+      "NetEur": 1.8423759449042330141770261467,
+      "RiskEur": 0.8083787121016958186389034731,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 845,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2441162332930635906250379582,
+        "CostRiskFraction": 0.0594059405940594059405941312,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793803815000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793805615000,
+      "AvailableAt": 1793805615000,
+      "GrossEur": -1.0858149842467826055999572794,
+      "NetEur": -1.1214154755335623631606116164,
+      "RiskEur": 1.4489404067700184895462949794,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 890,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2384885802971109515264961374,
+        "CostRiskFraction": 0.0357142857142857142857142857,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793800515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793806515000,
+      "AvailableAt": 1793806515000,
+      "GrossEur": 1.6552239669638874776483933426,
+      "NetEur": 1.5929759046769762898693306888,
+      "RiskEur": 0.9680800042631046059292680615,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 835,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1101196201806482440097178684,
+        "CostRiskFraction": 0.074380165289256198347107487,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793806215000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793807415000,
+      "AvailableAt": 1793807415000,
+      "GrossEur": -0.5696230697343242401317253348,
+      "NetEur": -0.6052245115927195051399581683,
+      "RiskEur": 0.4004591932082120831887230691,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 930,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2373183064848477229511576429,
+        "CostRiskFraction": 0.0449438202247191011235955056,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/EQUILIBRIUM_REPAIR/1793806515000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793808315000,
+      "AvailableAt": 1793808315000,
+      "GrossEur": 0.7565676749935114412361255746,
+      "NetEur": 0.6942552088114308821402622729,
+      "RiskEur": 0.2759602973249655049628344285,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 935,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.218135212650988618316956292,
+        "CostRiskFraction": 0.1093749999999999999999999855,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793808315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793809215000,
+      "AvailableAt": 1793809215000,
+      "GrossEur": -0.5658704379593078267663173218,
+      "NetEur": -0.6326850211984044127454195443,
+      "RiskEur": 0.3472407714087290987766441359,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 965,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2173379694733871672852408344,
+        "CostRiskFraction": 0.1066666666666666666666667686,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793805615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793811015000,
+      "AvailableAt": 1793811015000,
+      "GrossEur": 1.7250909350260323800014264318,
+      "NetEur": 1.6671880842444000741415468896,
+      "RiskEur": 0.9433878302969891688397220185,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 920,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1294719496326282114790161688,
+        "CostRiskFraction": 0.0550458715596330275229358718,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793807415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793811015000,
+      "AvailableAt": 1793811015000,
+      "GrossEur": -1.7562941302332215961771628272,
+      "NetEur": -1.7919549247557235575208615648,
+      "RiskEur": 1.8430471713232544473529568888,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 950,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2378123481096649399224259441,
+        "CostRiskFraction": 0.0169491525423728813559322034,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/EQUILIBRIUM_REPAIR/1793811015000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793812815000,
+      "AvailableAt": 1793812815000,
+      "GrossEur": 1.1977434335846058615797934764,
+      "NetEur": 1.1398224531050596387872615015,
+      "RiskEur": 0.3209700427960057061340940594,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 1010,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1295578027178182432079073428,
+        "CostRiskFraction": 0.1363636363636363636363638424,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793809215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793812815000,
+      "AvailableAt": 1793812815000,
+      "GrossEur": -0.3962794259815238724185933807,
+      "NetEur": -0.4630877718933797711678738312,
+      "RiskEur": 0.9267510247727677775797541206,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 980,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2177575888387001473739707962,
+        "CostRiskFraction": 0.0655737704918032786885246422,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/EURUSD/RANGE_TRANSITION/1793813415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793817615000,
+      "AvailableAt": 1793817615000,
+      "GrossEur": -1.3010158617002316877561931920,
+      "NetEur": -1.3544475318458727241467674920,
+      "RiskEur": 0.8098535144082729651318014257,
+      "Context": {
+        "Symbol": "EURUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 1050,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2398930886423047848701695607,
+        "CostRiskFraction": 0.0588235294117647058823529302,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793813115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793817615000,
+      "AvailableAt": 1793817615000,
+      "GrossEur": -1.0960613081447157369452860453,
+      "NetEur": -1.1673125000080287388791440232,
+      "RiskEur": 0.7385852977032666826841791364,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 1045,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1100750239162626525801813085,
+        "CostRiskFraction": 0.0860215053763440860215054157,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793817615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793824215000,
+      "AvailableAt": 1793824215000,
+      "GrossEur": -0.7302585293305666628075768775,
+      "NetEur": -0.8015134987527150025134728306,
+      "RiskEur": 0.7483562888655275020936157361,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 1120,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1111204459486448090721936453,
+        "CostRiskFraction": 0.0608695652173913043478261475,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GBPUSD/RANGE_TRANSITION/1793824515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793826315000,
+      "AvailableAt": 1793826315000,
+      "GrossEur": -0.3116735086422611467804126557,
+      "NetEur": -0.3740060694891084393563809459,
+      "RiskEur": 0.3561697505030897725856143582,
+      "Context": {
+        "Symbol": "GBPUSD",
+        "AssetClass": "Forex (Spot)",
+        "UtcMinute": 1235,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.221010915906121037624953188,
+        "CostRiskFraction": 0.2000000000000000000000000576,
+        "DatedTermsScenario": true
+      }
+    }
+  ]
+}

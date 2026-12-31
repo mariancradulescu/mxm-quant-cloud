@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14448940767,
+  "name": "xmh1-new-m15-earlier-encrypted-source",
+  "digest": "sha256:10e68d0fe67b88e0dff109c8521bc0faa689e1b63acba29ce155d24236385cd8",
+  "size_in_bytes": 1223453,
+  "workflow_run_id": 44350839112,
+  "workflow_path": ".github/workflows/xmh1-m15-source-availability-only.yml",
+  "head_sha": "d9f40eedeb05e78aa9caf59bbde4f95ef527f86f",
+  "head_branch": "main",
+  "expires_at": "2027-02-16T16:45:09Z",
+  "downloaded_at": "2026-12-31T13:30:45Z",
+  "files": [
+    {
+      "sha256": "22da0fe022f2dc3d3342273dd73d0308f9d929730b5265a0b7c72182fa2bccb0",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "b57789e578c9690b3d8b45b49778f00ad6fdf46ee4840c2b9eb40b20545e3b37",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

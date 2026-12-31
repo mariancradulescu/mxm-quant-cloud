@@ -1,0 +1,940 @@
+{
+  "Purpose": "AUTHENTIC_EUR_INTEGRATED_EXPOSED_DEVELOPMENT_DATED_SCENARIO",
+  "ProtocolSha256": "4d2e955fb097641653b0114506bcd1d4b8f5aa95e62a3e6a11b9c854de92a829",
+  "SourceRun": "44687919474",
+  "Start": 1793750400000,
+  "ComparisonStart": 1794268800000,
+  "EndExclusive": 1794787200000,
+  "CommonQuoteClocks": {
+    "FIT": 1143,
+    "COMPARISON": 1139
+  },
+  "CommonDatedMonetaryClocks": {
+    "FIT": 1143,
+    "COMPARISON": 1139
+  },
+  "Terms": {
+    "EURUSD": {
+      "SourceRun": "41735441128",
+      "ObservedAtUtcMs": 1793747143000,
+      "SwapCalculationType": 0,
+      "SwapTimeUtcMinute": 1320,
+      "SwapPeriodHours": 24,
+      "AccountSwapFree": false,
+      "TradingMode": 0
+    },
+    "GBPUSD": {
+      "SourceRun": "41735441128",
+      "ObservedAtUtcMs": 1793747143000,
+      "SwapCalculationType": 0,
+      "SwapTimeUtcMinute": 1320,
+      "SwapPeriodHours": 24,
+      "AccountSwapFree": false,
+      "TradingMode": 0
+    },
+    "XAUUSD": {
+      "SourceRun": "41724643418",
+      "ObservedAtUtcMs": 1793742764000,
+      "SwapCalculationType": 0,
+      "SwapTimeUtcMinute": 1320,
+      "SwapPeriodHours": 24,
+      "AccountSwapFree": false,
+      "TradingMode": 0
+    },
+    "US500": {
+      "SourceRun": "41735441128",
+      "ObservedAtUtcMs": 1793747143000,
+      "SwapCalculationType": 1,
+      "SwapTimeUtcMinute": 1320,
+      "SwapPeriodHours": 24,
+      "AccountSwapFree": false,
+      "TradingMode": 0
+    }
+  },
+  "MarketEvidence": [
+    {
+      "Name": "EURUSD",
+      "OfficialAssetClass": "Forex (Spot)",
+      "Counts": {
+        "MARKET_QUOTE": 2291,
+        "M1_Ready": 2236,
+        "M5_Ready": 2261,
+        "M15_Ready": 2245,
+        "M30_Ready": 2222,
+        "H1_Ready": 2198,
+        "H4_Ready": 1982,
+        "D1_MissingInterval": 1982,
+        "QUOTED_WITH_DATED_SCENARIO": 2291,
+        "NO_MATCHED_MARKET_QUOTE": 1165,
+        "M1_MissingInterval": 42,
+        "M1_LatestBarMissing": 2,
+        "M1_CloseUnobserved": 11,
+        "M5_CloseUnobserved": 11,
+        "M15_CloseUnobserved": 2,
+        "M5_MissingInterval": 19,
+        "M15_LatestBarMissing": 4,
+        "M30_LatestBarMissing": 10,
+        "H1_LatestBarMissing": 21,
+        "H4_LatestBarMissing": 69,
+        "D1_LatestBarMissing": 309,
+        "M15_MissingInterval": 40,
+        "M30_MissingInterval": 58,
+        "H1_MissingInterval": 72,
+        "H4_MissingInterval": 240,
+        "M30_CloseUnobserved": 1
+      }
+    },
+    {
+      "Name": "GBPUSD",
+      "OfficialAssetClass": "Forex (Spot)",
+      "Counts": {
+        "MARKET_QUOTE": 2286,
+        "M1_Ready": 2249,
+        "M5_Ready": 2232,
+        "M15_Ready": 2243,
+        "M30_Ready": 2220,
+        "H1_Ready": 2196,
+        "H4_Ready": 1980,
+        "D1_MissingInterval": 1980,
+        "QUOTED_WITH_DATED_SCENARIO": 2282,
+        "NO_MATCHED_MARKET_QUOTE": 1170,
+        "M1_MissingInterval": 31,
+        "NO_MATCHED_EUR_CONVERSION": 4,
+        "M1_CloseUnobserved": 6,
+        "M5_CloseUnobserved": 6,
+        "M5_MissingInterval": 48,
+        "M15_LatestBarMissing": 3,
+        "M30_LatestBarMissing": 7,
+        "H1_LatestBarMissing": 18,
+        "H4_LatestBarMissing": 66,
+        "D1_LatestBarMissing": 306,
+        "M15_MissingInterval": 38,
+        "M30_MissingInterval": 59,
+        "M15_CloseUnobserved": 2,
+        "H1_MissingInterval": 72,
+        "H4_MissingInterval": 240
+      }
+    },
+    {
+      "Name": "XAUUSD",
+      "OfficialAssetClass": "Metals (Spot)",
+      "Counts": {
+        "MARKET_QUOTE": 2200,
+        "M1_Ready": 2174,
+        "M5_Ready": 2110,
+        "M15_MissingInterval": 168,
+        "M30_MissingInterval": 336,
+        "H1_MissingInterval": 480,
+        "H4_Ready": 1914,
+        "D1_MissingInterval": 1914,
+        "QUOTED_WITH_DATED_SCENARIO": 2200,
+        "M15_Ready": 2016,
+        "M30_Ready": 1824,
+        "H1_Ready": 1632,
+        "NO_MATCHED_MARKET_QUOTE": 1256,
+        "M1_MissingInterval": 24,
+        "M5_MissingInterval": 88,
+        "M15_LatestBarMissing": 16,
+        "M30_LatestBarMissing": 40,
+        "H1_LatestBarMissing": 88,
+        "M1_CloseUnobserved": 2,
+        "M5_CloseUnobserved": 2,
+        "H4_LatestBarMissing": 46,
+        "D1_LatestBarMissing": 286,
+        "H4_MissingInterval": 240
+      }
+    },
+    {
+      "Name": "SpotBrent",
+      "OfficialAssetClass": "Energies (Spot)",
+      "Counts": {
+        "NO_MATCHED_MARKET_QUOTE": 1409,
+        "MARKET_QUOTE": 2047,
+        "M1_LatestBarMissing": 10,
+        "M5_LatestBarMissing": 9,
+        "M15_LatestBarMissing": 27,
+        "M30_LatestBarMissing": 54,
+        "H1_LatestBarMissing": 107,
+        "H4_Ready": 1761,
+        "D1_MissingInterval": 1761,
+        "NO_PRECEDING_AUTHENTIC_TERMS": 2047,
+        "M1_MissingInterval": 19,
+        "M5_MissingInterval": 97,
+        "M1_Ready": 2001,
+        "M15_MissingInterval": 176,
+        "M30_MissingInterval": 339,
+        "M5_Ready": 1924,
+        "H1_MissingInterval": 477,
+        "M15_Ready": 1841,
+        "M1_CloseUnobserved": 17,
+        "M5_CloseUnobserved": 17,
+        "M30_Ready": 1654,
+        "H1_Ready": 1463,
+        "H4_LatestBarMissing": 47,
+        "D1_LatestBarMissing": 286,
+        "H4_MissingInterval": 239,
+        "M15_CloseUnobserved": 3
+      }
+    },
+    {
+      "Name": "US500",
+      "OfficialAssetClass": "Indices (Spot)",
+      "Counts": {
+        "MARKET_QUOTE": 2208,
+        "M1_Ready": 2182,
+        "M5_Ready": 2110,
+        "M15_MissingInterval": 168,
+        "M30_MissingInterval": 336,
+        "H1_MissingInterval": 480,
+        "H4_Ready": 1920,
+        "D1_MissingInterval": 1920,
+        "QUOTED_WITH_DATED_SCENARIO": 2200,
+        "M15_Ready": 2016,
+        "M30_Ready": 1824,
+        "H1_Ready": 1632,
+        "QUOTED_WITHOUT_FUNDING_BOUND": 8,
+        "NO_MATCHED_MARKET_QUOTE": 1248,
+        "M1_LatestBarMissing": 8,
+        "M5_LatestBarMissing": 8,
+        "M15_LatestBarMissing": 24,
+        "M30_LatestBarMissing": 48,
+        "H1_LatestBarMissing": 96,
+        "M1_MissingInterval": 16,
+        "M5_MissingInterval": 88,
+        "M1_CloseUnobserved": 2,
+        "M5_CloseUnobserved": 2,
+        "H4_LatestBarMissing": 48,
+        "D1_LatestBarMissing": 288,
+        "H4_MissingInterval": 240
+      }
+    },
+    {
+      "Name": "AAPL.US",
+      "OfficialAssetClass": "US Equities",
+      "Counts": {
+        "NO_MATCHED_MARKET_QUOTE": 2840,
+        "MARKET_QUOTE": 616,
+        "M1_MissingInterval": 24,
+        "M5_MissingInterval": 88,
+        "M15_LatestBarMissing": 16,
+        "M30_LatestBarMissing": 40,
+        "H1_LatestBarMissing": 40,
+        "H4_LatestBarMissing": 328,
+        "D1_MissingInterval": 539,
+        "NO_PRECEDING_AUTHENTIC_TERMS": 616,
+        "M15_MissingInterval": 168,
+        "M1_Ready": 591,
+        "M30_MissingInterval": 336,
+        "H1_MissingInterval": 480,
+        "M5_Ready": 527,
+        "M15_Ready": 432,
+        "H4_MissingInterval": 288,
+        "M30_Ready": 240,
+        "H1_Ready": 96,
+        "D1_LatestBarMissing": 77,
+        "M1_CloseUnobserved": 1,
+        "M5_CloseUnobserved": 1
+      }
+    }
+  ],
+  "FirstCheckpointSha256": "b2209d6641e15d3cf7dbc13f6b892798467d06f55c9d4d10e40f8ef91a178600",
+  "LedgerEventChainSha256": "52a5bf4e666fccc0172f109f638ae04de28b078b0435ffa247a1056db1065fa7",
+  "ObservationThrough": 1794268515000,
+  "CalibrationEpisodes": 39,
+  "RankCapitalBeforeComparison": 300,
+  "CalibrationCells": [
+    {
+      "Key": {
+        "Family": "EQUILIBRIUM_REPAIR",
+        "Side": -1
+      },
+      "Episodes": 6,
+      "Days": 1,
+      "GrossEur": -5.9887576201280889017595623103,
+      "NetEur": -6.3804189021373521364454705031
+    },
+    {
+      "Key": {
+        "Family": "RANGE_TRANSITION",
+        "Side": 1
+      },
+      "Episodes": 19,
+      "Days": 1,
+      "GrossEur": 11.613894804513120699965765357,
+      "NetEur": 10.595612687053501322260660898
+    },
+    {
+      "Key": {
+        "Family": "RANGE_TRANSITION",
+        "Side": -1
+      },
+      "Episodes": 9,
+      "Days": 1,
+      "GrossEur": 0.7851638377922391310161036913,
+      "NetEur": 0.3312456437686636920927202350
+    },
+    {
+      "Key": {
+        "Family": "EQUILIBRIUM_REPAIR",
+        "Side": 1
+      },
+      "Episodes": 5,
+      "Days": 1,
+      "GrossEur": 0.3759136540399456819028909426,
+      "NetEur": 0.1089696034311873513411505329
+    }
+  ],
+  "CalibrationBook": {
+    "Policy": "EUR_FIRST",
+    "InitialCapitalEur": 300,
+    "Summary": {
+      "CashEur": 299.99582463377960464798075013,
+      "LiquidationEquityEur": 299.99582463377960464798075013,
+      "UsedMarginEur": 0,
+      "FreeMarginEur": 299.99582463377960464798075013,
+      "ObservedPeakEur": 310.21565364351133307422880851,
+      "MaximumSampledDrawdown": 0.0378836623824660678755799624,
+      "OpenPositions": 0,
+      "PendingIntents": 0,
+      "CompleteRoundTrips": 42,
+      "ClosedNetEur": -0.0041753662203953520192498762,
+      "HistoryEvidenceIncomplete": true,
+      "EventChainHash": "52a5bf4e666fccc0172f109f638ae04de28b078b0435ffa247a1056db1065fa7",
+      "GlobalDrawdownCertified": false,
+      "BrokerStateReconciled": false,
+      "OrdersEnabled": false
+    },
+    "ConditionalGrossClosedEur": 2.6876722381782887823493043581,
+    "ConditionalNetReconciledClosedEur": 4.6554090321160002292490611633,
+    "WholeFlatConditionalNetEur": null,
+    "CertifiedBrokerNetEur": null,
+    "CompleteEpisodes": 42,
+    "ReconciledEpisodes": 39,
+    "UnresolvedClose": 3,
+    "UnusableForFit": 3,
+    "FinalFunding": {
+      "PostedFinancingEur": 0,
+      "OutstandingHeldWindows": 0,
+      "OutstandingClosedWindows": 3,
+      "OutstandingDebitCeilingEur": null,
+      "DemonstrableEquityEur": null,
+      "HeldMarginEur": 0,
+      "PendingOpenMarginEur": 0,
+      "DemonstrableFreeMarginEur": null,
+      "ReconciledClosedModelNetEur": null,
+      "MaximumSampledFundingAdjustedDrawdown": 0.0378836623824660678755799624
+    },
+    "CalibrationChain": null,
+    "SampledHeldPeak": 3,
+    "HeldAndPendingPeakEur": 107.18000,
+    "ClocksWithUnknownEquity": 1464,
+    "ModelActions": {
+      "MARK": 2484,
+      "REQUEST_OPEN": 48,
+      "OPEN_FILL": 42,
+      "MODEL_OPEN_INTENT_EXPIRED": 6,
+      "REQUEST_CLOSE": 42,
+      "CLOSE_FILL": 42
+    },
+    "Reductions": 0,
+    "Weekly": [
+      {
+        "Week": "2026-W45",
+        "Closes": 42,
+        "Reconciled": 39
+      },
+      {
+        "Week": "2026-W46",
+        "Closes": 0,
+        "Reconciled": 0
+      }
+    ],
+    "Contributions": [
+      {
+        "Key": {
+          "Symbol": "EURUSD",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": -1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 2,
+        "Reconciled": 2,
+        "ConditionalGrossEur": -2.6301572166100850072082238565,
+        "ReconciledNetEur": -2.7503140734325153422039004249
+      },
+      {
+        "Key": {
+          "Symbol": "GBPUSD",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": -1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 3,
+        "Reconciled": 3,
+        "ConditionalGrossEur": -2.2727854192712212889513811744,
+        "ReconciledNetEur": -2.5086893531712744310809584618
+      },
+      {
+        "Key": {
+          "Symbol": "EURUSD",
+          "Family": "RANGE_TRANSITION",
+          "Side": 1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 4,
+        "Reconciled": 4,
+        "ConditionalGrossEur": -0.7610230716894751451047799351,
+        "ReconciledNetEur": -0.9745428455425551771081333351
+      },
+      {
+        "Key": {
+          "Symbol": "US500",
+          "Family": "RANGE_TRANSITION",
+          "Side": -1,
+          "AssetClass": "Indices (Spot)"
+        },
+        "Episodes": 4,
+        "Reconciled": 4,
+        "ConditionalGrossEur": -3.3643392699066122815123892716,
+        "ReconciledNetEur": -3.5066930194108509124138368283
+      },
+      {
+        "Key": {
+          "Symbol": "US500",
+          "Family": "RANGE_TRANSITION",
+          "Side": 1,
+          "AssetClass": "Indices (Spot)"
+        },
+        "Episodes": 8,
+        "Reconciled": 7,
+        "ConditionalGrossEur": 9.662811617099890844098853787,
+        "ReconciledNetEur": 12.658022754568257990749613201
+      },
+      {
+        "Key": {
+          "Symbol": "GBPUSD",
+          "Family": "RANGE_TRANSITION",
+          "Side": 1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 8,
+        "Reconciled": 8,
+        "ConditionalGrossEur": -0.5319921481782961366847362529,
+        "ReconciledNetEur": -1.0878672219722014913808189677
+      },
+      {
+        "Key": {
+          "Symbol": "GBPUSD",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": 1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 2,
+        "Reconciled": 2,
+        "ConditionalGrossEur": 0.2184024182308645577022033728,
+        "ReconciledNetEur": 0.0804984600008930354881998901
+      },
+      {
+        "Key": {
+          "Symbol": "US500",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": 1,
+          "AssetClass": "Indices (Spot)"
+        },
+        "Episodes": 2,
+        "Reconciled": 2,
+        "ConditionalGrossEur": -1.0402321977755247373791059066,
+        "ReconciledNetEur": -1.1113513096747653229343108587
+      },
+      {
+        "Key": {
+          "Symbol": "EURUSD",
+          "Family": "RANGE_TRANSITION",
+          "Side": -1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 3,
+        "Reconciled": 2,
+        "ConditionalGrossEur": 2.6995846917902493622481640318,
+        "ReconciledNetEur": 3.5095640291486330883185730363
+      },
+      {
+        "Key": {
+          "Symbol": "US500",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": -1,
+          "AssetClass": "Indices (Spot)"
+        },
+        "Episodes": 1,
+        "Reconciled": 1,
+        "ConditionalGrossEur": -1.0858149842467826055999572794,
+        "ReconciledNetEur": -1.1214154755335623631606116164
+      },
+      {
+        "Key": {
+          "Symbol": "GBPUSD",
+          "Family": "RANGE_TRANSITION",
+          "Side": -1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 4,
+        "Reconciled": 3,
+        "ConditionalGrossEur": 0.5954743851506753591608633654,
+        "ReconciledNetEur": 0.3283746340308815161879840270
+      },
+      {
+        "Key": {
+          "Symbol": "EURUSD",
+          "Family": "EQUILIBRIUM_REPAIR",
+          "Side": 1,
+          "AssetClass": "Forex (Spot)"
+        },
+        "Episodes": 1,
+        "Reconciled": 1,
+        "ConditionalGrossEur": 1.1977434335846058615797934764,
+        "ReconciledNetEur": 1.1398224531050596387872615015
+      }
+    ],
+    "Candidates": {
+      "SHORT_PENDING": 21,
+      "WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 81,
+      "WAIT_SYMBOL_HELD_OR_PENDING": 237,
+      "LONG_PENDING": 27,
+      "WAIT_PRICE_GEOMETRY": 60,
+      "WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 1163,
+      "WAIT_FUNDING_CEILING": 1
+    },
+    "PayoffCohorts": {},
+    "PositiveGrossBounds": 0,
+    "PositiveNetBounds": 0,
+    "RecurrentConditionalPositiveWeeks": 1,
+    "IndependentReplayExact": true
+  },
+  "Books": [
+    {
+      "Policy": "EUR_FIRST",
+      "InitialCapitalEur": 300,
+      "Summary": {
+        "CashEur": 310.00800214243652364551068365,
+        "LiquidationEquityEur": 310.00800214243652364551068365,
+        "UsedMarginEur": 0,
+        "FreeMarginEur": 310.00800214243652364551068365,
+        "ObservedPeakEur": 314.97882807485404827078268632,
+        "MaximumSampledDrawdown": 0.024286910526733825612205951,
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "CompleteRoundTrips": 42,
+        "ClosedNetEur": 10.008002142436523645510683650,
+        "HistoryEvidenceIncomplete": true,
+        "EventChainHash": "53de046e96f29bdd8aa349ad2814f06b43f6875965cec29e3753d9f09a4aa208",
+        "GlobalDrawdownCertified": false,
+        "BrokerStateReconciled": false,
+        "OrdersEnabled": false
+      },
+      "ConditionalGrossClosedEur": 12.763398453822029354357146833,
+      "ConditionalNetReconciledClosedEur": 13.545192567065241578316464613,
+      "WholeFlatConditionalNetEur": null,
+      "CertifiedBrokerNetEur": null,
+      "CompleteEpisodes": 42,
+      "ReconciledEpisodes": 39,
+      "UnresolvedClose": 3,
+      "UnusableForFit": 3,
+      "FinalFunding": {
+        "PostedFinancingEur": 0,
+        "OutstandingHeldWindows": 0,
+        "OutstandingClosedWindows": 3,
+        "OutstandingDebitCeilingEur": null,
+        "DemonstrableEquityEur": null,
+        "HeldMarginEur": 0,
+        "PendingOpenMarginEur": 0,
+        "DemonstrableFreeMarginEur": null,
+        "ReconciledClosedModelNetEur": null,
+        "MaximumSampledFundingAdjustedDrawdown": 0.024286910526733825612205951
+      },
+      "CalibrationChain": null,
+      "SampledHeldPeak": 3,
+      "HeldAndPendingPeakEur": 107.18000,
+      "ClocksWithUnknownEquity": 1464,
+      "ModelActions": {
+        "MARK": 2522,
+        "REQUEST_OPEN": 45,
+        "OPEN_FILL": 42,
+        "REQUEST_CLOSE": 42,
+        "CLOSE_FILL": 42,
+        "MODEL_OPEN_INTENT_EXPIRED": 3
+      },
+      "Reductions": 0,
+      "Weekly": [
+        {
+          "Week": "2026-W46",
+          "Closes": 42,
+          "Reconciled": 39
+        }
+      ],
+      "Contributions": [
+        {
+          "Key": {
+            "Symbol": "US500",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "AssetClass": "Indices (Spot)"
+          },
+          "Episodes": 4,
+          "Reconciled": 4,
+          "ConditionalGrossEur": -2.0582540545369128959650707220,
+          "ReconciledNetEur": -2.2008389713031142992540772308
+        },
+        {
+          "Key": {
+            "Symbol": "GBPUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 5,
+          "Reconciled": 5,
+          "ConditionalGrossEur": 9.220304691542568000167066267,
+          "ReconciledNetEur": 8.844755992018592929590464124
+        },
+        {
+          "Key": {
+            "Symbol": "US500",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "AssetClass": "Indices (Spot)"
+          },
+          "Episodes": 6,
+          "Reconciled": 5,
+          "ConditionalGrossEur": -1.8563652413858504989379179642,
+          "ReconciledNetEur": 0.6333311620602900423974968990
+        },
+        {
+          "Key": {
+            "Symbol": "EURUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 7,
+          "Reconciled": 6,
+          "ConditionalGrossEur": -0.0965949064299122506128153877,
+          "ReconciledNetEur": 0.0128418226578301627934391565
+        },
+        {
+          "Key": {
+            "Symbol": "EURUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 1,
+          "Reconciled": 1,
+          "ConditionalGrossEur": 0.2673594246478268180772548180,
+          "ReconciledNetEur": 0.2049670189055804403687573543
+        },
+        {
+          "Key": {
+            "Symbol": "GBPUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": 1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 6,
+          "Reconciled": 5,
+          "ConditionalGrossEur": 0.2073184580994541863446571056,
+          "ReconciledNetEur": -0.2612873381478834468161986760
+        },
+        {
+          "Key": {
+            "Symbol": "EURUSD",
+            "Family": "RANGE_TRANSITION",
+            "Side": -1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 3,
+          "Reconciled": 3,
+          "ConditionalGrossEur": 7.5291520744099338253650357639,
+          "ReconciledNetEur": 7.3460730080145261213635657299
+        },
+        {
+          "Key": {
+            "Symbol": "EURUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 2,
+          "Reconciled": 2,
+          "ConditionalGrossEur": -0.4495320397769575204853373019,
+          "ReconciledNetEur": -0.5608442138313392956975916882
+        },
+        {
+          "Key": {
+            "Symbol": "GBPUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 4,
+          "Reconciled": 4,
+          "ConditionalGrossEur": -0.3865560060708559792871743235,
+          "ReconciledNetEur": -0.6501856712963685741300315560
+        },
+        {
+          "Key": {
+            "Symbol": "US500",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": 1,
+            "AssetClass": "Indices (Spot)"
+          },
+          "Episodes": 2,
+          "Reconciled": 2,
+          "ConditionalGrossEur": 0.5432962778337246747503353886,
+          "ReconciledNetEur": 0.4720264718749579417977819648
+        },
+        {
+          "Key": {
+            "Symbol": "GBPUSD",
+            "Family": "EQUILIBRIUM_REPAIR",
+            "Side": -1,
+            "AssetClass": "Forex (Spot)"
+          },
+          "Episodes": 2,
+          "Reconciled": 2,
+          "ConditionalGrossEur": -0.1567302245109890050588868105,
+          "ReconciledNetEur": -0.2956467138878304440971414638
+        }
+      ],
+      "Candidates": {
+        "LONG_PENDING": 25,
+        "WAIT_SYMBOL_HELD_OR_PENDING": 208,
+        "SHORT_PENDING": 20,
+        "WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 80,
+        "WAIT_PRICE_GEOMETRY": 91,
+        "WAIT_PENDING_PLUS_HELD_STOP_CAP": 2,
+        "WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 1181,
+        "WAIT_FUNDING_CEILING": 1
+      },
+      "PayoffCohorts": {},
+      "PositiveGrossBounds": 0,
+      "PositiveNetBounds": 0,
+      "RecurrentConditionalPositiveWeeks": 1,
+      "IndependentReplayExact": true
+    },
+    {
+      "Policy": "EUR_RANK",
+      "InitialCapitalEur": 300,
+      "Summary": {
+        "CashEur": 300,
+        "LiquidationEquityEur": 300,
+        "UsedMarginEur": 0,
+        "FreeMarginEur": 300,
+        "ObservedPeakEur": 300,
+        "MaximumSampledDrawdown": 0,
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "CompleteRoundTrips": 0,
+        "ClosedNetEur": 0,
+        "HistoryEvidenceIncomplete": false,
+        "EventChainHash": "874b6a0552f3e19add0ea8ef000f0d7a8d827f3b23b74fb5f5fcbeded77a8d19",
+        "GlobalDrawdownCertified": false,
+        "BrokerStateReconciled": false,
+        "OrdersEnabled": false
+      },
+      "ConditionalGrossClosedEur": null,
+      "ConditionalNetReconciledClosedEur": null,
+      "WholeFlatConditionalNetEur": 0,
+      "CertifiedBrokerNetEur": null,
+      "CompleteEpisodes": 0,
+      "ReconciledEpisodes": 0,
+      "UnresolvedClose": 0,
+      "UnusableForFit": 0,
+      "FinalFunding": {
+        "PostedFinancingEur": 0,
+        "OutstandingHeldWindows": 0,
+        "OutstandingClosedWindows": 0,
+        "OutstandingDebitCeilingEur": 0,
+        "DemonstrableEquityEur": 300,
+        "HeldMarginEur": 0,
+        "PendingOpenMarginEur": 0,
+        "DemonstrableFreeMarginEur": 300,
+        "ReconciledClosedModelNetEur": 0,
+        "MaximumSampledFundingAdjustedDrawdown": 0
+      },
+      "CalibrationChain": "52a5bf4e666fccc0172f109f638ae04de28b078b0435ffa247a1056db1065fa7",
+      "SampledHeldPeak": 0,
+      "HeldAndPendingPeakEur": 0,
+      "ClocksWithUnknownEquity": 0,
+      "ModelActions": {
+        "MARK": 1728
+      },
+      "Reductions": 0,
+      "Weekly": [
+        {
+          "Week": "2026-W46",
+          "Closes": 0,
+          "Reconciled": 0
+        }
+      ],
+      "Contributions": [],
+      "Candidates": {
+        "WAIT_RECONCILED_PAYOFF_EVIDENCE": 1516,
+        "WAIT_PRICE_GEOMETRY": 91,
+        "WAIT_FUNDING_CEILING": 1
+      },
+      "PayoffCohorts": {},
+      "PositiveGrossBounds": 0,
+      "PositiveNetBounds": 0,
+      "RecurrentConditionalPositiveWeeks": 0,
+      "IndependentReplayExact": true
+    },
+    {
+      "Policy": "EUR_RANK_CONTEXT",
+      "InitialCapitalEur": 300,
+      "Summary": {
+        "CashEur": 300,
+        "LiquidationEquityEur": 300,
+        "UsedMarginEur": 0,
+        "FreeMarginEur": 300,
+        "ObservedPeakEur": 300,
+        "MaximumSampledDrawdown": 0,
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "CompleteRoundTrips": 0,
+        "ClosedNetEur": 0,
+        "HistoryEvidenceIncomplete": false,
+        "EventChainHash": "b1f98969492cde2513e40cc0b19cb3892ac1e68fc60602cfd87b80d439953902",
+        "GlobalDrawdownCertified": false,
+        "BrokerStateReconciled": false,
+        "OrdersEnabled": false
+      },
+      "ConditionalGrossClosedEur": null,
+      "ConditionalNetReconciledClosedEur": null,
+      "WholeFlatConditionalNetEur": 0,
+      "CertifiedBrokerNetEur": null,
+      "CompleteEpisodes": 0,
+      "ReconciledEpisodes": 0,
+      "UnresolvedClose": 0,
+      "UnusableForFit": 0,
+      "FinalFunding": {
+        "PostedFinancingEur": 0,
+        "OutstandingHeldWindows": 0,
+        "OutstandingClosedWindows": 0,
+        "OutstandingDebitCeilingEur": 0,
+        "DemonstrableEquityEur": 300,
+        "HeldMarginEur": 0,
+        "PendingOpenMarginEur": 0,
+        "DemonstrableFreeMarginEur": 300,
+        "ReconciledClosedModelNetEur": 0,
+        "MaximumSampledFundingAdjustedDrawdown": 0
+      },
+      "CalibrationChain": "52a5bf4e666fccc0172f109f638ae04de28b078b0435ffa247a1056db1065fa7",
+      "SampledHeldPeak": 0,
+      "HeldAndPendingPeakEur": 0,
+      "ClocksWithUnknownEquity": 0,
+      "ModelActions": {
+        "MARK": 1728
+      },
+      "Reductions": 0,
+      "Weekly": [
+        {
+          "Week": "2026-W46",
+          "Closes": 0,
+          "Reconciled": 0
+        }
+      ],
+      "Contributions": [],
+      "Candidates": {
+        "WAIT_RECONCILED_PAYOFF_EVIDENCE": 1516,
+        "WAIT_PRICE_GEOMETRY": 91,
+        "WAIT_FUNDING_CEILING": 1
+      },
+      "PayoffCohorts": {},
+      "PositiveGrossBounds": 0,
+      "PositiveNetBounds": 0,
+      "RecurrentConditionalPositiveWeeks": 0,
+      "IndependentReplayExact": true
+    },
+    {
+      "Policy": "EUR_CASH",
+      "InitialCapitalEur": 300,
+      "Summary": {
+        "CashEur": 300,
+        "LiquidationEquityEur": 300,
+        "UsedMarginEur": 0,
+        "FreeMarginEur": 300,
+        "ObservedPeakEur": 300,
+        "MaximumSampledDrawdown": 0,
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "CompleteRoundTrips": 0,
+        "ClosedNetEur": 0,
+        "HistoryEvidenceIncomplete": false,
+        "EventChainHash": "4b22aeab49e0f0356013262865072ea07241efca62ff525e4193f6f476cfdefe",
+        "GlobalDrawdownCertified": false,
+        "BrokerStateReconciled": false,
+        "OrdersEnabled": false
+      },
+      "ConditionalGrossClosedEur": null,
+      "ConditionalNetReconciledClosedEur": null,
+      "WholeFlatConditionalNetEur": 0,
+      "CertifiedBrokerNetEur": null,
+      "CompleteEpisodes": 0,
+      "ReconciledEpisodes": 0,
+      "UnresolvedClose": 0,
+      "UnusableForFit": 0,
+      "FinalFunding": {
+        "PostedFinancingEur": 0,
+        "OutstandingHeldWindows": 0,
+        "OutstandingClosedWindows": 0,
+        "OutstandingDebitCeilingEur": 0,
+        "DemonstrableEquityEur": 300,
+        "HeldMarginEur": 0,
+        "PendingOpenMarginEur": 0,
+        "DemonstrableFreeMarginEur": 300,
+        "ReconciledClosedModelNetEur": 0,
+        "MaximumSampledFundingAdjustedDrawdown": 0
+      },
+      "CalibrationChain": null,
+      "SampledHeldPeak": 0,
+      "HeldAndPendingPeakEur": 0,
+      "ClocksWithUnknownEquity": 0,
+      "ModelActions": {
+        "MARK": 1728
+      },
+      "Reductions": 0,
+      "Weekly": [
+        {
+          "Week": "2026-W46",
+          "Closes": 0,
+          "Reconciled": 0
+        }
+      ],
+      "Contributions": [],
+      "Candidates": {
+        "WAIT_CASH": 1516,
+        "WAIT_PRICE_GEOMETRY": 91,
+        "WAIT_FUNDING_CEILING": 1
+      },
+      "PayoffCohorts": {},
+      "PositiveGrossBounds": 0,
+      "PositiveNetBounds": 0,
+      "RecurrentConditionalPositiveWeeks": 0,
+      "IndependentReplayExact": true
+    }
+  ],
+  "ContextTransfer": {
+    "Matched": 1608,
+    "ComparablePayoffs": 0,
+    "ChangedNetBound": 0,
+    "ChangedDecision": 0
+  },
+  "BrokerGrossCertified": false,
+  "BrokerNetCertified": false,
+  "HistoricalTariffContinuityCertified": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "Hard21Certified": false,
+  "OrdersSubmitted": 0,
+  "CloudActivated": false
+}

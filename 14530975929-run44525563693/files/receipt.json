@@ -1,0 +1,45 @@
+{
+  "ActualBrokerExecutionCertified": false,
+  "ClosedStudiesRerun": 0,
+  "CloudActivated": false,
+  "FrozenProtocolSha256": "94359abf1cbe8a540805750832cdfc121210ce7dc630fc84079a1fd08c2a82c3",
+  "FullyIndependent": false,
+  "GenuineQuoteEvaluableMarks": {
+    "ETHUSD": 7141,
+    "EURUSD": 7140,
+    "US500": 7140
+  },
+  "GlobalExposureDisclosed": true,
+  "HistoricalFundingContinuityCertified": false,
+  "HistoricalGenuineM5M15Counts": {
+    "BTCUSD/M15": 6656,
+    "BTCUSD/M5": 19981,
+    "ETHUSD/M15": 6656,
+    "ETHUSD/M5": 19981,
+    "EURUSD/M15": 6236,
+    "EURUSD/M5": 5687,
+    "NAS100/M15": 5960,
+    "NAS100/M5": 5492,
+    "US500/M15": 5960,
+    "US500/M5": 5488,
+    "XAUUSD/M15": 5966,
+    "XAUUSD/M5": 5468
+  },
+  "Hxc1OriginalCipherSha256": "445195a645f5427a04bb62b8a2b755715226a3893dda27c26ec7c80786c1077d",
+  "Hxc1OriginalSourceSha256": "2d492d967e3ffde4a68cf6eb4a20a9c095f21127ca2b4eaed9d3efbd317e43aa",
+  "ModelChosenBeforeEvaluation": "NO_SCORE",
+  "NativeOutputSha256": "64350a59aad0c3e272b935d96a9ce1f274f4b26ea7e984b8ad884c4148f5da5d",
+  "NewBrokerRequests": 0,
+  "Oei1OriginalCipherSha256": "c28a69c2ee738f209cfd025a7424377629c9ac59f695c2b87422c2577c4d4c86",
+  "Oei1OriginalSourceSha256": "32f3401cfede314a7a3b110c0636166a2680b2f440e3428dd5c1b70f12acaf1b",
+  "OrdersSubmitted": 0,
+  "OriginalCxl1CipherHashes": [
+    "24ac9a7b32e98b42cee6430f9bc786141c6adf4d13d501ffad8125bd5a25a508",
+    "6e662beec28f0fc0aa987f394a3116d6db004059622cc2b374128af84b45277e"
+  ],
+  "OriginalHxc1Run": 43817213663,
+  "OriginalOei1Run": 44247979857,
+  "SourceGeometry": "SCP1_A1_REAL_CXL1_M5_AND_HXC1_M1_TO_M5",
+  "Status": "SCP1_A1_CAUSAL_FINANCIAL_ECONOMIC_RESULT_AVAILABLE",
+  "Study": "SCP1_A1_AUTHENTIC_M5_M15_TRAINED_ECONOMIC_SELECTION"
+}

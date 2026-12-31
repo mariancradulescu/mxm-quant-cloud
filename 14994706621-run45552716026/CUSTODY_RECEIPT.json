@@ -1,0 +1,27 @@
+{
+  "artifact_id": 14994706621,
+  "name": "owner-eur-conditional-source-verified",
+  "digest": "sha256:09e776d6bcba801f98c0bd876c05bf468e07a3accc8b833dea90172509d127d3",
+  "size_in_bytes": 372482,
+  "workflow_run_id": 45552716026,
+  "workflow_path": ".github/workflows/owner-eur-conditional-source.yml",
+  "head_sha": "dbe8319029db12827aa150cb80fe43130c53eddf",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T05:19:00Z",
+  "downloaded_at": "2026-12-31T13:30:56Z",
+  "files": [
+    {
+      "sha256": "6ffbe6d6bda9c57fde3ce92f3d851edc14e3930c79552bf31093ad27fd2b0d1c",
+      "path": "integrated-coverage-matrix.json"
+    },
+    {
+      "sha256": "83f08150954531d552a8239963c95170d905e12ebfb5f275ac44263eb2ed40b4",
+      "path": "receipt.json"
+    },
+    {
+      "sha256": "d0e08124fcbf2f373fa99b79826d42b7a2352b76945318da8b1ed049701851cb",
+      "path": "rollover-values.json"
+    }
+  ],
+  "decrypted": false
+}

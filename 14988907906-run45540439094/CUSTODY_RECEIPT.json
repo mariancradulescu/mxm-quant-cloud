@@ -1,0 +1,27 @@
+{
+  "artifact_id": 14988907906,
+  "name": "owner-eur-development-ledgers-and-calibration",
+  "digest": "sha256:114c6675c9c68c458e8f20a9e56a4ff8a4f428e9e7d0e4fd315af6b7c0fcbeee",
+  "size_in_bytes": 10914,
+  "workflow_run_id": 45540439094,
+  "workflow_path": ".github/workflows/owner-eur-historical-development.yml",
+  "head_sha": "2c40d962d152fc34e1b7c41e6b32e5b0b425c933",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T03:30:26Z",
+  "downloaded_at": "2026-12-31T13:30:55Z",
+  "files": [
+    {
+      "sha256": "44e8a99983d452b17b968615e1535dc775973e7c2b52c6ccebf41f69d26788e1",
+      "path": "calibration.json"
+    },
+    {
+      "sha256": "8c9340cfca50cca37dc71eb036303338e7ed331030c92e18205c677e39ea1a24",
+      "path": "economic.json"
+    },
+    {
+      "sha256": "ccdb76c37d3adbe7f04962a923b6d36d67bdb0e627df5fdf1255e78fd277d180",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

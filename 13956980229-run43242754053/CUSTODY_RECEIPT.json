@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13956980229,
+  "name": "etp1-original-pepperstone-encrypted-source",
+  "digest": "sha256:42e5876e43fa68b441b924d4341508cde90c301ff25b28963c747bc31c2416ea",
+  "size_in_bytes": 9504184,
+  "workflow_run_id": 43242754053,
+  "workflow_path": ".github/workflows/etp1.yml",
+  "head_sha": "648e4a3db200b1044098fbec806e477352578c93",
+  "head_branch": "main",
+  "expires_at": "2027-02-10T14:58:24Z",
+  "downloaded_at": "2026-12-31T13:30:30Z",
+  "files": [
+    {
+      "sha256": "d7e28d2d2a22cd78353fd85c8b2a383b5d43cd6d976448340e6075687b29528b",
+      "path": "etp1-native-tape.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

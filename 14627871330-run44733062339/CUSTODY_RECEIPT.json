@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14627871330,
+  "name": "closed-market-original-source-public",
+  "digest": "sha256:b2ebcab3192012109629b0055b243aeb5eff02d0ec2de604575c6bd5ed6bf6e5",
+  "size_in_bytes": 997,
+  "workflow_run_id": 44733062339,
+  "workflow_path": ".github/workflows/closed-market-context.yml",
+  "head_sha": "b532afed22df05a999194e4c0486784c19bbd4d1",
+  "head_branch": "main",
+  "expires_at": "2027-02-18T12:06:48Z",
+  "downloaded_at": "2026-12-31T13:30:48Z",
+  "files": [
+    {
+      "sha256": "c169c743c120852d2167a866324872f255c3c9baf9cf4b09700e334a978568db",
+      "path": "source.public.json"
+    }
+  ],
+  "decrypted": false
+}

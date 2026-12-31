@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13597245249,
+  "name": "cma2-four-distinct-markets-cost-contract-public-only",
+  "digest": "sha256:96983b5451fb78b907b193f4ec31ca337405980b2c102ce5798a1868ecca79fa",
+  "size_in_bytes": 1397,
+  "workflow_run_id": 42428880809,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "c706e8e83f47a769cd47e95c7658842ae60b221e",
+  "head_branch": "main",
+  "expires_at": "2027-02-06T00:14:59Z",
+  "downloaded_at": "2026-12-31T13:30:21Z",
+  "files": [
+    {
+      "sha256": "8e2c7dc30d7338d7b17a679ab03b4c05af4540c3888548ba6587ed78119b0988",
+      "path": "cma2.public.json"
+    }
+  ],
+  "decrypted": false
+}

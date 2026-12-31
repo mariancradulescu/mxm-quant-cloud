@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13576153067,
+  "name": "bcf1-bound-original-encrypted-read-only-source",
+  "digest": "sha256:4d7e63033125a368bad7b71842530adb127d86c1fe3919fc74d84efff8e2eb1f",
+  "size_in_bytes": 1143131,
+  "workflow_run_id": 42377775316,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "12c76b3c497c8b2347af44f4380940a8ac5e3fa3",
+  "head_branch": "main",
+  "expires_at": "2027-02-05T13:36:57Z",
+  "downloaded_at": "2026-12-31T13:30:19Z",
+  "files": [
+    {
+      "sha256": "57afefc243ff5698a133855151794d1b773406fe393450defda6ea8ed2ccce24",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "e145ae896749f1bc4a73b0514db14ecb30d63e7cfb69610535a22d5ce4685c30",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15009601754,
+  "name": "eur-general-recovered-history-original",
+  "digest": "sha256:437d64e3b99e9125b9d1c2544903ad1347ba2fda70a36a8e494383752cf1b6d3",
+  "size_in_bytes": 25960,
+  "workflow_run_id": 45585599004,
+  "workflow_path": ".github/workflows/owner-eur-recovered-history.yml",
+  "head_sha": "cf6477fd15ab4fff830262c5fddefe030fe8845b",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T09:27:37Z",
+  "downloaded_at": "2026-12-31T13:30:57Z",
+  "files": [
+    {
+      "sha256": "0409d06b3b2a6bf5e2a7361c78304371c17b0f808423c5db7abea7bcc3d23141",
+      "path": "recovered-history-result.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14073330329,
+  "name": "phx1-original-encrypted-source",
+  "digest": "sha256:fc4dd6db08407de8ff1a6a65c2e99094274511041bde6fca05fd5f39dea0da85",
+  "size_in_bytes": 801060,
+  "workflow_run_id": 43497156352,
+  "workflow_path": ".github/workflows/phx1-blind-archive-etf-feasibility.yml",
+  "head_sha": "5a5ac81a52a45f61e75c175d988283d564e2e7cd",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T19:58:18Z",
+  "downloaded_at": "2026-12-31T13:30:35Z",
+  "files": [
+    {
+      "sha256": "c6c16c3a245bf3d938a03033ec2308dc8938dd3f3e80b4edc984e12647959896",
+      "path": "phx1-protected-original.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

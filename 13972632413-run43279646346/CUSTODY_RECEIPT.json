@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13972632413,
+  "name": "jyp1-original-pepperstone-public-economic-receipt",
+  "digest": "sha256:5d1a8b762e018d4071462813165fe51ff96e907ad8fd1c1735a6025258dccc2a",
+  "size_in_bytes": 6465,
+  "workflow_run_id": 43279646346,
+  "workflow_path": ".github/workflows/jyp1.yml",
+  "head_sha": "ea20837e43c855a7520a7b508227fab7dc392e40",
+  "head_branch": "main",
+  "expires_at": "2027-02-10T18:25:18Z",
+  "downloaded_at": "2026-12-31T13:30:30Z",
+  "files": [
+    {
+      "sha256": "b499586629b2290a3a735291db4306532ef89bb67ba8d81bd8ece41dcb5a8382",
+      "path": "jyp1-public.json"
+    }
+  ],
+  "decrypted": false
+}

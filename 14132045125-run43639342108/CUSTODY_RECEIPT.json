@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14132045125,
+  "name": "csi1-original-encrypted-source",
+  "digest": "sha256:90bc7d121fc874d7761df670dda207320c6ee7ac1140ec80bb1a8a05f9556e34",
+  "size_in_bytes": 3649129,
+  "workflow_run_id": 43639342108,
+  "workflow_path": ".github/workflows/csi1-company-gap-original-eur.yml",
+  "head_sha": "03181f8792c70adba00d4caf77195321aa72483a",
+  "head_branch": "main",
+  "expires_at": "2027-02-12T20:47:23Z",
+  "downloaded_at": "2026-12-31T13:30:39Z",
+  "files": [
+    {
+      "sha256": "7381fe718e84e5d24bb9b65cff6d5710930b71b8e72bd38a8899f73b0aad9a94",
+      "path": "csi1-original-protected.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

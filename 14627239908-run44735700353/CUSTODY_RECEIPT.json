@@ -1,0 +1,27 @@
+{
+  "artifact_id": 14627239908,
+  "name": "closed-market-structural-original-public",
+  "digest": "sha256:0f1828ba201db4dca6c021e36bc0724b04253c3cadd849c78c949398a973cc98",
+  "size_in_bytes": 2537731,
+  "workflow_run_id": 44735700353,
+  "workflow_path": ".github/workflows/closed-market-structural-evaluation.yml",
+  "head_sha": "90568cfe38e0d7cd6ff31aebea3fb7e401ffe839",
+  "head_branch": "main",
+  "expires_at": "2027-02-18T12:25:52Z",
+  "downloaded_at": "2026-12-31T13:30:50Z",
+  "files": [
+    {
+      "sha256": "7fd4fc6b90b1fe50c2616b3b8483d35fccb7746c3d4e89904ef2be894960b460",
+      "path": "context.json"
+    },
+    {
+      "sha256": "d77603ad36b989b4aa2c3a53dfa3c4323401c4553cb9ecc43793f541f17c45c9",
+      "path": "economic.json"
+    },
+    {
+      "sha256": "748a6f1739c9528d08faa8fae892a54d6f795d6eb7993b9176b192ac664df4b6",
+      "path": "receipt.json"
+    }
+  ],
+  "decrypted": false
+}

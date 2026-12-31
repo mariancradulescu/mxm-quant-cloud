@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14013397509,
+  "name": "mse1-coffee-original-gap-stage-protected-public",
+  "digest": "sha256:0a5c02027977020785f94385be39d64d46b2b494b5edcdb16f0c59178804564b",
+  "size_in_bytes": 988,
+  "workflow_run_id": 43373565691,
+  "workflow_path": ".github/workflows/mse1-coffee-original-tape-readback.yml",
+  "head_sha": "835e420cbb14dc01216e27eef4a507c4e4ed7a33",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T05:40:36Z",
+  "downloaded_at": "2026-12-31T13:30:32Z",
+  "files": [
+    {
+      "sha256": "b87395151c4b57a83fec1092b66af15a8217434a2924c4e24244ee3dafc024d4",
+      "path": "mse1-coffee-original-tape-postclosure-public.json"
+    }
+  ],
+  "decrypted": false
+}

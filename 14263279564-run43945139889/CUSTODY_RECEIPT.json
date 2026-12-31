@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14263279564,
+  "name": "cxl1-original-50clock-source-encrypted",
+  "digest": "sha256:5f07a3dd8ca8d808d2a83dbf893a9caf60b6344ebec3ce5d884e9f102c0bd3c6",
+  "size_in_bytes": 3513412,
+  "workflow_run_id": 43945139889,
+  "workflow_path": ".github/workflows/cxl1-original-presource-pilot.yml",
+  "head_sha": "31ae60c895bdfe55fbb051afb22f331acf9eb391",
+  "head_branch": "main",
+  "expires_at": "2027-02-14T19:59:57Z",
+  "downloaded_at": "2026-12-31T13:30:44Z",
+  "files": [
+    {
+      "sha256": "6e662beec28f0fc0aa987f394a3116d6db004059622cc2b374128af84b45277e",
+      "path": "cxl1-original-feasibility.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

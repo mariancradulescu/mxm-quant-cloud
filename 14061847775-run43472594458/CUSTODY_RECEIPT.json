@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14061847775,
+  "name": "rne1-eur-original-encrypted-quotes",
+  "digest": "sha256:7b1a4df9397427577fb9ac50834a9ccc81639dacd1904a339904f00fa8e5cad2",
+  "size_in_bytes": 3426327,
+  "workflow_run_id": 43472594458,
+  "workflow_path": ".github/workflows/rne1-eur-original-dense-quote.yml",
+  "head_sha": "90b52575ca71ec16c3891f9d8c0d1409430a659e",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T17:25:07Z",
+  "downloaded_at": "2026-12-31T13:30:34Z",
+  "files": [
+    {
+      "sha256": "3bb2a702fe4a8967be9bb59225d307f64ac25441f219bb98cc15488679088518",
+      "path": "rne1-eur-original-dense-quote-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

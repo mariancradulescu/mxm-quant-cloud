@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13596891261,
+  "name": "cma2-original-encrypted-source",
+  "digest": "sha256:76a7792ea6e23de35a3dc9cc6b8c1a08a0f1c319605cc3b16718325f094e02cc",
+  "size_in_bytes": 809171,
+  "workflow_run_id": 42428880809,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "c706e8e83f47a769cd47e95c7658842ae60b221e",
+  "head_branch": "main",
+  "expires_at": "2027-02-06T00:14:59Z",
+  "downloaded_at": "2026-12-31T13:30:21Z",
+  "files": [
+    {
+      "sha256": "0fb98fe216e2a84ef01bcb91929914e361f0a211d0bbcb3a8d32f6cef2dc5af4",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "f919557b3bc9a330bff5ae637f40d1d750b0f1f1d084063bf474b63476fca3ab",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

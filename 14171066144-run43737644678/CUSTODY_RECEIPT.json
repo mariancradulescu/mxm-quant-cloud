@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14171066144,
+  "name": "spde1-authentic-12symbol-7family-trained-prediction-modelled-eur",
+  "digest": "sha256:21a997271c432d3d845d53590a362c3054995359f7be3a714470f80d6c936f65",
+  "size_in_bytes": 4914,
+  "workflow_run_id": 43737644678,
+  "workflow_path": ".github/workflows/spde1-systematic-ohlcv.yml",
+  "head_sha": "3ba6b385d0825eb545d225b3facf9204c3f0a15d",
+  "head_branch": "main",
+  "expires_at": "2027-02-13T16:49:37Z",
+  "downloaded_at": "2026-12-31T13:30:42Z",
+  "files": [
+    {
+      "sha256": "f19392b28ad183fa0e55e1ad764f1764a531cbb6a3ba9db493292a77c0f0c338",
+      "path": "spde1-systematic-ohlcv-authentic-eur.json"
+    }
+  ],
+  "decrypted": false
+}

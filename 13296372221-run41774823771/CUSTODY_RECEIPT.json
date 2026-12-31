@@ -1,0 +1,23 @@
+{
+  "artifact_id": 13296372221,
+  "name": "sealed-source",
+  "digest": "sha256:6711c5afd5fc8c0374b7679457ef1d1efe56edd9988219b7aabbe16775edf258",
+  "size_in_bytes": 860304,
+  "workflow_run_id": 41774823771,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "92c69c590bd3d4dce3ec793cb976974eaa9b15d2",
+  "head_branch": "main",
+  "expires_at": "2027-02-02T04:42:33Z",
+  "downloaded_at": "2026-12-31T13:30:17Z",
+  "files": [
+    {
+      "sha256": "45a8c01e41c7a7a5c94ac80180b153b3662ec3ea8d8d363a4a5be9831f59046b",
+      "path": "receipt.public.json"
+    },
+    {
+      "sha256": "d0d080c94fa1208a2973bd230b9727a14b3596ccbdb81b373ae2df4361e3ce52",
+      "path": "source.envelope.json"
+    }
+  ],
+  "decrypted": false
+}

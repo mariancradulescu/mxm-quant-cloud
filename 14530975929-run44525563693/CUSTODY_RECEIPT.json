@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14530975929,
+  "name": "scp1-a1-true-source-causal-score-and-eur300-original-public",
+  "digest": "sha256:a145edcc11c734b31e23110c0cb580814c416bffe02fc2627afb3861c022031c",
+  "size_in_bytes": 1853574,
+  "workflow_run_id": 44525563693,
+  "workflow_path": ".github/workflows/scp1-a1-real-m5-original.yml",
+  "head_sha": "1c7ac8d9c74ca75df45b42557a5d8aea8231b073",
+  "head_branch": "main",
+  "expires_at": "2027-02-17T12:37:13Z",
+  "downloaded_at": "2026-12-31T13:30:47Z",
+  "files": [
+    {
+      "sha256": "ea0bf25cd7229c5e09d9819f4c49aec23cffdaa3543ad2c022792a0b8cbb48e7",
+      "path": "receipt.json"
+    },
+    {
+      "sha256": "64350a59aad0c3e272b935d96a9ce1f274f4b26ea7e984b8ad884c4148f5da5d",
+      "path": "scp1-economic-scores-and-common-eur300-books.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 13576272572,
+  "name": "bcf1-authentic-unscored-bond-source-public-only",
+  "digest": "sha256:a16d3172b19a3610d89a4c6397396e940c8b1cefa9aa488f0d8027616d576a4c",
+  "size_in_bytes": 1423,
+  "workflow_run_id": 42377775316,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "12c76b3c497c8b2347af44f4380940a8ac5e3fa3",
+  "head_branch": "main",
+  "expires_at": "2027-02-05T13:36:57Z",
+  "downloaded_at": "2026-12-31T13:30:19Z",
+  "files": [
+    {
+      "sha256": "d7d4ea67fffdee99832067fec568b20176d67b3b46df74011554903d7198c85b",
+      "path": "bcf1.public.json"
+    }
+  ],
+  "decrypted": false
+}

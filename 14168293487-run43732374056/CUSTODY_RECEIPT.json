@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14168293487,
+  "name": "gcr1-original-financial-result-f1",
+  "digest": "sha256:81c964c667bc5bc50cb1cf44f36940c126b062363f8174bde83d4f68f2f8b5a2",
+  "size_in_bytes": 29273,
+  "workflow_run_id": 43732374056,
+  "workflow_path": ".github/workflows/gcr1-a2-readback-only.yml",
+  "head_sha": "8477249b88c9c815408fd41fbb4cd4609a344a91",
+  "head_branch": "main",
+  "expires_at": "2027-02-13T15:53:25Z",
+  "downloaded_at": "2026-12-31T13:30:41Z",
+  "files": [
+    {
+      "sha256": "b10519c7c4510d75b4ee86609e6402a9767df3d3f9c4da5efad6379df5cf45b0",
+      "path": "gcr1-original-public-eur.json"
+    }
+  ],
+  "decrypted": false
+}

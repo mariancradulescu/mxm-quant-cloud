@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14927431964,
+  "name": "owner-source-history-use-public",
+  "digest": "sha256:f9f3fa2e65527aa566500a8f4974524ff4b47dedaee29e285235eefae51897d1",
+  "size_in_bytes": 10581,
+  "workflow_run_id": 45408854755,
+  "workflow_path": ".github/workflows/owner-source-history-use.yml",
+  "head_sha": "69c3cc924d8dd31de60991c54490448609ec7354",
+  "head_branch": "main",
+  "expires_at": "2027-02-22T13:57:46Z",
+  "downloaded_at": "2026-12-31T13:30:54Z",
+  "files": [
+    {
+      "sha256": "2791cb0c4d042cafe7710b4075f1670a90c235ab0be2e22169324e0771f881ba",
+      "path": "source-history-use-public.json"
+    }
+  ],
+  "decrypted": false
+}

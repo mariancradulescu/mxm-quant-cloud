@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14452345065,
+  "name": "mce1-cumulative-pepperstone-m15-original-public",
+  "digest": "sha256:8fc1aa4c2a4271dc4eb7fa2632befb1ccd6fa882cfc43ccf6e57902e30f791a3",
+  "size_in_bytes": 9547,
+  "workflow_run_id": 44354743259,
+  "workflow_path": ".github/workflows/mce1-cdh1-cumulative-m15-original.yml",
+  "head_sha": "975af7386158d1d15ea8d77a5ad9f1eb455fc8d5",
+  "head_branch": "main",
+  "expires_at": "2027-02-16T17:05:42Z",
+  "downloaded_at": "2026-12-31T13:30:46Z",
+  "files": [
+    {
+      "sha256": "66aaabbdaefba1900c10d0f0566bd7831c9ff28ababd1753affdb0eb94bb18ac",
+      "path": "mce1-original-extended-m15-cdh1-mechanisms.native.json"
+    },
+    {
+      "sha256": "b7e0d13896e9ecb91deb2e0e97029c1d0bdee6941bae09edaec4a32faeb0a949",
+      "path": "mce1-original-new-source-custody.public.json"
+    }
+  ],
+  "decrypted": false
+}

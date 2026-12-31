@@ -1,0 +1,167 @@
+{
+  "bidAskAtNewDecisions": false,
+  "brokerOrdersSubmitted": 0,
+  "closedBDP1EconomicProgramReexecuted": false,
+  "cloudTradingActivated": false,
+  "continuousOpenEquityDrawdownCertified": false,
+  "currentVsHistoricTradingTermsValidated": false,
+  "disclosure": "Genuine previously authenticated original Pepperstone EUR source for M5 bars. Only proxy open-to-open multiasset basket gross bps, no contract min volume, actual order fills, executable quotes, fees, financing, EUR conversion, native capital or independent confirmation.",
+  "economics": {
+    "all52Weeks": {
+      "activeEventGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 111.123308,
+        "dollarFirstBarUnfiltered": 111.123308,
+        "fixedLongUsd": 103.252515,
+        "fixedShortUsd": -103.252515
+      },
+      "activeEventGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 0.903442,
+        "dollarFirstBarUnfiltered": 0.903442,
+        "fixedLongUsd": 0.839451,
+        "fixedShortUsd": -0.839451
+      },
+      "causalCoherenceIntents": 123,
+      "coherentEventsScored": 123,
+      "coherentUsdLongDays": 55,
+      "coherentUsdShortDays": 68,
+      "incrementVsUnfilteredMeanBps": -0.179357,
+      "negativeCoherentGrossDays": 63,
+      "positiveCoherentGrossDays": 60,
+      "sameDenominatorGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 111.123308,
+        "dollarFirstBarUnfiltered": 157.218099,
+        "fixedLongUsd": 535.838575,
+        "fixedShortUsd": -535.838575
+      },
+      "sameDenominatorGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 0.432386,
+        "dollarFirstBarUnfiltered": 0.611744,
+        "fixedLongUsd": 2.084975,
+        "fixedShortUsd": -2.084975
+      },
+      "scheduledDayMeanPrimaryBpsWithMissingNotImputed": null,
+      "scheduledDays": 260,
+      "sourceCompleteComparisonDays": 257,
+      "sourceStates": {
+        "MATCHED_COMPLETE_M5_OPEN_PROXY": 257,
+        "MISSING_OR_INVALID_CAUSAL_FIRST_M5": 3
+      },
+      "weeksWithCoherentEvents": 52
+    },
+    "first26Weeks": {
+      "activeEventGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 96.266369,
+        "dollarFirstBarUnfiltered": 96.266369,
+        "fixedLongUsd": 15.713436,
+        "fixedShortUsd": -15.713436
+      },
+      "activeEventGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 1.528038,
+        "dollarFirstBarUnfiltered": 1.528038,
+        "fixedLongUsd": 0.24942,
+        "fixedShortUsd": -0.24942
+      },
+      "causalCoherenceIntents": 63,
+      "coherentEventsScored": 63,
+      "coherentUsdLongDays": 28,
+      "coherentUsdShortDays": 35,
+      "incrementVsUnfilteredMeanBps": 1.812423,
+      "negativeCoherentGrossDays": 32,
+      "positiveCoherentGrossDays": 31,
+      "sameDenominatorGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 96.266369,
+        "dollarFirstBarUnfiltered": -133.911305,
+        "fixedLongUsd": 386.953632,
+        "fixedShortUsd": -386.953632
+      },
+      "sameDenominatorGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 0.758003,
+        "dollarFirstBarUnfiltered": -1.05442,
+        "fixedLongUsd": 3.046879,
+        "fixedShortUsd": -3.046879
+      },
+      "scheduledDayMeanPrimaryBpsWithMissingNotImputed": null,
+      "scheduledDays": 130,
+      "sourceCompleteComparisonDays": 127,
+      "sourceStates": {
+        "MATCHED_COMPLETE_M5_OPEN_PROXY": 127,
+        "MISSING_OR_INVALID_CAUSAL_FIRST_M5": 3
+      },
+      "weeksWithCoherentEvents": 26
+    },
+    "historicalSourceYearsAdequateForIndependentConfirmation": false,
+    "last26Weeks": {
+      "activeEventGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 14.856939,
+        "dollarFirstBarUnfiltered": 14.856939,
+        "fixedLongUsd": 87.539079,
+        "fixedShortUsd": -87.539079
+      },
+      "activeEventGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 0.247616,
+        "dollarFirstBarUnfiltered": 0.247616,
+        "fixedLongUsd": 1.458985,
+        "fixedShortUsd": -1.458985
+      },
+      "causalCoherenceIntents": 60,
+      "coherentEventsScored": 60,
+      "coherentUsdLongDays": 27,
+      "coherentUsdShortDays": 33,
+      "incrementVsUnfilteredMeanBps": -2.125173,
+      "negativeCoherentGrossDays": 31,
+      "positiveCoherentGrossDays": 29,
+      "sameDenominatorGrossCumulativeBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 14.856939,
+        "dollarFirstBarUnfiltered": 291.129404,
+        "fixedLongUsd": 148.884944,
+        "fixedShortUsd": -148.884944
+      },
+      "sameDenominatorGrossMeanBps": {
+        "cash": 0.0,
+        "coherentUsdOpening": 0.114284,
+        "dollarFirstBarUnfiltered": 2.239457,
+        "fixedLongUsd": 1.145269,
+        "fixedShortUsd": -1.145269
+      },
+      "scheduledDayMeanPrimaryBpsWithMissingNotImputed": 0.114284,
+      "scheduledDays": 130,
+      "sourceCompleteComparisonDays": 130,
+      "sourceStates": {
+        "MATCHED_COMPLETE_M5_OPEN_PROXY": 130
+      },
+      "weeksWithCoherentEvents": 26
+    },
+    "original2026HistoryGloballyExposed": true,
+    "passesGrossPrerequisiteBeforeNewBidAskResearch": false
+  },
+  "frozenProtocolSha256": "f229917aea79905b4a106ceb18548ac1d487f087e2802eb20ae5bb5425aecdc3",
+  "independentChronologyCertified": false,
+  "nativeFundedCSharpLedgerExecuted": false,
+  "netEur": null,
+  "newBrokerRequests": 0,
+  "oauthReauthorized": false,
+  "originalBrokerSourceRunId": 41724643418,
+  "originalRawBrokerSourceNotRepublished": true,
+  "originalSourceCipherSha256": "e47ba7204ca7e07e7bb523ede8a8171f49b216cad09914142ed548839660a370",
+  "originalSourceCustodyUnsealed": true,
+  "portfolioHard21Certified": false,
+  "previousOriginalAuditVerified": true,
+  "sameHistoricalPricesReusedForDistinctEconomics": true,
+  "schema": "MXM_DLR1_BDP1_52_WEEK_ORIGINAL_USD_FUNDING_M5_GROSS_ONLY",
+  "sourceOriginalBars": {
+    "EURUSD": 74195,
+    "USDJPY": 74031,
+    "XAUUSD": 70550
+  }
+}

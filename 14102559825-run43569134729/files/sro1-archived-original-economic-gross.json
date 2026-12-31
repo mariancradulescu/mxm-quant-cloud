@@ -1,0 +1,239 @@
+{
+  "actualFundedTrades": 0,
+  "alreadyGloballyExposed2026Development": true,
+  "baskets": {
+    "ETF_AUCTION_DISLOCATION_REVERSION": {
+      "all": {
+        "eventIntents": 28,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": 0.934541,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": -4.031322,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -2.482932,
+          "fixedHighMinusBroad": 2.482932,
+          "primary": -1.548391,
+          "reversePrimary": 1.548391
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -69.522084,
+          "fixedHighMinusBroad": 69.522084,
+          "primary": -43.354936,
+          "reversePrimary": 43.354936
+        },
+        "primaryCausalLongHigherCount": 14,
+        "primaryCausalShortHigherCount": 14,
+        "primaryMedianGrossBps": -0.810676,
+        "primaryNegativeOutcomes": 14,
+        "primaryPositiveOutcomes": 14,
+        "scheduledDays": 130,
+        "scoredMatched": 28,
+        "states": {
+          "FIRST_OPENING_BAR_MISSING": 4,
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 28,
+          "NO_CROSS_SECTOR_OPPOSITION": 98
+        },
+        "weeksWithScored": 20
+      },
+      "broadMarket": "SPY.US",
+      "economicPremise": "reversion",
+      "first13": {
+        "eventIntents": 13,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": -2.100398,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": -0.905185,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": 0.597606,
+          "fixedHighMinusBroad": -0.597606,
+          "primary": -1.502792,
+          "reversePrimary": 1.502792
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": 7.768882,
+          "fixedHighMinusBroad": -7.768882,
+          "primary": -19.53629,
+          "reversePrimary": 19.53629
+        },
+        "primaryCausalLongHigherCount": 7,
+        "primaryCausalShortHigherCount": 6,
+        "primaryMedianGrossBps": -4.049311,
+        "primaryNegativeOutcomes": 8,
+        "primaryPositiveOutcomes": 5,
+        "scheduledDays": 65,
+        "scoredMatched": 13,
+        "states": {
+          "FIRST_OPENING_BAR_MISSING": 3,
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 13,
+          "NO_CROSS_SECTOR_OPPOSITION": 49
+        },
+        "weeksWithScored": 10
+      },
+      "grossFollowupWorthFurtherIndependentCostObservation": false,
+      "highTechMarket": "QQQ.US",
+      "last13": {
+        "eventIntents": 15,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": 3.564821,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": -6.740641,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -5.152731,
+          "fixedHighMinusBroad": 5.152731,
+          "primary": -1.58791,
+          "reversePrimary": 1.58791
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -77.290966,
+          "fixedHighMinusBroad": 77.290966,
+          "primary": -23.818646,
+          "reversePrimary": 23.818646
+        },
+        "primaryCausalLongHigherCount": 7,
+        "primaryCausalShortHigherCount": 8,
+        "primaryMedianGrossBps": 2.669852,
+        "primaryNegativeOutcomes": 6,
+        "primaryPositiveOutcomes": 9,
+        "scheduledDays": 65,
+        "scoredMatched": 15,
+        "states": {
+          "FIRST_OPENING_BAR_MISSING": 1,
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 15,
+          "NO_CROSS_SECTOR_OPPOSITION": 49
+        },
+        "weeksWithScored": 10
+      },
+      "originalGrossM5Only": true,
+      "qualifiedForCbot": false
+    },
+    "INDEX_SECTOR_ROTATION_CONTINUATION": {
+      "all": {
+        "eventIntents": 27,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": 5.80144,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": 2.388937,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -1.706251,
+          "fixedHighMinusBroad": 1.706251,
+          "primary": 4.095188,
+          "reversePrimary": -4.095188
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -46.068788,
+          "fixedHighMinusBroad": 46.068788,
+          "primary": 110.570087,
+          "reversePrimary": -110.570087
+        },
+        "primaryCausalLongHigherCount": 15,
+        "primaryCausalShortHigherCount": 12,
+        "primaryMedianGrossBps": 4.209255,
+        "primaryNegativeOutcomes": 8,
+        "primaryPositiveOutcomes": 19,
+        "scheduledDays": 130,
+        "scoredMatched": 27,
+        "states": {
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 27,
+          "NO_CROSS_SECTOR_OPPOSITION": 103
+        },
+        "weeksWithScored": 16
+      },
+      "broadMarket": "US500",
+      "economicPremise": "continuation",
+      "first13": {
+        "eventIntents": 14,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": -1.343449,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": 4.907899,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": 3.125674,
+          "fixedHighMinusBroad": -3.125674,
+          "primary": 1.782225,
+          "reversePrimary": -1.782225
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": 43.75944,
+          "fixedHighMinusBroad": -43.75944,
+          "primary": 24.951149,
+          "reversePrimary": -24.951149
+        },
+        "primaryCausalLongHigherCount": 7,
+        "primaryCausalShortHigherCount": 7,
+        "primaryMedianGrossBps": 3.333898,
+        "primaryNegativeOutcomes": 5,
+        "primaryPositiveOutcomes": 9,
+        "scheduledDays": 65,
+        "scoredMatched": 14,
+        "states": {
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 14,
+          "NO_CROSS_SECTOR_OPPOSITION": 51
+        },
+        "weeksWithScored": 8
+      },
+      "grossFollowupWorthFurtherIndependentCostObservation": false,
+      "highTechMarket": "NAS100",
+      "last13": {
+        "eventIntents": 13,
+        "grossIncrementVsConstantBroadMinusHighMeanBps": 13.495936,
+        "grossIncrementVsConstantHighMinusBroadMeanBps": -0.323792,
+        "grossMeanBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -6.909864,
+          "fixedHighMinusBroad": 6.909864,
+          "primary": 6.586072,
+          "reversePrimary": -6.586072
+        },
+        "grossSumBpsByPolicy": {
+          "cash": 0.0,
+          "fixedBroadMinusHigh": -89.828229,
+          "fixedHighMinusBroad": 89.828229,
+          "primary": 85.618938,
+          "reversePrimary": -85.618938
+        },
+        "primaryCausalLongHigherCount": 8,
+        "primaryCausalShortHigherCount": 5,
+        "primaryMedianGrossBps": 7.059004,
+        "primaryNegativeOutcomes": 3,
+        "primaryPositiveOutcomes": 10,
+        "scheduledDays": 65,
+        "scoredMatched": 13,
+        "states": {
+          "MATCHED_GROSS_BAR_OPEN_PROXY": 13,
+          "NO_CROSS_SECTOR_OPPOSITION": 52
+        },
+        "weeksWithScored": 8
+      },
+      "originalGrossM5Only": true,
+      "qualifiedForCbot": false
+    }
+  },
+  "brokerRequestsDuringThisResearch": 0,
+  "cloudTradingActivated": false,
+  "disclosure": "Only previously authenticated ECA1 original M5 BAR OPEN proxies. Not as-of executable BID/ASK, historical fills, net after costs, funded EUR300 book, independent holdout, or actual cBot risk.",
+  "encryptedCustodyDecryptionValidated": true,
+  "finalCloudCbotAdmission": false,
+  "floatingRiskDrawdownCertified": false,
+  "frozenProtocolSha256": "2c8dc10cfdd942f763071768bcb30d6eb3577d9bdef4d5ddd1fc414d3a73d141",
+  "full12MonthsIndependentConfirmed": false,
+  "monetaryNetEur": null,
+  "nativeCSharpFinancedLedger": false,
+  "noHttpNewsOrAIInputNeeded": true,
+  "oauthReauthorized": false,
+  "ordersSubmitted": 0,
+  "originalBidAskAtAllNewSignals": false,
+  "originalEca1CipherSha256": "68b45ba2cc4a85bed53617a612384da5115d479f5fedf0abc7eec24f29653aa3",
+  "originalEca1PlaintextSha256": "e1f6a1c89b5617a1bbf9261c3a911e24aa3e602737fa45b0b35ec49f03bc33c8",
+  "originalEca1PublicSha256": "22d008a84e8781dbf1f6710cfc5131a3062676675fe66102b7e4ca77850e0b07",
+  "originalEca1RunId": 43498785771,
+  "originalOriginalPepperstoneAccountAuthenticated": true,
+  "portfolioHard21Certified": false,
+  "reusedOriginal2026FirstBarsAndFutureBars": true,
+  "schema": "MXM_SRO1_ORIGINAL_ARCHIVED_U_S_SECTOR_RESPONSE_GROSS_ONLY",
+  "sourceOriginalRewritten": false,
+  "studyPeriod": "2026-05-04/2026-10-30",
+  "twoFrozenPrecommittedHypotheses": [
+    "INDEX_SECTOR_ROTATION_CONTINUATION",
+    "ETF_AUCTION_DISLOCATION_REVERSION"
+  ]
+}

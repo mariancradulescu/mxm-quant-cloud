@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14016671008,
+  "name": "nxe1-original-pepperstone-public-economic-receipt",
+  "digest": "sha256:85dae5a6298a9537c007ae510fd84a1587f24242a6bc19cf044738b40f285eb9",
+  "size_in_bytes": 3412,
+  "workflow_run_id": 43377275493,
+  "workflow_path": ".github/workflows/nxe1.yml",
+  "head_sha": "d96dfaa23503f453cdafda5de4fe8c1755160868",
+  "head_branch": "main",
+  "expires_at": "2027-02-11T06:14:09Z",
+  "downloaded_at": "2026-12-31T13:30:32Z",
+  "files": [
+    {
+      "sha256": "2ca870ac72869543c132eee12ae8f5b1e87ca76716e4060b458a5fa559e05db5",
+      "path": "nxe1-public.json"
+    }
+  ],
+  "decrypted": false
+}

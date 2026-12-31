@@ -1,0 +1,26 @@
+{
+  "ciphertextSha256": "445195a645f5427a04bb62b8a2b755715226a3893dda27c26ec7c80786c1077d",
+  "cloudActivated": false,
+  "historicalBrokerFills": false,
+  "nativeOutputSha256": "16950d830897680c2e24692210d341443a00a4c1e9e2adab6906dbd593287d31",
+  "netEur": null,
+  "orders": 0,
+  "protocolSha256": "b741165d32f02fa01f0bbeb690acfc52d494c90dd4622c9544cf2fb57317be74",
+  "sourceCountsH1": {
+    "AUDUSD": 6190,
+    "AUS200": 5598,
+    "EURUSD": 6190,
+    "GBPUSD": 6190,
+    "GER40": 5146,
+    "JPN225": 5882,
+    "NAS100": 5883,
+    "UK100": 5040,
+    "US500": 5884,
+    "USDCAD": 6190,
+    "USDJPY": 6190,
+    "XAUUSD": 5887
+  },
+  "sourceOriginalAccountRebuilt": true,
+  "sourceRunId": "43817213663",
+  "status": "HXC1_ORIGINAL_ACCOUNT_RAW_BARS_CRYPTOGRAPHICALLY_REBUILT"
+}

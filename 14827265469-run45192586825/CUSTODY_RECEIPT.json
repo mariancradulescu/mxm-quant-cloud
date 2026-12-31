@@ -1,0 +1,23 @@
+{
+  "artifact_id": 14827265469,
+  "name": "pav1-one-joint-action-pending-finance-complete-economic-result",
+  "digest": "sha256:066783bef48865f0b7cd5aaa626da8207140d478b0e7704a1d72f00ed5515ebb",
+  "size_in_bytes": 737123,
+  "workflow_run_id": 45192586825,
+  "workflow_path": ".github/workflows/pav1-one-joint-action-economics.yml",
+  "head_sha": "26af5922e1e2644af2cc58ad5304f8f0b3dd6133",
+  "head_branch": "main",
+  "expires_at": "2027-02-21T14:17:24Z",
+  "downloaded_at": "2026-12-31T13:30:52Z",
+  "files": [
+    {
+      "sha256": "a0109245a1dc958f4a95656a03c0130a6e7057b7c90b6f53ef691692b2027832",
+      "path": "pav1-one-integrated-complete-original-public.json"
+    },
+    {
+      "sha256": "46be669d93e0843d23ed8cefeccafdb21fe2495fd123ad22c1069a521eadfa38",
+      "path": "pav1-one-integrated-economic-gate-public.json"
+    }
+  ],
+  "decrypted": false
+}

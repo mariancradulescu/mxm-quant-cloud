@@ -1,0 +1,1354 @@
+{
+  "SourceRun": "44687919474",
+  "ProtocolSha256": "77806dc13f0fdb6514698c698f3b63e8d27d5ac1fb33beb5269ed8fac2e68332",
+  "Start": 1792972800000,
+  "End": 1794787200000,
+  "Markets": [
+    {
+      "Name": "EURUSD",
+      "Class": "FX",
+      "ActiveHours": 359,
+      "RequestedTickHours": 359,
+      "ObservedAccountTermsAt": 1795156109452,
+      "CompleteQuoteIntervals": 42288,
+      "QuoteClocks": 42759,
+      "SynchronizedDecisionContexts": 8009,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339_AND_HXC1_43817213663",
+          "Collected": 35818,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 41797,
+            "CloseUnobserved": 172,
+            "MissingInterval": 738,
+            "LatestBarMissing": 52
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814740,
+            "AskAt": 1792972814740,
+            "WitnessAt": 1792972814740,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792971900000,
+            "UsedBars": 15,
+            "Sha256": "7d511e437869ccb874a050413422fec4468fcd736273dd9a6811b6432f488553"
+          },
+          "LastReady": {
+            "At": 1794787155000,
+            "BidAt": 1794787154936,
+            "AskAt": 1794787154936,
+            "WitnessAt": 1794787154936,
+            "ExpectedCloseAt": 1794787140000,
+            "FirstOpenAt": 1794786240000,
+            "UsedBars": 15,
+            "Sha256": "5f33034ee8c2debdb8437ffd491a026e2dc225d88b531ae7699ab07cf61a5a6f"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 7179,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 42417,
+            "CloseUnobserved": 22,
+            "LatestBarMissing": 18,
+            "MissingInterval": 302
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814740,
+            "AskAt": 1792972814740,
+            "WitnessAt": 1792972814740,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792969200000,
+            "UsedBars": 12,
+            "Sha256": "312471483ca5568bea6e150a32aac08eeed0092f12753c295fb09fdcbf0052cb"
+          },
+          "LastReady": {
+            "At": 1794786915000,
+            "BidAt": 1794786914025,
+            "AskAt": 1794786914228,
+            "WitnessAt": 1794786914228,
+            "ExpectedCloseAt": 1794786900000,
+            "FirstOpenAt": 1794783300000,
+            "UsedBars": 12,
+            "Sha256": "caf84aceabee75989dfa7ad0cbe3d56fc760f0fcfcbd702b7bdb123bbc652603"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 2396,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 42095,
+            "CloseUnobserved": 5,
+            "LatestBarMissing": 58,
+            "MissingInterval": 601
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814740,
+            "AskAt": 1792972814740,
+            "WitnessAt": 1792972814740,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "b8bb1aeb0f9ebde353921e639ba2058d35785f0b753167e21bbbefc6bc3161a1"
+          },
+          "LastReady": {
+            "At": 1794606315000,
+            "BidAt": 1794606314461,
+            "AskAt": 1794606314461,
+            "WitnessAt": 1794606314461,
+            "ExpectedCloseAt": 1794606300000,
+            "FirstOpenAt": 1794599100000,
+            "UsedBars": 8,
+            "Sha256": "91b12f7bd348cc22856aae6e9218360adffc65565d03a44b75d867280704b59e"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 1438,
+          "FirstCollectedOpen": 1791158400000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 1123,
+            "Ready": 41500,
+            "LatestBarMissing": 135,
+            "CloseUnobserved": 1
+          },
+          "FirstReady": {
+            "At": 1792976415000,
+            "BidAt": 1792976414709,
+            "AskAt": 1792976414911,
+            "WitnessAt": 1792976414911,
+            "ExpectedCloseAt": 1792976400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 8,
+            "Sha256": "095b14c34ebf7297fa0a78085df9cd592a6ac9015b61ac72fe8f9ed239a97994"
+          },
+          "LastReady": {
+            "At": 1794605415000,
+            "BidAt": 1794605414000,
+            "AskAt": 1794605414229,
+            "WitnessAt": 1794605414229,
+            "ExpectedCloseAt": 1794605400000,
+            "FirstOpenAt": 1794591000000,
+            "UsedBars": 8,
+            "Sha256": "5bcd7bd720bb6c8a4b369a20497454a97439fe41388b62e76ef8569da74aaee3"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 599,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 1676,
+            "Ready": 40781,
+            "LatestBarMissing": 302
+          },
+          "FirstReady": {
+            "At": 1792983615000,
+            "BidAt": 1792983612699,
+            "AskAt": 1792983612699,
+            "WitnessAt": 1792983612699,
+            "ExpectedCloseAt": 1792983600000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "321aca0c0a366d439e55102d93e69e752c3e55988ba73ffc7bcfe965edcce231"
+          },
+          "LastReady": {
+            "At": 1794603615000,
+            "BidAt": 1794603614986,
+            "AskAt": 1794603614986,
+            "WitnessAt": 1794603614986,
+            "ExpectedCloseAt": 1794603600000,
+            "FirstOpenAt": 1794582000000,
+            "UsedBars": 6,
+            "Sha256": "f76c39c95541c49303cca01eaba51babf2fdb83ecfd90a20104c7f00f427665e"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 179,
+          "FirstCollectedOpen": 1791162000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 1259,
+            "MissingInterval": 7186,
+            "Ready": 34314
+          },
+          "FirstReady": {
+            "At": 1793048475000,
+            "BidAt": 1793048471711,
+            "AskAt": 1793048471711,
+            "WitnessAt": 1793048471711,
+            "ExpectedCloseAt": 1793048400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "52559cd1b6257f69465e82169c618a63ab291785b9e9b22cafd930ae923a92e3"
+          },
+          "LastReady": {
+            "At": 1794592815000,
+            "BidAt": 1794592805350,
+            "AskAt": 1794592805350,
+            "WitnessAt": 1794592805350,
+            "ExpectedCloseAt": 1794592800000,
+            "FirstOpenAt": 1794506400000,
+            "UsedBars": 6,
+            "Sha256": "d41fcac264ef41a7496f7913c5ff84959af4ef690d5ff6d613d99b6ec8c81168"
+          }
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 8445,
+            "MissingInterval": 34314
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    },
+    {
+      "Name": "GBPUSD",
+      "Class": "FX",
+      "ActiveHours": 359,
+      "RequestedTickHours": 359,
+      "ObservedAccountTermsAt": 1795156109872,
+      "CompleteQuoteIntervals": 42300,
+      "QuoteClocks": 42704,
+      "SynchronizedDecisionContexts": 7969,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 35803,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 42042,
+            "CloseUnobserved": 94,
+            "LatestBarMissing": 41,
+            "MissingInterval": 527
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814853,
+            "AskAt": 1792972814853,
+            "WitnessAt": 1792972814853,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792971900000,
+            "UsedBars": 15,
+            "Sha256": "1f9ffff7d08e687df3b9eca70afe5d56784b83f07fc7a70c698affbe8efc258f"
+          },
+          "LastReady": {
+            "At": 1794787155000,
+            "BidAt": 1794787154930,
+            "AskAt": 1794787154930,
+            "WitnessAt": 1794787154930,
+            "ExpectedCloseAt": 1794787140000,
+            "FirstOpenAt": 1794786240000,
+            "UsedBars": 15,
+            "Sha256": "b8670e88651e1e9b090ab1e4e4e347589ff8629c995af30739f3779be7511ec5"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 7176,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 41861,
+            "CloseUnobserved": 11,
+            "LatestBarMissing": 45,
+            "MissingInterval": 787
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814853,
+            "AskAt": 1792972814853,
+            "WitnessAt": 1792972814853,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792969200000,
+            "UsedBars": 12,
+            "Sha256": "3262fedc77efda3161f24c6333376a8e686ad8317584606ec398e46e0efb0243"
+          },
+          "LastReady": {
+            "At": 1794786915000,
+            "BidAt": 1794786914639,
+            "AskAt": 1794786914839,
+            "WitnessAt": 1794786914839,
+            "ExpectedCloseAt": 1794786900000,
+            "FirstOpenAt": 1794783300000,
+            "UsedBars": 12,
+            "Sha256": "030fd14c34844d0eb3882285f1ad0634b8ea7d2e17450fe2b6bc97c499ade94a"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 2396,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 42059,
+            "LatestBarMissing": 57,
+            "MissingInterval": 586,
+            "CloseUnobserved": 2
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814853,
+            "AskAt": 1792972814853,
+            "WitnessAt": 1792972814853,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "fa5b660041d41f506a26ef8cc8369706e60c9fd49bf35766c7517cd6224ac8d7"
+          },
+          "LastReady": {
+            "At": 1794606315000,
+            "BidAt": 1794606314963,
+            "AskAt": 1794606314963,
+            "WitnessAt": 1794606314963,
+            "ExpectedCloseAt": 1794606300000,
+            "FirstOpenAt": 1794599100000,
+            "UsedBars": 8,
+            "Sha256": "e995dc058cc0000157e0ae35081b3048683eafbfd70d28006593f4bae5f3c7ac"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 1438,
+          "FirstCollectedOpen": 1791158400000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 1113,
+            "Ready": 41460,
+            "LatestBarMissing": 131
+          },
+          "FirstReady": {
+            "At": 1792976415000,
+            "BidAt": 1792976414773,
+            "AskAt": 1792976414773,
+            "WitnessAt": 1792976414773,
+            "ExpectedCloseAt": 1792976400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 8,
+            "Sha256": "53467f0c2d06169d8a920a3042ce29cd29c15b221671bba4e9800c2ecdab8f1b"
+          },
+          "LastReady": {
+            "At": 1794605415000,
+            "BidAt": 1794605412945,
+            "AskAt": 1794605412945,
+            "WitnessAt": 1794605412945,
+            "ExpectedCloseAt": 1794605400000,
+            "FirstOpenAt": 1794591000000,
+            "UsedBars": 8,
+            "Sha256": "4ee57b370cd35a0b40700465e711d569a14cf6ecf73ea1c8ad24dd6ff9acf4c6"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 599,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 1678,
+            "Ready": 40740,
+            "LatestBarMissing": 286
+          },
+          "FirstReady": {
+            "At": 1792983615000,
+            "BidAt": 1792983614413,
+            "AskAt": 1792983614613,
+            "WitnessAt": 1792983614613,
+            "ExpectedCloseAt": 1792983600000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "77493f9f5a1c90ccdc322ec0a23ab55431d35647367609b4b31909b6e3fd97b6"
+          },
+          "LastReady": {
+            "At": 1794603615000,
+            "BidAt": 1794603614720,
+            "AskAt": 1794603614720,
+            "WitnessAt": 1794603614720,
+            "ExpectedCloseAt": 1794603600000,
+            "FirstOpenAt": 1794582000000,
+            "UsedBars": 6,
+            "Sha256": "5873afa7a02dd4a6b4a2ad3584f4779ec5c097ad1eb270b6598cc48b500cc945"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 179,
+          "FirstCollectedOpen": 1791162000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 1244,
+            "MissingInterval": 7195,
+            "Ready": 34265
+          },
+          "FirstReady": {
+            "At": 1793048475000,
+            "BidAt": 1793048470543,
+            "AskAt": 1793048470543,
+            "WitnessAt": 1793048470543,
+            "ExpectedCloseAt": 1793048400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "7ea32534b4b8c4d000335df4141b4148b582dee334500a68e85636e13a1ba25a"
+          },
+          "LastReady": {
+            "At": 1794592815000,
+            "BidAt": 1794592810699,
+            "AskAt": 1794592812307,
+            "WitnessAt": 1794592812307,
+            "ExpectedCloseAt": 1794592800000,
+            "FirstOpenAt": 1794506400000,
+            "UsedBars": 6,
+            "Sha256": "50f174328558ba3e5884924a4d548222f968c422a9159853602c2cdac151f656"
+          }
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 8439,
+            "MissingInterval": 34265
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    },
+    {
+      "Name": "XAUUSD",
+      "Class": "METAL",
+      "ActiveHours": 344,
+      "RequestedTickHours": 344,
+      "ObservedAccountTermsAt": 1795156110293,
+      "CompleteQuoteIntervals": 41195,
+      "QuoteClocks": 41211,
+      "SynchronizedDecisionContexts": 6114,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339_AND_HXC1_43817213663",
+          "Collected": 34370,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 40746,
+            "CloseUnobserved": 15,
+            "LatestBarMissing": 30,
+            "MissingInterval": 420
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814969,
+            "AskAt": 1792972814969,
+            "WitnessAt": 1792972814969,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792971900000,
+            "UsedBars": 15,
+            "Sha256": "7c21c05c24a1fe5b02e3a4b99a8979b7fceed2f9a533eae0e5c92683dd5cfb5e"
+          },
+          "LastReady": {
+            "At": 1794787155000,
+            "BidAt": 1794787154843,
+            "AskAt": 1794787154843,
+            "WitnessAt": 1794787154843,
+            "ExpectedCloseAt": 1794787140000,
+            "FirstOpenAt": 1794786240000,
+            "UsedBars": 15,
+            "Sha256": "090644389c601eef71f92de560bb8b6eb5e01b8b294aaff836fbf2dbd8d09076"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 6883,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 39438,
+            "LatestBarMissing": 120,
+            "MissingInterval": 1650,
+            "CloseUnobserved": 3
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814969,
+            "AskAt": 1792972814969,
+            "WitnessAt": 1792972814969,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792969200000,
+            "UsedBars": 12,
+            "Sha256": "3f7a80d30fb2ff94edd796532b919f2ba37c854d422e7aef2809053800045037"
+          },
+          "LastReady": {
+            "At": 1794606615000,
+            "BidAt": 1794606614872,
+            "AskAt": 1794606614872,
+            "WitnessAt": 1794606614872,
+            "ExpectedCloseAt": 1794606600000,
+            "FirstOpenAt": 1794603000000,
+            "UsedBars": 12,
+            "Sha256": "ddcb6f2cdb96bd13fe7d254e72be225cf31ad09338df327c969bdb4426db95d6"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 2296,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 37761,
+            "LatestBarMissing": 420,
+            "MissingInterval": 3030
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814969,
+            "AskAt": 1792972814969,
+            "WitnessAt": 1792972814969,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "aba0f3b05b13e0a46a9ec15ae0441ffad1ace75c7e3abd10c080c4435f2f27f9"
+          },
+          "LastReady": {
+            "At": 1794606315000,
+            "BidAt": 1794606314930,
+            "AskAt": 1794606314930,
+            "WitnessAt": 1794606314930,
+            "ExpectedCloseAt": 1794606300000,
+            "FirstOpenAt": 1794599100000,
+            "UsedBars": 8,
+            "Sha256": "ef86b4770bcc89521cb638961f5e0eb3ade74f781a316693a2ef312633ef3130"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 1378,
+          "FirstCollectedOpen": 1791158400000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 6180,
+            "Ready": 34161,
+            "LatestBarMissing": 870
+          },
+          "FirstReady": {
+            "At": 1792980015000,
+            "BidAt": 1792980014878,
+            "AskAt": 1792980014878,
+            "WitnessAt": 1792980014878,
+            "ExpectedCloseAt": 1792980000000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "92481997161a4ae66c13f0c1a2afeee10b4aad1ad5ab2c42f135092ffe27f498"
+          },
+          "LastReady": {
+            "At": 1794605415000,
+            "BidAt": 1794605414569,
+            "AskAt": 1794605414569,
+            "WitnessAt": 1794605414569,
+            "ExpectedCloseAt": 1794605400000,
+            "FirstOpenAt": 1794591000000,
+            "UsedBars": 8,
+            "Sha256": "5a06f4b7aa0768878aeff86a6e73eb9f1fb8c163f2b1b3248c0bac76dd8787cb"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 574,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 8880,
+            "Ready": 30561,
+            "LatestBarMissing": 1770
+          },
+          "FirstReady": {
+            "At": 1792987215000,
+            "BidAt": 1792987214962,
+            "AskAt": 1792987214962,
+            "WitnessAt": 1792987214962,
+            "ExpectedCloseAt": 1792987200000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 6,
+            "Sha256": "560bd6576a5d98e3d779a9c3e47ed944f6150f9618cfd9292ae04e9879c2bb27"
+          },
+          "LastReady": {
+            "At": 1794603615000,
+            "BidAt": 1794603614576,
+            "AskAt": 1794603614576,
+            "WitnessAt": 1794603614576,
+            "ExpectedCloseAt": 1794603600000,
+            "FirstOpenAt": 1794582000000,
+            "UsedBars": 6,
+            "Sha256": "03b4e72ef0e24631ebebeee0bf0a79e6ecc20c74d4a4c525e81dc06547e0b452"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 179,
+          "FirstCollectedOpen": 1791162000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 954,
+            "MissingInterval": 7197,
+            "Ready": 33060
+          },
+          "FirstReady": {
+            "At": 1793052075000,
+            "BidAt": 1793052074863,
+            "AskAt": 1793052074863,
+            "WitnessAt": 1793052074863,
+            "ExpectedCloseAt": 1793048400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "d05889c49cfa33bb11af98ffb4fbccc409ee78c1c519d1865049d55d4b33b136"
+          },
+          "LastReady": {
+            "At": 1794592815000,
+            "BidAt": 1794592815000,
+            "AskAt": 1794592815000,
+            "WitnessAt": 1794592815000,
+            "ExpectedCloseAt": 1794592800000,
+            "FirstOpenAt": 1794506400000,
+            "UsedBars": 6,
+            "Sha256": "9d280adf30730d3bc68346a632261064fdc7ae4dd8966940fb221990d3aa8e5e"
+          }
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 8151,
+            "MissingInterval": 33060
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    },
+    {
+      "Name": "SpotBrent",
+      "Class": "ENERGY",
+      "ActiveHours": 320,
+      "RequestedTickHours": 320,
+      "ObservedAccountTermsAt": 1795156110712,
+      "CompleteQuoteIntervals": 37965,
+      "QuoteClocks": 38270,
+      "SynchronizedDecisionContexts": 5525,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 31992,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 37588,
+            "CloseUnobserved": 181,
+            "LatestBarMissing": 33,
+            "MissingInterval": 468
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814567,
+            "AskAt": 1792972814567,
+            "WitnessAt": 1792972814567,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792971900000,
+            "UsedBars": 15,
+            "Sha256": "cf6088afdecaa48db862c6c9c405f93244075742d47a28caeed65e8ef73f837d"
+          },
+          "LastReady": {
+            "At": 1794787185000,
+            "BidAt": 1794787181436,
+            "AskAt": 1794787181436,
+            "WitnessAt": 1794787181436,
+            "ExpectedCloseAt": 1794787140000,
+            "FirstOpenAt": 1794786240000,
+            "UsedBars": 15,
+            "Sha256": "55d099ba75542f2ab1cbb4fc6866420b4686bb98d5a3d238c0fddfa7b4b24243"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 6403,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 36452,
+            "CloseUnobserved": 27,
+            "LatestBarMissing": 150,
+            "MissingInterval": 1641
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814567,
+            "AskAt": 1792972814567,
+            "WitnessAt": 1792972814567,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792969200000,
+            "UsedBars": 12,
+            "Sha256": "1d6b4a08434ee7b32f4915196e59ba1c5b48a6d3646de0ed8532388454d83943"
+          },
+          "LastReady": {
+            "At": 1794606615000,
+            "BidAt": 1794606607735,
+            "AskAt": 1794606607735,
+            "WitnessAt": 1794606607735,
+            "ExpectedCloseAt": 1794606600000,
+            "FirstOpenAt": 1794603000000,
+            "UsedBars": 12,
+            "Sha256": "5110836a6757c2a1ed832de16a2cdaf4a8083a032e473f2bc343ca8c3d35dcef"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 2136,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 34800,
+            "LatestBarMissing": 450,
+            "MissingInterval": 3015,
+            "CloseUnobserved": 5
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814567,
+            "AskAt": 1792972814567,
+            "WitnessAt": 1792972814567,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "af9c4284fdb13f26e99488f4254c601bc65e101daa527d327c609150d563fb4f"
+          },
+          "LastReady": {
+            "At": 1794606315000,
+            "BidAt": 1794606314640,
+            "AskAt": 1794606314640,
+            "WitnessAt": 1794606314640,
+            "ExpectedCloseAt": 1794606300000,
+            "FirstOpenAt": 1794599100000,
+            "UsedBars": 8,
+            "Sha256": "32df3f1d1bb5cdc95768fdcccbc7c1891ea8d4de952bebde32e3b7d567423032"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 1282,
+          "FirstCollectedOpen": 1791158400000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 6131,
+            "Ready": 31241,
+            "LatestBarMissing": 898
+          },
+          "FirstReady": {
+            "At": 1792980015000,
+            "BidAt": 1792980014942,
+            "AskAt": 1792980014942,
+            "WitnessAt": 1792980014942,
+            "ExpectedCloseAt": 1792980000000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "672b51ed670d2b65dd6e3bb4f20287b38054c8f9cb5296716f17d23d3f1c77c7"
+          },
+          "LastReady": {
+            "At": 1794605415000,
+            "BidAt": 1794605414598,
+            "AskAt": 1794605414598,
+            "WitnessAt": 1794605414598,
+            "ExpectedCloseAt": 1794605400000,
+            "FirstOpenAt": 1794591000000,
+            "UsedBars": 8,
+            "Sha256": "542c6a2ad80ee8e82fead41ab217ae435b6630fd04d068fe710edf9720c301ad"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 534,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 8816,
+            "Ready": 27662,
+            "LatestBarMissing": 1792
+          },
+          "FirstReady": {
+            "At": 1792987215000,
+            "BidAt": 1792987212078,
+            "AskAt": 1792987212078,
+            "WitnessAt": 1792987212078,
+            "ExpectedCloseAt": 1792987200000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 6,
+            "Sha256": "b579b7f78e8ce70fb95e80e8ab748c5089f667a47cdcc97026134a76e61e92d7"
+          },
+          "LastReady": {
+            "At": 1794603615000,
+            "BidAt": 1794603612803,
+            "AskAt": 1794603612803,
+            "WitnessAt": 1794603612803,
+            "ExpectedCloseAt": 1794603600000,
+            "FirstOpenAt": 1794582000000,
+            "UsedBars": 6,
+            "Sha256": "3d0b1bf8b2d19a699afb4bf05a8a222b41849db2ff8c2a05d47716c0d887ca92"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 179,
+          "FirstCollectedOpen": 1791162000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 947,
+            "MissingInterval": 7187,
+            "Ready": 30136
+          },
+          "FirstReady": {
+            "At": 1793059215000,
+            "BidAt": 1793059211136,
+            "AskAt": 1793059211136,
+            "WitnessAt": 1793059211136,
+            "ExpectedCloseAt": 1793048400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "12cb668a8db0ce71d5c1d0e119605aa27d0842a116fbbef08680b8a823ca7fc9"
+          },
+          "LastReady": {
+            "At": 1794592815000,
+            "BidAt": 1794592813239,
+            "AskAt": 1794592813239,
+            "WitnessAt": 1794592813239,
+            "ExpectedCloseAt": 1794592800000,
+            "FirstOpenAt": 1794506400000,
+            "UsedBars": 6,
+            "Sha256": "96cb758661b6d48c65eafb5616885cd93853f51a7beec22c25908456254ec726"
+          }
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 8134,
+            "MissingInterval": 30136
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    },
+    {
+      "Name": "US500",
+      "Class": "INDEX",
+      "ActiveHours": 344,
+      "RequestedTickHours": 344,
+      "ObservedAccountTermsAt": 1795156111133,
+      "CompleteQuoteIntervals": 41193,
+      "QuoteClocks": 41236,
+      "SynchronizedDecisionContexts": 6114,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339_AND_HXC1_43817213663",
+          "Collected": 34395,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 40750,
+            "CloseUnobserved": 36,
+            "LatestBarMissing": 30,
+            "MissingInterval": 420
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814881,
+            "AskAt": 1792972814881,
+            "WitnessAt": 1792972814881,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792971900000,
+            "UsedBars": 15,
+            "Sha256": "8cba61280fb40111069acd243e8ef3c0fd10b745632a3ad2fc7ef2aa92f7ec31"
+          },
+          "LastReady": {
+            "At": 1794787155000,
+            "BidAt": 1794787150336,
+            "AskAt": 1794787150336,
+            "WitnessAt": 1794787150336,
+            "ExpectedCloseAt": 1794787140000,
+            "FirstOpenAt": 1794786240000,
+            "UsedBars": 15,
+            "Sha256": "8149eaf609ffc027168a4d3e2e4efdf657c46fcf49a5b5b77d4c439680421ebc"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 6884,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 39434,
+            "LatestBarMissing": 150,
+            "MissingInterval": 1648,
+            "CloseUnobserved": 4
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814881,
+            "AskAt": 1792972814881,
+            "WitnessAt": 1792972814881,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792969200000,
+            "UsedBars": 12,
+            "Sha256": "05e3b21d69fd6a531fcec260f13332e6b76b08635259ca0fd335862529911cc0"
+          },
+          "LastReady": {
+            "At": 1794606915000,
+            "BidAt": 1794606900072,
+            "AskAt": 1794606900072,
+            "WitnessAt": 1794606900072,
+            "ExpectedCloseAt": 1794606900000,
+            "FirstOpenAt": 1794603300000,
+            "UsedBars": 12,
+            "Sha256": "582be1e95a74fc5b52c36524823b82cce0340394dfbf5848947888ca23f91d23"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 2296,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "Ready": 37759,
+            "LatestBarMissing": 450,
+            "MissingInterval": 3027
+          },
+          "FirstReady": {
+            "At": 1792972815000,
+            "BidAt": 1792972814881,
+            "AskAt": 1792972814881,
+            "WitnessAt": 1792972814881,
+            "ExpectedCloseAt": 1792972800000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "fb00dfb9ecfdcabeca115aae97ade87233d5ba44f06b77e206fbcdf46bb29474"
+          },
+          "LastReady": {
+            "At": 1794606315000,
+            "BidAt": 1794606314929,
+            "AskAt": 1794606314929,
+            "WitnessAt": 1794606314929,
+            "ExpectedCloseAt": 1794606300000,
+            "FirstOpenAt": 1794599100000,
+            "UsedBars": 8,
+            "Sha256": "8de9b86d3d9406a426e2b93671fdffbb094a6ebe2bf7865af2ebce638f61fb4c"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 1378,
+          "FirstCollectedOpen": 1791158400000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 6177,
+            "Ready": 34159,
+            "LatestBarMissing": 900
+          },
+          "FirstReady": {
+            "At": 1792980015000,
+            "BidAt": 1792980014546,
+            "AskAt": 1792980014546,
+            "WitnessAt": 1792980014546,
+            "ExpectedCloseAt": 1792980000000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 8,
+            "Sha256": "8dc6dc51ef6038601ddd06049617bed392032ec50cc78741a141c015396a61d8"
+          },
+          "LastReady": {
+            "At": 1794605415000,
+            "BidAt": 1794605414923,
+            "AskAt": 1794605414923,
+            "WitnessAt": 1794605414923,
+            "ExpectedCloseAt": 1794605400000,
+            "FirstOpenAt": 1794591000000,
+            "UsedBars": 8,
+            "Sha256": "5c9aadd4a6eeb919ab8a29dae04e78593dee6d63d30d11101f7b2666dc7b35d9"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 574,
+          "FirstCollectedOpen": 1791763200000,
+          "LastCollectedClose": 1794787200000,
+          "StatusCounts": {
+            "MissingInterval": 8879,
+            "Ready": 30559,
+            "LatestBarMissing": 1798
+          },
+          "FirstReady": {
+            "At": 1792987215000,
+            "BidAt": 1792987214895,
+            "AskAt": 1792987214895,
+            "WitnessAt": 1792987214895,
+            "ExpectedCloseAt": 1792987200000,
+            "FirstOpenAt": 1792965600000,
+            "UsedBars": 6,
+            "Sha256": "95970e81fdaa93d5938242ce3d5b517004798075cbd1705c1762558febf5541f"
+          },
+          "LastReady": {
+            "At": 1794603615000,
+            "BidAt": 1794603614981,
+            "AskAt": 1794603614981,
+            "WitnessAt": 1794603614981,
+            "ExpectedCloseAt": 1794603600000,
+            "FirstOpenAt": 1794582000000,
+            "UsedBars": 6,
+            "Sha256": "4c605bb36a3b533b0cc5e46264feab4837326f78e35883f79bc3edbb0c1118d6"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 179,
+          "FirstCollectedOpen": 1791162000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 960,
+            "MissingInterval": 7195,
+            "Ready": 33081
+          },
+          "FirstReady": {
+            "At": 1793052015000,
+            "BidAt": 1793052012305,
+            "AskAt": 1793052012305,
+            "WitnessAt": 1793052012305,
+            "ExpectedCloseAt": 1793048400000,
+            "FirstOpenAt": 1792962000000,
+            "UsedBars": 6,
+            "Sha256": "c83b5122b8edf7a787636cd5cfc4eedfe308bf5928e0838af1d9f052efede133"
+          },
+          "LastReady": {
+            "At": 1794592815000,
+            "BidAt": 1794592814832,
+            "AskAt": 1794592814832,
+            "WitnessAt": 1794592814832,
+            "ExpectedCloseAt": 1794592800000,
+            "FirstOpenAt": 1794506400000,
+            "UsedBars": 6,
+            "Sha256": "b863185b419d398e94906d2d95ce0846e51fbddec913ca79f917c9369a4c2e50"
+          }
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 8155,
+            "MissingInterval": 33081
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    },
+    {
+      "Name": "AAPL.US",
+      "Class": "SHARE",
+      "ActiveHours": 105,
+      "RequestedTickHours": 105,
+      "ObservedAccountTermsAt": 1795156111554,
+      "CompleteQuoteIntervals": 11591,
+      "QuoteClocks": 11627,
+      "SynchronizedDecisionContexts": 355,
+      "Timeframes": [
+        {
+          "Timeframe": "M1",
+          "Count": 15,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 9685,
+          "FirstCollectedOpen": 1791811860000,
+          "LastCollectedClose": 1794603300000,
+          "StatusCounts": {
+            "LatestBarMissing": 30,
+            "MissingInterval": 420,
+            "Ready": 11165,
+            "CloseUnobserved": 12
+          },
+          "FirstReady": {
+            "At": 1793022375000,
+            "BidAt": 1793022373348,
+            "AskAt": 1793022370146,
+            "WitnessAt": 1793022373348,
+            "ExpectedCloseAt": 1793022360000,
+            "FirstOpenAt": 1793021460000,
+            "UsedBars": 15,
+            "Sha256": "f8769c6e442ad243d649324ebd52263b6baa67e30ea4c75c4fd66fd8c0359cb9"
+          },
+          "LastReady": {
+            "At": 1794603255000,
+            "BidAt": 1794603253393,
+            "AskAt": 1794603249389,
+            "WitnessAt": 1794603253393,
+            "ExpectedCloseAt": 1794603240000,
+            "FirstOpenAt": 1794602340000,
+            "UsedBars": 15,
+            "Sha256": "7d08383a1e50d15e4816b2304cb237d4bcc7fab9c3f59e43fb8af6f58d11ea67"
+          }
+        },
+        {
+          "Timeframe": "M5",
+          "Count": 12,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M5",
+          "Collected": 1946,
+          "FirstCollectedOpen": 1791811800000,
+          "LastCollectedClose": 1794603300000,
+          "StatusCounts": {
+            "LatestBarMissing": 120,
+            "MissingInterval": 1650,
+            "Ready": 9855,
+            "CloseUnobserved": 2
+          },
+          "FirstReady": {
+            "At": 1793025015000,
+            "BidAt": 1793025013730,
+            "AskAt": 1793025013730,
+            "WitnessAt": 1793025013730,
+            "ExpectedCloseAt": 1793025000000,
+            "FirstOpenAt": 1793021400000,
+            "UsedBars": 12,
+            "Sha256": "5bd697565c9938bf3c80b7c93f66453528a76af9bf68e2c5f7e8425b0df496de"
+          },
+          "LastReady": {
+            "At": 1794603015000,
+            "BidAt": 1794603014363,
+            "AskAt": 1794603013563,
+            "WitnessAt": 1794603014363,
+            "ExpectedCloseAt": 1794603000000,
+            "FirstOpenAt": 1794599400000,
+            "UsedBars": 12,
+            "Sha256": "3b58172c9b6f6b148fe3bab682ed6ea6b1d6469d48654b337527e6e22468ba4c"
+          }
+        },
+        {
+          "Timeframe": "M15",
+          "Count": 8,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_M15",
+          "Collected": 650,
+          "FirstCollectedOpen": 1791811800000,
+          "LastCollectedClose": 1794603600000,
+          "StatusCounts": {
+            "LatestBarMissing": 420,
+            "MissingInterval": 3150,
+            "Ready": 8057
+          },
+          "FirstReady": {
+            "At": 1793028615000,
+            "BidAt": 1793028614227,
+            "AskAt": 1793028614227,
+            "WitnessAt": 1793028614227,
+            "ExpectedCloseAt": 1793028600000,
+            "FirstOpenAt": 1793021400000,
+            "UsedBars": 8,
+            "Sha256": "b821cedbd94be1ff71b2b7a93f76abce566e529812db047970e3d25bbe3716ef"
+          },
+          "LastReady": {
+            "At": 1794602715000,
+            "BidAt": 1794602714927,
+            "AskAt": 1794602714125,
+            "WitnessAt": 1794602714927,
+            "ExpectedCloseAt": 1794602700000,
+            "FirstOpenAt": 1794595500000,
+            "UsedBars": 8,
+            "Sha256": "21227e71e4b814a39d273da8363736842f8c127c9c2442c9d93b794015b16b41"
+          }
+        },
+        {
+          "Timeframe": "M30",
+          "Count": 8,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 390,
+          "FirstCollectedOpen": 1791207000000,
+          "LastCollectedClose": 1794603600000,
+          "StatusCounts": {
+            "LatestBarMissing": 870,
+            "MissingInterval": 6298,
+            "Ready": 4459
+          },
+          "FirstReady": {
+            "At": 1793035815000,
+            "BidAt": 1793035808081,
+            "AskAt": 1793035814622,
+            "WitnessAt": 1793035814622,
+            "ExpectedCloseAt": 1793035800000,
+            "FirstOpenAt": 1793021400000,
+            "UsedBars": 8,
+            "Sha256": "0c8a929a07b96175d4693c1c134b8d83557278ffb22ed06ca4598b59220d88ee"
+          },
+          "LastReady": {
+            "At": 1794601815000,
+            "BidAt": 1794601813855,
+            "AskAt": 1794601814767,
+            "WitnessAt": 1794601814767,
+            "ExpectedCloseAt": 1794601800000,
+            "FirstOpenAt": 1794587400000,
+            "UsedBars": 8,
+            "Sha256": "a15c8701f124479760108b0c6474134ae299b5bc194b4f63160527b6e8407ed1"
+          }
+        },
+        {
+          "Timeframe": "H1",
+          "Count": 6,
+          "Source": "INTEGRATED_OPEN_API_NATIVE_H1",
+          "Collected": 175,
+          "FirstCollectedOpen": 1791810000000,
+          "LastCollectedClose": 1794603600000,
+          "StatusCounts": {
+            "LatestBarMissing": 870,
+            "MissingInterval": 8996,
+            "Ready": 1761
+          },
+          "FirstReady": {
+            "At": 1793041215000,
+            "BidAt": 1793041214458,
+            "AskAt": 1793041214458,
+            "WitnessAt": 1793041214458,
+            "ExpectedCloseAt": 1793041200000,
+            "FirstOpenAt": 1793019600000,
+            "UsedBars": 6,
+            "Sha256": "465f7439e9c7bff57635326ab4c5c28171ed58132c9ca57c78d257b9ee931fb3"
+          },
+          "LastReady": {
+            "At": 1794600015000,
+            "BidAt": 1794600013741,
+            "AskAt": 1794600014542,
+            "WitnessAt": 1794600014542,
+            "ExpectedCloseAt": 1794600000000,
+            "FirstOpenAt": 1794578400000,
+            "UsedBars": 6,
+            "Sha256": "417a19ef8b09f26309a18b6ffc8253234f2533426d52da9c5899de4df261d780"
+          }
+        },
+        {
+          "Timeframe": "H4",
+          "Count": 6,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 60,
+          "FirstCollectedOpen": 1791205200000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 6269,
+            "MissingInterval": 5358
+          },
+          "FirstReady": null,
+          "LastReady": null
+        },
+        {
+          "Timeframe": "D1",
+          "Count": 5,
+          "Source": "PEPPERSTONE_NATIVE_OPEN_API_44733062339",
+          "Collected": 29,
+          "FirstCollectedOpen": 1791234000000,
+          "LastCollectedClose": 1794607200000,
+          "StatusCounts": {
+            "LatestBarMissing": 2331,
+            "MissingInterval": 9296
+          },
+          "FirstReady": null,
+          "LastReady": null
+        }
+      ]
+    }
+  ],
+  "MarketAccountTerms": "CAPTURE_DATE_SNAPSHOT",
+  "Chronology": "EXPOSED",
+  "EconomicEvaluations": 0,
+  "BrokerOrders": 0,
+  "CloudActivated": false
+}

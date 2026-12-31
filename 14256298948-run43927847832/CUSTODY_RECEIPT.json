@@ -1,0 +1,19 @@
+{
+  "artifact_id": 14256298948,
+  "name": "wcr1-original-52week-crypto-us500-encrypted",
+  "digest": "sha256:401b9607f2a70c40efc1e5855e3eba40fddd8fb10c90fcbb018f00752a702ff2",
+  "size_in_bytes": 1974100,
+  "workflow_run_id": 43927847832,
+  "workflow_path": ".github/workflows/wcr1-original-readonly-finance.yml",
+  "head_sha": "5d66321620007e0145f050f1ae9fb97b80d61e98",
+  "head_branch": "main",
+  "expires_at": "2027-02-14T18:20:48Z",
+  "downloaded_at": "2026-12-31T13:30:43Z",
+  "files": [
+    {
+      "sha256": "42441d024f99374671bc9b527f2e6cc8503b1d4e1e3e73a4968957472b592003",
+      "path": "wcr1-original-reopen-source.v2.enc"
+    }
+  ],
+  "decrypted": false
+}

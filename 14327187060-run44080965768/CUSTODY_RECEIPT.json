@@ -1,0 +1,27 @@
+{
+  "artifact_id": 14327187060,
+  "name": "ene1-first-original-eth-direct-eur-economic-result",
+  "digest": "sha256:ef6ea2cf6feb72e9cba9eec3c27892e8c1597d8c1aa52a43eaa5f769ac3218ba",
+  "size_in_bytes": 11259,
+  "workflow_run_id": 44080965768,
+  "workflow_path": ".github/workflows/ene1-original-direct-eur.yml",
+  "head_sha": "776fcdb68baac377f9ec2c791aad3c9ac6f666bb",
+  "head_branch": "main",
+  "expires_at": "2027-02-15T12:12:26Z",
+  "downloaded_at": "2026-12-31T13:30:45Z",
+  "files": [
+    {
+      "sha256": "55b66db972992529690b96b38870a6d21768219deefd6c414cba463385cf58a5",
+      "path": "ene1-native-adverse.json"
+    },
+    {
+      "sha256": "8ba5ac61461595093b20b8392cb9ad6a896b02f08f5fbae66c8f1f07424dc7fb",
+      "path": "ene1-native-central.json"
+    },
+    {
+      "sha256": "f1ae289181668e9b34cc606b35ad09abbdb90c23132b0b8ba256f4dd016ed20b",
+      "path": "ene1-new-original-public.json"
+    }
+  ],
+  "decrypted": false
+}

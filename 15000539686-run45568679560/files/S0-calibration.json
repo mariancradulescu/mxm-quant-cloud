@@ -1,0 +1,6287 @@
+{
+  "ObservationThrough": 1794182115000,
+  "LedgerEventChainSha256": "e988c47b6fb4c29ec9bd9df6823cf7f18ed7853ab23be08c89a17454c3723598",
+  "Outcomes": [
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1792975815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792980015000,
+      "AvailableAt": 1792980015000,
+      "GrossEur": -2.2990349399844948806373138717,
+      "NetEur": -2.3703228451002931715097887205,
+      "RiskEur": 2.8176046793637206648120408016,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 50,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0,
+        "CostRiskFraction": 0.05,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1792977615000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1792980315000,
+      "AvailableAt": 1792980315000,
+      "GrossEur": 0.1782369502060542295801184590,
+      "NetEur": 0.1212120327193605408489199310,
+      "RiskEur": 0.3333749309182964006203982672,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 80,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4164497079688910628933190486,
+        "CostRiskFraction": 0.1624365482233502538071065991,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1792978815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792980615000,
+      "AvailableAt": 1792980615000,
+      "GrossEur": -0.0712786952448981862901316426,
+      "NetEur": -0.1158283957767184924488795830,
+      "RiskEur": 0.1283262338032687543443777069,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 100,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2744815648058294291903751371,
+        "CostRiskFraction": 0.3968253968253968253968253967,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/EQUILIBRIUM_REPAIR/1792980615000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1792981515000,
+      "AvailableAt": 1792981515000,
+      "GrossEur": 0.0053459735908904610011226545,
+      "NetEur": -0.0392038063331967140082327993,
+      "RiskEur": 0.0392076490558976323926467836,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 130,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0557828641827315653704035881,
+        "CostRiskFraction": 1.4705882352941176470588235308,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1792980315000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1792981815000,
+      "AvailableAt": 1792981815000,
+      "GrossEur": -0.4188127105534743797168038262,
+      "NetEur": -0.4758467666479535915737696153,
+      "RiskEur": 0.2191829643159442241724952109,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 125,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0124619165533960441193383539,
+        "CostRiskFraction": 0.5517241379310344827586206895,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1792981815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792984215000,
+      "AvailableAt": 1792984215000,
+      "GrossEur": -0.0178254708152479077353630603,
+      "NetEur": -0.0623891478533676770737707110,
+      "RiskEur": 0.0552456649974159285727015130,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 150,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2198923483863382069662791176,
+        "CostRiskFraction": 1,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1792980615000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1792984815000,
+      "AvailableAt": 1792984815000,
+      "GrossEur": 0.6057939794779402970665263241,
+      "NetEur": 0.5345235393030752401267385491,
+      "RiskEur": 1.1940511303387006228669702289,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 130,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0557828641827315653704035881,
+        "CostRiskFraction": 0.0740740740740740740740740741,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/EQUILIBRIUM_REPAIR/1792984215000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1792985415000,
+      "AvailableAt": 1792985415000,
+      "GrossEur": 0.0089107102283356146758769004,
+      "NetEur": -0.0356429997148560022811519818,
+      "RiskEur": 0.0605979592746067816245599964,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 190,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1657059328968084114798982287,
+        "CostRiskFraction": 0.9615384615384615384615384621,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/XAUUSD/EQUILIBRIUM_REPAIR/1792984815000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1792985715000,
+      "AvailableAt": 1792985715000,
+      "GrossEur": 2.9716689017889696475002845588,
+      "NetEur": 2.7711697039999579114046153635,
+      "RiskEur": 0.4009623095429029671210906174,
+      "Context": {
+        "Symbol": "XAUUSD",
+        "AssetClass": "Metals (Spot)",
+        "UtcMinute": 200,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0403310589881062296714674751,
+        "CostRiskFraction": 0.0537084398976982097186700767,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1792985715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792987815000,
+      "AvailableAt": 1792987815000,
+      "GrossEur": 0.0142580892378160171809975316,
+      "NetEur": -0.0302984396303590365096197546,
+      "RiskEur": 0.0285131294050557342576339449,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 215,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0276167436868931514979388972,
+        "CostRiskFraction": 1.0869565217391304347826086941,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1792981815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792992915000,
+      "AvailableAt": 1792992915000,
+      "GrossEur": 0.4383423288232883201365324879,
+      "NetEur": 0.3813112392453577295963743376,
+      "RiskEur": 0.2031614777324327695899345963,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 150,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2198923483863382069662791176,
+        "CostRiskFraction": 0.1333333333333333333333333334,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1792988415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1792992915000,
+      "AvailableAt": 1792992915000,
+      "GrossEur": 1.3011755029620493432534458389,
+      "NetEur": 1.2298771140022843456206957060,
+      "RiskEur": 1.0517308994973082819351848551,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 260,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2387880971019905523631071038,
+        "CostRiskFraction": 0.0930232558139534883720930233,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1792994415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1792997115000,
+      "AvailableAt": 1792997115000,
+      "GrossEur": -0.7915496724160984088781922717,
+      "NetEur": -0.8485982974550964924009448679,
+      "RiskEur": 0.5438125718768665697907658842,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 360,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2109346905028499635828104191,
+        "CostRiskFraction": 0.0969696969696969696969696969,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1792988115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793000115000,
+      "AvailableAt": 1793000115000,
+      "GrossEur": -0.0374739021038919324042184907,
+      "NetEur": -0.0820856903228108995520976463,
+      "RiskEur": 0.0855599721930090372720628866,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 255,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2265051723525966567582712324,
+        "CostRiskFraction": 0.5208333333333333333333333336,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793000115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793001315000,
+      "AvailableAt": 1793001315000,
+      "GrossEur": -0.0178496523780199380617062483,
+      "NetEur": -0.0624737833230697832159718689,
+      "RiskEur": 0.0695956315357436025554088297,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 455,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4761403678648842411085896792,
+        "CostRiskFraction": 0.8928571428571428571428571424,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793002515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793003415000,
+      "AvailableAt": 1793003415000,
+      "GrossEur": -0.0446147737370630442603404599,
+      "NetEur": -0.0892299455697332024627464977,
+      "RiskEur": 0.0232014420588602737770162946,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 495,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4690573528581756369784853874,
+        "CostRiskFraction": 1.1904761904761904761904761897,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1792997115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793004315000,
+      "AvailableAt": 1793004315000,
+      "GrossEur": -0.7049039902919551716753515597,
+      "NetEur": -0.7620101363409236919123420658,
+      "RiskEur": 0.6096854415317009689006943640,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 405,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2305724411143206735942434362,
+        "CostRiskFraction": 0.0924855491329479768786127168,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1792995915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793004315000,
+      "AvailableAt": 1793004315000,
+      "GrossEur": -3.2479120565350845884788350348,
+      "NetEur": -3.3192947390962952387750731674,
+      "RiskEur": 2.6386165091816723123551435195,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 385,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2667495486698108568122256606,
+        "CostRiskFraction": 0.0357142857142857142857142857,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793004915000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793006415000,
+      "AvailableAt": 1793006415000,
+      "GrossEur": -0.6956242558965387292400920006,
+      "NetEur": -0.7527044743108384093321085535,
+      "RiskEur": 0.9851601331393948047080659985,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 535,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3647355472658874544383729348,
+        "CostRiskFraction": 0.0949554896142433234421364985,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793004315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793010915000,
+      "AvailableAt": 1793010915000,
+      "GrossEur": -2.0351691511202356511648665535,
+      "NetEur": -2.1065785950191912880478443273,
+      "RiskEur": 2.7485521020176871112538930385,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 525,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1118127078400283869187343348,
+        "CostRiskFraction": 0.030075187969924812030075188,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793008815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793012715000,
+      "AvailableAt": 1793012715000,
+      "GrossEur": -0.6250111609135877426382613976,
+      "NetEur": -0.6821550384828300505366167253,
+      "RiskEur": 0.8692858290345036859861128465,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 600,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.331270867096558378450021978,
+        "CostRiskFraction": 0.0637450199203187250996015936,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793012415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793014515000,
+      "AvailableAt": 1793014515000,
+      "GrossEur": -0.9111006900429608072440605598,
+      "NetEur": -0.9825639559811347720451622124,
+      "RiskEur": 1.0535902426829050518759263559,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 660,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2712256975287415430334862045,
+        "CostRiskFraction": 0.049382716049382716049382716,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/RANGE_TRANSITION/1793014815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793016015000,
+      "AvailableAt": 1793016015000,
+      "GrossEur": -2.1439961408497214987341376808,
+      "NetEur": -2.6800071466857244952653207074,
+      "RiskEur": 1.4290052337316685422360359395,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 700,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0697424872362246077008686075,
+        "CostRiskFraction": 0.1875,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793014215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793016015000,
+      "AvailableAt": 1793016015000,
+      "GrossEur": -0.0732532014790321512067497041,
+      "NetEur": -0.1304270144720385921029122744,
+      "RiskEur": 0.5127197370301557810490210090,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 690,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2378043039306966960043791696,
+        "CostRiskFraction": 0.1344537815126050420168067226,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793014815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793018115000,
+      "AvailableAt": 1793018115000,
+      "GrossEur": 2.2686637142752725443767933977,
+      "NetEur": 2.1972102616425594409458022884,
+      "RiskEur": 1.6612185842130646803493917797,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 700,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0697424872362246077008686075,
+        "CostRiskFraction": 0.0606060606060606060606060606,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/EQUILIBRIUM_REPAIR/1793018415000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793019915000,
+      "AvailableAt": 1793019915000,
+      "GrossEur": 1.7872462110380325993708893338,
+      "NetEur": 1.2510723477266228195596225337,
+      "RiskEur": 2.5017199324535618237538307587,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 760,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2380026679132748254566531139,
+        "CostRiskFraction": 0.1818181818181818181818181818,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793018115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793023215000,
+      "AvailableAt": 1793023215000,
+      "GrossEur": -1.9505735402014996152538429879,
+      "NetEur": -2.0221542205758665736117821801,
+      "RiskEur": 2.7159832037880818368623246672,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 755,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0127656925213718639334084072,
+        "CostRiskFraction": 0.0449438202247191011235955056,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793018715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793024415000,
+      "AvailableAt": 1793024415000,
+      "GrossEur": 0.2904556615066536971478257914,
+      "NetEur": 0.2332343784402221483751677536,
+      "RiskEur": 0.5218712300612126357177963451,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 765,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.444454081121106847271009294,
+        "CostRiskFraction": 0.099378881987577639751552795,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793024715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793025615000,
+      "AvailableAt": 1793025615000,
+      "GrossEur": -0.7136533147318434255359107129,
+      "NetEur": -0.7708886682942970335989411460,
+      "RiskEur": 0.3880578331351317518933466859,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 865,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2535760336502276403360190464,
+        "CostRiskFraction": 0.1111111111111111111111111112,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793024715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793026215000,
+      "AvailableAt": 1793026215000,
+      "GrossEur": -3.0580492864551664937944847811,
+      "NetEur": -3.1295826030973926106083908579,
+      "RiskEur": 1.8955820420425790645481451015,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 865,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2535760336502276403360190464,
+        "CostRiskFraction": 0.0421052631578947368421052632,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793027115000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793028015000,
+      "AvailableAt": 1793028015000,
+      "GrossEur": -0.9012956124428866495587406898,
+      "NetEur": -0.9585207306932286590545337494,
+      "RiskEur": 0.3148169679190777293826188837,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 905,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3791987381824026944209212409,
+        "CostRiskFraction": 0.1767955801104972375690607735,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793026515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793030715000,
+      "AvailableAt": 1793030715000,
+      "GrossEur": -3.4885905199788895548021790272,
+      "NetEur": -3.5601513511579436995160698790,
+      "RiskEur": 3.2729418918677230697691055748,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 895,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0486486018793341051978570358,
+        "CostRiskFraction": 0.027027027027027027027027027,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/RANGE_TRANSITION/1793026515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793033415000,
+      "AvailableAt": 1793033415000,
+      "GrossEur": 3.0397854269110415735359856953,
+      "NetEur": 2.7715690657130084935181046045,
+      "RiskEur": 1.7884928370861874698191833742,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 895,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0486486018793341051978570358,
+        "CostRiskFraction": 0.125,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793028015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793033415000,
+      "AvailableAt": 1793033415000,
+      "GrossEur": 1.7053702421001774097653451119,
+      "NetEur": 1.6481288494361967307919001580,
+      "RiskEur": 1.4597495527728085867620751342,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 920,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3735825181765991030197099579,
+        "CostRiskFraction": 0.0507131537242472266244057053,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793030715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793034615000,
+      "AvailableAt": 1793034615000,
+      "GrossEur": 0.0178828494532318779674353311,
+      "NetEur": -0.0268242741798478169511529967,
+      "RiskEur": 0.0250456188056817775233460947,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 965,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1714743612618496679914383891,
+        "CostRiskFraction": 1.470588235294117647058823531,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793030715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793035215000,
+      "AvailableAt": 1793035215000,
+      "GrossEur": -1.768852122175866782207849058,
+      "NetEur": -1.840320894789033116842509626,
+      "RiskEur": 1.1449425739740241153529643279,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 965,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1714743612618496679914383891,
+        "CostRiskFraction": 0.0392156862745098039215686274,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793035215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793036115000,
+      "AvailableAt": 1793036115000,
+      "GrossEur": -0.0160790374016275558969869670,
+      "NetEur": -0.0607430301839263222775063200,
+      "RiskEur": 0.0571694000786079251080858970,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1040,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0650332586117643014926747312,
+        "CostRiskFraction": 0.5555555555555555555555555556,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793035215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793036715000,
+      "AvailableAt": 1793036715000,
+      "GrossEur": -2.5375494777472993861632073197,
+      "NetEur": -2.6090297447260965519706216104,
+      "RiskEur": 1.6793511273091078000500232251,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1040,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0650332586117643014926747312,
+        "CostRiskFraction": 0.0350877192982456140350877193,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/RANGE_TRANSITION/1793035815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793037015000,
+      "AvailableAt": 1793037015000,
+      "GrossEur": -1.7870545766467707923799992852,
+      "NetEur": -2.3231709496408020300939990708,
+      "RiskEur": 2.8584955380671210483532385862,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1050,
+        "ClosedStates": [
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3118567678052379021370377908,
+        "CostRiskFraction": 0.2727272727272727272727272727,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793033415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793037015000,
+      "AvailableAt": 1793037015000,
+      "GrossEur": 1.2458830634318473373730481798,
+      "NetEur": 1.1886778869150841262972571755,
+      "RiskEur": 0.4828801115989591250927755770,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1010,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2780174072866435122576305158,
+        "CostRiskFraction": 0.1828571428571428571428571428,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793036715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793037615000,
+      "AvailableAt": 1793037615000,
+      "GrossEur": -2.3769312566460248952273722400,
+      "NetEur": -2.4484179109812436890687969691,
+      "RiskEur": 1.9121483970120447478465992352,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1065,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2829257454793789115242648378,
+        "CostRiskFraction": 0.0412371134020618556701030928,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793037615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793040615000,
+      "AvailableAt": 1793040615000,
+      "GrossEur": -0.5007153075822603719599427754,
+      "NetEur": -0.5722460658082975679542203148,
+      "RiskEur": 2.2342574222031565588860886195,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1080,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0364889992199964362460107003,
+        "CostRiskFraction": 0.0228571428571428571428571428,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793039415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793041215000,
+      "AvailableAt": 1793041215000,
+      "GrossEur": -0.7780500456098302598866014416,
+      "NetEur": -0.8352859110340016813035468350,
+      "RiskEur": 0.5721335216606175466199424291,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1110,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.489010922753660351661710901,
+        "CostRiskFraction": 0.0927536231884057971014492754,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793039415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793042715000,
+      "AvailableAt": 1793042715000,
+      "GrossEur": 0.0107343167160147060139009401,
+      "NetEur": -0.0339920029340465690440196438,
+      "RiskEur": 0.0375462623589780264969337219,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1110,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.489010922753660351661710901,
+        "CostRiskFraction": 1.3888888888888888888888888898,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793040915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793042715000,
+      "AvailableAt": 1793042715000,
+      "GrossEur": -0.9481979765812990312279163796,
+      "NetEur": -1.0197600880213970713205893139,
+      "RiskEur": 1.1089448925933212899533169973,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1135,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3280800416007158888708317555,
+        "CostRiskFraction": 0.0816326530612244897959183674,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793041215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793044215000,
+      "AvailableAt": 1793044215000,
+      "GrossEur": -0.9123516310521561015751482571,
+      "NetEur": -0.9695972235887619746151575595,
+      "RiskEur": 0.8980081035392610216183823332,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1140,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.5066786416506314636491438585,
+        "CostRiskFraction": 0.0796019900497512437810945274,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793044815000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793046015000,
+      "AvailableAt": 1793046015000,
+      "GrossEur": 0.0178958105907407076003507579,
+      "NetEur": -0.0536874317722221228010522737,
+      "RiskEur": 0.5547155293507144199196557185,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1200,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0992619481577939136521876111,
+        "CostRiskFraction": 0.0930232558139534883720930233,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793062815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793063715000,
+      "AvailableAt": 1793063715000,
+      "GrossEur": -0.0053734070087138750324643340,
+      "NetEur": -0.0501517987479961669696671174,
+      "RiskEur": 0.0429861011606247313368677461,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 60,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.5614658151630748044868715123,
+        "CostRiskFraction": 1.25,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793059515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793064615000,
+      "AvailableAt": 1793064615000,
+      "GrossEur": -0.8413176466544868429516764353,
+      "NetEur": -0.9129232338963026609027199742,
+      "RiskEur": 1.4854187359623455298739183736,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 5,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.0991065995300589868157489671,
+        "CostRiskFraction": 0.0625,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793066715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793067615000,
+      "AvailableAt": 1793067615000,
+      "GrossEur": 0.0035805237411819541058588043,
+      "NetEur": -0.0411762073132524728102761491,
+      "RiskEur": 0.0286384220229465356458859117,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 125,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0994816265022062435179412321,
+        "CostRiskFraction": 1.6666666666666666666666666667,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793070015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793073015000,
+      "AvailableAt": 1793073015000,
+      "GrossEur": -0.8055349199387793460846527697,
+      "NetEur": -0.8771380239333375101810663492,
+      "RiskEur": 1.0025511345835384684241149353,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 180,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.0994469083116491381125223803,
+        "CostRiskFraction": 0.0930232558139534883720930233,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/EQUILIBRIUM_REPAIR/1793081115000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793082015000,
+      "AvailableAt": 1793082015000,
+      "GrossEur": 0.0286541931387905739348269991,
+      "NetEur": -0.0161180558042909846341201332,
+      "RiskEur": 0.0089555179423801975587258089,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 365,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 0,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0999968050573969594401824772,
+        "CostRiskFraction": 1.9230769230769230769230769211,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793081115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793082315000,
+      "AvailableAt": 1793082315000,
+      "GrossEur": -1.0207873494207488698314010414,
+      "NetEur": -1.0924264403015813320439119611,
+      "RiskEur": 0.5731531483123326437584517700,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 365,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.0999968050573969594401824772,
+        "CostRiskFraction": 0.076923076923076923076923077,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793091915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793096415000,
+      "AvailableAt": 1793096415000,
+      "GrossEur": -2.2621184919210053859964093358,
+      "NetEur": -2.3339317773788150807899461401,
+      "RiskEur": 2.9070289087874818310693200784,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 545,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.0380432933906612291682035867,
+        "CostRiskFraction": 0.0341880341880341880341880342,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/EQUILIBRIUM_REPAIR/1793097915000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793098815000,
+      "AvailableAt": 1793098815000,
+      "GrossEur": -1.0764697175829140904811992796,
+      "NetEur": -1.6147118187934514465126710025,
+      "RiskEur": 0.8971426008163997667429237877,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 645,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1015217420261559207415394615,
+        "CostRiskFraction": 0.4285714285714285714285714285,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793091915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793099115000,
+      "AvailableAt": 1793099115000,
+      "GrossEur": 1.2605902824000846670782896984,
+      "NetEur": 1.2031692920766068014155533737,
+      "RiskEur": 1.6598776176718646257648895509,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 545,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0380432933906612291682035867,
+        "CostRiskFraction": 0.0484114977307110438729198184,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793097915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793103615000,
+      "AvailableAt": 1793103615000,
+      "GrossEur": -0.0197327114539420575836397883,
+      "NetEur": -0.0645797829401740066373665800,
+      "RiskEur": 0.1220113937110303682770376351,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 645,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1015217420261559207415394615,
+        "CostRiskFraction": 0.3968253968253968253968253972,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/RANGE_TRANSITION/1793102115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793106315000,
+      "AvailableAt": 1793106315000,
+      "GrossEur": -2.0628172702649374876679402322,
+      "NetEur": -2.3318803924734075947550628712,
+      "RiskEur": 2.8712684725748997299213092986,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 715,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1780563799342219377455803871,
+        "CostRiskFraction": 0.0769230769230769230769230769,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793105415000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793108115000,
+      "AvailableAt": 1793108115000,
+      "GrossEur": -0.1783820523818927475042440804,
+      "NetEur": -0.2358004040001815357110155469,
+      "RiskEur": 0.5829073625683795175320599050,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 770,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2793234424570861131901574643,
+        "CostRiskFraction": 0.0999999999999999999999999999,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793107815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793108715000,
+      "AvailableAt": 1793108715000,
+      "GrossEur": -0.0287107526260415409517510491,
+      "NetEur": -0.0735716336491530289979902383,
+      "RiskEur": 0.0161537840239076003553832485,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 810,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1977408950843804645647010514,
+        "CostRiskFraction": 1.3157894736842105263157894748,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/EQUILIBRIUM_REPAIR/1793107815000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793108715000,
+      "AvailableAt": 1793108715000,
+      "GrossEur": -4.1271706899934715118142133101,
+      "NetEur": -4.6655182314097042779213321848,
+      "RiskEur": 1.4358919132362311427007332022,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 810,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1977408950843804645647010514,
+        "CostRiskFraction": 0.25,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793108715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793109915000,
+      "AvailableAt": 1793109915000,
+      "GrossEur": -0.0071777847561796240635233951,
+      "NetEur": -0.0520389394823022744605446144,
+      "RiskEur": 0.0987104821558369302834785574,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 825,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1682768853689990482771429651,
+        "CostRiskFraction": 0.3623188405797101449275362319,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793109615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793111715000,
+      "AvailableAt": 1793111715000,
+      "GrossEur": -2.3035108806802891946681975565,
+      "NetEur": -2.3609192515383649378374984302,
+      "RiskEur": 1.5468126149567089856892916423,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 840,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3023892564253043743608897281,
+        "CostRiskFraction": 0.1148325358851674641148325359,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/RANGE_TRANSITION/1793108715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793112615000,
+      "AvailableAt": 1793112615000,
+      "GrossEur": -2.9611018888240836286957692136,
+      "NetEur": -3.2302929696262730494862936875,
+      "RiskEur": 3.3202616725145149277170060213,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 825,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1682768853689990482771429651,
+        "CostRiskFraction": 0.1071428571428571428571428571,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793097915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793114415000,
+      "AvailableAt": 1793114415000,
+      "GrossEur": 2.7370952688635221480364706726,
+      "NetEur": 2.7011989374685907100294349916,
+      "RiskEur": 1.6417709594940115731395505315,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 645,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.1015217420261559207415394615,
+        "CostRiskFraction": 0.0166666666666666666666666667,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793128515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793131215000,
+      "AvailableAt": 1793131215000,
+      "GrossEur": -0.4453922999304062899801079205,
+      "NetEur": -0.5298037032380883964009267075,
+      "RiskEur": 0.2999227743754602108439144412,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 1155,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4531177206024151142844516317,
+        "CostRiskFraction": 0.1755319148936170212765957447,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793160015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793160915000,
+      "AvailableAt": 1793160915000,
+      "GrossEur": 0.0197839947482486668285357146,
+      "NetEur": -0.0251796296795892123272272731,
+      "RiskEur": 0.0251775919431705781854149807,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 240,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2494845176721549844836103866,
+        "CostRiskFraction": 1.562500000000000000000000003,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793168715000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793172315000,
+      "AvailableAt": 1793172315000,
+      "GrossEur": -0.0269839984888960846218192612,
+      "NetEur": -0.0719573293037228923248513631,
+      "RiskEur": 0.0737456494563506695565368324,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 385,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2498420517770098768365119688,
+        "CostRiskFraction": 0.5952380952380952380952380953,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793169015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793174715000,
+      "AvailableAt": 1793174715000,
+      "GrossEur": -0.1960317067836924370906218816,
+      "NetEur": -0.2535834397424599392119130263,
+      "RiskEur": 0.2284686305374409714414211828,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 390,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2635547868854830156235479194,
+        "CostRiskFraction": 0.1077441077441077441077441077,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793174715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793176515000,
+      "AvailableAt": 1793176515000,
+      "GrossEur": 0.4386359142143203839861937548,
+      "NetEur": 0.3811098926780160713322667050,
+      "RiskEur": 0.2355225544308804228618687187,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 485,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2914983308626896985209001378,
+        "CostRiskFraction": 0.0776699029126213592233009708,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793183115000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793185515000,
+      "AvailableAt": 1793185515000,
+      "GrossEur": -0.4315867556901579453774600532,
+      "NetEur": -0.4891338554357697114649738799,
+      "RiskEur": 0.5033662618762977411438998301,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 625,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2650825267934303531150536916,
+        "CostRiskFraction": 0.1951219512195121951219512195,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793185815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793193315000,
+      "AvailableAt": 1793193315000,
+      "GrossEur": -0.1006126592285165022727681058,
+      "NetEur": -0.1581056073590973607143498805,
+      "RiskEur": 0.4889623930394765226145106781,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 670,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3042278389630102622850030613,
+        "CostRiskFraction": 0.1081081081081081081081081082,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793191815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793193315000,
+      "AvailableAt": 1793193315000,
+      "GrossEur": -0.3593309258161303652598860921,
+      "NetEur": -0.4311971109793564383118633105,
+      "RiskEur": 0.7724504643684768354680510895,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 770,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1846338699987093591837872603,
+        "CostRiskFraction": 0.085106382978723404255319149,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793193315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793194515000,
+      "AvailableAt": 1793194515000,
+      "GrossEur": -0.2317393022670930190780727913,
+      "NetEur": -0.3107837787788524802050523972,
+      "RiskEur": 0.2353532994376673074504590288,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 795,
+        "ClosedStates": [
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1199758147996128958236164014,
+        "CostRiskFraction": 0.6728971962616822429906542052,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793194215000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793195115000,
+      "AvailableAt": 1793195115000,
+      "GrossEur": 0.1436723551968762691498695281,
+      "NetEur": 0.0862030260853948727158442958,
+      "RiskEur": 0.1059892932849495203535371681,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 810,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1601816404559732383524495726,
+        "CostRiskFraction": 0.1839080459770114942528735633,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/EQUILIBRIUM_REPAIR/1793195115000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793196315000,
+      "AvailableAt": 1793196315000,
+      "GrossEur": -0.1392007184553210597215985631,
+      "NetEur": -0.2083481726061912100612967232,
+      "RiskEur": 0.3914737730529567044373013451,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 825,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3942357599664818088413343393,
+        "CostRiskFraction": 0.1732673267326732673267326732,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793196015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793197215000,
+      "AvailableAt": 1793197215000,
+      "GrossEur": -0.6811432063291521035182217120,
+      "NetEur": -0.7386572971612914820772265306,
+      "RiskEur": 0.5909295015716210148181409969,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 840,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4343858469022080199924859017,
+        "CostRiskFraction": 0.1084745762711864406779661018,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793199615000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793200815000,
+      "AvailableAt": 1793200815000,
+      "GrossEur": 0.0206599506860127189162350964,
+      "NetEur": -0.0323328129664163254273527481,
+      "RiskEur": 0.1400924969691527098019846438,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 900,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4670637256003077888056757227,
+        "CostRiskFraction": 0.2319999999999999999999999998,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793201415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793202315000,
+      "AvailableAt": 1793202315000,
+      "GrossEur": -0.0134711582501863510224609112,
+      "NetEur": -0.0718439192987079230593397969,
+      "RiskEur": 0.0538778588938875569084884566,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 930,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4622921146348762921914822011,
+        "CostRiskFraction": 0.6896551724137931034482758615,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793194815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793202615000,
+      "AvailableAt": 1793202615000,
+      "GrossEur": -1.5089933308188398126430828883,
+      "NetEur": -1.5808572557755182696798764058,
+      "RiskEur": 2.3346862540857009446499766530,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 820,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1851998046015421531567373732,
+        "CostRiskFraction": 0.0380952380952380952380952381,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793194815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793203515000,
+      "AvailableAt": 1793203515000,
+      "GrossEur": 0.1634160282272915596147109583,
+      "NetEur": 0.1185214396727420391306340373,
+      "RiskEur": 0.0969792751697137315469990302,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 820,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1851998046015421531567373732,
+        "CostRiskFraction": 0.4545454545454545454545454546,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793203215000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793205315000,
+      "AvailableAt": 1793205315000,
+      "GrossEur": -0.0879294411097054363722824868,
+      "NetEur": -0.1435685816087120535378868383,
+      "RiskEur": 0.1310721884566698686584851287,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 960,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1945913989001308861738161965,
+        "CostRiskFraction": 0.3209876543209876543209876543,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/EQUILIBRIUM_REPAIR/1793205315000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793206215000,
+      "AvailableAt": 1793206215000,
+      "GrossEur": -0.0134596748142564875632604716,
+      "NetEur": -0.0681961688394942644748278595,
+      "RiskEur": 0.1328056998770649940327168637,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 995,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2028255205403985934562909624,
+        "CostRiskFraction": 0.3947368421052631578947368422,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793206515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793208015000,
+      "AvailableAt": 1793208015000,
+      "GrossEur": -1.2918158085959576930322684824,
+      "NetEur": -1.3635833535179553426451722869,
+      "RiskEur": 1.2738282126037228078044404575,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1015,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2035278605096156709669848305,
+        "CostRiskFraction": 0.0294117647058823529411764706,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793199015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793210415000,
+      "AvailableAt": 1793210415000,
+      "GrossEur": -0.6119912599424468339995081819,
+      "NetEur": -0.7842926111380319101204257075,
+      "RiskEur": 0.5424142823787201178224401458,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 890,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3994031768240984118694504276,
+        "CostRiskFraction": 0.0700218818380743982494529541,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793204415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793210715000,
+      "AvailableAt": 1793210715000,
+      "GrossEur": -0.0376975756868588046278261962,
+      "NetEur": -0.0825756419807383339466669060,
+      "RiskEur": 0.1579126814649990130457408438,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 980,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2269702497197673573426308373,
+        "CostRiskFraction": 0.3086419753086419753086419754,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793207115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793211915000,
+      "AvailableAt": 1793211915000,
+      "GrossEur": -0.2336259648303066790069099372,
+      "NetEur": -0.3018860020869198411638609712,
+      "RiskEur": 0.3336951354066685205285300371,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 1025,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4679747132321979463433877207,
+        "CostRiskFraction": 0.1418918918918918918918918918,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793211315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793213415000,
+      "AvailableAt": 1793213415000,
+      "GrossEur": -0.0788067935053927575046773971,
+      "NetEur": -0.1235839340885684860968074150,
+      "RiskEur": 0.1401302492701549517179429598,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1095,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4320187334590839391904765033,
+        "CostRiskFraction": 0.3676470588235294117647058827,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793211315000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793213415000,
+      "AvailableAt": 1793213415000,
+      "GrossEur": 0.7432913478349544173736618138,
+      "NetEur": 0.6859742446223559543639066502,
+      "RiskEur": 0.4329665394116326072310801707,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1095,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4320187334590839391904765033,
+        "CostRiskFraction": 0.148148148148148148148148148,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793208015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793213415000,
+      "AvailableAt": 1793213415000,
+      "GrossEur": -3.0985398355529425109793612962,
+      "NetEur": -3.1701965700980611650920162988,
+      "RiskEur": 1.9201780202426243629315914149,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1040,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2444566225993289111392522399,
+        "CostRiskFraction": 0.0459770114942528735632183908,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/EQUILIBRIUM_REPAIR/1793213415000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793214615000,
+      "AvailableAt": 1793214615000,
+      "GrossEur": -0.0591426996862076057179499865,
+      "NetEur": -0.1039482409448536659677043569,
+      "RiskEur": 0.0698874632642821303132391943,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1130,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1673269348275365774870129324,
+        "CostRiskFraction": 1.0416666666666666666666666665,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793212515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793216115000,
+      "AvailableAt": 1793216115000,
+      "GrossEur": -0.0824417083355735971468000072,
+      "NetEur": -0.1559316811204207275473433399,
+      "RiskEur": 0.4267680390187921388609955530,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 1115,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3586311582070010895349936845,
+        "CostRiskFraction": 0.1746031746031746031746031745,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793217015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793218215000,
+      "AvailableAt": 1793218215000,
+      "GrossEur": -4.0684102284592869206200092173,
+      "NetEur": -4.1741804293227051276213415520,
+      "RiskEur": 0.0520006813882388803715359028,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 1190,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.176630564239352181985409115,
+        "CostRiskFraction": 0.2612612612612612612612612611,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793214915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793218815000,
+      "AvailableAt": 1793218815000,
+      "GrossEur": 0.0770788052443319196037359428,
+      "NetEur": 0.0322633483211848616920639353,
+      "RiskEur": 0.1308103071354334659355624843,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1155,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1681749476730722251537936504,
+        "CostRiskFraction": 0.3968253968253968253968253968,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793217015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793219715000,
+      "AvailableAt": 1793219715000,
+      "GrossEur": -2.3491647912202207497601520681,
+      "NetEur": -2.4208950138528992459360345740,
+      "RiskEur": 2.3848588360813003756600948564,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 1190,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.176630564239352181985409115,
+        "CostRiskFraction": 0.0298507462686567164179104477,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793216115000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793220615000,
+      "AvailableAt": 1793220615000,
+      "GrossEur": 1.1250958509396521634432917146,
+      "NetEur": 1.0677133858328075855771557448,
+      "RiskEur": 0.1811318047721953712753651778,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 1175,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1420001656088189991284540921,
+        "CostRiskFraction": 0.3018867924528301886792452833,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793228415000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793232915000,
+      "AvailableAt": 1793232915000,
+      "GrossEur": -0.0323037992857271046822562409,
+      "NetEur": -0.0771701871825703056298343533,
+      "RiskEur": 0.0645548851012704760026180592,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 1380,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.4282088607847046967306744256,
+        "CostRiskFraction": 0.6756756756756756756756756758,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/EQUILIBRIUM_REPAIR/1793238915000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793239815000,
+      "AvailableAt": 1793239815000,
+      "GrossEur": -0.0573713179267439984222887570,
+      "NetEur": -0.1021926600570127471897018484,
+      "RiskEur": 0.0143504193013139602672765595,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 115,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.4308082524019539437104479472,
+        "CostRiskFraction": 0.4629629629629629629629629627,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793239215000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793240115000,
+      "AvailableAt": 1793240115000,
+      "GrossEur": -0.2868655900300124625969301654,
+      "NetEur": -0.3442402510085163603765127745,
+      "RiskEur": 0.1829186281102891728312037660,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 120,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.318578806547475734590664671,
+        "CostRiskFraction": 0.2253521126760563380281690139,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793240715000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793243115000,
+      "AvailableAt": 1793243115000,
+      "GrossEur": -0.2063344681770597331222650189,
+      "NetEur": -0.2637504597690837811409450161,
+      "RiskEur": 0.3909262081951044562001255268,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 145,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3190354521344155707550052036,
+        "CostRiskFraction": 0.2237762237762237762237762238,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793250915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793256615000,
+      "AvailableAt": 1793256615000,
+      "GrossEur": -2.5315660249986003116069718300,
+      "NetEur": -2.6033951864120725718851274317,
+      "RiskEur": 2.8720415728017663055672730864,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 315,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.1105908390817593949059437312,
+        "CostRiskFraction": 0.0314960629921259842519685039,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793257515000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793258415000,
+      "AvailableAt": 1793258415000,
+      "GrossEur": -1.0775136373036911508921668432,
+      "NetEur": -1.1493530399489974588522632378,
+      "RiskEur": 1.3642687250370237400709060718,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 425,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3010853896504305730582081705,
+        "CostRiskFraction": 0.0655737704918032786885245902,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793239815000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793259315000,
+      "AvailableAt": 1793259315000,
+      "GrossEur": 0.1795732718749245080971172501,
+      "NetEur": 0.1346792888212715169050079517,
+      "RiskEur": 0.1595696996862393545495293590,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 130,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.3729684564024705422792210448,
+        "CostRiskFraction": 0.2906976744186046511627906975,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793261115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793262015000,
+      "AvailableAt": 1793262015000,
+      "GrossEur": -0.0341116168008689485542958195,
+      "NetEur": -0.0789953231178017755994218979,
+      "RiskEur": 0.0233294749970838156253645230,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 485,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.3854422579406414728346026571,
+        "CostRiskFraction": 1.3888888888888888888888888887,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793258115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793262015000,
+      "AvailableAt": 1793262015000,
+      "GrossEur": -0.2585301483855330837799262112,
+      "NetEur": -0.3159812924712071023976875914,
+      "RiskEur": 0.7111621934684421776648378784,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 435,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3292155475577884359475728682,
+        "CostRiskFraction": 0.0707964601769911504424778761,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793259915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793262315000,
+      "AvailableAt": 1793262315000,
+      "GrossEur": -1.1311201680521392534606890856,
+      "NetEur": -1.2029373215792592060613677577,
+      "RiskEur": 1.1127163739803838871490232324,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 465,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0957537212142030068994751287,
+        "CostRiskFraction": 0.0689655172413793103448275863,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793262015000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793264715000,
+      "AvailableAt": 1793264715000,
+      "GrossEur": -0.8258564894981877538779965454,
+      "NetEur": -0.8833113403172380362480812215,
+      "RiskEur": 0.3734491983410237535235290949,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 500,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3149084771725772965611012816,
+        "CostRiskFraction": 0.1538461538461538461538461539,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/EQUILIBRIUM_REPAIR/1793262915000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793264715000,
+      "AvailableAt": 1793264715000,
+      "GrossEur": -0.1613839347262756896706711118,
+      "NetEur": -0.2332192693795939656581161602,
+      "RiskEur": 1.2213630771165054647017090102,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 515,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3639243554602169925081870289,
+        "CostRiskFraction": 0.076923076923076923076923077,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793265915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793268315000,
+      "AvailableAt": 1793268315000,
+      "GrossEur": -1.0344734691678415244115983154,
+      "NetEur": -1.0919442174549438313233537773,
+      "RiskEur": 1.9373332015419590787782939607,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 565,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.3140099042706138356402039836,
+        "CostRiskFraction": 0.044321329639889196675900277,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793265015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793274615000,
+      "AvailableAt": 1793274615000,
+      "GrossEur": -0.6010693651989808734345282951,
+      "NetEur": -0.6369541034198155524455449097,
+      "RiskEur": 1.4368461227605406133536886534,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 550,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2863195334493824660636631463,
+        "CostRiskFraction": 0.0189573459715639810426540284,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/RANGE_TRANSITION/1793268315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793275215000,
+      "AvailableAt": 1793275215000,
+      "GrossEur": -0.7466838978335397483531671244,
+      "NetEur": -0.8041211207438120366880261340,
+      "RiskEur": 0.7830108202756700938355856867,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 605,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4491871412446516750852245086,
+        "CostRiskFraction": 0.0665280665280665280665280666,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793265015000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793275515000,
+      "AvailableAt": 1793275515000,
+      "GrossEur": 0.1067969233846789916024766389,
+      "NetEur": 0.0619202572869190691175068027,
+      "RiskEur": 0.1275200933949979794351398680,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 550,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.2863195334493824660636631463,
+        "CostRiskFraction": 0.337837837837837837837837838,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793274915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793279115000,
+      "AvailableAt": 1793279115000,
+      "GrossEur": -1.3661140795408195714509175283,
+      "NetEur": -1.4380212827149841817658901352,
+      "RiskEur": 1.0589987974081453161739629889,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 715,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.104890847354970370558013163,
+        "CostRiskFraction": 0.0909090909090909090909090909,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/NatGas/EQUILIBRIUM_REPAIR/1793278515000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": 1,
+      "ClosedAt": 1793280915000,
+      "AvailableAt": 1793280915000,
+      "GrossEur": 0.8984281998824670216280363931,
+      "NetEur": 0.6288969148114207679729754012,
+      "RiskEur": 1.1682242990654205607476635514,
+      "Context": {
+        "Symbol": "NatGas",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 775,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.4121367379317145342211875762,
+        "CostRiskFraction": 0.125,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793279115000",
+      "Family": "RANGE_TRANSITION",
+      "Side": 1,
+      "ClosedAt": 1793280915000,
+      "AvailableAt": 1793280915000,
+      "GrossEur": -4.9772922273488672998193216178,
+      "NetEur": -5.0491891649072368716589551233,
+      "RiskEur": 2.0484623055982318535888520524,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 785,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.2154795008566103523191034771,
+        "CostRiskFraction": 0.0357142857142857142857142857,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/GOOG.US-24/RANGE_TRANSITION/1793277315000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793282715000,
+      "AvailableAt": 1793282715000,
+      "GrossEur": 0.5763384717790670832234498499,
+      "NetEur": 0.4869696722053114065870616638,
+      "RiskEur": 0.2888825091509366252781167014,
+      "Context": {
+        "Symbol": "GOOG.US-24",
+        "AssetClass": "US Equities",
+        "UtcMinute": 755,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": 1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.3653022921699159694515434675,
+        "CostRiskFraction": 0.2868217054263565891472868214,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/LTCUSD/RANGE_TRANSITION/1793280915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793282715000,
+      "AvailableAt": 1793282715000,
+      "GrossEur": -0.0485127256066336660348033887,
+      "NetEur": -0.0934319159831463197707324523,
+      "RiskEur": 0.0791039677831113028783057368,
+      "Context": {
+        "Symbol": "LTCUSD",
+        "AssetClass": "Crypto Currency (Spot)",
+        "UtcMinute": 815,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": true
+          }
+        ],
+        "CommittedMarginFraction": 0.0603536623565295286071818651,
+        "CostRiskFraction": 0.694444444444444444444444444,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/SpotBrent/EQUILIBRIUM_REPAIR/1793275515000",
+      "Family": "EQUILIBRIUM_REPAIR",
+      "Side": -1,
+      "ClosedAt": 1793282715000,
+      "AvailableAt": 1793282715000,
+      "GrossEur": 0.8483423894110010848273494263,
+      "NetEur": 0.7908310566690425062238391512,
+      "RiskEur": 0.3681290067699822220625998887,
+      "Context": {
+        "Symbol": "SpotBrent",
+        "AssetClass": "Energies (Spot)",
+        "UtcMinute": 725,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 15,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.313498038056885906454879779,
+        "CostRiskFraction": 0.2666666666666666666666666667,
+        "DatedTermsScenario": true
+      }
+    },
+    {
+      "PositionId": "UCP1/EUR_FIRST/US500/RANGE_TRANSITION/1793280915000",
+      "Family": "RANGE_TRANSITION",
+      "Side": -1,
+      "ClosedAt": 1793283015000,
+      "AvailableAt": 1793283015000,
+      "GrossEur": -0.6011772306367094968056851626,
+      "NetEur": -0.6370684085851697652716962171,
+      "RiskEur": 1.9236646710892975927224349639,
+      "Context": {
+        "Symbol": "US500",
+        "AssetClass": "Indices (Spot)",
+        "UtcMinute": 815,
+        "ClosedStates": [
+          {
+            "Timeframe": 1,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 5,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 15,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 30,
+            "Direction": 1,
+            "AboveRecentRange": true
+          },
+          {
+            "Timeframe": 60,
+            "Direction": -1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 240,
+            "Direction": 1,
+            "AboveRecentRange": false
+          },
+          {
+            "Timeframe": 1440,
+            "Direction": -1,
+            "AboveRecentRange": false
+          }
+        ],
+        "CommittedMarginFraction": 0.0603536623565295286071818651,
+        "CostRiskFraction": 0.0148698884758364312267657993,
+        "DatedTermsScenario": true
+      }
+    }
+  ],
+  "FundingScenarioId": "2ece95f4c93fdf6e8bb670d56cf8d0725313083dd83da7d957ed584a48255c73"
+}

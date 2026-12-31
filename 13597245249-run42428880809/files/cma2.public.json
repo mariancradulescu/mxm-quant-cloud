@@ -1,0 +1,214 @@
+{
+  "allInHistoricalCostsCertified": false,
+  "authenticatedReadback": true,
+  "brokerFillProven": false,
+  "cloudActivated": false,
+  "costScoringAllowed": false,
+  "economicQualification": false,
+  "exactProtocolNoRetuning": true,
+  "feeValueInEur": null,
+  "filledExecutions": 0,
+  "financedNetEur": null,
+  "freshPairedQuoteObservations": 3,
+  "hard21Proven": false,
+  "independentConfirmation": false,
+  "ordersSubmitted": 0,
+  "originalAccountBindingRechecked": true,
+  "protocolSha256": "35cd8e16f8ea9a6afbe3e517d53a985fc161ef631249fdde3615c5e09c45a3f5",
+  "readOnly": true,
+  "rows": [
+    {
+      "commissionRateWirePresent": true,
+      "commissionTypeExplicit": 2,
+      "currentScheduleTimeZone": "America/New_York",
+      "currentTradingIntervalCount": 5,
+      "lotSizeUnits": "10000",
+      "marginBelowInitial200Eur": true,
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minCommissionWirePresent": true,
+      "minimumMarginEurCurrent": "24.74",
+      "minimumUnits": "100",
+      "pnlConversionFeeRateBpsExplicit": 0,
+      "pnlConversionFeeWirePresent": true,
+      "preciseCommissionRateWire": 0,
+      "preciseMinimumCommissionWire": 0,
+      "quotes": [
+        {
+          "clockUtcMs": 1793844900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        },
+        {
+          "ageAskMs": 170,
+          "ageBidMs": 170,
+          "clockUtcMs": 1793889900000,
+          "spreadBps": "11.104942",
+          "status": "CAUSAL_PAIRED_SPREAD_OBSERVED"
+        },
+        {
+          "clockUtcMs": 1793907900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        }
+      ],
+      "swapAtWeekendsExplicit": false,
+      "swapCalculationTypeExplicit": 0,
+      "swapChargeTimeUtcMinutesExplicit": 1320,
+      "swapLongExplicit": -1.4,
+      "swapLongWirePresent": true,
+      "swapPeriodHoursExplicit": 24,
+      "swapPeriodWirePresent": true,
+      "swapShortExplicit": 1.26,
+      "swapShortWirePresent": true,
+      "swapTripleWeekdayExplicit": 5,
+      "symbol": "NatGas"
+    },
+    {
+      "commissionRateWirePresent": true,
+      "commissionTypeExplicit": 2,
+      "currentScheduleTimeZone": "America/New_York",
+      "currentTradingIntervalCount": 5,
+      "lotSizeUnits": "100",
+      "marginBelowInitial200Eur": true,
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minCommissionWirePresent": true,
+      "minimumMarginEurCurrent": "7.83",
+      "minimumUnits": "10",
+      "pnlConversionFeeRateBpsExplicit": 0,
+      "pnlConversionFeeWirePresent": true,
+      "preciseCommissionRateWire": 0,
+      "preciseMinimumCommissionWire": 0,
+      "quotes": [
+        {
+          "clockUtcMs": 1793844900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        },
+        {
+          "clockUtcMs": 1793889900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        },
+        {
+          "clockUtcMs": 1793907900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        }
+      ],
+      "swapAtWeekendsExplicit": false,
+      "swapCalculationTypeExplicit": 0,
+      "swapChargeTimeUtcMinutesExplicit": 1320,
+      "swapLongExplicit": -0.09,
+      "swapLongWirePresent": true,
+      "swapPeriodHoursExplicit": 24,
+      "swapPeriodWirePresent": true,
+      "swapShortExplicit": -0.06,
+      "swapShortWirePresent": true,
+      "swapTripleWeekdayExplicit": 5,
+      "symbol": "JPYX"
+    },
+    {
+      "commissionRateWirePresent": true,
+      "commissionTypeExplicit": 2,
+      "currentScheduleTimeZone": "America/New_York",
+      "currentTradingIntervalCount": 5,
+      "lotSizeUnits": "100",
+      "marginBelowInitial200Eur": true,
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minCommissionWirePresent": true,
+      "minimumMarginEurCurrent": "183.84",
+      "minimumUnits": "10",
+      "pnlConversionFeeRateBpsExplicit": 0,
+      "pnlConversionFeeWirePresent": true,
+      "preciseCommissionRateWire": 0,
+      "preciseMinimumCommissionWire": 0,
+      "quotes": [
+        {
+          "clockUtcMs": 1793844900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        },
+        {
+          "ageAskMs": 82,
+          "ageBidMs": 82,
+          "clockUtcMs": 1793889900000,
+          "spreadBps": "4.917823",
+          "status": "CAUSAL_PAIRED_SPREAD_OBSERVED"
+        },
+        {
+          "clockUtcMs": 1793907900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        }
+      ],
+      "swapAtWeekendsExplicit": false,
+      "swapCalculationTypeExplicit": 0,
+      "swapChargeTimeUtcMinutesExplicit": 1320,
+      "swapLongExplicit": 0.01,
+      "swapLongWirePresent": true,
+      "swapPeriodHoursExplicit": 24,
+      "swapPeriodWirePresent": true,
+      "swapShortExplicit": -0.59,
+      "swapShortWirePresent": true,
+      "swapTripleWeekdayExplicit": 5,
+      "symbol": "USDX"
+    },
+    {
+      "commissionRateWirePresent": true,
+      "commissionTypeExplicit": 2,
+      "currentScheduleTimeZone": "America/New_York",
+      "currentTradingIntervalCount": 5,
+      "lotSizeUnits": "1",
+      "marginBelowInitial200Eur": true,
+      "minCommissionAssetExplicit": "USD",
+      "minCommissionTypeExplicit": 1,
+      "minCommissionWirePresent": true,
+      "minimumMarginEurCurrent": "7.99",
+      "minimumUnits": "0.1",
+      "pnlConversionFeeRateBpsExplicit": 0,
+      "pnlConversionFeeWirePresent": true,
+      "preciseCommissionRateWire": 2000000,
+      "preciseMinimumCommissionWire": 2000000,
+      "quotes": [
+        {
+          "clockUtcMs": 1793844900000,
+          "spreadBps": null,
+          "status": "QUOTE_SIDE_MISSING"
+        },
+        {
+          "clockUtcMs": 1793889900000,
+          "spreadBps": null,
+          "status": "STALE_OR_ASYNCHRONOUS"
+        },
+        {
+          "ageAskMs": 256,
+          "ageBidMs": 256,
+          "clockUtcMs": 1793907900000,
+          "spreadBps": "15.011258",
+          "status": "CAUSAL_PAIRED_SPREAD_OBSERVED"
+        }
+      ],
+      "swapAtWeekendsExplicit": false,
+      "swapCalculationTypeExplicit": 1,
+      "swapChargeTimeUtcMinutesExplicit": 1320,
+      "swapLongExplicit": -6.41,
+      "swapLongWirePresent": true,
+      "swapPeriodHoursExplicit": 24,
+      "swapPeriodWirePresent": true,
+      "swapShortExplicit": 1.21,
+      "swapShortWirePresent": true,
+      "swapTripleWeekdayExplicit": 5,
+      "symbol": "AMD.US"
+    }
+  ],
+  "schema": "mxm-cma2-public-cost-observation-v1",
+  "sourceCiphertextSha256": "f919557b3bc9a330bff5ae637f40d1d750b0f1f1d084063bf474b63476fca3ab",
+  "sourceClass": "AUTHENTIC_HISTORICAL_BID_ASK_PLUS_CURRENT_CONTRACT_TERMS",
+  "sourceRequestCount": 35,
+  "sourceRunId": 42428880809,
+  "symbolClockObservations": 12,
+  "testedSymbols": 4
+}
