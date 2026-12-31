@@ -8,6 +8,45 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 172 · E607–E609 · 31 decembrie 2026
+
+### E607 · Care sens parcurge primul distanța necesară pentru a realiza prognoza
+
+AnnualMonetaryBook Calibrated H1 49748176630, 326 cicluri istorice 16 oct–14 nov 2024. Reconstrucție din ledger E164, verificări E167 și E169. V = CashDelta la deschidere plus FloatingLiquidationEur, V inițial = −f. La fiecare MARK strict înainte de min(origine + 1h, prima cerere REDUCE/CLOSE), urmăresc V+f față de ±(μ+f), μ = Mean la fill. Limita favorabilă corespunde lui V=μ, cea adversă lui V=−μ−2f. Simetrie a variației valorii de lichidare, fără simularea unui ordin opus. μ este o speranță, nu ținta contractuală.
+
+Prima limită observată | n | μ EUR | NET final EUR | câștiguri | trec și de cealaltă
+---|---:|---:|---:|---:|---:
+favorabilă |111|62,74559|73,58551|85|16
+adversă |103|66,32249|−98,73450|30|23
+niciuna |112|143,82189|−45,02414|28|0
+
+Cele 134 atingeri E582 includ 23 după atingerea adversă. Clasificarea rămâne identică pe grila UTC de minute. Cu distanța LowerMean+f rezultă 129/119/78. La distanța f, 156/144/26, iar 175 trec prin ambele limite. Atingerea recuperării costului inițial separă slab sensurile în aceste trasee. Fără inferență pe tick-uri intermediare.
+
+În cele 112 fără trecere, 81 au intervenție cerută înainte de H, șapte fără MARK interior. Celelalte 31 au toate cele 60 de marcaje periodice, μ +78,52251, înainte de corecția C +83,9956, V la H −14,05533, NET −15,6370. 27 provin din octombrie. Pe aceste 31 intervenția prematură nu explică lipsa atingerii, iar C reduce suma estimată. Pe toate 112, eroarea μ−NET este 188,84602 EUR. Selecție retrospectivă dependentă de mărimea μ, improprie ca filtru de intrare.
+
+### E608 · Ce mai rămâne după confirmare și cât poate suporta o intrare amânată
+
+Pe 214 cu trecere, variația V de la fill la prima limită observată însumează +92,55998 favorabil și −92,76663 advers, inclusiv depășirea nivelului la marcaj. Diferența de frecvență 111 la 103 nu produce avantaj monetar agregat la acest punct. După f însumat 29,50101, V însumat este −29,7077. De aici până la NET gestionat rămân −4,22506 pe 111 și +8,78375 pe 103. La cele 90 E589, 39 favorabile și 28 adverse dau +17,11221 și −21,16964 NET, iar cele 23 fără trecere −7,73329.
+
+Reper WAIT cu traseul ulterior înghețat. Pentru o expunere ipotetică începută la marcaj, expresia Y−V−k·f păstrează variația ulterioară și impută un cost nou proporțional cu cel inițial. După confirmare favorabilă suma este negativă chiar la k=0. După trecerea adversă pragul aritmetic agregat este k=0,59544, la k=1 rămân −5,9679 EUR. Fără GBPUSD aceeași sumă devine +14,8603. Pe toate simbolurile, după trecerea adversă la k=1, oct +1,30474 și nov −7,27261. Nu identifică prețul de reintrare, disponibilitatea capitalului, efectul WAIT asupra deciziilor sau profit realizabil.
+
+Control al oportunităților mici. În 25/326 cu μ≤f, μ +3,92906, BRUT +4,80052, NET −0,09455. Restul 301 dau −70,07858. f include deficitul inițial de lichidare, distinct de costul contabil final. Comparație de scară, fără a scădea f încă o dată din μ. Eliminarea contabilă a acestui grup explică foarte puțin din pierdere. Rămâne deschis costul de ocupare a resurselor E606.
+
+### E609 · Inversarea clasamentului direcțional precedă calibrarea în subsetul E589
+
+90 perechi strict comparabile cu ambele sensuri eligibile după calibrare. Pe 67 care ating o limită, compar diferența LowerExpectedLog ales minus opus la cerere, înainte și după C. O pereche concordantă în aceeași lună are scor diferențial mai mare la ciclul favorabil întâi decât la cel advers întâi. Aceleași cicluri, volume, etichete și geometrii, inclusiv când eligibilitatea inițială lipsește.
+
+Luna | cicluri | concordante fără C | cu C | reparate | deteriorate
+---|---:|---:|---:|---:|---:
+oct |34|189/285|196/285|68|61
+nov |33|75/260|67/260|23|31
+
+Eliminând pe rând fiecare zi, AUC cu C rămâne 0,643–0,733 oct și 0,213–0,305 nov. Compoziția diferă, EURUSD 9/34 și 28/33, pe el separat AUC 0,889 și 0,304. La distanța f independentă de μ, concordanța scade prin C de la 404 la 381 din 532 oct și de la 155 la 109 din 378 nov. La LowerMean+f scade 290→284 din 462 și 54→51 din 276. Calibrarea schimbă multe ordonări în ambele sensuri. Nu rezultă un câștig direcțional stabil. Nu se justifică inversarea automată a semnalului. Perechi dependente, zile puține, selecție pe admitere calibrată și trecere observată. Acest control păstrează experiențele anterioare produse de politică, fără a izola efectul recursiv al reînvățării.
+
+Infirmare comună pe origini intacte cu cotații sincronizate pentru ambele sensuri și WAIT inclusiv după intervenție, cost la intrarea alternativă, maturizare comparabilă și regenerarea experiențelor separat pe politică. Evaluați împreună amplitudinea, ordinea, volumele, REDUCE/CLOSE, NET, DD flotant și HARD21 în portofoliul unic. Fără extrapolare la C3 sau produs. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și HEAD-urile E567 reverificate identice. E569 și XIX-A deschise.
+
+Probe MXM_Ed172_probe.zip, Library libfile_0657c6b713e881919602d57d0f5a8696, SHA256 29fc96937e9af4b24ffa7837781f0bc654a07171c2e928ba2588c6d3e78d295e. Reproducere în README.txt.
+
 ## Ediția 171 · E604–E606 · 31 decembrie 2026
 
 ### E604 · De ce completarea grilei nu schimbă singură dimensionarea
