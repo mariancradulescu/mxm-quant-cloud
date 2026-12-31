@@ -8,6 +8,41 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 174 · E613–E615 · 31 decembrie 2026
+
+### E613 · Experiențele care depind de calibrare pot modera estimările ulterioare
+
+AnnualMonetaryBook 49748176630 Calibrated H1, 16 oct–14 nov 2024. Recalcul C, LowerMean și LowerExpectedLog pe 326 distribuții la fill și 244 perechi stricte la cerere E589. Toate porțile reproduse, C la 1e−8. 11.977 utilizări la fill, 9.793 la cererea aleasă, 10.358 la opus. Verificate simbol, sens, origine anterioară și disponibilitate strict anterioară evaluării. 8.037 utilizări la fill provin din cele 326. Păstrăm sursele mai vechi, inclusiv ANNUAL din afara cohortei.
+
+La C=0 pe geometriile înregistrate pierd eligibilitatea 60 la fill și încă cinci la cerere. Grup S de 65, cu 31 din 90 duble. Pentru 82/326 nu avem perechea strictă la cerere și folosim numai fill. Nu rezultă că ciclurile nu puteau exista la alt volum sau altă geometrie. În S, la cerere Mean median 0,21742 EUR, rezervă mediană 11,06197 EUR, mediana Mean/rezervă 0,02326, consum median 84,29% din riscul disponibil și 30,76% din marja disponibilă. Mean însumat +22,53746 vs NET −6,89848. 28 câștiguri în medie +0,60355, 37 pierderi în medie −0,64318. EURJPY +3,41375, EURUSD −0,86119, GBPUSD −9,45104. Rezerva nu este pierderea realizată la stop.
+
+61/65 reutilizate de 1.633 ori în 222 distribuții la fill. 880 utilizări cu sursă negativă, 304 cu reziduu pozitiv între acestea. Eliminăm S numai din listele de surse, renormalizăm, refacem zile efective, HAC, contracție și porți. Față de eliminare, prezența S crește C în 16 și îl reduce în 168, diferență cumulată −13,70036 EUR în estimări. Brier pentru semnul NET gestionat 0,316853 cu S vs 0,322542 fără, CRPS/R 0,057648 vs 0,059317. Avantajul descriptiv persistă în ambele luni și eliminând din evaluare pe rând fiecare zi, cu îmbunătățire în 15/20 zile pentru Brier și 18/20 pentru CRPS/R. Nu reprezintă profit executabil. Contraprobă la ipoteza de amplificare generalizată. E611 măsoară depășirea corecțiilor separate, aici se schimbă compoziția experienței.
+
+### E614 · O pierdere poate susține o altă admitere printr-o poziție ea însăși dependentă de calibrare
+
+GBPUSD LONG. P22648 din 16 oct NET −10,31529 EUR, eligibilă fără C. La fill P32229 din 22 oct aceeași sursă repricuită −3,88779 în loc de −7,15387 modelat, reziduu +3,26607. LowerMean P32229 +0,15005 devine −0,13710 la eliminarea exclusivă a P22648. Rezultat gestionat P32229 −0,08306 prin protecție globală E602.
+
+La fill P34785 din 23 oct, P32229 repricuită −0,54783 vs −5,24337, reziduu +4,69554. P22648 prezentă și direct, reziduu +11,35149. P34785 are la cerere Mean +0,22236 EUR pentru rezervă 25,49137, 99,58% din riscul disponibil. NET final −1,03869.
+
+Surse excluse la P34785 | LowerMean cerere EUR | LowerMean fill EUR
+---|---:|---:
+niciuna |+0,07673|+0,10446
+numai P22648 |−0,37754|−0,34629
+numai P32229 |−0,06055|−0,03245
+toate cele cinci surse din S prezente |+0,05068|+0,08385
+
+LowerExpectedLog își schimbă și el semnul. Eliminarea simultană poate ascunde dependența individuală. Rezultatul E602 cu toate protecțiile eliminate rămâne compatibil. P22648 influențează direct ambele poziții, deci efectul asupra P34785 nu este exclusiv mediat de P32229.
+
+### E615 · Propagarea cronologică și rolul cererii
+
+313 teste individuale pe fiecare sursă din cohortă reutilizată la cel puțin una dintre evaluări, plus 21 pe zile de origine. Excludere permanentă a sursei din calibrare. Varianta directă menține celelalte surse. Varianta recursivă procesează în ordinea originii și exclude suplimentar din viitor ciclurile care nu mai trec cererea aleasă verificabilă sau fill. Nicio finanțare alternativă. La excluderile individuale, 17 surse schimbă eligibilități, 33 perechi sursă–destinație direct, 38 recursiv, 24 destinații distincte în total recursiv. Cinci efecte suplimentare, patru din P22648 și unul din P35384. Reverificare prin recalcul simultan pe generații până la stabilizare, P22648 7→10→11→11, P35384 2→3→3. Pe zile, cinci efecte suplimentare și o revenire. Aceasta demonstrează propagarea între porți pe istoricul fix, fără ciclu temporal și fără dovadă de autoamplificare economică persistentă.
+
+La eliminarea simultană a S, 326/326 trec fill izolat. La cerere cade numai P67170 EURUSD LONG 1.000, 14 nov. LowerMean +0,005401 → −0,006631, la fill +0,007710 → +0,000777. Opusul devine eligibil. Și eliminarea individuală a P24545 sau P47675 din E605 schimbă semnul la cerere. P67170 Mean cerut +0,03480 EUR pentru 95,34% din riscul disponibil, NET −0,80638. În cele 244, la cerere dispar trei eligibilități opuse din 90 și apar 14 din 154, inclusiv opusul P67170 unde alesul cade. Reintroducând ca surse toate ciclurile care au trecut testul fără S și repetând, toate cele 326 trec. Fără o excludere permanentă nu rămâne o cascadă în acest test.
+
+Limite comune. Istoric selectat, observații dependente, fără refacerea prețurilor, capitalului, Held+Pending, alternativei WAIT, dimensionării, managementului sau experiențelor înlocuitoare. Validare decisivă prin replay cronologic separat pe politici, inclusiv alternative anterior refuzate, cu evaluarea NET, DD flotant și HARD21 în portofoliul unic. Nicio recomandare de eliminare automată a pierderilor sau a calibrării. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și HEAD-uri E567 identice la verificare. E569 și XIX-A deschise.
+
+Probe MXM_Ed174_probe.zip, Library libfile_6523cecadca081919c05aa7b85258032, SHA256 6df29d64f185226a620c453e2b15727fe37e23ad626dc6d2ad749c262cafdf3f. Reproducere în README.txt.
+
 ## Ediția 173 · E610–E612 · 31 decembrie 2026
 
 ### E610 · Ce rezistă din inversarea observată în E609
