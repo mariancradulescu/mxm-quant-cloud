@@ -12,6 +12,8 @@ Fișiere sursă (byte-identice, nu se modifică):
 | `research/prereg/quant-r1-signal-discovery-prereg.A1.md` | `f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4` |
 | `research/prereg/r1_signal_discovery_config.A2.json` | `8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d` |
 | `research/prereg/quant-r1-signal-discovery-prereg.A2.md` | `66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055` |
+| `research/prereg/r1_signal_discovery_config.A3.json` | `e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128` |
+| `research/prereg/quant-r1-signal-discovery-prereg.A3.md` | `0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f` |
 
 ## 1. Configurația de bază
 
@@ -255,6 +257,146 @@ verify configId distincte pe toate cele 106
 
 Total: **54 (bază) + 9 (A1) + 43 (A2) = 106**, un singur BH cu q = 0,10 (`a2.delta.bh.m` = 106).
 
-## 6. Verificare
+## 6. Amendamentul A3: scoateri, valuri și setul final (104)
 
-`python -m unittest research.test_prereg_manifest -v` verifică sha-urile din manifest (12 fișiere), cele 54 de configurații ale bazei, `prereg.sha256`, A1 (H9 = 9, m = 63, oglinzile există în bază), A2 (referințele la bază și A1, 43 de id-uri) și expandarea completă de 106 id-uri distincte.
+`r1_signal_discovery_config.A3.json` are `schema` = `"mxm.r1.signal-discovery-config.v1"`, `role` = delta A3 peste bază + A1 + A2, fără configurații noi. Referințe: `base.sha256` = `21a34f3f…`; `previous_amendments` = A1 (config `9d0434dc…`, doc `f97e9f61…`) și A2 (config `8b74ee13…`, doc `66d9fcc8…`).
+
+- `delta.remove_configurations.ids` = [`H13.TOM.D1`, `H13.DOW.FRI.D1`]. Motiv declarat: putere a priori ~0, nu un rezultat.
+- `delta.modify_configurations.H14.contaminated` = `true`; verdict H14 doar pe fereastra disjunctă.
+- `delta.waves.id_wave`: valul fiecăruia dintre cele 104 id-uri. `delta.waves.counts` = W0 60, A2-1 16, A2-2 22, A2-3 6.
+- `delta.bh`: q = 0,10, m = 104.
+
+**Cheile din `id_wave` sunt id-uri descriptive**, nu id-urile numerotate `H1.01`…`H8.03`. Pentru H2, A3 folosește forma `H2.L24.{H}`, diferită de forma `H2.{H}` din `r1_explore.py`. Corespondența: `H2.H4` ↔ `H2.L24.H4`, `H2.H8` ↔ `H2.L24.H8`, `H2.D1` ↔ `H2.L24.D1`. Pentru toate celelalte id-uri de bază, cheia A3 este id-ul descriptiv din §2. H9–H16 folosesc direct id-ul explicit.
+
+```
+configs = expand(base) + A1.H9.items + A2.H10..H16.ids        # 54 + 9 + 43 = 106 (cheia de lucru = id descriptiv)
+for c in configs:
+    if c.hypothesis == H2: c.key = "H2.L24." + H          # aliasul folosit de A3
+    else:                  c.key = c.descriptiveId or c.configId
+final = [c for c in configs if c.key not in a3.delta.remove_configurations.ids]
+verify len(final) == 104
+verify set(c.key for c in final) == set(a3.delta.waves.id_wave)
+for c in final: c.wave = a3.delta.waves.id_wave[c.key]
+verify counts(wave) == {W0: 60, A2-1: 16, A2-2: 22, A2-3: 6} == a3.delta.waves.counts
+verify a3.delta.bh.m == 104
+```
+
+| # | configId | Cheie în A3 `id_wave` (dacă diferă) | Val |
+|---|---|---|---|
+| 1 | H1.01 | H1.L24.U.H4 | W0 |
+| 2 | H1.02 | H1.L24.U.H8 | W0 |
+| 3 | H1.03 | H1.L24.U.D1 | W0 |
+| 4 | H1.04 | H1.L24.C.H4 | W0 |
+| 5 | H1.05 | H1.L24.C.H8 | W0 |
+| 6 | H1.06 | H1.L24.C.D1 | W0 |
+| 7 | H1.07 | H1.L72.U.H4 | W0 |
+| 8 | H1.08 | H1.L72.U.H8 | W0 |
+| 9 | H1.09 | H1.L72.U.D1 | W0 |
+| 10 | H1.10 | H1.L72.C.H4 | W0 |
+| 11 | H1.11 | H1.L72.C.H8 | W0 |
+| 12 | H1.12 | H1.L72.C.D1 | W0 |
+| 13 | H1.13 | H1.L120.U.H4 | W0 |
+| 14 | H1.14 | H1.L120.U.H8 | W0 |
+| 15 | H1.15 | H1.L120.U.D1 | W0 |
+| 16 | H1.16 | H1.L120.C.H4 | W0 |
+| 17 | H1.17 | H1.L120.C.H8 | W0 |
+| 18 | H1.18 | H1.L120.C.D1 | W0 |
+| 19 | H2.01 | H2.L24.H4 | W0 |
+| 20 | H2.02 | H2.L24.H8 | W0 |
+| 21 | H2.03 | H2.L24.D1 | W0 |
+| 22 | H3.01 | H3.L48.H4 | W0 |
+| 23 | H3.02 | H3.L48.H8 | W0 |
+| 24 | H3.03 | H3.L48.D1 | W0 |
+| 25 | H3.04 | H3.L120.H4 | W0 |
+| 26 | H3.05 | H3.L120.H8 | W0 |
+| 27 | H3.06 | H3.L120.D1 | W0 |
+| 28 | H3.07 | H3.L240.H4 | W0 |
+| 29 | H3.08 | H3.L240.H8 | W0 |
+| 30 | H3.09 | H3.L240.D1 | W0 |
+| 31 | H4.01 | H4.W24.H4 | W0 |
+| 32 | H4.02 | H4.W24.H8 | W0 |
+| 33 | H4.03 | H4.W24.D1 | W0 |
+| 34 | H4.04 | H4.W72.H4 | W0 |
+| 35 | H4.05 | H4.W72.H8 | W0 |
+| 36 | H4.06 | H4.W72.D1 | W0 |
+| 37 | H5.01 | H5.L4.H4 | W0 |
+| 38 | H5.02 | H5.L4.H8 | W0 |
+| 39 | H5.03 | H5.L4.D1 | W0 |
+| 40 | H5.04 | H5.L24.H4 | W0 |
+| 41 | H5.05 | H5.L24.H8 | W0 |
+| 42 | H5.06 | H5.L24.D1 | W0 |
+| 43 | H6.01 | H6.k0.H4 | W0 |
+| 44 | H6.02 | H6.k0.H8 | W0 |
+| 45 | H6.03 | H6.k0.D1 | W0 |
+| 46 | H6.04 | H6.k-1.H4 | W0 |
+| 47 | H6.05 | H6.k-1.H8 | W0 |
+| 48 | H6.06 | H6.k-1.D1 | W0 |
+| 49 | H7.01 | H7.H4 | W0 |
+| 50 | H7.02 | H7.H8 | W0 |
+| 51 | H7.03 | H7.D1 | W0 |
+| 52 | H8.01 | H8.H4 | A2-3 |
+| 53 | H8.02 | H8.H8 | A2-3 |
+| 54 | H8.03 | H8.D1 | A2-3 |
+| 55 | H9.XS24.H4 | — | W0 |
+| 56 | H9.XS24.H8 | — | W0 |
+| 57 | H9.XS24.D1 | — | W0 |
+| 58 | H9.TS48.H4 | — | W0 |
+| 59 | H9.TS48.H8 | — | W0 |
+| 60 | H9.TS48.D1 | — | W0 |
+| 61 | H9.DON24.H4 | — | W0 |
+| 62 | H9.DON24.H8 | — | W0 |
+| 63 | H9.DON24.D1 | — | W0 |
+| 64 | H10.EWMA.H4 | — | A2-2 |
+| 65 | H10.EWMA.H8 | — | A2-2 |
+| 66 | H10.EWMA.D1 | — | A2-2 |
+| 67 | H10.HAR.H4 | — | A2-2 |
+| 68 | H10.HAR.H8 | — | A2-2 |
+| 69 | H10.HAR.D1 | — | A2-2 |
+| 70 | H11.XS24HV.H4 | — | A2-1 |
+| 71 | H11.XS24HV.H8 | — | A2-1 |
+| 72 | H11.XS24HV.D1 | — | A2-1 |
+| 73 | H12.TS48ER.H4 | — | A2-1 |
+| 74 | H12.TS48ER.H8 | — | A2-1 |
+| 75 | H12.TS48ER.D1 | — | A2-1 |
+| 76 | H13.RAN.EU.H4 | — | A2-2 |
+| 77 | H13.RAN.US.H4 | — | A2-2 |
+| 78 | H13.RAN.ASIA.H4 | — | A2-2 |
+| 79 | H13.OPEN.LON.H4 | — | A2-2 |
+| 80 | H13.OPEN.NY.H4 | — | A2-2 |
+| 81 | H13.OPEN.ASIA.H4 | — | A2-2 |
+| 82 | H13.ROLL.H4 | — | A2-2 |
+| 83 | H14.C1.H4 | — | A2-1 |
+| 84 | H14.C1.H8 | — | A2-1 |
+| 85 | H14.C2.H4 | — | A2-1 |
+| 86 | H14.C2.H8 | — | A2-1 |
+| 87 | H14.C3.H4 | — | A2-1 |
+| 88 | H14.C3.H8 | — | A2-1 |
+| 89 | H14.C4.H4 | — | A2-1 |
+| 90 | H14.C4.H8 | — | A2-1 |
+| 91 | H14.C5.H4 | — | A2-1 |
+| 92 | H14.C5.H8 | — | A2-1 |
+| 93 | H15.CDS.H8 | — | A2-3 |
+| 94 | H15.CDS.D1 | — | A2-3 |
+| 95 | H15.CARRYxTS.D1 | — | A2-3 |
+| 96 | H16.XS24.H4 | — | A2-2 |
+| 97 | H16.XS24.H8 | — | A2-2 |
+| 98 | H16.XS24.D1 | — | A2-2 |
+| 99 | H16.TS48.H4 | — | A2-2 |
+| 100 | H16.TS48.H8 | — | A2-2 |
+| 101 | H16.TS48.D1 | — | A2-2 |
+| 102 | H16.DON24.H4 | — | A2-2 |
+| 103 | H16.DON24.H8 | — | A2-2 |
+| 104 | H16.DON24.D1 | — | A2-2 |
+
+### Id-uri pe val
+
+- **W0** (60): H1.01 (H1.L24.U.H4), H1.02 (H1.L24.U.H8), H1.03 (H1.L24.U.D1), H1.04 (H1.L24.C.H4), H1.05 (H1.L24.C.H8), H1.06 (H1.L24.C.D1), H1.07 (H1.L72.U.H4), H1.08 (H1.L72.U.H8), H1.09 (H1.L72.U.D1), H1.10 (H1.L72.C.H4), H1.11 (H1.L72.C.H8), H1.12 (H1.L72.C.D1), H1.13 (H1.L120.U.H4), H1.14 (H1.L120.U.H8), H1.15 (H1.L120.U.D1), H1.16 (H1.L120.C.H4), H1.17 (H1.L120.C.H8), H1.18 (H1.L120.C.D1), H2.01 (H2.L24.H4), H2.02 (H2.L24.H8), H2.03 (H2.L24.D1), H3.01 (H3.L48.H4), H3.02 (H3.L48.H8), H3.03 (H3.L48.D1), H3.04 (H3.L120.H4), H3.05 (H3.L120.H8), H3.06 (H3.L120.D1), H3.07 (H3.L240.H4), H3.08 (H3.L240.H8), H3.09 (H3.L240.D1), H4.01 (H4.W24.H4), H4.02 (H4.W24.H8), H4.03 (H4.W24.D1), H4.04 (H4.W72.H4), H4.05 (H4.W72.H8), H4.06 (H4.W72.D1), H5.01 (H5.L4.H4), H5.02 (H5.L4.H8), H5.03 (H5.L4.D1), H5.04 (H5.L24.H4), H5.05 (H5.L24.H8), H5.06 (H5.L24.D1), H6.01 (H6.k0.H4), H6.02 (H6.k0.H8), H6.03 (H6.k0.D1), H6.04 (H6.k-1.H4), H6.05 (H6.k-1.H8), H6.06 (H6.k-1.D1), H7.01 (H7.H4), H7.02 (H7.H8), H7.03 (H7.D1), H9.XS24.H4, H9.XS24.H8, H9.XS24.D1, H9.TS48.H4, H9.TS48.H8, H9.TS48.D1, H9.DON24.H4, H9.DON24.H8, H9.DON24.D1
+- **A2-1** (16): H11.XS24HV.H4, H11.XS24HV.H8, H11.XS24HV.D1, H12.TS48ER.H4, H12.TS48ER.H8, H12.TS48ER.D1, H14.C1.H4, H14.C1.H8, H14.C2.H4, H14.C2.H8, H14.C3.H4, H14.C3.H8, H14.C4.H4, H14.C4.H8, H14.C5.H4, H14.C5.H8
+- **A2-2** (22): H10.EWMA.H4, H10.EWMA.H8, H10.EWMA.D1, H10.HAR.H4, H10.HAR.H8, H10.HAR.D1, H13.RAN.EU.H4, H13.RAN.US.H4, H13.RAN.ASIA.H4, H13.OPEN.LON.H4, H13.OPEN.NY.H4, H13.OPEN.ASIA.H4, H13.ROLL.H4, H16.XS24.H4, H16.XS24.H8, H16.XS24.D1, H16.TS48.H4, H16.TS48.H8, H16.TS48.D1, H16.DON24.H4, H16.DON24.H8, H16.DON24.D1
+- **A2-3** (6): H8.01 (H8.H4), H8.02 (H8.H8), H8.03 (H8.D1), H15.CDS.H8, H15.CDS.D1, H15.CARRYxTS.D1
+
+Total final: **54 + 9 + 43 − 2 = 104** = 60 + 16 + 22 + 6.
+
+## 7. Verificare
+
+`python -m unittest research.test_prereg_manifest -v` verifică sha-urile din manifest (14 fișiere), baza (54), A1 (9, m = 63), A2 (43, m = 106), A3 (lanțul de referințe, scoaterile, valurile) și setul final de exact 104 id-uri cu W0 60, A2-1 16, A2-2 22, A2-3 6.

@@ -1,0 +1,418 @@
+{
+  "schema": "mxm.r1.signal-discovery-config.v1",
+  "role": "AMENDMENT A3 (delta peste bază + A1 + A2; fără configurații noi)",
+  "amendment_id": "A3",
+  "amendment_doc": "resume-2026-12-24/team/quant-r1-signal-discovery-prereg.A3.md (sha256 legat în r1-signal/prereg_manifest.json)",
+  "target_repo_path": "research/prereg/r1_signal_discovery_config.A3.json",
+  "decision": "MXM DIRECTOR 2026-12-31 23:09 EET",
+  "base": {
+    "repo_path": "research/prereg/r1_signal_discovery_config.json",
+    "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2"
+  },
+  "previous_amendments": [
+    {
+      "id": "A1",
+      "sha256": "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061",
+      "doc_sha256": "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4"
+    },
+    {
+      "id": "A2",
+      "sha256": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d",
+      "doc_sha256": "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055"
+    }
+  ],
+  "delta": {
+    "remove_configurations": {
+      "ids": [
+        "H13.TOM.D1",
+        "H13.DOW.FRI.D1"
+      ],
+      "reason": "putere a priori ~0 (A2 §4: power(0.08) ≤ 0.01 / 0.00); NU pe baza vreunui rezultat; nicio dată autentică sau PROXY calculată pentru aceste ipoteze"
+    },
+    "modify_configurations": {
+      "H14": {
+        "contaminated": true,
+        "window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01) + OVERLAP descriptive",
+        "reason": "adăugat după rezultatul exploratoriu H5 pe PROXY (cerință DIRECTOR «mai larg decât H5»); înlocuiește declarația de necontaminare din A2 §1",
+        "min_n_disjoint": {
+          "H4": 400,
+          "H8": 190,
+          "unit": "timestamps on grid (as A1)"
+        },
+        "power_disjoint": {
+          "H14.C1.H4": {
+            "se": 0.0344,
+            "thr": 0.1067,
+            "power": {
+              "0.03": 0.013,
+              "0.05": 0.05,
+              "0.08": 0.219,
+              "0.10": 0.423,
+              "0.12": 0.651
+            }
+          },
+          "H14.C1.H8": {
+            "se": 0.0485,
+            "thr": 0.1504,
+            "power": {
+              "0.03": 0.007,
+              "0.05": 0.019,
+              "0.08": 0.073,
+              "0.10": 0.149,
+              "0.12": 0.265
+            }
+          },
+          "H14.C2.H4": {
+            "se": 0.0438,
+            "thr": 0.1358,
+            "power": {
+              "0.03": 0.008,
+              "0.05": 0.025,
+              "0.08": 0.101,
+              "0.10": 0.207,
+              "0.12": 0.359
+            }
+          },
+          "H14.C2.H8": {
+            "se": 0.0626,
+            "thr": 0.1941,
+            "power": {
+              "0.03": 0.004,
+              "0.05": 0.011,
+              "0.08": 0.034,
+              "0.10": 0.066,
+              "0.12": 0.118
+            }
+          },
+          "H14.C3.H4": {
+            "se": 0.0438,
+            "thr": 0.1358,
+            "power": {
+              "0.03": 0.008,
+              "0.05": 0.025,
+              "0.08": 0.101,
+              "0.10": 0.207,
+              "0.12": 0.359
+            }
+          },
+          "H14.C3.H8": {
+            "se": 0.0626,
+            "thr": 0.1941,
+            "power": {
+              "0.03": 0.004,
+              "0.05": 0.011,
+              "0.08": 0.034,
+              "0.10": 0.066,
+              "0.12": 0.118
+            }
+          },
+          "H14.C4.H4": {
+            "se": 0.0338,
+            "thr": 0.1047,
+            "power": {
+              "0.03": 0.013,
+              "0.05": 0.053,
+              "0.08": 0.232,
+              "0.10": 0.444,
+              "0.12": 0.674
+            }
+          },
+          "H14.C4.H8": {
+            "se": 0.0477,
+            "thr": 0.148,
+            "power": {
+              "0.03": 0.007,
+              "0.05": 0.02,
+              "0.08": 0.077,
+              "0.10": 0.157,
+              "0.12": 0.279
+            }
+          },
+          "H14.C5.H4": {
+            "se": 0.0375,
+            "thr": 0.1164,
+            "power": {
+              "0.03": 0.011,
+              "0.05": 0.038,
+              "0.08": 0.166,
+              "0.10": 0.331,
+              "0.12": 0.539
+            }
+          },
+          "H14.C5.H8": {
+            "se": 0.0532,
+            "thr": 0.165,
+            "power": {
+              "0.03": 0.006,
+              "0.05": 0.015,
+              "0.08": 0.055,
+              "0.10": 0.111,
+              "0.12": 0.199
+            }
+          }
+        }
+      }
+    },
+    "waves": {
+      "rule": "Fiecare id are exact un val. Ordine: W0 -> A2-1 -> A2-2 -> A2-3 (A2-3 după D13). Între valuri nu se adaugă/modifică/elimină niciun id fără amendament nou.",
+      "interim": "Rapoarte intermediare etichetate INTERIM: q calculat cu p=1 pentru id-urile neevaluate; fără verdict confirmator înainte de BH final.",
+      "final_bh": "o singură dată, pe toate cele 104 id-uri, după ce toate p-urile sunt disponibile (H8/H15: p=1 dacă D13 nu sosește; declarat)",
+      "counts": {
+        "W0": 60,
+        "A2-3": 6,
+        "A2-1": 16,
+        "A2-2": 22
+      },
+      "id_wave": {
+        "H1.L24.U.H4": "W0",
+        "H1.L24.U.H8": "W0",
+        "H1.L24.U.D1": "W0",
+        "H1.L24.C.H4": "W0",
+        "H1.L24.C.H8": "W0",
+        "H1.L24.C.D1": "W0",
+        "H1.L72.U.H4": "W0",
+        "H1.L72.U.H8": "W0",
+        "H1.L72.U.D1": "W0",
+        "H1.L72.C.H4": "W0",
+        "H1.L72.C.H8": "W0",
+        "H1.L72.C.D1": "W0",
+        "H1.L120.U.H4": "W0",
+        "H1.L120.U.H8": "W0",
+        "H1.L120.U.D1": "W0",
+        "H1.L120.C.H4": "W0",
+        "H1.L120.C.H8": "W0",
+        "H1.L120.C.D1": "W0",
+        "H2.L24.H4": "W0",
+        "H2.L24.H8": "W0",
+        "H2.L24.D1": "W0",
+        "H3.L48.H4": "W0",
+        "H3.L48.H8": "W0",
+        "H3.L48.D1": "W0",
+        "H3.L120.H4": "W0",
+        "H3.L120.H8": "W0",
+        "H3.L120.D1": "W0",
+        "H3.L240.H4": "W0",
+        "H3.L240.H8": "W0",
+        "H3.L240.D1": "W0",
+        "H4.W24.H4": "W0",
+        "H4.W24.H8": "W0",
+        "H4.W24.D1": "W0",
+        "H4.W72.H4": "W0",
+        "H4.W72.H8": "W0",
+        "H4.W72.D1": "W0",
+        "H5.L4.H4": "W0",
+        "H5.L4.H8": "W0",
+        "H5.L4.D1": "W0",
+        "H5.L24.H4": "W0",
+        "H5.L24.H8": "W0",
+        "H5.L24.D1": "W0",
+        "H6.k0.H4": "W0",
+        "H6.k0.H8": "W0",
+        "H6.k0.D1": "W0",
+        "H6.k-1.H4": "W0",
+        "H6.k-1.H8": "W0",
+        "H6.k-1.D1": "W0",
+        "H7.H4": "W0",
+        "H7.H8": "W0",
+        "H7.D1": "W0",
+        "H8.H4": "A2-3",
+        "H8.H8": "A2-3",
+        "H8.D1": "A2-3",
+        "H9.XS24.H4": "W0",
+        "H9.XS24.H8": "W0",
+        "H9.XS24.D1": "W0",
+        "H9.TS48.H4": "W0",
+        "H9.TS48.H8": "W0",
+        "H9.TS48.D1": "W0",
+        "H9.DON24.H4": "W0",
+        "H9.DON24.H8": "W0",
+        "H9.DON24.D1": "W0",
+        "H11.XS24HV.H4": "A2-1",
+        "H11.XS24HV.H8": "A2-1",
+        "H11.XS24HV.D1": "A2-1",
+        "H12.TS48ER.H4": "A2-1",
+        "H12.TS48ER.H8": "A2-1",
+        "H12.TS48ER.D1": "A2-1",
+        "H14.C1.H4": "A2-1",
+        "H14.C1.H8": "A2-1",
+        "H14.C2.H4": "A2-1",
+        "H14.C2.H8": "A2-1",
+        "H14.C3.H4": "A2-1",
+        "H14.C3.H8": "A2-1",
+        "H14.C4.H4": "A2-1",
+        "H14.C4.H8": "A2-1",
+        "H14.C5.H4": "A2-1",
+        "H14.C5.H8": "A2-1",
+        "H10.EWMA.H4": "A2-2",
+        "H10.EWMA.H8": "A2-2",
+        "H10.EWMA.D1": "A2-2",
+        "H10.HAR.H4": "A2-2",
+        "H10.HAR.H8": "A2-2",
+        "H10.HAR.D1": "A2-2",
+        "H13.RAN.EU.H4": "A2-2",
+        "H13.RAN.US.H4": "A2-2",
+        "H13.RAN.ASIA.H4": "A2-2",
+        "H13.OPEN.LON.H4": "A2-2",
+        "H13.OPEN.NY.H4": "A2-2",
+        "H13.OPEN.ASIA.H4": "A2-2",
+        "H13.ROLL.H4": "A2-2",
+        "H16.XS24.H4": "A2-2",
+        "H16.XS24.H8": "A2-2",
+        "H16.XS24.D1": "A2-2",
+        "H16.TS48.H4": "A2-2",
+        "H16.TS48.H8": "A2-2",
+        "H16.TS48.D1": "A2-2",
+        "H16.DON24.H4": "A2-2",
+        "H16.DON24.H8": "A2-2",
+        "H16.DON24.D1": "A2-2",
+        "H15.CDS.H8": "A2-3",
+        "H15.CDS.D1": "A2-3",
+        "H15.CARRYxTS.D1": "A2-3"
+      }
+    },
+    "bh": {
+      "q": 0.1,
+      "m": 104,
+      "z_bh_single": 3.1019,
+      "z_bh_two": 3.3015
+    },
+    "power_m104": {
+      "H14_disjoint": {
+        "H14.C1.H4": {
+          "se": 0.0344,
+          "thr": 0.1067,
+          "power": {
+            "0.03": 0.013,
+            "0.05": 0.05,
+            "0.08": 0.219,
+            "0.10": 0.423,
+            "0.12": 0.651
+          }
+        },
+        "H14.C1.H8": {
+          "se": 0.0485,
+          "thr": 0.1504,
+          "power": {
+            "0.03": 0.007,
+            "0.05": 0.019,
+            "0.08": 0.073,
+            "0.10": 0.149,
+            "0.12": 0.265
+          }
+        },
+        "H14.C2.H4": {
+          "se": 0.0438,
+          "thr": 0.1358,
+          "power": {
+            "0.03": 0.008,
+            "0.05": 0.025,
+            "0.08": 0.101,
+            "0.10": 0.207,
+            "0.12": 0.359
+          }
+        },
+        "H14.C2.H8": {
+          "se": 0.0626,
+          "thr": 0.1941,
+          "power": {
+            "0.03": 0.004,
+            "0.05": 0.011,
+            "0.08": 0.034,
+            "0.10": 0.066,
+            "0.12": 0.118
+          }
+        },
+        "H14.C3.H4": {
+          "se": 0.0438,
+          "thr": 0.1358,
+          "power": {
+            "0.03": 0.008,
+            "0.05": 0.025,
+            "0.08": 0.101,
+            "0.10": 0.207,
+            "0.12": 0.359
+          }
+        },
+        "H14.C3.H8": {
+          "se": 0.0626,
+          "thr": 0.1941,
+          "power": {
+            "0.03": 0.004,
+            "0.05": 0.011,
+            "0.08": 0.034,
+            "0.10": 0.066,
+            "0.12": 0.118
+          }
+        },
+        "H14.C4.H4": {
+          "se": 0.0338,
+          "thr": 0.1047,
+          "power": {
+            "0.03": 0.013,
+            "0.05": 0.053,
+            "0.08": 0.232,
+            "0.10": 0.444,
+            "0.12": 0.674
+          }
+        },
+        "H14.C4.H8": {
+          "se": 0.0477,
+          "thr": 0.148,
+          "power": {
+            "0.03": 0.007,
+            "0.05": 0.02,
+            "0.08": 0.077,
+            "0.10": 0.157,
+            "0.12": 0.279
+          }
+        },
+        "H14.C5.H4": {
+          "se": 0.0375,
+          "thr": 0.1164,
+          "power": {
+            "0.03": 0.011,
+            "0.05": 0.038,
+            "0.08": 0.166,
+            "0.10": 0.331,
+            "0.12": 0.539
+          }
+        },
+        "H14.C5.H8": {
+          "se": 0.0532,
+          "thr": 0.165,
+          "power": {
+            "0.03": 0.006,
+            "0.05": 0.015,
+            "0.08": 0.055,
+            "0.10": 0.111,
+            "0.12": 0.199
+          }
+        }
+      },
+      "spot_checks": {
+        "H16.H4": {
+          "0.05": 0.633,
+          "0.08": 1
+        },
+        "H16.H8": {
+          "0.05": 0.364,
+          "0.08": 0.981
+        },
+        "H12.H4": {
+          "0.05": 0.312,
+          "0.08": 0.957
+        },
+        "H11.H4": {
+          "0.05": 0.179,
+          "0.08": 0.74
+        }
+      },
+      "priors_file": "r1-signal/scratch/a3_power.json"
+    }
+  },
+  "data_exposure_at_writing": {
+    "authentic_data_seen": false,
+    "new_target_computations": false,
+    "custody_job_dispatched": false
+  }
+}
