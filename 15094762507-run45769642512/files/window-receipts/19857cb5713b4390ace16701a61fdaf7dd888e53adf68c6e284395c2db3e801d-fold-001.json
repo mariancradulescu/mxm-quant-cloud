@@ -1,0 +1,617 @@
+{
+  "Study": "ECONOMIC_MECHANISMS_1",
+  "ProtocolSha256": "496d2afbf388d11e81b922b936044a69331f5c4f3a8d31a85670031e1a8e5115",
+  "SourceSha256": "81c209528a2f8b96a3214bc96b86e1d07177dc22618b54d69367a413b20c5ffb",
+  "EvidenceManifestSha256": "ea30618639875b6c1089e83dc3b17e7dbe149c918a7b2f17878ee24a98e32eff",
+  "Scenario": 0,
+  "ScenarioId": "19857cb5713b4390ace16701a61fdaf7dd888e53adf68c6e284395c2db3e801d",
+  "Fold": 1,
+  "Through": 1787529600000,
+  "ExecutedRevision": "ef21b35af4521bba1520b56825a9bcbd7f5627e2",
+  "Fits": [
+    {
+      "AvailableBefore": 1785715200000,
+      "Models": [
+        {
+          "Id": "V33_MULTISCALE_ACTIVITY__BRACKET",
+          "ObservationThrough": 1785714915000,
+          "LedgerEventChainSha256": "b0c278c29bff86e14ce075a6a3e38a31ec459133f6295b55c9a010a8bdb1f2b2",
+          "Hash": "7dd7f61a55db532a8807a073832c7d780e316d3187b8ca4c63c973e37413d9c6",
+          "Episodes": 567,
+          "ByFamilyDirection": [
+            {
+              "Family": "V33_MULTISCALE_ACTIVITY",
+              "Side": 1,
+              "Count": 284,
+              "GrossEur": 1.5910134994829908087966978258,
+              "NetEur": -13.643950878663650954123400251
+            },
+            {
+              "Family": "V33_MULTISCALE_ACTIVITY",
+              "Side": -1,
+              "Count": 283,
+              "GrossEur": 2.6542090440873899352235126025,
+              "NetEur": -12.101924308194599222521936054
+            }
+          ]
+        },
+        {
+          "Id": "V33_MULTISCALE_ACTIVITY__TRANSITION_VALUE",
+          "ObservationThrough": 1785714915000,
+          "LedgerEventChainSha256": "df4830673f868ea3a146d650d82122d06ffa11210ad0ba00f96ba50a0295b63c",
+          "Hash": "8cf6a0e0dac6d973627b146ff9dcf0be433749ca1d546cb1e3e87d3f1cabe1bd",
+          "Episodes": 604,
+          "ByFamilyDirection": [
+            {
+              "Family": "V33_MULTISCALE_ACTIVITY",
+              "Side": 1,
+              "Count": 310,
+              "GrossEur": 2.7021420126061694431443951445,
+              "NetEur": -13.614110318333860927050095809
+            },
+            {
+              "Family": "V33_MULTISCALE_ACTIVITY",
+              "Side": -1,
+              "Count": 294,
+              "GrossEur": 5.8949588882338523013187120465,
+              "NetEur": -9.747759326871112337341706072
+            }
+          ]
+        },
+        {
+          "Id": "INTERMARKET_DISLOCATION__BRACKET",
+          "ObservationThrough": 1785714915000,
+          "LedgerEventChainSha256": "46e246768dbbdceaffe4f8f7d84f7e79cc19c08583cfa27ffd5e63dbf706e46d",
+          "Hash": "1d45a5e4959be0713959513073b47df4a4ac22d41cb188b5d936f824b4a25a54",
+          "Episodes": 194,
+          "ByFamilyDirection": [
+            {
+              "Family": "INTERMARKET_DISLOCATION",
+              "Side": -1,
+              "Count": 114,
+              "GrossEur": 3.6387898372071990964820996566,
+              "NetEur": -3.2891863303146640242463843084
+            },
+            {
+              "Family": "INTERMARKET_DISLOCATION",
+              "Side": 1,
+              "Count": 80,
+              "GrossEur": -5.0809947549367338471054923847,
+              "NetEur": -10.256661071809623834347889668
+            }
+          ]
+        }
+      ],
+      "EstimatorFits": []
+    }
+  ],
+  "Trials": [
+    {
+      "Id": "V33_MULTISCALE_ACTIVITY__BRACKET",
+      "Result": {
+        "CashEur": 253.56876891850243681546558839,
+        "EventChainHash": "bc5efe81090cfaadbded2160ac37e36b4fc1581db3d4fbf7604b894607be7b8f",
+        "OpenPositions": 2,
+        "PendingIntents": 0,
+        "InitialCapitalEur": 300,
+        "Closed": 1428,
+        "ClosedGrossEur": 35.043168064157061180903167980,
+        "ClosedNetEur": -46.379847360504721035417418122,
+        "AllTerminalNetEur": null,
+        "UnknownFundingWindows": 0,
+        "UnknownEquityClocks": 3062,
+        "SampledDrawdown": 0.2200641278579385382727721742,
+        "MaxSampledHeldPendingMarginFraction": 0.7066670707161008845255029388,
+        "MeanSampledHeldPendingMarginFraction": 0.3603836098386756435289485787,
+        "BeyondFillRisk": 510,
+        "Gaps": 48,
+        "Reductions": 0,
+        "CommissionEur": 46.975706844682932868170509041,
+        "SpreadEur": 33.935192747854703017137487532,
+        "SlippageEur": 0,
+        "ConversionEur": 0.0021158321241463310125895536,
+        "FundingSettlementsEur": -0.51,
+        "Hard21AllFullRegisteredWeeks": true,
+        "Weeks": [
+          {
+            "Week": "2026-W32",
+            "Rounds": 368,
+            "Hard21": true,
+            "GrossEur": 7.3286310123869700143813656591,
+            "NetEur": -15.984583528403919209684699185
+          },
+          {
+            "Week": "2026-W33",
+            "Rounds": 529,
+            "Hard21": true,
+            "GrossEur": 22.966142556406819526346936517,
+            "NetEur": -7.6269616573093075215623968769
+          },
+          {
+            "Week": "2026-W34",
+            "Rounds": 531,
+            "Hard21": true,
+            "GrossEur": 4.7483944953632716401748658052,
+            "NetEur": -22.768302174791494304170322060
+          }
+        ],
+        "Folds": [
+          {
+            "From": 1785715200000,
+            "Through": 1787529600000,
+            "Rounds": 1428,
+            "GrossEur": 35.043168064157061180903167980,
+            "NetEur": -46.379847360504721035417418122
+          }
+        ],
+        "NativeDecisions": {
+          "EUR_LONG_PENDING": 783,
+          "EUR_WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 941,
+          "EUR_OPEN_FILL_CONDITIONAL_TICK": 1430,
+          "EUR_NATIVE_STOP_TICK_TRIGGER": 1017,
+          "EUR_NATIVE_STOP_CONDITIONAL_TICK_FILL": 1013,
+          "CPE1_OBSERVED_HOLD_NO_NEW_CLOSE_EVENT": 8599,
+          "EUR_SHORT_PENDING": 652,
+          "EUR_WAIT_SYMBOL_HELD_OR_PENDING": 2829,
+          "CPE1_CLOSE_REQUEST_CLOSE": 411,
+          "CPE1_CLOSE_CLOSE_FILL": 411,
+          "EUR_STRATEGY_CLOSE_FILL_CONDITIONAL_TICK": 411,
+          "EUR_WAIT_PENDING_PLUS_HELD_STOP_CAP": 31,
+          "UNKNOWN_HELD_LIQUIDATION_EQUITY_NO_NEW_ENTRY": 3062,
+          "EUR_WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 1820,
+          "EUR_NATIVE_STOP_GRID_FALLBACK_FILL": 4,
+          "EUR_WAIT_PRICE_GEOMETRY": 12,
+          "INTEGRATED_PLAN_INVALIDATED_BEFORE_FILL": 5
+        },
+        "ExitReasons": {
+          "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP": 1017,
+          "MODEL_UNTRANSMITTED_INTEGRATED_MECHANISM_TARGET": 411
+        },
+        "ByMarketFamily": [
+          {
+            "Symbol": "US500",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 129,
+            "GrossEur": -12.122148482130928402090621605,
+            "NetEur": -17.474099254875710765121031111
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 24,
+            "GrossEur": 91.40241722371968002067142738,
+            "NetEur": 87.32676386929789165135635913
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 134,
+            "GrossEur": -3.9951956612977961550213968330,
+            "NetEur": -11.526101006566337663013712577
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 107,
+            "GrossEur": -2.0467817721035904142916010401,
+            "NetEur": -9.915869393137511498473273117
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 127,
+            "GrossEur": -0.2806914586331891988982525651,
+            "NetEur": -8.137477976551522149341032767
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 17,
+            "GrossEur": -19.503907164631076023564339255,
+            "NetEur": -22.357000554960275163570293126
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 160,
+            "GrossEur": -3.7790383361265397224563660535,
+            "NetEur": -13.144251217376335447864562114
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 139,
+            "GrossEur": 3.0192839036736916741642930178,
+            "NetEur": -0.8511722851415690064580516107
+          },
+          {
+            "Symbol": "US500",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 139,
+            "GrossEur": -6.8534136529231377836189263773,
+            "NetEur": -11.782443449644278338953178811
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 106,
+            "GrossEur": -4.5454739981946864407461561004,
+            "NetEur": -8.006664292752559281157000906
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 143,
+            "GrossEur": -0.6240866607689003888363686027,
+            "NetEur": -10.037161353293344432905628769
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 155,
+            "GrossEur": -6.1308093719615217376479703577,
+            "NetEur": -18.980409438439658536202427392
+          },
+          {
+            "Symbol": "AAPL.US",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 27,
+            "GrossEur": 0.2312584839206078214232187566,
+            "NetEur": -0.8960958920496739271810590314
+          },
+          {
+            "Symbol": "AAPL.US",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 21,
+            "GrossEur": 0.2717550116144479318162276309,
+            "NetEur": -0.5978651150138364765325259196
+          }
+        ]
+      }
+    },
+    {
+      "Id": "V33_MULTISCALE_ACTIVITY__TRANSITION_VALUE",
+      "Result": {
+        "CashEur": 264.08459234415061655115586928,
+        "EventChainHash": "46cea4e05c5ab3cc581322eddd6dcbf8c5f4f0eed23e29f1816df87faa684227",
+        "OpenPositions": 2,
+        "PendingIntents": 0,
+        "InitialCapitalEur": 300,
+        "Closed": 1488,
+        "ClosedGrossEur": 51.332342495873937349463284142,
+        "ClosedNetEur": -35.864023934856541299727137348,
+        "AllTerminalNetEur": null,
+        "UnknownFundingWindows": 0,
+        "UnknownEquityClocks": 3041,
+        "SampledDrawdown": 0.1767806838604387067297361853,
+        "MaxSampledHeldPendingMarginFraction": 0.7123396554126391901861808681,
+        "MeanSampledHeldPendingMarginFraction": 0.3459658872843184413178061366,
+        "BeyondFillRisk": 498,
+        "Gaps": 44,
+        "Reductions": 0,
+        "CommissionEur": 49.444145277167041008685526293,
+        "SpreadEur": 37.249538632220334099375385878,
+        "SlippageEur": 0,
+        "ConversionEur": 0.0026825213431035411295093383,
+        "FundingSettlementsEur": -0.50,
+        "Hard21AllFullRegisteredWeeks": true,
+        "Weeks": [
+          {
+            "Week": "2026-W32",
+            "Rounds": 385,
+            "Hard21": true,
+            "GrossEur": 5.4700737648484161754384896707,
+            "NetEur": -19.524665359820094567318005180
+          },
+          {
+            "Week": "2026-W33",
+            "Rounds": 543,
+            "Hard21": true,
+            "GrossEur": 27.564178954875233712722144736,
+            "NetEur": -5.2704553962793871189158427685
+          },
+          {
+            "Week": "2026-W34",
+            "Rounds": 560,
+            "Hard21": true,
+            "GrossEur": 18.298089776150287461302649734,
+            "NetEur": -11.068903178757059613493289402
+          }
+        ],
+        "Folds": [
+          {
+            "From": 1785715200000,
+            "Through": 1787529600000,
+            "Rounds": 1488,
+            "GrossEur": 51.332342495873937349463284142,
+            "NetEur": -35.864023934856541299727137348
+          }
+        ],
+        "NativeDecisions": {
+          "EUR_LONG_PENDING": 815,
+          "EUR_WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 981,
+          "EUR_OPEN_FILL_CONDITIONAL_TICK": 1490,
+          "EUR_NATIVE_STOP_TICK_TRIGGER": 967,
+          "EUR_NATIVE_STOP_CONDITIONAL_TICK_FILL": 964,
+          "CPE1_OBSERVED_HOLD_NO_NEW_CLOSE_EVENT": 7755,
+          "EUR_SHORT_PENDING": 680,
+          "EUR_WAIT_SYMBOL_HELD_OR_PENDING": 2730,
+          "CPE1_CLOSE_REQUEST_CLOSE": 521,
+          "CPE1_CLOSE_CLOSE_FILL": 521,
+          "EUR_STRATEGY_CLOSE_FILL_CONDITIONAL_TICK": 521,
+          "EUR_WAIT_PENDING_PLUS_HELD_STOP_CAP": 31,
+          "UNKNOWN_HELD_LIQUIDATION_EQUITY_NO_NEW_ENTRY": 3041,
+          "EUR_WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 1819,
+          "EUR_WAIT_PRICE_GEOMETRY": 12,
+          "INTEGRATED_PLAN_INVALIDATED_BEFORE_FILL": 5,
+          "EUR_NATIVE_STOP_GRID_FALLBACK_FILL": 3
+        },
+        "ExitReasons": {
+          "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP": 967,
+          "MODEL_UNTRANSMITTED_INTEGRATED_MECHANISM_TARGET": 386,
+          "MODEL_UNTRANSMITTED_INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 135
+        },
+        "ByMarketFamily": [
+          {
+            "Symbol": "US500",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 130,
+            "GrossEur": -11.549282943402291270676569640,
+            "NetEur": -16.475090943059681089763198004
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 28,
+            "GrossEur": 67.869564564385585307784144996,
+            "NetEur": 63.132662573414980485893323230
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 141,
+            "GrossEur": -3.9110592147892744489110807497,
+            "NetEur": -12.063250311285660134863800193
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 116,
+            "GrossEur": -3.0012725427739424340987393537,
+            "NetEur": -11.450863892651529052684657550
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 128,
+            "GrossEur": 0.3549364244656560943006435423,
+            "NetEur": -8.503672946612772216746593890
+          },
+          {
+            "Symbol": "XAUUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 21,
+            "GrossEur": 14.735892107655210415564897107,
+            "NetEur": 11.229221032030360163881342226
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 166,
+            "GrossEur": -2.2490325159190157785075883716,
+            "NetEur": -12.386350097960638437515295335
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 144,
+            "GrossEur": 3.1045671240728976097807229527,
+            "NetEur": -0.8741133854584005059287311729
+          },
+          {
+            "Symbol": "US500",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 143,
+            "GrossEur": -7.1177105515610429956224276203,
+            "NetEur": -12.241446781650080140318720341
+          },
+          {
+            "Symbol": "SpotBrent",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 110,
+            "GrossEur": -4.5720842324037402711604309111,
+            "NetEur": -8.226987059997901732494792253
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 150,
+            "GrossEur": 1.2174557329821797791607959654,
+            "NetEur": -9.545729964349644314172639094
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 164,
+            "GrossEur": -4.0552140759482126447284191085,
+            "NetEur": -17.005563489636835552922486812
+          },
+          {
+            "Symbol": "AAPL.US",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": 1,
+            "Rounds": 27,
+            "GrossEur": 0.2312584839206078214232187566,
+            "NetEur": -0.8960958920496739271810590314
+          },
+          {
+            "Symbol": "AAPL.US",
+            "Family": "V33_MULTISCALE_ACTIVITY",
+            "Side": -1,
+            "Rounds": 20,
+            "GrossEur": 0.2743241351893201651541165791,
+            "NetEur": -0.5567427755890648449098291294
+          }
+        ]
+      }
+    },
+    {
+      "Id": "INTERMARKET_DISLOCATION__BRACKET",
+      "Result": {
+        "CashEur": 246.26213150351720712716062971,
+        "EventChainHash": "3d72e400148360e730cbb1cc065a09f5edaa7407e154b7d2984e62834b2ff62e",
+        "OpenPositions": 0,
+        "PendingIntents": 0,
+        "InitialCapitalEur": 300,
+        "Closed": 634,
+        "ClosedGrossEur": -2.7569167721811781150196255544,
+        "ClosedNetEur": -53.737868496482792872839370322,
+        "AllTerminalNetEur": -53.737868496482792872839370322,
+        "UnknownFundingWindows": 0,
+        "UnknownEquityClocks": 1205,
+        "SampledDrawdown": 0.1823783163057286580086418689,
+        "MaxSampledHeldPendingMarginFraction": 0.4205491755208020955520628341,
+        "MeanSampledHeldPendingMarginFraction": 0.1446655227477551136043325116,
+        "BeyondFillRisk": 216,
+        "Gaps": 27,
+        "Reductions": 0,
+        "CommissionEur": 32.864011310215879350911063600,
+        "SpreadEur": 18.024393518906479757416533861,
+        "SlippageEur": 0,
+        "ConversionEur": 0.0025468951792556494921473090,
+        "FundingSettlementsEur": -0.09,
+        "Hard21AllFullRegisteredWeeks": true,
+        "Weeks": [
+          {
+            "Week": "2026-W32",
+            "Rounds": 197,
+            "Hard21": true,
+            "GrossEur": 4.4781487117248380824276836888,
+            "NetEur": -11.840887027760054085206601124
+          },
+          {
+            "Week": "2026-W33",
+            "Rounds": 150,
+            "Hard21": true,
+            "GrossEur": -0.0861404072216257561590488861,
+            "NetEur": -11.855801752521016385955459114
+          },
+          {
+            "Week": "2026-W34",
+            "Rounds": 287,
+            "Hard21": true,
+            "GrossEur": -7.1489250766843904412882603564,
+            "NetEur": -30.041179716201722401677310086
+          }
+        ],
+        "Folds": [
+          {
+            "From": 1785715200000,
+            "Through": 1787529600000,
+            "Rounds": 634,
+            "GrossEur": -2.7569167721811781150196255544,
+            "NetEur": -53.737868496482792872839370322
+          }
+        ],
+        "NativeDecisions": {
+          "EUR_SHORT_PENDING": 323,
+          "EUR_OPEN_FILL_CONDITIONAL_TICK": 634,
+          "EUR_NATIVE_STOP_TICK_TRIGGER": 452,
+          "EUR_NATIVE_STOP_CONDITIONAL_TICK_FILL": 452,
+          "CPE1_OBSERVED_HOLD_NO_NEW_CLOSE_EVENT": 3805,
+          "EUR_WAIT_SYMBOL_HELD_OR_PENDING": 3329,
+          "EUR_LONG_PENDING": 311,
+          "CPE1_CLOSE_REQUEST_CLOSE": 182,
+          "CPE1_CLOSE_CLOSE_FILL": 182,
+          "EUR_STRATEGY_CLOSE_FILL_CONDITIONAL_TICK": 182,
+          "UNKNOWN_HELD_LIQUIDATION_EQUITY_NO_NEW_ENTRY": 1205
+        },
+        "ExitReasons": {
+          "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP": 452,
+          "MODEL_UNTRANSMITTED_INTEGRATED_MECHANISM_TARGET": 182
+        },
+        "ByMarketFamily": [
+          {
+            "Symbol": "EURUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": -1,
+            "Rounds": 94,
+            "GrossEur": -2.9318386995033512399960080293,
+            "NetEur": -8.687511562401416244859913991
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": 1,
+            "Rounds": 105,
+            "GrossEur": -3.2414830835630168320513784442,
+            "NetEur": -12.273322733854966242745912946
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": -1,
+            "Rounds": 113,
+            "GrossEur": -1.8406761318886533453303340366,
+            "NetEur": -11.954829089059104704127543777
+          },
+          {
+            "Symbol": "GBPUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": 1,
+            "Rounds": 102,
+            "GrossEur": 7.5286498894017107494387275201,
+            "NetEur": -2.8696425895330135369311966845
+          },
+          {
+            "Symbol": "AUDUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": -1,
+            "Rounds": 116,
+            "GrossEur": -5.6976101659086131842974471943,
+            "NetEur": -14.800040298609173096967383835
+          },
+          {
+            "Symbol": "EURUSD",
+            "Family": "INTERMARKET_DISLOCATION",
+            "Side": 1,
+            "Rounds": 104,
+            "GrossEur": 3.4260414192807457372168146296,
+            "NetEur": -3.1525222230251190472074190855
+          }
+        ]
+      }
+    }
+  ],
+  "RestorableCheckpoint": false,
+  "IndependentConfirmationCertified": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

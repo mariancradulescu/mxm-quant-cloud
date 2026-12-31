@@ -1,0 +1,83 @@
+{
+  "artifact_id": 15095011663,
+  "name": "mechanism-result-G5",
+  "digest": "sha256:c363322ccfa65f65bcdc83f0e4987a9b782d3ef7708ca60ced70787dd13a5a0e",
+  "size_in_bytes": 5722507,
+  "workflow_run_id": 45769642512,
+  "workflow_path": ".github/workflows/owner-economic-mechanisms.yml",
+  "head_sha": "ef21b35af4521bba1520b56825a9bcbd7f5627e2",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T06:38:57Z",
+  "downloaded_at": "2026-12-31T13:32:07Z",
+  "files": [
+    {
+      "sha256": "496d2afbf388d11e81b922b936044a69331f5c4f3a8d31a85670031e1a8e5115",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "99b0cd2d4436f3339dd5db9f12a12ee226edc860754ddfc30f71e61ca839b429",
+      "path": "mechanism-source.json"
+    },
+    {
+      "sha256": "eea90d123d231dfe31fcf13711ab53bcc610ecde810774828415c524b1714332",
+      "path": "scenario-0.json"
+    },
+    {
+      "sha256": "91ba8e0df8afaf04835c9ebd6f2332a9f2e8aea23ff0272c0d05b70044587a2c",
+      "path": "scenario-1.json"
+    },
+    {
+      "sha256": "941f13cca2ad0bc74a28c65477fca412f2ef5bbe1280d4f110cda32b726262b9",
+      "path": "scenario-2.json"
+    },
+    {
+      "sha256": "1321033f1a6bc8eb2b5519a964fcd67063a8dd07439823a83c1e3a3b3598a772",
+      "path": "window-receipts/19857cb5713b4390ace16701a61fdaf7dd888e53adf68c6e284395c2db3e801d-fold-001.json"
+    },
+    {
+      "sha256": "aff2a5f66f2a743704953e7091638ce699014246fa2fcbafcf0409622fe3efbc",
+      "path": "window-receipts/19857cb5713b4390ace16701a61fdaf7dd888e53adf68c6e284395c2db3e801d-fold-002.json"
+    },
+    {
+      "sha256": "f36186e361ab1567155986f17cacd7f2c2ead1b53ce890cbf4d605be1eed6341",
+      "path": "window-receipts/19857cb5713b4390ace16701a61fdaf7dd888e53adf68c6e284395c2db3e801d-fold-003.json"
+    },
+    {
+      "sha256": "083a471f86588fddcc942eef38d66e093a08a23925c579c614ac33e6603810b3",
+      "path": "window-receipts/19857cb5713b4390ace16701a61fdaf7dd888e53adf68c6e284395c2db3e801d-fold-004.json"
+    },
+    {
+      "sha256": "8ef330f8ac1d22a35c5527263d861adbc7800bea571f3dffb4e25b8c011748af",
+      "path": "window-receipts/2e5879c0c8f7ada4d44acd4a8e2bfb6238aa9ea626fa20b5d2fa1fd6312c3083-fold-001.json"
+    },
+    {
+      "sha256": "e454c247af469fcbfb72d4a670b24cc472ab9d9db275a9ed0c79aae052d0c38e",
+      "path": "window-receipts/2e5879c0c8f7ada4d44acd4a8e2bfb6238aa9ea626fa20b5d2fa1fd6312c3083-fold-002.json"
+    },
+    {
+      "sha256": "9e66b205e6d750d43d7564286a3c3a06448e1ecc6770e7bf72627ae57b6db631",
+      "path": "window-receipts/2e5879c0c8f7ada4d44acd4a8e2bfb6238aa9ea626fa20b5d2fa1fd6312c3083-fold-003.json"
+    },
+    {
+      "sha256": "a919ad5bdf02154df3e940c468e4a65984a88fca444fb1d6bd5597daec09b8d4",
+      "path": "window-receipts/2e5879c0c8f7ada4d44acd4a8e2bfb6238aa9ea626fa20b5d2fa1fd6312c3083-fold-004.json"
+    },
+    {
+      "sha256": "227cd4f78f97e94cdd9764f83e82ff38ad036902a8d4c7a87747dc1b1545b62d",
+      "path": "window-receipts/556f5f8bf3dfeb2271099ad413ba964bddb474e02702ff9848744734d2b836db-fold-001.json"
+    },
+    {
+      "sha256": "93c984a042c19aa967cddbf81ec0a6ffbff62015fedcc5b84ca57c0af68db28f",
+      "path": "window-receipts/556f5f8bf3dfeb2271099ad413ba964bddb474e02702ff9848744734d2b836db-fold-002.json"
+    },
+    {
+      "sha256": "19ba36d2aa5e61581217943b9d63eba2cb77862cdaea1a6ca0c7629128ceaab3",
+      "path": "window-receipts/556f5f8bf3dfeb2271099ad413ba964bddb474e02702ff9848744734d2b836db-fold-003.json"
+    },
+    {
+      "sha256": "e55243d389ba0665118436e717fdafeeedba10476fd9cd1edeb83068068d0d9f",
+      "path": "window-receipts/556f5f8bf3dfeb2271099ad413ba964bddb474e02702ff9848744734d2b836db-fold-004.json"
+    }
+  ],
+  "decrypted": false
+}
