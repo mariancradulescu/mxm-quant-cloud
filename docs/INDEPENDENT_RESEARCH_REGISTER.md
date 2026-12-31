@@ -8,6 +8,42 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 176 · E619–E621 · 31 decembrie 2026
+
+### E619 · Reconstrucția ofertelor comune înainte de rezervare
+
+AnnualMonetaryBook 49748176630 Calibrated H1. E618, 41 ceasuri din zece zile octombrie 2024, 38 cu două și trei cu trei cereri executate. Recuperate direct din bloburile admissions cele 41 JOINT_RESOURCE_FRONTIER_PREVIEW și 41 certificate asociate. Un certificat traversează limita de fragment. Reconciliere E167/E175 pe equity, vârf de subscriere, capacitate de risc și marjă, marjă pending și marjă liberă. În șase ceasuri există două secvențe fezabile identice înaintea preview-ului. Păstrată ultima conform numărului declarat, excluzând revalidarea ulterioară. Toate 85 apar la volumul, sensul, riscul, Mean și scorurile cerute în starea inițială. Ordinea Selected coincide cu cererile.
+
+977 rânduri fezabile de ofertă. Enumerare independentă cu cel mult o variantă per simbol, marjă totală plus pending strict sub 70% din marja liberă, risc total cel mult GlobalRiskBudgetEur. 10.414 combinații fezabile incluzând mulțimea vidă la fiecare ceas. În 41/41 selecția atinge maximul sumei LowerMean din set, deși doar 23 certificate comune declară Exact. Suma acestor maxime 69,39625 EUR vs 60,81223 pentru cele mai bune poziții individuale. Mean ales 85,05455 vs suma maximelor Mean 86,45009. Aceste sume peste ceasuri nu sunt profit. Certificarea privește obiectivul aditiv pe ofertele jurnalizate, fără garanție de coadă comună, optimalitate dinamică sau univers complet.
+
+Reoptimizând fără fiecare simbol ales, contribuția marginală la maximul LowerMean e pozitivă în 85/85 și în intervalul certificat. În 18/85 la 16 ceasuri, AlternativeWithoutSymbolEur din preview este mai mică decât maximul recalculat, diferență cumulată 3,29488 EUR între alternative suprapuse. P30038, fără GBPUSD 1,31994 reținut vs 1,89082 exact. A deduce valoarea marginală doar din preview ar supraestima-o cu 0,57088. Nu rezultă eroare în selecția comună. A se distinge alternativa reținută de limita certificată.
+
+### E620 · Cât rămâne din diferența E618 la risc comparabil
+
+În fiecare ceas, H și B sunt pozițiile cu Mean maxim și minim dintre cele cerute. Pentru valoarea V scriem V = r × v, unde r este rezerva la cerere și v = V/r. Descompunerea exactă a diferenței este diferența de rezerve înmulțită cu media celor două v plus diferența de v înmulțită cu media rezervelor. Control separat la rezerva minimă din pereche, prin înmulțirea diferenței de v cu minimul celor două r.
+
+V | diferență H−B EUR | termen rezervă | termen valoare/r | control la minim
+---|---:|---:|---:|---:
+Mean |60,58125|33,15888|27,42237|13,90951
+NET final |17,67441|1,84099|15,83342|6,24874
+
+H are Mean/r superior în 38/41 și NET/r superior în 23/41, față de 19/41 pe NET în EUR. Diferența la minim rămâne pozitivă eliminând pe rând fiecare zi, între +2,28080 și +7,45401. Însă clasarea după r singur produce 23/41 și +8,84679 la minim. După LowerMean/r, 26/41 și +9,55035. Fără ceasurile cu GBPUSD rămân doar zece, toate trei clasamentele dau 7/10 și +7,82647. Astfel diferența realizată nu dispare aritmetic la normalizare. Aportul predictiv distinct de dimensionare rămâne neidentificat. Scalarea este contabilă, fără dovada unui volum legal sau a aceluiași management la rezerva minimă.
+
+### E621 · Pozițiile adăugate în alocarea comună
+
+Ordine efectivă | n | Mean cerut | LowerMean | BRUT | NET
+---|---:|---:|---:|---:|---:
+prima |41|69,49561|58,28846|30,49413|19,80986
+următoarele |44|15,55894|11,10779|−1,91318|−6,25009
+
+Pe cele 44, contribuție marginală estimată prin excludere însumată 7,97764 EUR, fără aditivitate economică. În 41/44, rezerva aleasă e sub maximul fezabil inițial al aceluiași simbol și sens. Mediane distincte 6,46779 EUR aleasă și 22,64436 maxim inițial. Mean median cerut 0,21716 vs mediana maximelor inițiale 0,67497. Testul nu garantează finanțarea simultană a maximelor individuale, care pot avea alte ținte. La reperul istoric sub 1 EUR, 41/44 însumează −6,91134 NET. Toate cele 44 dau EURJPY −1,27183, EURUSD −2,76505, GBPUSD −2,21321.
+
+Control mai strict. În 36/41 ceasuri prima poziție coincide cu liderul individual LowerExpectedLog înainte de rezervări, inclusiv simbol, sens, volum și scoruri. Cele 37 adăugate au Mean +10,19942, LowerMean +7,10481, BRUT −0,05678 și NET −3,63291. 26/36 ceasuri cu suma adăugată negativă. EURUSD −3,75621, EURJPY −0,02847, GBPUSD +0,15177. În acest subset costurile explică aproape întreaga pierdere contabilă. Mediana Mean adăugată 0,18370, rezerva mediană 6,16453.
+
+Totalul observat pe toate 85 rămâne +13,55978 NET. Diferența față de primele poziții păstrate contabil nu estimează profitul politicii cu un singur instrument. Eliminarea celorlalte poate schimba protecțiile globale, ieșirile inclusiv ale primei, capitalul, feedbackul și HARD21. Nu propun interzicerea diversificării sau praguri de profit. Următorul control privește momentul la care se pierde avantajul pe cele 37 și dependența de deținerile simultane. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și HEAD-uri E567 identice la verificare. Rezultate istorice, fără extrapolare la produs. E569 și XIX-A deschise.
+
+Probe MXM_Ed176_probe.zip, Library libfile_8ad8f647bf108191823c77d8eab54ee5, SHA256 77226365d9f6c259a595f7e948328e4b91c4cae44af4bf873df96e20f852ea00. Reproducere în README.txt.
+
 ## Ediția 175 · E616–E618 · 31 decembrie 2026
 
 ### E616 · De unde vine îmbunătățirea predictivă E613
