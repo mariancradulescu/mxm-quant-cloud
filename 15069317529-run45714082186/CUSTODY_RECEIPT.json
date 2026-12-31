@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15069317529,
+  "name": "eur-selection-aware-checkpoint-1-REVALIDATION-1",
+  "digest": "sha256:9e6b4dece4c495dc59b2b44a379d9e7a47bb5865c8fbe7cd747db41d2d7ce915",
+  "size_in_bytes": 7737714,
+  "workflow_run_id": 45714082186,
+  "workflow_path": ".github/workflows/owner-eur-selection-aware.yml",
+  "head_sha": "e2ebd771d8acb2a713de412953183e112633f4f9",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:32:19Z",
+  "downloaded_at": "2026-12-31T13:31:25Z",
+  "files": [
+    {
+      "sha256": "367873c8beece415ef5e890fc5693d1158b1d37563ecc7bed557ce4e8a48b227",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

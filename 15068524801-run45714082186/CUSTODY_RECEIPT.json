@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15068524801,
+  "name": "eur-selection-aware-checkpoint-1-FEEDBACK_RISK-1",
+  "digest": "sha256:036d3b9925a09cf037ed30ca4213390861cc4213c6142193a1a2b97dc5a29688",
+  "size_in_bytes": 7737822,
+  "workflow_run_id": 45714082186,
+  "workflow_path": ".github/workflows/owner-eur-selection-aware.yml",
+  "head_sha": "e2ebd771d8acb2a713de412953183e112633f4f9",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:32:19Z",
+  "downloaded_at": "2026-12-31T13:31:22Z",
+  "files": [
+    {
+      "sha256": "1a904c25d51d0c4d611596fc1c77ac57d5fa92995f69ed062df354654938cabf",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

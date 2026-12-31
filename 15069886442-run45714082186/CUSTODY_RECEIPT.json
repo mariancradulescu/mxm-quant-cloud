@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15069886442,
+  "name": "eur-selection-aware-result-2-REVALIDATION",
+  "digest": "sha256:b145e9139f4f3c04cc7c1a0314a1a715fbb1a842bc91796c7a1e0974c1c9d819",
+  "size_in_bytes": 1757371,
+  "workflow_run_id": 45714082186,
+  "workflow_path": ".github/workflows/owner-eur-selection-aware.yml",
+  "head_sha": "e2ebd771d8acb2a713de412953183e112633f4f9",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:32:19Z",
+  "downloaded_at": "2026-12-31T13:31:25Z",
+  "files": [
+    {
+      "sha256": "56a1c530ed76d1d02915d67347e5eda8230677d7504cf5e8f1a05133a54c5e11",
+      "path": "selection-partition.json"
+    },
+    {
+      "sha256": "731781209c3bfc417742069b7420371a812040173ffe322c9e6706c615709208",
+      "path": "window-receipts/8997a1f7c7c724d7d4a08782ad2a8f2a14b5fb110a84bfd924cd6050292c5ae3-fold-001.json"
+    },
+    {
+      "sha256": "7ebafa969cff5eb41c2a288332d32af3bdfd3aeeda6dfccbfe1fbcb8653a5eb4",
+      "path": "window-receipts/8997a1f7c7c724d7d4a08782ad2a8f2a14b5fb110a84bfd924cd6050292c5ae3-fold-002.json"
+    },
+    {
+      "sha256": "54121c1a818ed9ec256cea3f269ff31d1e5e58c7ba4f69c0adc681652e4d8ead",
+      "path": "window-receipts/8997a1f7c7c724d7d4a08782ad2a8f2a14b5fb110a84bfd924cd6050292c5ae3-fold-003.json"
+    }
+  ],
+  "decrypted": false
+}

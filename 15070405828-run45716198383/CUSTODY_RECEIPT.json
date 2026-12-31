@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15070405828,
+  "name": "recent-source-plan",
+  "digest": "sha256:bf8355bc99b21d4fc623703c80cd565edc773d0fae63c2203b243396e4b3cc39",
+  "size_in_bytes": 1100,
+  "workflow_run_id": 45716198383,
+  "workflow_path": ".github/workflows/owner-eur-recent-continuous.yml",
+  "head_sha": "bd7d403a2da0469472b2984252be91db7bedc2bd",
+  "head_branch": "main",
+  "expires_at": "2027-02-23T22:47:31Z",
+  "downloaded_at": "2026-12-31T13:31:28Z",
+  "files": [
+    {
+      "sha256": "6ae9e465fdde28c10d5adf9dc43ed0175d8e69c8152714dcb465c1cf7913e8d1",
+      "path": "recent-plan.json"
+    }
+  ],
+  "decrypted": false
+}
