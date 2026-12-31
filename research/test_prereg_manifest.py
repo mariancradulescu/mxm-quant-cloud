@@ -1,5 +1,7 @@
 """Verifică preînregistrările R0/R0-v2/R1 (bază + A1 + A2 + A3) și configurațiile R1 comise (docs, fără date)."""
+import datetime as dt
 import hashlib
+import re
 import itertools
 import json
 import unittest
@@ -25,6 +27,49 @@ A2_CONFIG_SHA = "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67
 SCHEMA = "mxm.r1.signal-discovery-config.v1"
 A3_SHA = "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f"
 A3_CONFIG_SHA = "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128"
+SCHEMA_DOC = PREREG / "r1_signal_discovery_config.SCHEMA.md"
+
+# m-1 (audit intern 64ff2062): sha-uri fixate în test pentru TOATE fișierele, inclusiv cele 6 R0/R0-v2 și SCHEMA.md,
+# plus lista exactă de căi și sha-ul manifestului însuși.
+PINNED = {
+    "research/prereg/quant-r0-feasibility-prereg.md": "d73f976fb7f69f956c8ebbc5edf5cd2c813f6874372bec9ec4cd0686b9bcd3a2",
+    "research/prereg/quant-r0-feasibility-prereg-amendment-A1.md": "3bd4aba1c6d914b5d4b6bb3403e4a9fdfc5155a070763cfac1771612a757e165",
+    "research/prereg/quant-r0-feasibility-prereg-amendment-A2.md": "cc4e2fbb971930c07f308853867a062d3f35fb2d36859548a299d7bb9dfc4feb",
+    "research/prereg/quant-r0v2-prereg.md": "5dfe081d1b0b92a282d0c0d5c79566b13fa63687140d66ae8072484959b4cd58",
+    "research/prereg/quant-r0v2-prereg-amendment-A1.md": "673099fc214384ac846c80d649d8031e62a096f3d634a7893b797f2ecb6d9063",
+    "research/prereg/quant-r0v2-prereg-amendment-A2.md": "ca55d09e9cdb0f9cebaf53cf7a94f6a8c97cd8898e6b1c0a70ad93781aae1744",
+    "research/prereg/quant-r1-signal-discovery-prereg.md": "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b",
+    "research/prereg/r1_signal_discovery_config.json": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
+    "research/prereg/quant-r1-signal-discovery-prereg.A1.md": "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4",
+    "research/prereg/r1_signal_discovery_config.A1.json": "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061",
+    "research/prereg/quant-r1-signal-discovery-prereg.A2.md": "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055",
+    "research/prereg/r1_signal_discovery_config.A2.json": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d",
+    "research/prereg/quant-r1-signal-discovery-prereg.A3.md": "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f",
+    "research/prereg/r1_signal_discovery_config.A3.json": "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128",
+    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "2e88b5d9105ffa461cb3b996f807ecbdcfcd495b13ccd1bd99585aa7cb126352",
+}
+MANIFEST_SHA = "22f555b7dba67682b32568d8954b73f592a59b925510ac5fbc04a3e056083234"
+
+# m-2: timestamp-urile originale declarate (mtime sursă, EET).
+DECLARED_TIMESTAMPS = {
+    "research/prereg/quant-r0-feasibility-prereg.md": "2026-12-31 15:09:11 EET",
+    "research/prereg/quant-r0-feasibility-prereg-amendment-A1.md": "2026-12-31 15:11:31 EET",
+    "research/prereg/quant-r0-feasibility-prereg-amendment-A2.md": "2026-12-31 15:20:17 EET",
+    "research/prereg/quant-r0v2-prereg.md": "2026-12-31 15:31:43 EET",
+    "research/prereg/quant-r0v2-prereg-amendment-A1.md": "2026-12-31 15:52:27 EET",
+    "research/prereg/quant-r0v2-prereg-amendment-A2.md": "2026-12-31 16:28:12 EET",
+    "research/prereg/quant-r1-signal-discovery-prereg.md": "2026-12-31 21:43:07 EET",
+    "research/prereg/r1_signal_discovery_config.json": "2026-12-31 22:22:10 EET",
+    "research/prereg/quant-r1-signal-discovery-prereg.A1.md": "2026-12-31 22:23:18 EET",
+    "research/prereg/r1_signal_discovery_config.A1.json": "2026-12-31 22:22:35 EET",
+    "research/prereg/quant-r1-signal-discovery-prereg.A2.md": "2026-12-31 23:08:14 EET",
+    "research/prereg/r1_signal_discovery_config.A2.json": "2026-12-31 23:07:05 EET",
+    "research/prereg/quant-r1-signal-discovery-prereg.A3.md": "2026-12-31 23:10:41 EET",
+    "research/prereg/r1_signal_discovery_config.A3.json": "2026-12-31 23:10:12 EET",
+    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "2026-12-31 23:52:58 EET",
+}
+TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} EET$")
+FINAL_M = 104
 TRUTH = ("commit date is later than creation; proof of anteriority is the sha256 reported to "
          "MXM DIRECTOR at creation time (agent messages), not the git date")
 
@@ -70,7 +115,8 @@ class PreregManifestTest(unittest.TestCase):
         self.m = load(MANIFEST)
 
     def test_manifest_shas_match_files(self):
-        self.assertEqual(len(self.m["files"]), 14)
+        self.assertEqual(len(self.m["files"]), len(PINNED))
+        self.assertEqual([f["path"] for f in self.m["files"]], list(PINNED))
         for f in self.m["files"]:
             p = ROOT / f["path"]
             self.assertTrue(p.is_file(), f["path"])
@@ -216,6 +262,53 @@ class PreregManifestTest(unittest.TestCase):
         self.assertEqual(a3["bh"]["m"], 104)
         self.assertEqual(a3["bh"]["q"], 0.10)
         self.assertTrue(a3["modify_configurations"]["H14"]["contaminated"])
+
+    def test_pinned_shas_all_files_including_r0_and_schema(self):
+        """m-1: fiecare fișier are sha fixat în test; manifestul nu poate fi ajustat ca să acopere o modificare."""
+        self.assertEqual(sha(MANIFEST), MANIFEST_SHA)
+        entries = {f["path"]: f["sha256"] for f in self.m["files"]}
+        self.assertEqual(len(entries), len(self.m["files"]), "căi duplicate în manifest")
+        self.assertEqual(set(entries), set(PINNED))
+        for path, pinned in PINNED.items():
+            self.assertEqual(sha(ROOT / path), pinned, path)
+            self.assertEqual(entries[path], pinned, path)
+        self.assertEqual(sha(SCHEMA_DOC), PINNED["research/prereg/r1_signal_discovery_config.SCHEMA.md"])
+
+    def test_manifest_metadata_timestamps_and_bhm(self):
+        """m-2: originalTimestampEET are format valid și valoarea declarată; r1Chain.bhM corespunde etapelor."""
+        self.assertEqual(set(DECLARED_TIMESTAMPS), set(PINNED))
+        for f in self.m["files"]:
+            ts = f["originalTimestampEET"]
+            self.assertRegex(ts, TS_RE, f["path"])
+            dt.datetime.strptime(ts[:-4], "%Y-%m-%d %H:%M:%S")
+            self.assertEqual(ts, DECLARED_TIMESTAMPS[f["path"]], f["path"])
+        chain = self.m["r1Chain"]
+        self.assertEqual(chain["bhM"], {"base": 54, "withA1": 63, "withA1A2": 106, "withA1A2A3": FINAL_M})
+        self.assertEqual(chain["waves"], {"W0": 60, "A2-1": 16, "A2-2": 22, "A2-3": 6})
+        self.assertEqual(sum(chain["waves"].values()), FINAL_M)
+
+    def final_ids(self):
+        base = expand_base(load(CONFIG))
+        desc = [("H2.L24." + d.split(".")[1]) if d.startswith("H2.") else d for _, d in base]
+        a1 = [it["id"] for it in load(CONFIG_A1)["delta"]["add_configurations"]["H9"]["items"]]
+        a2 = [c for v in load(CONFIG_A2)["delta"]["add_configurations"].values() for c in v["ids"]]
+        removed = load(CONFIG_A3)["delta"]["remove_configurations"]["ids"]
+        return desc, a1, a2, removed, [x for x in desc + a1 + a2 if x not in removed]
+
+    def test_final_m_104_enforced_for_consumers(self):
+        """m-4: expandarea finală are exact 104 id-uri; bhM declarat = 104 = bază + A1 + A2 − scoaterile A3;
+        SCHEMA.md impune BH final cu m = 104 într-un singur pas."""
+        desc, a1, a2, removed, final = self.final_ids()
+        computed = len(desc) + len(a1) + len(a2) - len(removed)
+        self.assertEqual((len(desc), len(a1), len(a2), len(removed)), (54, 9, 43, 2))
+        self.assertEqual(computed, FINAL_M)
+        self.assertEqual(len(final), FINAL_M)
+        self.assertEqual(len(set(final)), FINAL_M)
+        self.assertEqual(self.m["r1Chain"]["bhM"]["withA1A2A3"], computed)
+        self.assertEqual(load(CONFIG_A3)["delta"]["bh"]["m"], computed)
+        self.assertEqual(len(load(CONFIG_A3)["delta"]["waves"]["id_wave"]), computed)
+        text = SCHEMA_DOC.read_text(encoding="utf-8")
+        self.assertIn("TREBUIE să folosească BH cu m = 104, într-un singur pas final", text)
 
 
 if __name__ == "__main__":

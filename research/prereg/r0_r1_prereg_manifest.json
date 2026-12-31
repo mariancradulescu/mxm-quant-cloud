@@ -120,6 +120,14 @@
       "originalTimestampEET": "2026-12-31 23:10:12 EET",
       "sourceDirectory": "/workspace/mxm-work/r1-signal/",
       "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
+    },
+    {
+      "path": "research/prereg/r1_signal_discovery_config.SCHEMA.md",
+      "sha256": "2e88b5d9105ffa461cb3b996f807ecbdcfcd495b13ccd1bd99585aa7cb126352",
+      "role": "R1 — notă de schemă pentru job: mxm.r1.signal-discovery-config.v1, expandarea bază + A1 + A2 − A3 = 104 id-uri, valuri, regula BH final m = 104 (document derivat, nu preînregistrare)",
+      "originalTimestampEET": "2026-12-31 23:52:58 EET",
+      "sourceDirectory": "generat în PR #1315",
+      "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
     }
   ],
   "r1Chain": {
