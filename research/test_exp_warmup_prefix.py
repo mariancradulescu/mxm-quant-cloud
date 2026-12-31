@@ -524,36 +524,63 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
     for k, v in extra.items():
         if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    # Two-sided pin (DIRECTOR option A, PR #1299): "sources" stays the BASELINE pin. A PR that legitimately changes a
+    # pinned source declares the head hash in "headSources" (path -> {"sha256", "reason"}); the baseline is never
+    # re-anchored by the PR itself. See research/README_exp_warmup_prefix_pin.md.
+    head = pin.get("headSources", {})
+    if not isinstance(head, dict):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_NOT_OBJECT")
+    for k, v in head.items():
+        if k not in srcs:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES:" + k)
+        if not isinstance(v, dict) or sorted(v) != ["reason", "sha256"]:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_ENTRY_INVALID:" + k)
+        h = v["sha256"]
+        if not (isinstance(h, str) and len(h) == 64 and all(c in "0123456789abcdef" for c in h)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_HASH_INVALID:" + k)
+        if not isinstance(v["reason"], str) or not v["reason"].strip():
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_REASON_MISSING:" + k
+                                 + " (declaring a head source change requires a non-empty reason)")
     return pin
+
+
+def _pin_expected_for_side(pin, side, k):
+    """Expected sha256 of pinned source k on a side: baseline always sources[k]; head headSources[k] if declared."""
+    if side != "baseline":
+        entry = (pin.get("headSources") or {}).get(k)
+        if entry is not None:
+            return entry["sha256"], "headSources"
+    return pin["sources"][k], "sources"
 
 
 def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
     """Compare recorded provenance.sources hashes and on-disk file hashes with the pin, per side."""
     problems = []
     for side in sorted(recorded_by_side):
+        label = "BASELINE" if side == "baseline" else ("HEAD" if side == "head" else "SIDE=" + side)
         rec = recorded_by_side[side]
         for k in SOURCE_HASH_KEYS:
-            want = pin["sources"][k]
+            want, field = _pin_expected_for_side(pin, side, k)
             if k not in rec:
-                problems.append("%s recorded %s MISSING" % (side, k))
+                problems.append("%s recorded %s MISSING" % (label, k))
             elif rec[k] != want:
-                problems.append("%s recorded %s %s != pin %s" % (side, k, rec[k][:12], want[:12]))
+                problems.append("%s recorded %s %s != pin %s (%s)" % (label, k, rec[k][:12], want[:12], field))
             f = Path(tree_by_side[side]) / k
             if not f.is_file():
-                problems.append("%s file %s MISSING" % (side, k))
+                problems.append("%s file %s MISSING" % (label, k))
             else:
                 disk = hashlib.sha256(f.read_bytes()).hexdigest()
                 if disk != want:
-                    problems.append("%s file %s %s != pin %s" % (side, k, disk[:12], want[:12]))
+                    problems.append("%s file %s %s != pin %s (%s)" % (label, k, disk[:12], want[:12], field))
         for k in DISK_ONLY_PIN_KEYS:
             want = pin["diskOnlySources"][k]
             f = Path(tree_by_side[side]) / k
             if not f.is_file():
-                problems.append("%s file %s MISSING" % (side, k))
+                problems.append("%s file %s MISSING" % (label, k))
             else:
                 disk = hashlib.sha256(f.read_bytes()).hexdigest()
                 if disk != want:
-                    problems.append("%s file %s %s != pin %s" % (side, k, disk[:12], want[:12]))
+                    problems.append("%s file %s %s != pin %s (diskOnlySources)" % (label, k, disk[:12], want[:12]))
     return problems
 
 
@@ -652,8 +679,9 @@ class OffIdentityVsMain(unittest.TestCase):
                                             {"baseline": self.tmp, "head": ROOT})
         if problems:
             self.fail(OFF_SOURCE_PIN_CHANGED + ": " + "; ".join(problems)
-                      + " -- if this source change is legitimate, re-anchor " + OFF_SOURCE_PIN_PATH.name
-                      + " in an explicit commit that records the reason")
+                      + " -- if this HEAD source change is legitimate, declare it in headSources of "
+                      + OFF_SOURCE_PIN_PATH.name + " (sha256 + non-empty reason) in an explicit commit;"
+                      + " sources stays the BASELINE pin (see research/README_exp_warmup_prefix_pin.md)")
 
     def test_off_evaluation_byte_identical_to_main(self):
         (a, _), (b, _) = self._sides()
@@ -1072,9 +1100,10 @@ class M1OffSourcePinSeparated(unittest.TestCase):
         rep = self._report()
         rep["provenance"]["sources"].update(pin["sources"])
         _, rec = _normalize_off_report(json.loads(json.dumps(rep)))
-        probs = _off_source_pin_problems(pin, {"head": dict(pin["sources"])}, {"head": ROOT})
+        head_expected = {k: _pin_expected_for_side(pin, "head", k)[0] for k in SOURCE_HASH_KEYS}
+        probs = _off_source_pin_problems(pin, {"head": dict(head_expected)}, {"head": ROOT})
         self.assertEqual(probs, [])
-        changed = dict(pin["sources"])
+        changed = dict(head_expected)
         changed["research/wave2eval/Program.cs"] = "0" * 64
         probs = _off_source_pin_problems(pin, {"head": changed}, {"head": ROOT})
         self.assertTrue(any("recorded research/wave2eval/Program.cs" in x for x in probs), probs)
@@ -1119,6 +1148,158 @@ class M1OffSourcePinSeparated(unittest.TestCase):
             self.assertNotIn('pop("provenance"', src)
             self.assertNotIn("pop('provenance'", src)
             self.assertNotIn('del rep["provenance"]', src)
+
+
+class TwoSidedHeadSourcesPin(unittest.TestCase):
+    """Two-sided OFF source pin (DIRECTOR option A): sources = BASELINE pin, headSources = declared HEAD changes.
+
+    Mutants, each killed by the loader or by the side-aware comparison:
+      (i)   Program.cs changed on the head without a headSources entry;
+      (ii)  headSources entry with an empty / missing reason;
+      (iii) headSources sha256 different from the file on disk;
+      (iv)  headSources entry for a path that is not in sources (masking an unpinned path).
+    Also: the baseline side is always checked against sources, even when headSources declares the path.
+    """
+
+    PROG = "research/wave2eval/Program.cs"
+
+    def setUp(self):
+        self.pin = _load_off_source_pin()
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-twosided-"))
+        self.base = self.tmp / "baseline"
+        self.head = self.tmp / "head"
+        for tree in (self.base, self.head):
+            for k in tuple(SOURCE_HASH_KEYS) + tuple(DISK_ONLY_PIN_KEYS):
+                (tree / k).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / k, tree / k)
+        # baseline tree = the pinned baseline content: sources must match it exactly (checked below).
+        for k in SOURCE_HASH_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["sources"][k]:
+                blob = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                      capture_output=True, check=True).stdout
+                (self.base / k).write_bytes(blob)
+        for k in DISK_ONLY_PIN_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["diskOnlySources"][k]:
+                blob = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                      capture_output=True, check=True).stdout
+                (self.base / k).write_bytes(blob)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    @staticmethod
+    def _disk(tree, keys):
+        return {k: hashlib.sha256((tree / k).read_bytes()).hexdigest() for k in keys}
+
+    def _problems(self, pin):
+        rec_b = self._disk(self.base, SOURCE_HASH_KEYS)
+        rec_h = self._disk(self.head, SOURCE_HASH_KEYS)
+        return _off_source_pin_problems(pin, {"baseline": rec_b, "head": rec_h},
+                                        {"baseline": self.base, "head": self.head})
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _without_head_entry(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {}).pop(self.PROG, None)
+        return pin
+
+    def test_control_two_sided_pin_passes_on_both_sides(self):
+        self.assertIn(self.PROG, self.pin.get("headSources", {}), "PR #1299 declares its Program.cs change in headSources")
+        self.assertEqual(self._problems(self.pin), [])
+
+    def test_baseline_is_always_checked_against_sources(self):
+        # headSources declares the head hash; the baseline must still equal sources (baseline pin), not headSources.
+        (self.base / self.PROG).write_bytes((self.base / self.PROG).read_bytes() + b"\n// baseline drift\n")
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("BASELINE file " + self.PROG) and "(sources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("HEAD") for x in probs), probs)
+
+    def test_mutant_i_head_source_changed_without_head_sources_entry(self):
+        pin = self._without_head_entry()
+        probs = self._problems(pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(sources)" in x for x in probs), probs)
+        self.assertTrue(any(x.startswith("HEAD recorded " + self.PROG) for x in probs), probs)
+
+    def test_mutant_i_b_declared_head_changed_again_without_updating_head_sources(self):
+        # REPIN-type: source changes after the headSources declaration, headSources not updated.
+        (self.head / self.PROG).write_bytes((self.head / self.PROG).read_bytes() + b"\n// REPIN mutant\n")
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(headSources)" in x for x in probs), probs)
+
+    def test_mutant_ii_head_sources_reason_empty_or_missing(self):
+        for bad_reason in ("", "   "):
+            pin = json.loads(json.dumps(self.pin))
+            pin["headSources"][self.PROG]["reason"] = bad_reason
+            with self.assertRaises(AssertionError) as cm:
+                self._load(pin)
+            self.assertIn("HEAD:HEAD_SOURCES_REASON_MISSING", str(cm.exception))
+        pin = json.loads(json.dumps(self.pin))
+        del pin["headSources"][self.PROG]["reason"]
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_ENTRY_INVALID", str(cm.exception))
+
+    def test_mutant_iii_head_sources_differs_from_disk(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = "0" * 64
+        probs = self._problems(self._load(pin))
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(headSources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
+
+    def test_mutant_iv_head_sources_path_not_in_sources(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"]["research/mxm_wave2_custody_eval.py"] = {"sha256": "1" * 64, "reason": "mask"}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES:research/mxm_wave2_custody_eval.py", str(cm.exception))
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"]["research/not_pinned.py"] = {"sha256": "1" * 64, "reason": "mask"}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_IN_SOURCES", str(cm.exception))
+
+    def test_head_sources_entry_invalid_hash_fails_closed(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = "XYZ"
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_HASH_INVALID", str(cm.exception))
+
+
+class Val1AbPreregManifest(unittest.TestCase):
+    """Byte identity of the committed Val 1 A/B preregistrations (research/prereg/) against their manifest sha256."""
+
+    MANIFEST = ROOT / "research" / "prereg" / "val1_ab_prereg_manifest.json"
+    EXPECTED = {
+        "research/prereg/quant-val1-combined-ab-dev-prereg.v1-baddba10.md":
+            ("baddba1066b05a0bec610c089166ddd2c30020c6fcfa6dfe4ea8a6d93733890a", "v1"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md":
+            ("2d85b1c470a2d43f7aac23114cdd0db2f69f41fa93c00cdde4799a6ffe4ccb08", "v2"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.md":
+            ("055eced1eb9d8e9f23570f99749273d39ae058452cc63a17cc142b79be5a56c7", "A2"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.A3.md":
+            ("c66397c65f36645bf856a5626f277e398a60e0bed83c1fcec9b32d07f83c09de", "A3"),
+    }
+
+    def test_manifest_hashes_match_files_and_frozen_values(self):
+        m = json.loads(self.MANIFEST.read_text())
+        self.assertEqual(m["truthMode"], "commit date is later than creation; proof of anteriority is the sha256 "
+                                         "reported to MXM DIRECTOR at creation time (agent messages), not the git date")
+        got = {f["path"]: (f["sha256"], f["role"]) for f in m["files"]}
+        self.assertEqual(got, self.EXPECTED)
+        for path, (sha, _) in self.EXPECTED.items():
+            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), sha, path)
+
+    def test_chain_prefixes_are_unchanged(self):
+        a2 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.md").read_bytes()
+        v1 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.v1-baddba10.md").read_bytes()
+        v2 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md").read_bytes()
+        self.assertEqual(a2[:len(v1)], v1)
+        self.assertEqual(a2[:len(v2)], v2)
 
 
 if __name__ == "__main__":
