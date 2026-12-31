@@ -338,6 +338,46 @@ BEHAVIOUR_CASES = [
 ]
 
 
+# DST frontier days 2024-2025 (expected rollover hour in UTC is an independent oracle, asserted against the calendar file).
+# US: 2024-03-10 / 2024-11-03 / 2025-03-09 / 2025-11-02; EU: 2024-03-31 / 2024-10-27 / 2025-03-30 / 2025-10-26.
+# US/EU misaligned weeks (NY already/still on EDT while Europe is not): *_US_SPRING_AFTER, *_EU_SPRING_BEFORE,
+# *_EU_FALL_AFTER, *_US_FALL_BEFORE.
+DST_DAYS = [
+    ("2024-03-08", "US_SPRING_BEFORE", 22), ("2024-03-11", "US_SPRING_AFTER", 21),
+    ("2024-03-29", "EU_SPRING_BEFORE", 21), ("2024-04-01", "EU_SPRING_AFTER", 21),
+    ("2024-10-25", "EU_FALL_BEFORE", 21), ("2024-10-28", "EU_FALL_AFTER", 21),
+    ("2024-11-01", "US_FALL_BEFORE", 21), ("2024-11-04", "US_FALL_AFTER", 22),
+    ("2025-03-07", "US_SPRING_BEFORE", 22), ("2025-03-10", "US_SPRING_AFTER", 21),
+    ("2025-03-28", "EU_SPRING_BEFORE", 21), ("2025-03-31", "EU_SPRING_AFTER", 21),
+    ("2025-10-24", "EU_FALL_BEFORE", 21), ("2025-10-27", "EU_FALL_AFTER", 21),
+    ("2025-10-31", "US_FALL_BEFORE", 21), ("2025-11-03", "US_FALL_AFTER", 22),
+]
+HOUR_MS = 3600000
+
+
+def dst_rollover_ms(day, hour_utc):
+    return ms(day + "T%02d:00:00Z" % hour_utc)
+
+
+def dst_cases(cal):
+    """Per DST day: OK (exit + margin = R - 10 min) and REFUSE (exit + margin = R + 10 min); a 1 h shift flips one of them."""
+    out = []
+    for day, tag, hour in DST_DAYS:
+        r = dst_rollover_ms(day, hour)
+        if r not in cal.instants:
+            raise SystemExit("DST_ORACLE_MISMATCH:%s:%d" % (day, r))
+        cid = "DST_%s_%s" % (day.replace("-", ""), tag)
+        out.append((cid + "_OK", "EURUSD", r - 3 * HOUR_MS, "FINANCING", "central", "REPORTING", "INTRADAY", "RETAIL", False, None,
+                    r - 2400000, 1800000))
+        out.append((cid + "_REFUSE", "EURUSD", r - 3 * HOUR_MS, "FINANCING", "central", "REPORTING", "INTRADAY", "RETAIL", False, None,
+                    r - 1200000, 1800000))
+    out.append(("ROLLOVER_OUT_OF_RANGE_BEFORE_REFUSE", "EURUSD", cal.from_ms - HOUR_MS, "FINANCING", "central", "REPORTING", "INTRADAY",
+                "RETAIL", False, None, cal.from_ms - HOUR_MS + 60000, 60000))
+    out.append(("ROLLOVER_OUT_OF_RANGE_AFTER_REFUSE", "EURUSD", cal.to_ms, "FINANCING", "central", "REPORTING", "INTRADAY",
+                "RETAIL", False, None, cal.to_ms + 60000, 60000))
+    return out
+
+
 def _grid_row(t, cid, sym, at, comp, scenario, purpose, holding="OVERNIGHT", basis="RETAIL", allow=False, prereg=None,
               forced_exit=None, margin=None):
     from research.terms.historical_tariffs import TermsRefused, TermsUsageError
@@ -364,9 +404,9 @@ def build_grid():
         purpose = case[3] if len(case) > 3 else "DEV_DECISION"
         for sc in ("central", "stress"):
             rows.append(_grid_row(t, "G%02d-%s" % (n, sc[0].upper()), sym, at, comp, sc, purpose))
-    for case in BEHAVIOUR_CASES:
+    for case in BEHAVIOUR_CASES + dst_cases(t._roll):
         rows.append(_grid_row(t, *case))
-    return {"schemaVersion": "mxm.terms.parity-grid.v2", "table": TABLE.name,
+    return {"schemaVersion": "mxm.terms.parity-grid.v2", "table": TABLE.name, "rolloverCalendar": "fixtures/rollover_instants.json",
             "lookupSignature": "lookup(symbol, openUtcMs, component, scenario, purpose, holding, marginBasis, allowCapturedTermsForSensitivity, quantPreregId, forcedExitUtcMs, exitMarginMs)",
             "cases": rows}
 
@@ -380,6 +420,15 @@ def main(argv):
             return 1
     else:
         TABLE.write_text(table_text, encoding="utf-8")
+    from research.terms import build_rollover_instants as R
+    if check:
+        drift = R.check()
+        if drift:
+            print("HISTORICAL_TARIFFS_BUILD_DRIFT:rollover:" + ",".join(drift))
+            return 1
+    else:
+        R.OUT.parent.mkdir(parents=True, exist_ok=True)
+        R.OUT.write_text(R.dumps(R.build()), encoding="utf-8")
     grid_text = dumps(build_grid())
     if check:
         if GRID.read_text(encoding="utf-8") != grid_text:
@@ -390,7 +439,8 @@ def main(argv):
         GRID.write_text(grid_text, encoding="utf-8")
     man = {"schemaVersion": "mxm.terms.manifest.v1", "files": {
         TABLE.name: sha256_bytes(TABLE.read_bytes()), SCHEMA.name: sha256_bytes(SCHEMA.read_bytes()),
-        "fixtures/parity_grid.json": sha256_bytes(GRID.read_bytes())}}
+        "fixtures/parity_grid.json": sha256_bytes(GRID.read_bytes()),
+        "fixtures/rollover_instants.json": sha256_bytes((HERE / "fixtures" / "rollover_instants.json").read_bytes())}}
     man_text = dumps(man)
     if check:
         ok = MANIFEST.read_text(encoding="utf-8") == man_text

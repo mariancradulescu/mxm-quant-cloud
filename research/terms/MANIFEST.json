@@ -3,6 +3,7 @@
  "files": {
   "historical_tariffs.v1.json": "ee19c79dad53f8dda19912daa59ae15abfa3610dcacf1249cfe96d26be843f0d",
   "historical_tariffs.schema.v1.json": "2d280349da433991c167c4e51adb0eceae9ca9261f2196ab5879e0a98c3862b1",
-  "fixtures/parity_grid.json": "ffc55d2b862ffff218d82ebc84e55dbb1c7903129e4fdb33108ccfdae92679be"
+  "fixtures/parity_grid.json": "3eb8f06de67e2704b157e7bdf9ee52026cf0ff293df0ecd6dcd40335a5d32667",
+  "fixtures/rollover_instants.json": "e27135d9de1e653730e996451618114825d9d5bc04566548faf52ccee3cbd8d4"
  }
 }

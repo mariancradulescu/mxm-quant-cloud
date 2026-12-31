@@ -13,15 +13,16 @@ Public API (CTRADER writes the C# parser against the same contract and research/
 Refusals raise TermsRefused(code, labels); there is never a silent fallback to the current captured tariff.
 """
 import hashlib
+from bisect import bisect_left
 import json
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from datetime import datetime, timedelta
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 TABLE_PATH = HERE / "historical_tariffs.v1.json"
+ROLLOVER_PATH = HERE / "fixtures" / "rollover_instants.json"
+ROLLOVER_SCHEMA_VERSION = "mxm.terms.rollover-instants.v1"
 MANIFEST_PATH = HERE / "MANIFEST.json"
 SCHEMA_VERSION = "mxm.terms.historical-tariffs.v1"
 DEV_FROM_MS = 1727740800000
@@ -73,17 +74,45 @@ class TableInvalid(Exception):
     pass
 
 
-def next_rollover_ms(open_ms, local_time, tz):
-    """First rollover instant >= open_ms (a position open AT the rollover instant is exposed to it)."""
-    z = ZoneInfo(tz)
-    h, m = (int(x) for x in local_time.split(":"))
-    d = datetime.fromtimestamp(open_ms / 1000, z).date()
-    for k in range(3):
-        day = d + timedelta(days=k)
-        ms = int(datetime(day.year, day.month, day.day, h, m, tzinfo=z).timestamp() * 1000)
-        if ms >= open_ms:
-            return ms
-    raise ValueError("ROLLOVER_NOT_FOUND")
+class RolloverCalendar:
+    """Pre-generated rollover instants (fixtures/rollover_instants.json). No runtime time-zone computation anywhere here."""
+
+    def __init__(self, doc):
+        if doc.get("schemaVersion") != ROLLOVER_SCHEMA_VERSION:
+            raise TableInvalid("ROLLOVER_SCHEMA_VERSION")
+        raw = doc.get("instantsUtcMs")
+        if not raw or not all(isinstance(x, str) and x.isdigit() and x.isascii() for x in raw):
+            raise TableInvalid("ROLLOVER_INSTANT_NOT_DECIMAL_STRING")
+        if hashlib.sha256(",".join(raw).encode("ascii")).hexdigest() != doc.get("instantsSha256"):
+            raise TableInvalid("ROLLOVER_SHA256_MISMATCH")
+        inst = tuple(int(x) for x in raw)
+        if any(b <= a for a, b in zip(inst, inst[1:])):
+            raise TableInvalid("ROLLOVER_NOT_STRICTLY_INCREASING")
+        self.from_ms = int(doc["interval"]["fromUtcMs"])
+        self.to_ms = int(doc["interval"]["toExclusiveUtcMs"])
+        if doc.get("count") != str(len(inst)) or inst[0] < self.from_ms or inst[-1] != self.to_ms:
+            raise TableInvalid("ROLLOVER_INTERVAL_INCONSISTENT")
+        self.timezone = doc["source"]["timezone"]
+        self.local_time = doc["source"]["localTime"]
+        self.instants = inst
+
+    def next_at_or_after(self, open_ms):
+        """First listed instant >= open_ms; None when open_ms is outside [from, toExclusive)."""
+        if not (self.from_ms <= open_ms < self.to_ms):
+            return None
+        return self.instants[bisect_left(self.instants, open_ms)]
+
+
+def load_rollover(path=ROLLOVER_PATH, manifest_path=None, verify_manifest=False):
+    path = Path(path)
+    raw = path.read_bytes()
+    if verify_manifest:
+        man = json.loads(Path(manifest_path or MANIFEST_PATH).read_text(encoding="utf-8"))
+        if man.get("files", {}).get("fixtures/" + path.name) != hashlib.sha256(raw).hexdigest():
+            raise TableInvalid("MANIFEST_SHA256_MISMATCH:" + path.name)
+    doc = json.loads(raw.decode("utf-8"), parse_float=lambda s: (_ for _ in ()).throw(TableInvalid("FLOAT_IN_ROLLOVER:" + s)),
+                     parse_int=lambda s: (_ for _ in ()).throw(TableInvalid("BARE_NUMBER_IN_ROLLOVER:" + s)))
+    return RolloverCalendar(doc)
 
 
 @dataclass(frozen=True)
@@ -230,9 +259,10 @@ def validate(doc):
 
 
 class TariffTable:
-    def __init__(self, doc):
+    def __init__(self, doc, rollover=None):
         self.doc = doc
         self._index = validate(doc)
+        self._roll = rollover if rollover is not None else load_rollover()
         self._by_id = {e["id"]: e for e in doc["entries"]}
 
     def lookup(self, symbol, open_ms, component="COMMISSION", scenario="central", purpose="DEV_DECISION",
@@ -248,6 +278,8 @@ class TariffTable:
         holding="INTRADAY" is judged on the MAXIMUM POSSIBLE EXPOSURE, not on intent: a null swap is accepted only when the
         guaranteed forced exit plus the gap / failed-exit margin (Held+Pending) ends strictly before the symbol's next
         rollover at or after open_ms (forced_exit_ms + exit_margin_ms < rollover, exit_margin_ms > 0). Otherwise refuse.
+        The rollover comes ONLY from fixtures/rollover_instants.json (first instant >= open_ms); open_ms outside its
+        interval refuses with TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE. No runtime time-zone computation.
         """
         if (component not in COMPONENTS or scenario not in SCENARIOS or purpose not in PURPOSES or holding not in HOLDINGS
                 or margin_basis not in MARGIN_BASES or not isinstance(allow_captured_terms_for_sensitivity, bool)):
@@ -281,7 +313,11 @@ class TariffTable:
             ok_int = lambda v: isinstance(v, int) and not isinstance(v, bool)  # noqa: E731
             if not (ok_int(forced_exit_ms) and ok_int(exit_margin_ms)) or forced_exit_ms < open_ms or exit_margin_ms <= 0:
                 raise TermsRefused("TERMS_UNKNOWN_SWAP_NULL_EXPOSURE_UNPROVEN:" + e["id"], (LABEL_UNKNOWN,))
-            rollover = next_rollover_ms(open_ms, blk["rolloverLocalTime"], blk["rolloverTimezone"])
+            if (blk["rolloverTimezone"], blk["rolloverLocalTime"]) != (self._roll.timezone, self._roll.local_time):
+                raise TermsRefused("TERMS_UNKNOWN_ROLLOVER_SOURCE_MISMATCH:" + e["id"], (LABEL_UNKNOWN,))
+            rollover = self._roll.next_at_or_after(open_ms)
+            if rollover is None:
+                raise TermsRefused("TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE:%s:%d" % (e["id"], open_ms), (LABEL_UNKNOWN,))
             if not forced_exit_ms + exit_margin_ms < rollover:
                 if any(blk[f] is None for f in ("swapLong", "swapShort")) and not allow_captured_terms_for_sensitivity:
                     raise TermsRefused("TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:%s:%d" % (e["id"], rollover), (LABEL_UNKNOWN,))
@@ -307,7 +343,7 @@ def file_sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def load_table(path=TABLE_PATH, manifest_path=MANIFEST_PATH, verify_manifest=True):
+def load_table(path=TABLE_PATH, manifest_path=MANIFEST_PATH, verify_manifest=True, rollover_path=ROLLOVER_PATH):
     path = Path(path)
     raw = path.read_bytes()
     if verify_manifest:
@@ -317,7 +353,8 @@ def load_table(path=TABLE_PATH, manifest_path=MANIFEST_PATH, verify_manifest=Tru
             raise TableInvalid("MANIFEST_SHA256_MISMATCH:" + path.name)
     doc = json.loads(raw.decode("utf-8"), parse_float=lambda s: (_ for _ in ()).throw(TableInvalid("FLOAT_IN_TABLE:" + s)),
                      parse_int=lambda s: (_ for _ in ()).throw(TableInvalid("BARE_NUMBER_IN_TABLE:" + s)))
-    return TariffTable(doc)
+    roll = load_rollover(rollover_path, manifest_path, verify_manifest and Path(rollover_path) == ROLLOVER_PATH)
+    return TariffTable(doc, roll)
 
 
 # ---------------------------------------------------------------- OOS_DATED_TERMS gate (captured broker terms) ----

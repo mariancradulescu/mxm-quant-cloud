@@ -5,6 +5,7 @@ Pure Python except NativeOosGateE2E (builds research/wave2eval and runs it on th
 locally, fails under CI). No market data, no network, no secrets.
 """
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -149,8 +150,56 @@ def checks(mod):
     ck("null_swap_intraday_ok", "SWAP_NOT_REQUIRED_INTRADAY" in r.labels and r.captured_required == ())
     # exposure frontier: rollover 2024-10-01T21:00Z (17:00 New York, EDT); maximum possible exposure incl. Held+Pending margin
     roll = 1727816400000
-    ck("rollover_dst_ny", mod.next_rollover_ms(DEV_FROM, "17:00", "America/New_York") == roll
-       and mod.next_rollover_ms(1735689600000, "17:00", "America/New_York") == 1735768800000)
+    cal = mod.load_rollover()
+    ck("rollover_from_file", cal.next_at_or_after(DEV_FROM) == roll and cal.next_at_or_after(roll) == roll
+       and cal.next_at_or_after(roll + 1) == roll + 86400000 and cal.next_at_or_after(1735689600000) == 1735768800000)
+    ck("rollover_out_of_range_none", cal.next_at_or_after(cal.from_ms - 1) is None and cal.next_at_or_after(cal.to_ms) is None)
+    rep_ = lambda tb, o, x, mg: tb.lookup("EURUSD", o, "FINANCING", "central", "REPORTING", "INTRADAY",  # noqa: E731
+                                          forced_exit_ms=x, exit_margin_ms=mg)
+
+    def intraday_ok(fn):
+        try:
+            return "SWAP_NOT_REQUIRED_INTRADAY" in fn().labels
+        except Exception:  # noqa: BLE001
+            return False
+    # DST frontiers 2024-2025 (hour oracle independent of the file): OK at R-10min, REFUSE at R+10min; a 1 h shift flips one
+    for day, tag, hour in B.DST_DAYS:
+        rr = B.dst_rollover_ms(day, hour)
+        ck("dst_ok_%s_%s" % (day, tag), intraday_ok(lambda: rep_(t, rr - 10800000, rr - 2400000, 1800000)))
+        ex = refused(lambda: rep_(t, rr - 10800000, rr - 1200000, 1800000))
+        ck("dst_refuse_%s_%s" % (day, tag), ex is not None and ex.code.startswith("TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER"))
+    for o in (cal.from_ms - 3600000, cal.to_ms):
+        ex = refused(lambda: rep_(t, o, o + 60000, 60000))
+        ck("out_of_range_refuse_%d" % o, ex is not None and ex.code.startswith("TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE")
+           and "TERMS_UNKNOWN" in ex.labels)
+    # the decision reads ONLY the file: a tampered (re-hashed) calendar must change the decision
+    rdoc = json.loads(mod.ROLLOVER_PATH.read_text(encoding="utf-8"))
+    base_inst = [int(x) for x in rdoc["instantsUtcMs"]]
+
+    def cal_from(inst, frm):
+        d = copy.deepcopy(rdoc)
+        raw = [str(x) for x in inst]
+        d["instantsUtcMs"], d["count"] = raw, str(len(raw))
+        d["interval"]["fromUtcMs"], d["interval"]["toExclusiveUtcMs"] = str(frm), raw[-1]
+        d["instantsSha256"] = hashlib.sha256(",".join(raw).encode("ascii")).hexdigest()
+        return mod.RolloverCalendar(d)
+    shifted = mod.TariffTable(_doc(), cal_from([x + 3600000 for x in base_inst], cal.from_ms))
+    ck("decision_reads_file_shifted", intraday_ok(lambda: rep_(shifted, roll - 10800000, roll - 1200000, 1800000)))
+    i0 = base_inst.index(roll)
+    narrow = mod.TariffTable(_doc(), cal_from(base_inst[i0:i0 + 10], roll - 3600000))
+    ex = refused(lambda: rep_(narrow, roll - 10800000, roll - 2400000, 1800000))
+    ck("decision_reads_file_narrow_out_of_range", ex is not None and ex.code.startswith("TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE"))
+    bad = copy.deepcopy(rdoc)
+    bad["source"]["timezone"] = "Europe/London"
+    ex = refused(lambda: rep_(mod.TariffTable(_doc(), mod.RolloverCalendar(bad)), roll - 10800000, roll - 2400000, 1800000))
+    ck("rollover_source_mismatch_refuse", ex is not None and ex.code.startswith("TERMS_UNKNOWN_ROLLOVER_SOURCE_MISMATCH"))
+    tam = copy.deepcopy(rdoc)
+    tam["instantsUtcMs"][5] = str(int(tam["instantsUtcMs"][5]) + 3600000)
+    try:
+        mod.RolloverCalendar(tam)
+        ck("rollover_sha_tamper_rejected", False)
+    except mod.TableInvalid:
+        pass
     intr = lambda o, x, mg: t.lookup("EURUSD", o, "FINANCING", holding="INTRADAY", forced_exit_ms=x, exit_margin_ms=mg)  # noqa: E731
     ck("frontier_refuse", refused(lambda: intr(roll - 600000, roll - 300000, 600000)) is not None)
     ck("mirror_ok", "SWAP_NOT_REQUIRED_INTRADAY" in intr(roll - 10800000, roll - 1800000, 900000).labels)
@@ -237,8 +286,13 @@ MUTANTS = [
     ("rollover_check_removed", "if not forced_exit_ms + exit_margin_ms < rollover:", "if False:"),
     ("zero_margin_accepted", "or forced_exit_ms < open_ms or exit_margin_ms <= 0:", "or forced_exit_ms < open_ms or exit_margin_ms < 0:"),
     ("exit_before_open_accepted", "or forced_exit_ms < open_ms or exit_margin_ms <= 0:", "or exit_margin_ms <= 0:"),
-    ("open_at_rollover_skips", "        if ms >= open_ms:\n            return ms", "        if ms > open_ms:\n            return ms"),
-    ("rollover_tz_utc", 'z = ZoneInfo(tz)', 'z = ZoneInfo("UTC")'),
+    ("first_instant_gt", "return self.instants[bisect_left(self.instants, open_ms)]", "return self.instants[min(__import__('bisect').bisect_right(self.instants, open_ms), len(self.instants) - 1)]"),
+    ("rollover_out_of_range_accepted", "if not (self.from_ms <= open_ms < self.to_ms):", "if open_ms >= self.to_ms:"),
+    ("rollover_out_of_range_refusal_dropped", "            if rollover is None:", "            if rollover is None and False:"),
+    ("rollover_file_ignored_runtime", "rollover = self._roll.next_at_or_after(open_ms)",
+     "rollover = __import__('research.terms.build_rollover_instants', fromlist=['x']).instants_between(open_ms, open_ms + 172800000)[0]"),
+    ("rollover_source_unchecked", "!= (self._roll.timezone, self._roll.local_time):", "!= (blk['rolloverTimezone'], blk['rolloverLocalTime']):"),
+    ("rollover_sha_unchecked", 'raise TableInvalid("ROLLOVER_SHA256_MISMATCH")', 'pass'),
     ("tier_contiguity_unchecked", "                if lo != prev:\n", "                if False:\n"),
 ]
 
@@ -370,6 +424,67 @@ class HistoricalTariffTable(unittest.TestCase):
         prog = (ROOT / "research" / "wave2eval" / "Program.cs").read_text(encoding="utf-8")
         self.assertNotIn("contract = contract with { ObservedAtUtcMs = firstMs }", prog)
         self.assertIn("OosDatedTerms.Project(contract, projectTariff, firstMs)", prog)
+
+
+GEN_SRC = ROOT / "research" / "terms" / "build_rollover_instants.py"
+GEN_MUTANTS = [
+    ("gen_wrong_timezone", 'ROLLOVER_TIMEZONE = "America/New_York"', 'ROLLOVER_TIMEZONE = "Europe/London"'),
+    ("gen_fixed_offset_no_dst", 'ROLLOVER_TIMEZONE = "America/New_York"', 'ROLLOVER_TIMEZONE = "Etc/GMT+5"'),
+    ("gen_minus_1h_local", 'ROLLOVER_LOCAL_TIME = "17:00"', 'ROLLOVER_LOCAL_TIME = "16:00"'),
+    ("gen_minus_1h_offset", "ms = int(datetime(d.year, d.month, d.day, h, m, tzinfo=z).timestamp()) * 1000",
+     "ms = int(datetime(d.year, d.month, d.day, h, m, tzinfo=z).timestamp()) * 1000 - 3600000"),
+    ("gen_weekends_dropped", "        if ms >= from_ms:", "        if ms >= from_ms and d.weekday() < 5:"),
+    ("gen_margin_dropped", "MARGIN_YEARS = 1", "MARGIN_YEARS = 0"),
+]
+
+
+class RolloverCalendarFile(unittest.TestCase):
+    def test_generator_check_passes(self):
+        p = subprocess.run([sys.executable, "-m", "research.terms.build_rollover_instants", "--check"], cwd=ROOT,
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("ROLLOVER_INSTANTS_OK", p.stdout)
+
+    def test_file_metadata(self):
+        d = json.loads(H.ROLLOVER_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(d["schemaVersion"], "mxm.terms.rollover-instants.v1")
+        self.assertEqual((d["source"]["timezone"], d["source"]["localTime"]), ("America/New_York", "17:00"))
+        self.assertTrue(d["tzdataVersion"] and d["tzdataVersion"] != "UNKNOWN")
+        cal = H.load_rollover(verify_manifest=True)
+        self.assertLessEqual(cal.from_ms, 1533081600000 - 365 * 86400000)   # margin before the first finite table boundary
+        self.assertGreaterEqual(cal.to_ms, 1766350271000 + 365 * 86400000)  # and after the last one
+        self.assertEqual(len(cal.instants), int(d["count"]))
+
+    def test_decision_path_has_no_runtime_timezone(self):
+        src = SRC.read_text(encoding="utf-8")
+        for bad in ("zoneinfo", "ZoneInfo", "datetime", "tzinfo", "pytz", "dateutil"):
+            self.assertNotIn(bad, src)
+
+    def test_manifest_pins_rollover_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            man = json.loads(H.MANIFEST_PATH.read_text(encoding="utf-8"))
+            man["files"]["fixtures/rollover_instants.json"] = "0" * 64
+            mp = Path(d) / "MANIFEST.json"
+            mp.write_text(json.dumps(man), encoding="utf-8")
+            with self.assertRaises(H.TableInvalid):
+                H.load_rollover(manifest_path=mp, verify_manifest=True)
+
+    def test_every_generator_mutant_is_caught_by_check(self):
+        base = GEN_SRC.read_text(encoding="utf-8")
+        survivors = []
+        for name, old, new in GEN_MUTANTS:
+            self.assertEqual(base.count(old), 1, "generator mutant anchor not unique: " + name)
+            mod = types.ModuleType("gen_" + name)
+            mod.__file__ = str(GEN_SRC)
+            exec(compile(base.replace(old, new), str(GEN_SRC), "exec"), mod.__dict__)  # noqa: S102 -- test-only mutant
+            try:
+                caught = bool(mod.check(H.ROLLOVER_PATH))
+            except Exception:  # noqa: BLE001
+                caught = True
+            if not caught:
+                survivors.append(name)
+        self.assertEqual(survivors, [])
+        print("GEN_MUTANTS_CAUGHT %d/%d" % (len(GEN_MUTANTS) - len(survivors), len(GEN_MUTANTS)))
 
 
 class Mutants(unittest.TestCase):
