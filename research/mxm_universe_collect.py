@@ -997,7 +997,7 @@ def _check_terms_consistency(doc) -> None:
     # document must show at least one referenced leverageId and an OK tier list for every referenced leverageId.
     referenced = {r["leverageId"] for r in rows if r["leverageId"] is not None}
     _nonvacuous(len(referenced), "NO_LEVERAGE_IDS")
-    if doc["referencedLeverageIdCount"] != len(referenced):
+    if doc["referencedLeverageIdCount"] != len(referenced) or doc["leverageTiersOkCount"] != len(referenced):
         _fail("LEVERAGE_TIERS_MISSING")
     lv = doc["dynamicLeverageStatusCounts"]
     if sum(lv.values()) != len(rows) or any(k.startswith("FAILED_") for k in lv):
