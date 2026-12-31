@@ -1,0 +1,124 @@
+"""Spec 7.1 acceptance (16 checks), recomputed independently by the validator and check-tree; spec 7.3 exit mapping."""
+from __future__ import annotations
+
+import re
+
+from research.r1_signal import constants as K
+from research.r1_signal import leak_guard as LG
+
+STATUS_KEY = re.compile(r"(^status$|Status$)")
+
+
+def _pending_never_unknown(doc) -> bool:
+    ok = True
+
+    def walk(v, key):
+        nonlocal ok
+        if isinstance(v, dict):
+            for k, x in v.items():
+                walk(x, k)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x, key)
+        elif isinstance(v, str):
+            if "unknown" in v.lower():
+                ok = False
+            if STATUS_KEY.search(key or "") and key != "barParityStatus" and v not in K.STATUSES:
+                ok = False
+    walk({k: doc[k] for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}, "")
+    for r in doc["configRecords"]:
+        if r.get("configId") in K.H9_CONFIG_IDS:     # A1 H9 records publish no monetizable block (schema-enforced)
+            continue
+        m = r.get("monetizable") or {}
+        if m.get("commissionStatus") != K.PENDING or m.get("swapStatus") != K.PENDING:
+            ok = False
+        if r.get("configId") in K.PENDING_CONFIG_IDS and r.get("status") != K.PENDING:
+            ok = False
+    for c in doc["costCells"]:
+        if c["commissionBps"].get("status") != K.PENDING:
+            ok = False
+        for side in ("long", "short"):
+            if c["swapSignedBps"][side].get("status") != K.PENDING:
+                ok = False
+    return ok
+
+
+def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok=None) -> dict:
+    prov, cnt = doc["provenance"], doc["counters"]
+    recs = {r["configId"]: r for r in doc["configRecords"]}
+    folds = {}
+    for f in doc["foldRecords"]:
+        folds.setdefault(f["configId"], []).append(f["fold"])
+    if leak_ok is None:
+        try:
+            LG.guard_document(doc)
+            leak_ok = True
+        except SystemExit:
+            leak_ok = False
+    active = [r for r in doc["configRecords"] if r["status"] == K.OK]
+    checks = {
+        "preregShaMatch": bool(prereg_sha) and doc["preregSha256"] == prereg_sha,
+        "configShaMatch": bool(config_sha) and doc["configSha256"] == config_sha,
+        "inputPinsVerified": prov.get("pinNegativeControl") == "PASSED" and prov.get("inputsVerified") is True,
+        "oosZero": cnt.get("oos_rows_seen") == 0,
+        "s5LookbackOnly": cnt.get("s5_targets_evaluated") == 0,
+        "oosRunAbsent": prov.get("oosRunAbsent") is True and K.OOS_RUN_ID not in (prov.get("inputRunIds") or []),
+        "configs54": (tuple(r["configId"] for r in doc["configRecords"]) == K.ALL_CONFIG_IDS
+                      and all(recs[c]["status"] == K.PENDING and recs[c]["pOneSided"] == 1.0 for c in K.PENDING_CONFIG_IDS)),
+        "folds10": set(folds) == set(K.BASE_CONFIG_IDS) and all(tuple(v) == K.FOLD_LABELS for v in folds.values()),
+        "bhFamily54": (doc["bh"].get("m") or 0) >= K.BH_M and doc["bh"].get("q") == K.BH_Q
+                      and all(recs[c]["status"] == K.PENDING or recs[c].get("qBh") is not None or recs[c]["status"] != K.OK
+                              for c in K.BASE_CONFIG_IDS if c in recs),
+        "controlsPass": bool(active) and all(r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True
+                                             for r in active),
+        "leakGuardPass": bool(leak_ok),
+        "determinismPass": (doc["determinism"].get("pass") is True
+                            and doc["determinism"].get("subsetSha256Run1") == doc["determinism"].get("subsetSha256Run2")
+                            and tuple(doc["determinism"].get("subset") or ()) == K.DETERMINISM_SUBSET),
+        "runtimeWithinLimit": isinstance(doc["runtime"].get("evaluationSeconds"), int)
+                              and doc["runtime"]["evaluationSeconds"] <= K.RUNTIME_LIMIT_SECONDS,
+        "sizeWithinLimit": len(LG.canonical(doc)) <= LG.MAX_AGG_BYTES,
+        "pendingNeverUnknown": _pending_never_unknown(doc),
+        "gitHeadRecorded": bool(re.fullmatch(r"[0-9a-f]{40}", prov.get("gitHeadCommit") or "")),
+    }
+    checks.update(a1_checks(doc, recs))
+    return {"checks": checks, "pass": all(checks.values())}
+
+
+def exit_for(acc) -> tuple[int, str]:
+    c = acc["checks"]
+    if acc["pass"]:
+        return 0, ""
+    if not c["configs54"]:
+        return 17, "MXM_R1_CONFIG_MISSING_IN_OUTPUT"
+    if not c["leakGuardPass"]:
+        return 16, "MXM_R1_LEAK_GUARD_FAILED"
+    if not c["determinismPass"]:
+        return 18, "MXM_R1_DETERMINISM_FAILED"
+    if not c["controlsPass"]:
+        return 4, "MXM_R1_NOT_USABLE"
+    return 5, "MXM_R1_ACCEPTANCE_FAILED"
+
+
+def a1_checks(doc, recs) -> dict:
+    """Amendment A1: one BH family m = 63; H9 = exact negation of its mirror; BH input / power from the DISJOINT window
+    only (descriptive window carries no power); bootstrap se and power published."""
+    h9 = [recs[c] for c in K.H9_CONFIG_IDS if c in recs]
+    neg = sel = sep = len(h9) == len(K.H9_CONFIG_IDS)
+    for r in h9:
+        d, o = r["disjoint"], r["overlap"]
+        ws = (recs.get(r["mirrorOf"]) or {}).get("windowSplit") or {}
+        md = (ws.get("disjoint") or {})
+        if d.get("status") == K.OK and md.get("status") == K.OK:
+            if d.get("icMean") is None or md.get("icMean") is None or abs(d["icMean"] + md["icMean"]) > 2e-6:
+                neg = False
+        elif d.get("status") != md.get("status"):
+            neg = False
+        expected_p = d.get("pOneSided") if d.get("status") == K.OK else 1.0
+        if r.get("pSource") != "DISJOINT" or r.get("pOneSided") != expected_p or o.get("role") != "DESCRIPTIVE" \
+                or any(k in o for k in ("power", "thresholdIc", "minNMet")) or d.get("role") != "CONFIRMATORY":
+            sel = False
+        if d.get("status") == K.OK and (d.get("seBootstrap") is None or d.get("power") is None or d.get("thresholdIc") is None):
+            sep = False
+    return {"a1BhFamily63": doc["bh"].get("m") == K.BH_M_A1 and doc["bh"].get("q") == K.BH_Q,
+            "a1H9MirrorNegation": neg, "a1VerdictInputsDisjoint": sel, "a1SePowerPublished": sep}

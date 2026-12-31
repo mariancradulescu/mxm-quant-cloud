@@ -1,0 +1,368 @@
+"""Spec 6.5 leak guard: whitelist schema, banned keys, sizes, record counts, types, suppression, tree. Exit 16.
+Spec 7.3 exit 15 (structural validation) and exit 17 (configuration missing in output) are raised by validate()."""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+from research.r1_signal import constants as K
+from research.r1_signal.errors import fail
+
+FORBIDDEN_KEYS = frozenset({"bars", "ticks", "rows", "series", "timeline", "timestamps", "openMs", "closeMs", "time", "ts",
+                            "bid", "ask", "prices", "returns", "signals", "icSeries", "pairs", "trades", "min", "max",
+                            "p01", "p99"})
+MAX_AGG_BYTES = 4 * 1024 * 1024
+MAX_RECEIPT_BYTES = 64 * 1024
+MAX_TREE_BYTES = 5 * 1024 * 1024
+MAX_LIST = 2052
+MAX_TIME_LABEL_LIST = 10
+MAX_INT = 10 ** 12
+H_LABELS = ("H4", "H8", "D1")
+ALLOWED_DATES = frozenset(K.WINDOW_LABELS + ("2024-08-27",))
+TREE_FILES = frozenset({"revision.txt", "SHA256SUMS", "public/r1_signal_aggregates.json", "public/r1_receipt.json"})
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_OPAQUE = re.compile(r"[A-Za-z0-9+/=_\-]{24,}")
+_TOKEN_WORDS = re.compile(r"(?i)(token|secret|password|bearer|ctid|login|account|private)")
+_HEX = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+_SAFE = re.compile(r"^[A-Za-z0-9 ._:+\-]{0,80}$")
+_FOLD_LIKE = re.compile(r"^\d{4}-\d{2}")
+
+# ---- whitelist (spec 5.2-5.5 + declared extra keys) ----
+COMPONENT = ("p10", "p50", "p90", "n", "status")
+COST_KEYS = {"symbol": None, "H": None, "spreadBps": COMPONENT, "commissionBps": COMPONENT, "slippageBps": COMPONENT,
+             "swapSignedBps": {"long": COMPONENT, "short": COMPONENT}, "cRoundTripBps": ("p50", "n", "status")}
+FOLD_KEYS = ("configId", "fold", "icSpearmanMeanTest", "nSectionsTest", "icTrain", "nSectionsTrain", "icRealized", "status")
+CELL_KEYS = ("configId", "symbol", "H", "n", "icPooledSymbol", "status")
+MONETIZABLE_KEYS = ("grossBps", "grossEur", "spreadBps", "commissionBps", "slippageBps", "swapSignedBps", "netBps", "netEur",
+                    "netEurBoot95Low", "cyclesPerWeek", "weeksGe21", "eligibleWeeks", "sharePositiveWeeks",
+                    "sharePositiveMonths", "nTrades", "status", "netBpsBoot95Low", "eurStatus", "commissionStatus", "swapStatus")
+SHRINK_CLASS = {"betaHat": None, "seHac": None, "n": None, "status": None,
+                "K1": ("beta", "rhoK"), "K2": ("beta", "rhoK"), "K3": ("beta", "rhoK"), "K4": ("beta", "rhoK")}
+CONFIG_KEYS = {k: None for k in (
+    "configId", "family", "H", "status", "icRealized", "icBoot95Low", "icBoot95High", "icBoot80Low", "icBoot80High",
+    "pOneSided", "qBh", "bhPass", "tNeweyWest", "icNet", "icNetBoot95Low", "icPooled", "pFavGross", "pFavGrossWilson95Low",
+    "pFavGrossWilson95High", "pFavNet", "pFavNetWilson95Low", "pFavNetWilson95High", "pFavN", "pFavStatus",
+    "foldsPositive", "nSectionsTotal", "icTrainMean", "rhoObs", "rhoObsBoot95Low", "rhoObsBoot95High", "overfitRisk",
+    "icCoreEquivalent", "nCoreEquivalent")}
+CONFIG_KEYS.update({"shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
+                    "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc"),
+                    "monetizable": MONETIZABLE_KEYS})
+# Amendment A1: H9 records + disjoint/overlap window blocks (descriptive blocks carry NO power / threshold / minN fields)
+MONTH = ("month", "ic", "n", "status")
+WIN_DESC = {**dict.fromkeys(("role", "status", "icMean", "icBoot95Low", "icBoot95High", "pOneSided", "seBootstrap",
+                             "nTimestamps", "medianSymbols", "icNet", "pFavGross", "pFavN", "pFavStatus")), "months": [MONTH]}
+WIN_CONF = {**WIN_DESC, "power": None, "thresholdIc": None, "minNMet": None}
+CONFIG_KEYS["windowSplit"] = {"disjoint": WIN_DESC, "overlap": WIN_DESC}
+H9_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "mirrorOf", "pSource", "pOneSided", "qBh", "bhPass")),
+           "disjoint": WIN_CONF, "overlap": WIN_DESC, "shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
+           "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
+CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
+ALLOWED_AMENDMENT_PATHS = frozenset({"quant-r1-signal-discovery-prereg.A1.md", "r1_signal_discovery_config.A1.json"})
+COUNTER_KEYS = ("oos_rows_seen", "oos_rows_dropped_at_load", "s5_lookback_rows_used", "s5_targets_evaluated",
+                "targets_missing_oos_boundary", "sections_skipped_lt8", "invalid_bars_excluded", "pre_window_rows_dropped")
+ACCEPTANCE_CHECKS = ("preregShaMatch", "configShaMatch", "inputPinsVerified", "oosZero", "s5LookbackOnly", "oosRunAbsent",
+                     "configs54", "folds10", "bhFamily54", "controlsPass", "leakGuardPass", "determinismPass",
+                     "runtimeWithinLimit", "sizeWithinLimit", "pendingNeverUnknown", "gitHeadRecorded",
+                     # Amendment A1
+                     "a1BhFamily63", "a1H9MirrorNegation", "a1VerdictInputsDisjoint", "a1SePowerPublished")
+TOP = {
+    "schema": None, "schemaVersion": None, "preregSha256": None, "configSha256": None,
+    "amendments": [("path", "sha256")],
+    "window": ("from", "until", "s5LookbackFrom", "untilExclusive"),
+    "provenance": {**dict.fromkeys(("coreFormulaSourceSha256", "gitHeadCommit", "codeFilesDigest", "inputsDigest",
+                                    "barParityStatus", "pinNegativeControl", "inputsVerified", "oosRunAbsent")),
+                   "inputRunIds": [None]},
+    "runtime": ("evaluationSeconds", "limitSeconds"),
+    "counters": {**{k: None for k in COUNTER_KEYS}, "perSymbol": "SYMBOL_MAP"},
+    "bh": ("m", "q"),
+    "configRecords": ["CONFIG_RECORD"], "foldRecords": [FOLD_KEYS], "cellRecords": [CELL_KEYS], "costCells": [COST_KEYS],
+    "acceptance": {"checks": ACCEPTANCE_CHECKS, "pass": None},
+    "determinism": {"pass": None, "subset": [None], "subsetSha256Run1": None, "subsetSha256Run2": None},
+}
+PER_SYMBOL = ("barsUsed", "invalidBarsExcluded")
+RECEIPT_KEYS = ("schema", "aggregatesSha256", "preregSha256", "configSha256", "amendments", "inputs", "codeVersion",
+                "coreFormulaSourceSha256", "barParityStatus", "oos_rows_seen", "oos_rows_dropped_at_load",
+                "s5_targets_evaluated", "configurationsPresent", "leakGuard", "determinism", "exposureLogSha256",
+                "acceptancePass")
+HEX_KEY = re.compile(r"(Sha256|Digest|Commit|^sha256|^digest|^gitHeadCommit)")
+# value-carrying keys that must be null when the record's status is not OK (suppression rule 6.5.6)
+COUNT_KEYS = frozenset({"configId", "fold", "symbol", "H", "family", "status", "n", "nSectionsTest", "nSectionsTrain",
+                        "nSectionsTotal", "nTrades", "pFavN", "pFavStatus", "eurStatus", "commissionStatus", "swapStatus",
+                        "pOneSided", "bhPass", "overfitRisk", "foldsPositive", "shrinkage", "controls", "monetizable",
+                        "nCoreEquivalent", "role", "months", "minNMet", "medianSymbols", "nTimestamps", "mirrorOf",
+                        "pSource", "disjoint", "overlap", "windowSplit", "month"})
+
+
+def leak(reason: str, where: str = ""):
+    fail("MXM_R1_LEAK_" + reason, 16, where)
+
+
+def _shape(v, spec, path):
+    """Exact-key whitelist walk. spec: None leaf | tuple of leaf keys | dict | [item spec] | 'SYMBOL_MAP'."""
+    if spec is None:
+        if isinstance(v, (dict, list)):
+            leak("UNKNOWN_KEY", path)
+        return
+    if spec == "CONFIG_RECORD":
+        spec = H9_KEYS if isinstance(v, dict) and v.get("configId") in K.H9_CONFIG_IDS else CONFIG_KEYS
+    if spec == "SYMBOL_MAP":
+        if not isinstance(v, dict):
+            fail("MXM_R1_VALIDATION_TYPE", 15, path)
+        for s, x in v.items():
+            if s not in K.SYMBOLS:
+                leak("ENUM", path)
+            _shape(x, PER_SYMBOL, path + "." + s)
+        return
+    if isinstance(spec, list):
+        if not isinstance(v, list):
+            fail("MXM_R1_VALIDATION_TYPE", 15, path)
+        for i, x in enumerate(v):
+            _shape(x, spec[0], "%s[%d]" % (path, i))
+        return
+    if not isinstance(v, dict):
+        fail("MXM_R1_VALIDATION_TYPE", 15, path)
+    allowed = dict.fromkeys(spec) if isinstance(spec, tuple) else spec
+    for k in v:
+        if k in FORBIDDEN_KEYS:
+            leak("FORBIDDEN_KEY", path + "." + str(k))
+        if k not in allowed:
+            leak("UNKNOWN_KEY", path + "." + str(k))
+    for k, x in v.items():
+        _shape(x, allowed[k], path + "." + k)
+
+
+def _walk(v, path, key, hex_zone):
+    if isinstance(v, bool) or v is None:
+        return
+    if isinstance(v, int):
+        if abs(v) > MAX_INT:
+            leak("EPOCH_INT", path)
+        return
+    if isinstance(v, float):
+        if not math.isfinite(v):
+            leak("NONFINITE", path)
+        return
+    if isinstance(v, str):
+        if key == "path" and v in ALLOWED_AMENDMENT_PATHS:
+            return
+        if hex_zone and HEX_KEY.search(key or ""):
+            if v and not _HEX.match(v):
+                leak("HEX_FIELD", path)
+            return
+        if not _SAFE.match(v):
+            leak("UNSAFE_STRING", path)
+        for d in _DATE.findall(v):
+            if d not in ALLOWED_DATES or key not in ("from", "until", "s5LookbackFrom"):
+                leak("DATE", path)
+        if v not in K.STATUSES and _OPAQUE.search(v):   # closed status enum is the only long token allowed
+            leak("OPAQUE", path)
+        if _TOKEN_WORDS.search(v):
+            leak("TOKEN", path)
+        return
+    if isinstance(v, list):
+        if len(v) > MAX_LIST:
+            leak("ARRAY_TOO_LONG", path)
+        if sum(1 for x in v if isinstance(x, str) and _FOLD_LIKE.match(x)) > MAX_TIME_LABEL_LIST:
+            leak("ARRAY_TOO_LONG", path)
+        for i, x in enumerate(v):
+            _walk(x, "%s[%d]" % (path, i), key, hex_zone)
+        return
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if not isinstance(k, str):
+                leak("KEY", path)
+            if k in FORBIDDEN_KEYS:
+                leak("FORBIDDEN_KEY", path + "." + k)
+            _walk(x, path + "." + k, k, hex_zone or path.startswith("$.provenance") or k in ("amendments", "inputs", "codeVersion")
+                  or path.startswith("$.inputs") or path.startswith("$.codeVersion") or path.startswith("$.amendments")
+                  or path.startswith("$.determinism") or path.startswith("$.leakGuard") or k in ("preregSha256", "configSha256",
+                  "aggregatesSha256", "exposureLogSha256", "coreFormulaSourceSha256", "subsetSha256Run1", "subsetSha256Run2"))
+        return
+    leak("TYPE", path)
+
+
+def _enums(doc):
+    for i, r in enumerate(doc["configRecords"]):
+        if r.get("configId") not in K.ALL_CONFIG_IDS or r.get("H") not in H_LABELS:
+            leak("ENUM", "configRecords[%d]" % i)
+        if r.get("configId") in K.H9_CONFIG_IDS:
+            if r.get("mirrorOf") != dict(zip(K.H9_CONFIG_IDS, K.H9_MIRROR_IDS))[r["configId"]] or r.get("pSource") != "DISJOINT":
+                leak("ENUM", "configRecords[%d]" % i)
+            blocks = [("disjoint", r.get("disjoint"), "CONFIRMATORY", K.DISJOINT_MONTHS), ("overlap", r.get("overlap"), "DESCRIPTIVE", K.OVERLAP_MONTHS)]
+        else:
+            ws = r.get("windowSplit") or {}
+            blocks = [(n, ws[n], "DESCRIPTIVE", m) for n, m in (("disjoint", K.DISJOINT_MONTHS), ("overlap", K.OVERLAP_MONTHS)) if n in ws]
+        for name, b, role, months in blocks:
+            if not isinstance(b, dict) or b.get("role") != role or [m.get("month") for m in b.get("months") or []] != list(months):
+                leak("ENUM", "configRecords[%d].%s" % (i, name))
+    for i, r in enumerate(doc["foldRecords"]):
+        if r.get("configId") not in K.CONFIG_IDS or r.get("fold") not in K.FOLD_LABELS:
+            leak("ENUM", "foldRecords[%d]" % i)
+    for i, r in enumerate(doc["cellRecords"]):
+        if r.get("configId") not in K.CONFIG_IDS or r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
+            leak("ENUM", "cellRecords[%d]" % i)
+    for i, r in enumerate(doc["costCells"]):
+        if r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
+            leak("ENUM", "costCells[%d]" % i)
+
+    def st(v, path):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k == "status" and x not in K.STATUSES:
+                    leak("ENUM", path + ".status")
+                st(x, path + "." + k)
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                st(x, "%s[%d]" % (path, i))
+    st(doc, "$")
+
+
+def _nulls(v):
+    if isinstance(v, dict):
+        return all(_nulls(x) for x in v.values())
+    return v is None
+
+
+def _suppression(node, path):
+    """Rule 6: below-threshold => SUPPRESSED_LOW_N with null values; PENDING/SUPPRESSED records carry no values."""
+    if isinstance(node, list):
+        for i, x in enumerate(node):
+            _suppression(x, "%s[%d]" % (path, i))
+        return
+    if not isinstance(node, dict):
+        return
+    status = node.get("status")
+    if status in (K.SUPPRESSED, K.PENDING):
+        for k, x in node.items():
+            if k in COUNT_KEYS:
+                continue
+            if isinstance(x, dict) and "status" in x:
+                continue
+            if not _nulls(x):
+                leak("SUPPRESSION", path + "." + k)
+    if status == K.OK:
+        need = None
+        if "icPooledSymbol" in node:
+            need = ("n", K.MIN_N_CELL_IC)
+        elif "nTimestamps" in node:
+            need = ("nTimestamps", K.MIN_N_FOLD_SECTIONS)
+        elif "month" in node:
+            need = ("n", K.MIN_N_FOLD_SECTIONS)
+        elif "icSpearmanMeanTest" in node:
+            need = ("nSectionsTest", K.MIN_N_FOLD_SECTIONS)
+        elif "p10" in node or ("p50" in node and "n" in node):
+            need = ("n", K.MIN_N_COST)
+        elif "nTrades" in node:
+            need = ("nTrades", K.MIN_N_TRADES)
+        elif "betaHat" in node:
+            need = ("n", K.MIN_N_CELL_IC)
+        if need is not None and not (isinstance(node.get(need[0]), int) and node[need[0]] >= need[1]):
+            leak("SUPPRESSION", path + "." + need[0])
+    if node.get("pFavStatus") is not None:
+        if node["pFavStatus"] != K.OK:
+            if any(node.get(k) is not None for k in ("pFavGross", "pFavGrossWilson95Low", "pFavGrossWilson95High",
+                                                     "pFavNet", "pFavNetWilson95Low", "pFavNetWilson95High")):
+                leak("SUPPRESSION", path + ".pFav")
+        elif not (isinstance(node.get("pFavN"), int) and node["pFavN"] >= K.MIN_N_CELL_IC):
+            leak("SUPPRESSION", path + ".pFavN")
+    for k, x in node.items():
+        if isinstance(x, (dict, list)):
+            _suppression(x, path + "." + k)
+
+
+def canonical(obj) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False).encode("utf-8")
+
+
+def validate(doc) -> None:
+    """Exit 15 for structural problems, exit 17 when configurations are missing (checked before the leak guard)."""
+    if not isinstance(doc, dict):
+        fail("MXM_R1_VALIDATION_TOP", 15)
+    missing = [k for k in TOP if k not in doc]
+    if missing:
+        fail("MXM_R1_VALIDATION_TOP_KEYS", 15, missing[0])
+    if doc["schema"] != K.SCHEMA or doc["schemaVersion"] != K.SCHEMA_VERSION:
+        fail("MXM_R1_VALIDATION_SCHEMA", 15)
+    for k in ("configRecords", "foldRecords", "cellRecords", "costCells"):
+        if not isinstance(doc[k], list) or not all(isinstance(x, dict) for x in doc[k]):
+            fail("MXM_R1_VALIDATION_RECORDS", 15, k)
+    ids = [r.get("configId") for r in doc["configRecords"]]
+    if sorted(set(ids) & set(K.ALL_CONFIG_IDS)) != sorted(K.ALL_CONFIG_IDS) or len(ids) < len(K.ALL_CONFIG_IDS):
+        fail("MXM_R1_CONFIG_MISSING_IN_OUTPUT", 17, str(len(set(ids) & set(K.ALL_CONFIG_IDS))))
+    for r in doc["configRecords"]:
+        if r.get("configId") in K.H9_CONFIG_IDS:
+            for k in H9_KEYS:
+                if k not in r:
+                    fail("MXM_R1_VALIDATION_H9_KEYS", 15, k)
+            for name, spec in (("disjoint", WIN_CONF), ("overlap", WIN_DESC)):     # A1 3: se + power must be published
+                if not isinstance(r[name], dict) or any(k not in r[name] for k in spec):
+                    fail("MXM_R1_VALIDATION_H9_KEYS", 15, name)
+            continue
+        for k in CONFIG_KEYS:
+            if k not in r and k not in CONFIG_OPTIONAL:
+                fail("MXM_R1_VALIDATION_CONFIG_KEYS", 15, k)
+        if r.get("configId") in K.H9_MIRROR_IDS and doc.get("bh"):
+            ws = r.get("windowSplit")
+            if not isinstance(ws, dict) or any(not isinstance(ws.get(n), dict) or any(k not in ws[n] for k in WIN_DESC)
+                                               for n in ("disjoint", "overlap")):
+                fail("MXM_R1_VALIDATION_H9_KEYS", 15, "windowSplit")
+
+
+def guard_document(doc, forbidden_values=()) -> dict:
+    """Full leak guard on the aggregate document. Returns {bytes, records}."""
+    raw = canonical(doc)
+    for k in doc:
+        if k in FORBIDDEN_KEYS:
+            leak("FORBIDDEN_KEY", k)
+        if k not in TOP:
+            leak("UNKNOWN_KEY", k)
+    _shape(doc, TOP, "$")
+    _walk(doc, "$", "", False)
+    if len(raw) > MAX_AGG_BYTES:
+        leak("SIZE", "aggregate")
+    counts = {k: len(doc[k]) for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}
+    if (counts["foldRecords"] > 540 or counts["cellRecords"] > 2052 or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
+            or counts["costCells"] > 114):
+        leak("RECORD_COUNT", ",".join("%s=%d" % kv for kv in sorted(counts.items())))
+    _enums(doc)
+    _suppression(doc, "$")
+    text = raw.decode("utf-8")
+    for fv in forbidden_values:
+        if fv and str(fv) in text:
+            leak("FORBIDDEN_VALUE")
+    return {"bytes": len(raw), "records": sum(counts.values())}
+
+
+def guard_receipt(rc) -> int:
+    raw = canonical(rc)
+    if not isinstance(rc, dict) or set(rc) != set(RECEIPT_KEYS):
+        leak("UNKNOWN_KEY", "receipt")
+    if len(raw) > MAX_RECEIPT_BYTES:
+        leak("SIZE", "receipt")
+    _walk(rc, "$", "", False)
+    return len(raw)
+
+
+def guard_tree(tree: Path) -> int:
+    """Rule 7: exactly the 4 files, no symlinks, no other dirs; total size <= 5 MiB."""
+    tree = Path(tree)
+    found, total = set(), 0
+    for p in tree.rglob("*"):
+        rel = p.relative_to(tree).as_posix()
+        if p.is_symlink():
+            leak("TREE", "symlink")
+        if p.is_dir():
+            if rel != "public":
+                leak("TREE", "dir")
+            continue
+        if rel not in TREE_FILES:
+            leak("TREE", "extra")
+        found.add(rel)
+        total += p.stat().st_size
+    if found != TREE_FILES:
+        leak("TREE", "incomplete")
+    if total > MAX_TREE_BYTES:
+        leak("SIZE", "tree")
+    return total

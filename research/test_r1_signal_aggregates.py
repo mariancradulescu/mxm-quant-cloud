@@ -1,0 +1,831 @@
+"""R1 custody signal-aggregates job: synthetic tests (spec quant-r1-custody-aggregates-job-spec.md section 8).
+
+Every test runs on synthetic data only. Named tests map 1:1 to mutants M1..M32 (research/mutation/r1_signal)."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+import shutil
+import statistics
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from research import r1_signal_aggregates as CLI
+from research.fixtures import r1_signal_custody as FX
+from research.fixtures.r1_signal_synthetic import bars as syn_bars, to_mid_rows
+from research.r1_signal import acceptance as AC
+from research.r1_signal import constants as K
+from research.r1_signal import core_formulas as CF
+from research.r1_signal import engine as E
+from research.r1_signal import leak_guard as LG
+from research.r1_signal import pins as PN
+from research.r1_signal import pipeline as PL
+from research.r1_signal import prereg as PR
+from research.r1_signal.errors import R1Error
+from research.r1_signal.loader import Loader
+from research.r1_signal.rng import generator
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
+# QUANT's REAL committed prereg/config (#1315); the evaluation tests carry exactly the production pins
+_SYN = {"prereg_sha": K.PREREG_SHA256, "config_sha": K.CONFIG_SHA256, "prereg_a1_sha": K.PREREG_A1_SHA256,
+        "config_a1_sha": K.CONFIG_A1_SHA256}
+SYN_PREREG_SHA, SYN_CONFIG_SHA = _SYN["prereg_sha"], _SYN["config_sha"]
+# SCHEMA.md section 3/4 (QUANT #1315): the expected expansion, written out literally
+EXPECTED_BASE = (
+    ("H1.01", "H1.L24.U.H4"), ("H1.02", "H1.L24.U.H8"), ("H1.03", "H1.L24.U.D1"), ("H1.04", "H1.L24.C.H4"),
+    ("H1.05", "H1.L24.C.H8"), ("H1.06", "H1.L24.C.D1"), ("H1.07", "H1.L72.U.H4"), ("H1.08", "H1.L72.U.H8"),
+    ("H1.09", "H1.L72.U.D1"), ("H1.10", "H1.L72.C.H4"), ("H1.11", "H1.L72.C.H8"), ("H1.12", "H1.L72.C.D1"),
+    ("H1.13", "H1.L120.U.H4"), ("H1.14", "H1.L120.U.H8"), ("H1.15", "H1.L120.U.D1"), ("H1.16", "H1.L120.C.H4"),
+    ("H1.17", "H1.L120.C.H8"), ("H1.18", "H1.L120.C.D1"), ("H2.01", "H2.H4"), ("H2.02", "H2.H8"),
+    ("H2.03", "H2.D1"), ("H3.01", "H3.L48.H4"), ("H3.02", "H3.L48.H8"), ("H3.03", "H3.L48.D1"),
+    ("H3.04", "H3.L120.H4"), ("H3.05", "H3.L120.H8"), ("H3.06", "H3.L120.D1"), ("H3.07", "H3.L240.H4"),
+    ("H3.08", "H3.L240.H8"), ("H3.09", "H3.L240.D1"), ("H4.01", "H4.W24.H4"), ("H4.02", "H4.W24.H8"),
+    ("H4.03", "H4.W24.D1"), ("H4.04", "H4.W72.H4"), ("H4.05", "H4.W72.H8"), ("H4.06", "H4.W72.D1"),
+    ("H5.01", "H5.L4.H4"), ("H5.02", "H5.L4.H8"), ("H5.03", "H5.L4.D1"), ("H5.04", "H5.L24.H4"),
+    ("H5.05", "H5.L24.H8"), ("H5.06", "H5.L24.D1"), ("H6.01", "H6.k0.H4"), ("H6.02", "H6.k0.H8"),
+    ("H6.03", "H6.k0.D1"), ("H6.04", "H6.k-1.H4"), ("H6.05", "H6.k-1.H8"), ("H6.06", "H6.k-1.D1"),
+    ("H7.01", "H7.H4"), ("H7.02", "H7.H8"), ("H7.03", "H7.D1"), ("H8.01", "H8.H4"),
+    ("H8.02", "H8.H8"), ("H8.03", "H8.D1"),
+)
+EXPECTED_H9 = (
+    ("H9.XS24.H4", "H1.L24.U.H4", "H1.01"), ("H9.XS24.H8", "H1.L24.U.H8", "H1.02"), ("H9.XS24.D1", "H1.L24.U.D1", "H1.03"),
+    ("H9.TS48.H4", "H3.L48.H4", "H3.01"), ("H9.TS48.H8", "H3.L48.H8", "H3.02"), ("H9.TS48.D1", "H3.L48.D1", "H3.03"),
+    ("H9.DON24.H4", "H4.W24.H4", "H4.01"), ("H9.DON24.H8", "H4.W24.H8", "H4.02"), ("H9.DON24.D1", "H4.W24.D1", "H4.03"),
+)
+FAST = E.Params(B=40, perms=300)     # perms 300: C1 placebo |mean| < 0.005 holds on the synthetic panel (seed 20261231)
+META = {"preregSha256": SYN_PREREG_SHA, "configSha256": SYN_CONFIG_SHA, "gitHeadCommit": "c" * 40,
+        "codeFilesDigest": "d" * 64, "inputsDigest": "e" * 64, "barParityStatus": "IDENTICAL",
+        "pinNegativeControl": "PASSED", "inputsVerified": True,
+        "inputRunIds": ["49406077996"] + list(K.SUPPLEMENTAL_RUN_IDS) + list(K.S5_RUN_IDS),
+        "amendments": [{"path": Path(K.PREREG_A1_PATH).name, "sha256": _SYN["prereg_a1_sha"]},
+                       {"path": Path(K.CONFIG_A1_PATH).name, "sha256": _SYN["config_a1_sha"]}]}
+
+
+def load_synthetic():
+    ld = Loader()
+    for layer, sym, lines in FX.custody_layers():
+        ld.add_lines(lines, layer, sym)
+    return ld, ld.build()
+
+
+def code_of(fn):
+    try:
+        fn()
+    except R1Error as e:
+        return e.r1_code, e.exit_code
+    return None, 0
+
+
+def detail_of(fn):
+    try:
+        fn()
+    except R1Error as e:
+        return e.message
+    return ""
+
+
+_SHARED = {}
+
+
+def shared_panel():
+    if "panel" not in _SHARED:
+        ld, bars = load_synthetic()
+        _SHARED["bars"], _SHARED["loader"] = bars, ld
+        _SHARED["panel"] = E.Panel(bars)
+    return _SHARED["panel"]
+
+
+def shared_full():
+    """One full synthetic pipeline run shared by the pipeline and A1 tests -> (err, doc, code)."""
+    if "full" not in _SHARED:
+        shared_panel()
+        ld = _SHARED["loader"]
+        err, doc, code = None, None, None
+        try:
+            code, _, doc = PL.evaluate_bars(_SHARED["bars"], ld.counters, ld.per_symbol, META, FAST,
+                                            prereg_sha=SYN_PREREG_SHA, config_sha=SYN_CONFIG_SHA)
+        except R1Error as e:
+            err = (e.r1_code, e.exit_code)
+        _SHARED["full"] = (err, doc, code)
+    return _SHARED["full"]
+
+
+# ------------------------------------------------------------------------------------------------ prereg / config (exit 10)
+class PreregTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root, self.shas = FX.real_prereg_tree(self.tmp)
+        self.pp = self.root / K.PREREG_PATH
+        self.cp = self.root / K.CONFIG_PATH
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def kw(self, **over):
+        kw = dict(self.shas)
+        kw.update(over)
+        return kw
+
+    def check(self, **over):
+        return code_of(lambda: PR.check(self.root, **self.kw(**over)))
+
+    def detail(self, **over):
+        return detail_of(lambda: PR.check(self.root, **self.kw(**over)))
+
+    def rewrite_base(self, mutate):
+        """Mutates the base config; re-chains the A1 config to the new base sha (so only the mutated key is incoherent)."""
+        new = FX.rewrite_json(self.root, K.CONFIG_PATH, mutate)
+        a1 = FX.rewrite_json(self.root, K.CONFIG_A1_PATH, lambda c: c["base"].__setitem__("sha256", new))
+        return new, a1
+
+    def test_fixture_shas_pinned(self):
+        self.assertEqual(self.shas, _SYN)                      # the REAL committed files, byte-identical to the pins
+        self.assertEqual(self.check(), (None, 0))
+        out = PR.check(self.root, **self.shas)
+        self.assertEqual(out["amendments"], META["amendments"])
+
+    def test_production_pins_are_quant_shas(self):
+        self.assertEqual(K.PREREG_SHA256, "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b")
+        self.assertEqual(K.CONFIG_SHA256, "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2")
+        self.assertEqual(K.CONFIG_A1_SHA256, "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061")
+        self.assertEqual(K.PREREG_A1_SHA256, "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4")
+
+    def test_prereg_sha_mismatch_exits_10(self):
+        self.assertEqual(self.check(), (None, 0))
+        for path in (self.pp, self.root / K.PREREG_A1_PATH):
+            orig = path.read_bytes()
+            b = bytearray(orig)
+            b[5] ^= 0x01
+            path.write_bytes(bytes(b))
+            self.assertEqual(self.check(), ("MXM_R1_PREREG_SHA_MISMATCH", 10))
+            path.write_bytes(orig)
+        self.assertEqual(self.check(), (None, 0))
+        self.pp.unlink()
+        self.assertEqual(self.check(), ("MXM_R1_PREREG_MISSING", 10))
+
+    def test_config_seed_change_detected(self):
+        new, a1 = self.rewrite_base(lambda c: c["bootstrap"].__setitem__("seed", 20261230))
+        self.assertEqual(self.check(), ("MXM_R1_CONFIG_SHA_MISMATCH", 10))                     # sha pin
+        self.assertEqual(self.check(config_sha=new, config_a1_sha=a1), ("MXM_R1_CONFIG_INCOHERENT", 10))
+        self.assertEqual(self.detail(config_sha=new, config_a1_sha=a1), "MXM_R1_CONFIG_INCOHERENT:bootstrap.seed")
+
+    def test_config_params_coherence(self):
+        cases = ((lambda c: c["bootstrap"].__setitem__("B", 1000), "bootstrap.B"),
+                 (lambda c: c["bh"].__setitem__("q", 0.20), "bh.q"),
+                 (lambda c: c["bh"].__setitem__("m", 51), "bh.m"),
+                 (lambda c: c["prereg"].__setitem__("sha256", "0" * 64), "prereg.sha256"))
+        for mutate, key in cases:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            self.root, self.shas = FX.real_prereg_tree(self.tmp)
+            new, a1 = self.rewrite_base(mutate)
+            self.assertEqual(self.detail(config_sha=new, config_a1_sha=a1), "MXM_R1_CONFIG_INCOHERENT:" + key)
+        shutil.rmtree(self.tmp, ignore_errors=True)
+        self.root, self.shas = FX.real_prereg_tree(self.tmp)
+        self.assertEqual(self.check(config_sha=""), ("MXM_R1_CONFIG_SHA_PIN_UNSET", 10))
+        self.assertEqual(self.check(config_a1_sha=""), ("MXM_R1_CONFIG_SHA_PIN_UNSET", 10))
+        (self.root / K.PREREG_DIR / "quant-r1-unregistered-amendment.md").write_text("x")
+        self.assertEqual(self.check(), ("MXM_R1_PREREG_UNREGISTERED_AMENDMENT", 10))
+
+    def test_config_a1_coherence(self):
+        """A1: wrong m (54 instead of 63), wrong H9 mirror list, shifted disjoint window, wrong base chain -> exit 10."""
+        def h9_items(c):
+            c["delta"]["add_configurations"]["H9"]["items"][0]["mirror_of"] = "H1.L72.U.H4"
+        cases = ((lambda c: c["delta"]["bh"].__setitem__("m", 54), "delta.bh.m"),
+                 (h9_items, "delta.add_configurations.H9.items"),
+                 (lambda c: c["delta"]["windows"]["H9_confirmatory_DISJOINT"].__setitem__("to_exclusive_utc",
+                                                                                         "2025-03-01T00:00:00Z"),
+                  "delta.windows.H9_confirmatory_DISJOINT.to_exclusive_utc"),
+                 (lambda c: c["base"].__setitem__("sha256", "0" * 64), "base.sha256"))
+        for mutate, key in cases:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            self.root, self.shas = FX.real_prereg_tree(self.tmp)
+            a1 = FX.rewrite_json(self.root, K.CONFIG_A1_PATH, mutate)
+            self.assertEqual(self.check(config_a1_sha=a1), ("MXM_R1_CONFIG_INCOHERENT", 10))
+            self.assertEqual(self.detail(config_a1_sha=a1), "MXM_R1_CONFIG_INCOHERENT:" + key)
+
+    def _real(self):
+        return (json.loads((self.root / K.CONFIG_PATH).read_text()), json.loads((self.root / K.CONFIG_A1_PATH).read_text()))
+
+    def test_expansion_63_ids(self):
+        """SCHEMA.md section 2: grouped config -> exactly 63 ids (54 base, file product order, + 9 explicit H9 ids)."""
+        base, a1 = self._real()
+        try:
+            exp = PR.expand(base, a1)
+            PR.verify_expansion(exp)
+        except R1Error as e:
+            self.fail(e.message)
+        self.assertEqual(len(exp), 63)
+        self.assertEqual([c["configId"] for c in exp], [x[0] for x in EXPECTED_BASE] + [x[0] for x in EXPECTED_H9])
+        self.assertEqual(tuple(c["configId"] for c in exp), K.ALL_CONFIG_IDS)
+        self.assertEqual([c["descriptiveId"] for c in exp[:54]], [x[1] for x in EXPECTED_BASE])
+        self.assertEqual([(c["mirrorDescriptiveId"], c["mirrorOf"], c["sign"]) for c in exp[54:]],
+                         [(x[1], x[2], -1) for x in EXPECTED_H9])
+        job = {c["configId"]: c for c in K.CONFIGS}
+        self.assertEqual((job["H1.10"]["L"], job["H1.10"]["med"], job["H1.10"]["H"]), (72, "MED_c", 4))
+        self.assertEqual((job["H6.04"]["kappa"], job["H6.04"]["H"]), (-1, 4))
+        # a changed parameter list in the grouped config => exit 10 (expansion no longer matches what the job computes)
+        b2 = copy.deepcopy(base)
+        b2["configurations"]["H1"]["L"] = [24, 120, 72]
+        self.assertEqual(code_of(lambda: PR.verify_expansion(PR.expand(b2, a1))), ("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10))
+        b3 = copy.deepcopy(base)
+        b3["configurations"]["H3"]["n"] = 8
+        self.assertEqual(code_of(lambda: PR.expand(b3, a1)), ("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10))
+
+    def test_config_unknown_key_exits_10(self):
+        cases = ((K.CONFIG_PATH, lambda c: c.__setitem__("configs", [])),
+                 (K.CONFIG_PATH, lambda c: c.__setitem__("preregSha256", K.PREREG_SHA256)),
+                 (K.CONFIG_PATH, lambda c: c["configurations"]["H2"].__setitem__("L", [24])),
+                 (K.CONFIG_PATH, lambda c: c["configurations"].__setitem__("H10", {"H": ["H4"], "n": 1})),
+                 (K.CONFIG_A1_PATH, lambda c: c.__setitem__("extra", 1)))
+        for rel, mutate in cases:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            self.root, self.shas = FX.real_prereg_tree(self.tmp)
+            if rel == K.CONFIG_PATH:
+                new, a1 = self.rewrite_base(mutate)
+                res = self.check(config_sha=new, config_a1_sha=a1)
+            else:
+                res = self.check(config_a1_sha=FX.rewrite_json(self.root, rel, mutate))
+            self.assertEqual(res, ("MXM_R1_CONFIG_UNKNOWN_KEY", 10))
+
+    def test_real_config_fail_closed_until_quant_files_land(self):
+        # The job READS QUANT's files from the repo (never vendored): absent => exit 10, present => must match the pins.
+        res = code_of(lambda: PR.check(ROOT))
+        if not (ROOT / K.PREREG_PATH).is_file():
+            self.assertEqual(res, ("MXM_R1_PREREG_MISSING", 10))
+        else:
+            self.assertEqual(res, (None, 0))                  # QUANT's committed files (#1315) pass exactly as pinned
+
+
+# ------------------------------------------------------------------------------------------------ loader / OOS (exit 13, 12)
+def _s1_lines(extra):
+    head = "symbol,open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks"
+    rows = []
+    t = K.DEV_UNTIL_MS - 5 * K.HOUR_MS
+    while t < K.DEV_UNTIL_MS:
+        rows.append("EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % t)
+        t += K.HOUR_MS
+    return [head] + rows + extra
+
+
+class LoaderTests(unittest.TestCase):
+    def test_oos_row_after_filter_exits_13(self):
+        ld = Loader()
+        ld.add_lines(_s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % (K.DEV_UNTIL_MS + k * K.HOUR_MS)
+                                for k in range(4)]), "S1")
+        bars = ld.build()
+        self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 4)
+        self.assertEqual(ld.counters["oos_rows_seen"], 0)
+        self.assertTrue(all(r[0] < K.DEV_UNTIL_MS for r in bars["EURUSD"]))
+        ld.raw["EURUSD"][K.DEV_UNTIL_MS] = ([1.0] * 8, "S1")     # a row that slipped past the filter
+        self.assertEqual(code_of(ld.second_pass), ("MXM_R1_OOS_ROW_SEEN", 13))
+
+    def test_oos_values_never_parsed(self):
+        ld = Loader()
+        sentinel = ",".join([FX.SENTINEL] * 8)
+        ld.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS + k * K.HOUR_MS, sentinel) for k in range(3)]), "S1")
+        ld.build()
+        self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 3)
+        ld2 = Loader()   # the same SENTINEL inside the window must fail loudly (proves the sentinel would be detected)
+        self.assertEqual(code_of(lambda: ld2.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS - 6 * K.HOUR_MS, sentinel)]), "S1"))[1], 11)
+
+    def test_oos_boundary_exact(self):
+        ld = Loader()
+        ld.add_lines(_s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % K.DEV_UNTIL_MS]), "S1")
+        bars = ld.build()
+        self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 1)
+        self.assertEqual(bars["EURUSD"][-1][0], K.DEV_UNTIL_MS - K.HOUR_MS)   # last Dev bar kept
+
+    def test_s5_lookback_used_for_first_dev_day(self):
+        p = shared_panel()
+        raw = to_mid_rows(syn_bars())
+        t = K.DEV_FROM_MS + 4 * K.HOUR_MS
+        for sym in ("EURUSD", "AUDUSD"):
+            rows = raw[sym]
+            closes = [r[4] for r in rows]
+            n = [r[0] + K.HOUR_MS for r in rows].index(t) + 1
+            ref = CF.norm_return(closes, n, 240)
+            self.assertIsNotNone(ref)
+            self.assertIsNotNone(p.base(sym, t)["z240"])
+            self.assertAlmostEqual(p.base(sym, t)["z240"], ref, delta=1e-7)    # custody quotes carry 5-6 decimals
+        self.assertGreater(_SHARED["loader"].counters["s5_lookback_rows_used"], 0)
+        ld = Loader()   # an S5 row inside Dev is a plan violation (exit 12)
+        bad = ["open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c", "%d,1,1,1,1,1,1,1,1" % K.DEV_FROM_MS]
+        self.assertEqual(code_of(lambda: ld.add_lines(bad, "S5", "EURUSD")), ("MXM_R1_PLAN_S5_OUTSIDE_LOOKBACK", 12))
+
+
+# ------------------------------------------------------------------------------------------------ pins / plan (exit 11, 12)
+def _good_metadata():
+    heads = dict(PN.BRANCH_PINS)
+    arts = {}
+    for pins in (PN.SUPPLEMENTAL_PINS, PN.S5_PINS):
+        for rid, (aid, dg) in pins.items():
+            arts[rid] = [{"id": aid, "name": K.COLLECTION_ARTIFACT_NAME, "digest": "sha256:" + dg, "expired": False}]
+    return heads, arts
+
+
+class PinsTests(unittest.TestCase):
+    def test_oos_run_forbidden_exits_12(self):
+        PN.check_plan(PN.expected_plan())
+        plan = PN.expected_plan()
+        plan["supplementalDevCollectionRunIds"] = plan["supplementalDevCollectionRunIds"] + [K.OOS_RUN_ID]
+        self.assertEqual(code_of(lambda: PN.check_plan(plan)), ("MXM_R1_OOS_RUN_FORBIDDEN", 12))
+        plan2 = dict(PN.expected_plan(), source={"collectionRunIds": [K.OOS_RUN_ID]})
+        self.assertEqual(code_of(lambda: PN.check_plan(plan2)), ("MXM_R1_OOS_RUN_FORBIDDEN", 12))
+        plan3 = dict(PN.expected_plan(), warmupPrefixDevCollectionRunIds=["51980672310"])
+        self.assertEqual(code_of(lambda: PN.check_plan(plan3))[1], 12)
+
+    def test_pin_mismatch_before_decrypt(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            root, kw = FX.real_prereg_tree(tmp / "repo")
+            calls = []
+
+            def run(heads, arts):
+                return code_of(lambda: CLI.prepare(tmp / "work", PN.expected_plan(), fetch=lambda: (heads, arts),
+                                                   decrypt=lambda w, p: calls.append(1), prereg_kw=kw, root=root))
+            heads, arts = _good_metadata()
+            moved = dict(heads)
+            moved[next(iter(moved))] = "f" * 40
+            self.assertEqual(run(moved, arts), ("MXM_R1_PIN_MISMATCH", 11))
+            bad = copy.deepcopy(arts)
+            bad["52003401235"][0]["digest"] = "sha256:" + "0" * 64
+            self.assertEqual(run(heads, bad), ("MXM_R1_PIN_MISMATCH", 11))
+            self.assertEqual(calls, [])                       # nothing decrypted
+            self.assertEqual(run(heads, arts), (None, 0))
+            self.assertEqual(calls, [1])
+            self.assertEqual(json.loads((tmp / "work" / "r1-pins.json").read_text())["negativeControl"], "PASSED")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------------------------------------ engine (Core ports, causality)
+class EngineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = shared_panel()
+
+    def test_target_crossing_oos_is_missing(self):
+        rows = []
+        t = K.DEV_UNTIL_MS - 60 * K.HOUR_MS
+        px = 1.0
+        while t < K.DEV_UNTIL_MS + 8 * K.HOUR_MS:      # engine-level panel deliberately holding bars past the boundary
+            px *= 1.0005
+            rows.append((t, px, px * 1.001, px * 0.999, px, 1.0))
+            t += K.HOUR_MS
+        p = E.Panel({"EURUSD": rows})
+        self.assertEqual(p.target("EURUSD", K.DEV_UNTIL_MS - 2 * K.HOUR_MS, 4)[4], "MISSING_OOS_BOUNDARY")
+        self.assertEqual(p.target("EURUSD", K.DEV_UNTIL_MS - 4 * K.HOUR_MS, 4)[4], "MISSING_OOS_BOUNDARY")
+        self.assertEqual(p.target("EURUSD", K.DEV_UNTIL_MS - 6 * K.HOUR_MS, 4)[4], "OK")
+
+    def test_s5_target_exits_14(self):
+        res = E.run(self.p, FAST, config_ids=["H1.03"], with_core_equivalent=False, with_costs=False)
+        self.assertEqual(res["counters"]["s5_targets_evaluated"], 0)
+        self.assertTrue(all(min(E.grid_times(h)) >= K.DEV_FROM_MS for h in K.HORIZONS))
+        fake = dict(res, counters=dict(res["counters"], s5_targets_evaluated=3))
+        with mock.patch.object(E, "run", return_value=fake):
+            self.assertEqual(code_of(lambda: PL.evaluate_bars({}, {}, {}, META, FAST))[1], 14)
+
+    def test_purge_embargo_boundaries(self):
+        for H in K.HORIZONS:
+            times = E.grid_times(H)
+            emb = K.EMBARGO_H[H] * K.HOUR_MS
+            for f in E.build_folds(H, times):
+                self.assertTrue(f.train)
+                self.assertLessEqual(max(f.train) + H * K.HOUR_MS, f.start - emb)
+                purged = [t for t in times if K.DEV_FROM_MS <= t < f.start and t not in f.train]
+                self.assertTrue(purged)
+                self.assertTrue(all(t + H * K.HOUR_MS > f.start - emb for t in purged))
+
+    def test_train_excludes_test_month(self):
+        for H in K.HORIZONS:
+            for f in E.build_folds(H, E.grid_times(H)):
+                self.assertFalse(set(f.train) & set(f.test))
+                self.assertTrue(all(t < f.start for t in f.train))
+                self.assertTrue(all(f.start <= t < f.end for t in f.test))
+                self.assertGreaterEqual(min(f.train), K.DEV_FROM_MS)
+
+    def test_spearman_ties_average_ranks(self):
+        xs = [1.0, 1.0, 2.0, 3.0, 3.0, 3.0, 0.5]
+        ys = [0.2, 0.1, 0.4, 0.3, 0.9, 0.5, 0.0]
+        self.assertEqual(CF.average_ranks(xs), [2.5, 2.5, 4.0, 6.0, 6.0, 6.0, 1.0])
+        ref = statistics.correlation([2.5, 2.5, 4.0, 6.0, 6.0, 6.0, 1.0], [3.0, 2.0, 5.0, 4.0, 7.0, 6.0, 1.0])
+        self.assertAlmostEqual(CF.spearman(xs, ys), ref, delta=1e-12)
+
+    def test_sigma_matches_core_reference(self):
+        closes = [100.0, 101.0, 100.5, 102.0, 101.0, 101.7, 99.9]
+        rets = [closes[i] / closes[i - 1] - 1.0 for i in range(1, len(closes))]
+        self.assertAlmostEqual(CF.return_std(closes, len(closes), 24), statistics.stdev(rets), delta=1e-12)
+        self.assertAlmostEqual(CF.return_std(closes, len(closes), 3), statistics.stdev(rets[-3:]), delta=1e-12)
+        self.assertEqual(CF.return_std([5.0] * 30, 30, 24), 1e-5)       # floor
+        self.assertEqual(CF.return_std([5.0, 5.1], 2, 24), 1e-4)        # count < 2
+
+    def test_donchian_matches_core_reference(self):
+        h = [10.0, 11.0, 12.0, 11.5]
+        lo = [9.0, 9.5, 10.0, 10.5]
+        c = [9.5, 10.5, 11.0, 11.0]
+        self.assertAlmostEqual(CF.donchian(h, lo, c, 4, 4), 2.0 * (11.0 - 9.0) / 3.0 - 1.0, delta=1e-12)
+        self.assertEqual(CF.donchian(h, lo, c[:3] + [20.0], 4, 4), 1.0)      # clamp
+        self.assertEqual(CF.donchian(h, lo, c[:3] + [1.0], 4, 4), -1.0)
+        self.assertEqual(CF.donchian([1.0] * 4, [1.0] * 4, [1.0] * 4, 4, 4), 0.0)   # span <= 1e-8
+        self.assertIsNone(CF.donchian(h, lo, c, 3, 4))
+
+    def test_xs_median_fresh_only(self):
+        raw = to_mid_rows(syn_bars())
+        t = K.DEV_FROM_MS + 30 * K.DAY_MS + 8 * K.HOUR_MS
+        raw["AUDUSD"] = [r for r in raw["AUDUSD"] if r[0] + K.HOUR_MS != t]     # AUDUSD stale at t
+        p = E.Panel(raw)
+        cfg = next(c for c in K.CONFIGS if c["configId"] == "H1.01")
+        sig = E.signals_at(p, cfg, t)
+        self.assertNotIn("AUDUSD", sig)
+        z = {s: p.base(s, t)["z24"] for s in p.symbols if p.base(s, t) is not None and p.base(s, t)["z24"] is not None}
+        self.assertNotIn("AUDUSD", z)
+        med = CF.median(list(z.values()))
+        for s, v in sig.items():
+            self.assertAlmostEqual(v, z[s] - med, delta=1e-12)
+
+    def test_c2_lookahead_perturbation_future(self):
+        ctx = E.Ctx(self.p, FAST)
+        for cid in ("H1.01", "H3.03", "H4.02", "H6.02"):
+            cfg = next(c for c in K.CONFIGS if c["configId"] == cid)
+            folds = E.build_folds(cfg["H"], ctx.times[cfg["H"]])
+            self.assertTrue(E.c2_check(ctx, cfg, folds, [{} for _ in folds]), cid)
+        orig = E.Panel.base          # the detector itself must catch a signal reading bar t+1
+
+        def peek(self_, s, t):
+            return orig(self_, s, t + K.HOUR_MS)
+        cfg = next(c for c in K.CONFIGS if c["configId"] == "H3.01")
+        folds = E.build_folds(4, ctx.times[4])
+        with mock.patch.object(E.Panel, "base", peek):
+            ctx2 = E.Ctx(E.Panel(_SHARED["bars"]), FAST)
+            self.assertFalse(E.c2_check(ctx2, cfg, folds, [{} for _ in folds]))
+
+    def test_h8_pending_not_computed(self):
+        terms = {s: {"LongSwap": -5.0, "ShortSwap": 2.0} for s in self.p.symbols}
+        res = E.run(self.p, FAST, config_ids=["H8.01", "H8.02", "H8.03"], terms_current=terms,
+                    with_core_equivalent=False, with_costs=False)
+        for r in res["configRecords"]:
+            self.assertEqual(r["status"], K.PENDING)
+            self.assertEqual(r["pOneSided"], 1.0)
+            self.assertIsNone(r["icRealized"])
+        self.assertTrue(all(f["status"] == K.PENDING and f["icRealized"] is None for f in res["foldRecords"]))
+        self.assertTrue(all(c["status"] == K.PENDING and c["n"] == 0 for c in res["cellRecords"]))
+
+    def test_swap_pending_without_d13(self):
+        terms = {s: {"LongSwap": -5.0, "ShortSwap": 2.0} for s in self.p.symbols}
+        cells = E.cost_cells(E.Ctx(self.p, FAST, terms_current=terms))
+        self.assertTrue(cells)
+        for c in cells:
+            for side in ("long", "short"):
+                self.assertEqual(c["swapSignedBps"][side]["status"], K.PENDING)
+                self.assertIsNone(c["swapSignedBps"][side]["p50"])
+            self.assertEqual(c["commissionBps"]["status"], K.PENDING)
+
+    def test_pending_never_unknown(self):
+        res = E.run(self.p, FAST, config_ids=["H1.03", "H8.03"], with_core_equivalent=False)
+        doc = {k: res[k] for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}
+        self.assertTrue(AC._pending_never_unknown(doc))
+        bad = copy.deepcopy(doc)
+        bad["configRecords"][0]["monetizable"]["swapStatus"] = "UNKNOWN"
+        self.assertFalse(AC._pending_never_unknown(bad))
+        checks = {k: True for k in LG.ACCEPTANCE_CHECKS}
+        checks["pendingNeverUnknown"] = False
+        self.assertEqual(AC.exit_for({"checks": checks, "pass": False}), (5, "MXM_R1_ACCEPTANCE_FAILED"))
+
+    def test_determinism_rerun_identical(self):
+        ids = ("H1.03", "H3.01")
+        a = E.run(E.Panel(_SHARED["bars"]), FAST, config_ids=ids, with_core_equivalent=False, with_costs=False)
+        b = E.run(E.Panel(_SHARED["bars"]), FAST, config_ids=ids, with_core_equivalent=False, with_costs=False)
+        self.assertEqual(PL.subset_sha(a, ids), PL.subset_sha(b, ids))
+        checks = {k: True for k in LG.ACCEPTANCE_CHECKS}
+        checks["determinismPass"] = False
+        self.assertEqual(AC.exit_for({"checks": checks, "pass": False}), (18, "MXM_R1_DETERMINISM_FAILED"))
+
+    def test_pcg64_frozen_vectors(self):
+        g = generator(20261231, 0)
+        self.assertEqual([g.next_uint64() for _ in range(3)], [7584072395078692958, 3175191020792018829, 16972028595927706776])
+        g = generator(20261231, 53)
+        self.assertEqual([g.next_uint64() for _ in range(2)], [11972485918280754547, 309517806603875262])
+        self.assertEqual(generator(20261231, 7).integer(1000), 230)
+
+
+# ------------------------------------------------------------------------------------------------ full pipeline + leak guard
+class FullPipelineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.err, cls.doc, cls.code = shared_full()
+
+    def ok_doc(self):
+        self.assertIsNone(self.err)
+        self.assertEqual(self.code, 0)
+        return copy.deepcopy(self.doc)
+
+    def leak(self, doc):
+        return code_of(lambda: LG.guard_document(doc))
+
+    def test_full_pipeline_accepts(self):
+        doc = self.ok_doc()
+        self.assertTrue(doc["acceptance"]["pass"])
+        self.assertEqual(AC.compute(doc, SYN_PREREG_SHA, SYN_CONFIG_SHA), doc["acceptance"])
+        self.assertEqual(doc["counters"]["oos_rows_seen"], 0)
+        self.assertGreater(doc["counters"]["oos_rows_dropped_at_load"], 0)
+
+    def test_leak_unknown_key(self):
+        doc = self.ok_doc()
+        d1 = copy.deepcopy(doc)
+        d1["configRecords"][0]["icDaily"] = 0.1
+        self.assertEqual(self.leak(d1), ("MXM_R1_LEAK_UNKNOWN_KEY", 16))
+        d2 = copy.deepcopy(doc)
+        d2["configRecords"][0]["icSeries"] = [0.1, 0.2]
+        self.assertEqual(self.leak(d2)[1], 16)
+        d3 = copy.deepcopy(doc)
+        d3["extra"] = 1
+        self.assertEqual(self.leak(d3)[1], 16)
+
+    def test_leak_array_too_long(self):
+        doc = self.ok_doc()
+        d1 = copy.deepcopy(doc)
+        d1["amendments"] = [{"path": "quant-r1-a.md", "sha256": "0" * 64}] * 2053
+        self.assertEqual(self.leak(d1), ("MXM_R1_LEAK_ARRAY_TOO_LONG", 16))
+        d2 = copy.deepcopy(doc)
+        d2["foldRecords"][0]["icSeries"] = [0.01] * 20
+        self.assertEqual(self.leak(d2), ("MXM_R1_LEAK_FORBIDDEN_KEY", 16))
+        d3 = copy.deepcopy(doc)
+        d3["foldRecords"] = d3["foldRecords"] + d3["foldRecords"][:1]
+        self.assertEqual(self.leak(d3), ("MXM_R1_LEAK_RECORD_COUNT", 16))
+
+    def test_cell_low_n_suppressed(self):
+        doc = self.ok_doc()
+        low = [i for i, c in enumerate(doc["cellRecords"]) if c["status"] == K.SUPPRESSED]
+        self.assertTrue(low)
+        for i in low:
+            self.assertLess(doc["cellRecords"][i]["n"], K.MIN_N_CELL_IC)
+            self.assertIsNone(doc["cellRecords"][i]["icPooledSymbol"])
+        d1 = copy.deepcopy(doc)
+        d1["cellRecords"][low[0]]["status"] = K.OK
+        d1["cellRecords"][low[0]]["icPooledSymbol"] = 0.05
+        self.assertEqual(self.leak(d1), ("MXM_R1_LEAK_SUPPRESSION", 16))
+        d2 = copy.deepcopy(doc)
+        d2["cellRecords"][low[0]]["icPooledSymbol"] = 0.05
+        self.assertEqual(self.leak(d2), ("MXM_R1_LEAK_SUPPRESSION", 16))
+
+    def test_cost_quantiles_only_p10_p50_p90(self):
+        doc = self.ok_doc()
+        for c in doc["costCells"]:
+            for comp in ("spreadBps", "commissionBps", "slippageBps"):
+                self.assertEqual(set(c[comp]), {"p10", "p50", "p90", "n", "status"})
+        d1 = copy.deepcopy(doc)
+        d1["costCells"][0]["spreadBps"]["p01"] = 0.1
+        self.assertEqual(self.leak(d1), ("MXM_R1_LEAK_FORBIDDEN_KEY", 16))
+        d2 = copy.deepcopy(doc)
+        d2["costCells"][0]["spreadBps"]["p75"] = 0.1
+        self.assertEqual(self.leak(d2), ("MXM_R1_LEAK_UNKNOWN_KEY", 16))
+
+    def test_fold_enum_monthly_only(self):
+        doc = self.ok_doc()
+        self.assertEqual({f["fold"] for f in doc["foldRecords"]}, set(K.FOLD_LABELS))
+        d1 = copy.deepcopy(doc)
+        d1["foldRecords"][0]["fold"] = "2024-12-03"
+        self.assertEqual(self.leak(d1)[1], 16)
+
+    def test_missing_config_exits_17(self):
+        doc = self.ok_doc()
+        self.assertEqual([r["configId"] for r in doc["configRecords"]], list(K.ALL_CONFIG_IDS))
+        d1 = copy.deepcopy(doc)
+        d1["configRecords"] = [r for r in d1["configRecords"] if r["configId"] != "H7.03"]
+        self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_CONFIG_MISSING_IN_OUTPUT", 17))
+
+    def test_bh_family_54(self):
+        doc = self.ok_doc()
+        self.assertEqual(doc["bh"], {"m": 63, "q": 0.10})           # A1: base 54 + H9 9 in ONE family
+        self.assertTrue(doc["acceptance"]["checks"]["bhFamily54"])
+        self.assertEqual(sum(1 for r in doc["configRecords"] if r["configId"] in K.BASE_CONFIG_IDS), 54)
+        for c in K.PENDING_CONFIG_IDS:
+            r = next(x for x in doc["configRecords"] if x["configId"] == c)
+            self.assertEqual((r["pOneSided"], r["qBh"], r["bhPass"]), (1.0, None, False))
+        d1 = copy.deepcopy(doc)
+        d1["bh"]["m"] = 51
+        acc = AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)
+        self.assertFalse(acc["checks"]["bhFamily54"])
+        self.assertEqual(AC.exit_for(acc)[0], 5)
+
+    def _write_tree(self, doc, tree: Path):
+        (tree / "public").mkdir(parents=True)
+        CLI.write_json(tree / CLI.AGG_REL, doc)
+        info = LG.guard_document(doc)
+        rc = PL.receipt(doc, CLI.sha256_file(tree / CLI.AGG_REL), {"S1": {"files": 1}}, {"gitHeadCommit": "c" * 40},
+                        "f" * 64, info)
+        CLI.write_json(tree / CLI.RECEIPT_REL, rc)
+        (tree / "revision.txt").write_text("c" * 40 + "\n")
+        lines = ["%s  ./%s" % (CLI.sha256_file(tree / rel), rel) for rel in sorted(["public/r1_receipt.json",
+                                                                                   "public/r1_signal_aggregates.json",
+                                                                                   "revision.txt"])]
+        (tree / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+
+    def test_check_tree_rejects_acceptance_false(self):
+        doc = self.ok_doc()
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            good = tmp / "good"
+            self._write_tree(doc, good)
+            self.assertEqual(CLI.check_tree(good, SYN_PREREG_SHA, SYN_CONFIG_SHA), 0)
+            bad_doc = copy.deepcopy(doc)
+            bad_doc["provenance"]["gitHeadCommit"] = ""
+            bad_doc["acceptance"] = AC.compute(bad_doc, SYN_PREREG_SHA, SYN_CONFIG_SHA)
+            self.assertFalse(bad_doc["acceptance"]["pass"])
+            bad = tmp / "bad"
+            self._write_tree(bad_doc, bad)
+            self.assertEqual(code_of(lambda: CLI.check_tree(bad, SYN_PREREG_SHA, SYN_CONFIG_SHA)), ("MXM_R1_ACCEPTANCE_FAILED", 5))
+            self.assertFalse(bad.exists())                  # tree deleted
+            extra = tmp / "extra"
+            self._write_tree(doc, extra)
+            (extra / "public" / "bars.csv").write_text("x")
+            self.assertEqual(code_of(lambda: CLI.check_tree(extra, SYN_PREREG_SHA, SYN_CONFIG_SHA))[1], 16)
+            self.assertFalse(extra.exists())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------------------------------------ Amendment A1 (H9, disjoint window, SE/power)
+class A1Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.err, cls.doc, cls.code = shared_full()
+
+    def ok_doc(self):
+        self.assertIsNone(self.err)
+        self.assertEqual(self.code, 0)
+        return copy.deepcopy(self.doc)
+
+    def h9(self, doc):
+        return [r for r in doc["configRecords"] if r["configId"] in K.H9_CONFIG_IDS]
+
+    def test_bh_family_63(self):
+        doc = self.ok_doc()
+        self.assertEqual(doc["bh"]["m"], 63)
+        self.assertEqual(K.BH_M_A1, 63)
+        self.assertTrue(doc["acceptance"]["checks"]["a1BhFamily63"])
+        self.assertEqual(len(self.h9(doc)), 9)
+        for r in self.h9(doc):
+            if r["status"] == K.OK:
+                self.assertIsNotNone(r["qBh"])
+        d1 = copy.deepcopy(doc)
+        d1["bh"]["m"] = 54
+        acc = AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)
+        self.assertFalse(acc["checks"]["a1BhFamily63"])
+        self.assertEqual(AC.exit_for(acc)[0], 5)
+
+    def test_h9_is_negation_of_mirror(self):
+        from research.r1_signal import h9 as H9
+        p = shared_panel()
+        ctx = E.Ctx(p, FAST, None)
+        checked = 0
+        for cfg in K.H9_CONFIGS:
+            mirror = H9.BASE_BY_ID[cfg["mirrorOf"]]
+            for t in [x for x in ctx.times[cfg["H"]] if K.DISJOINT_FROM_MS <= x < K.DISJOINT_TO_MS][:3]:
+                base = E.signals_at(p, mirror, t)
+                neg = H9.h9_signals(p, cfg, t)
+                self.assertEqual(set(base), set(neg))
+                for s, v in base.items():
+                    self.assertEqual(neg[s], -v)
+                    checked += 1 if v != 0 else 0
+        self.assertGreater(checked, 0)
+        doc = self.ok_doc()
+        self.assertTrue(doc["acceptance"]["checks"]["a1H9MirrorNegation"])
+        by = {r["configId"]: r for r in doc["configRecords"]}
+        for cfg in K.H9_CONFIGS:
+            h, m = by[cfg["configId"]], by[cfg["mirrorOf"]]
+            if h["disjoint"]["status"] == K.OK:
+                self.assertAlmostEqual(h["disjoint"]["icMean"], -m["windowSplit"]["disjoint"]["icMean"], delta=2e-6)
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in self.h9(d1) if x["disjoint"]["status"] == K.OK)
+        r["disjoint"]["icMean"] = -r["disjoint"]["icMean"] + 0.01
+        self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["a1H9MirrorNegation"])
+
+    def test_h9_target_inside_window(self):
+        from research.r1_signal import h9 as H9
+        a, b, h = K.DISJOINT_FROM_MS, K.DISJOINT_TO_MS, K.HOUR_MS
+        self.assertTrue(H9.target_inside(a, a + 4 * h, 4, a, b))
+        self.assertTrue(H9.target_inside(b - 4 * h, b, 4, a, b))
+        self.assertFalse(H9.target_inside(b - 3 * h, b + h, 4, a, b))        # target spills into Feb 2025
+        self.assertFalse(H9.target_inside(b - 24 * h + h, b + h, 24, a, b))
+        self.assertFalse(H9.target_inside(b - 4 * h, b + h, 4, a, b))        # matured bar closes after the window
+        self.assertFalse(H9.target_inside(a - h, a + 3 * h, 4, a, b))
+        ctx = E.Ctx(shared_panel(), FAST, None)
+        cfg = K.H9_CONFIGS[0]
+        rows = H9.window_rows(ctx, lambda t: H9.h9_signals(ctx.panel, cfg, t), cfg["H"], a, b)
+        self.assertTrue(rows)
+        for t, rr in rows:
+            self.assertLessEqual(t + cfg["H"] * h, b)
+            for r in rr:
+                self.assertLessEqual(r[2][3], b)
+
+    def test_h9_verdict_only_disjoint(self):
+        doc = self.ok_doc()
+        self.assertTrue(doc["acceptance"]["checks"]["a1VerdictInputsDisjoint"])
+        for r in self.h9(doc):
+            self.assertEqual(r["pSource"], "DISJOINT")
+            self.assertEqual(r["disjoint"]["role"], "CONFIRMATORY")
+            self.assertEqual(r["overlap"]["role"], "DESCRIPTIVE")
+            self.assertNotIn("power", r["overlap"])
+            self.assertNotIn("minNMet", r["overlap"])
+            exp = r["disjoint"]["pOneSided"] if r["disjoint"]["status"] == K.OK else 1.0
+            self.assertEqual(r["pOneSided"], exp)
+            self.assertEqual([m["month"] for m in r["disjoint"]["months"]], list(K.DISJOINT_MONTHS))
+            self.assertEqual([m["month"] for m in r["overlap"]["months"]], list(K.OVERLAP_MONTHS))
+        ok = [r for r in self.h9(doc) if r["disjoint"]["status"] == K.OK and r["overlap"]["status"] == K.OK
+              and r["overlap"]["pOneSided"] != r["disjoint"]["pOneSided"]]
+        self.assertTrue(ok)
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in self.h9(d1) if x["configId"] == ok[0]["configId"])
+        r["pOneSided"] = r["overlap"]["pOneSided"]                          # verdict taken from the descriptive window
+        acc = AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)
+        self.assertFalse(acc["checks"]["a1VerdictInputsDisjoint"])
+        self.assertEqual(AC.exit_for(acc)[0], 5)
+        d2 = copy.deepcopy(doc)
+        self.h9(d2)[0]["overlap"]["power"] = 0.5
+        self.assertEqual(code_of(lambda: LG.guard_document(d2))[1], 16)
+
+    def test_h9_se_and_power_published(self):
+        from research.r1_signal import h9 as H9
+        doc = self.ok_doc()
+        self.assertTrue(doc["acceptance"]["checks"]["a1SePowerPublished"])
+        n_ok = 0
+        for r in self.h9(doc):
+            d = r["disjoint"]
+            for k in ("seBootstrap", "power", "thresholdIc", "minNMet"):
+                self.assertIn(k, d)
+            if d["status"] == K.OK:
+                n_ok += 1
+                se = d["seBootstrap"]
+                self.assertGreater(se, 0)
+                thr = max(2.95 * se, 0.03 + 1.96 * se)
+                self.assertAlmostEqual(d["thresholdIc"], thr, delta=2e-6)        # se is published rounded to 1e-6
+                self.assertAlmostEqual(d["power"], 1 - statistics.NormalDist().cdf((thr - 0.05) / se), delta=1e-3)
+        self.assertGreater(n_ok, 0)
+        pw, thr = H9.power_t3(0.01)
+        self.assertAlmostEqual(thr, 0.0496, places=9)
+        self.assertAlmostEqual(pw, 1 - statistics.NormalDist().cdf(-0.04), places=9)
+        for k in ("power", "seBootstrap"):
+            d1 = copy.deepcopy(doc)
+            del self.h9(d1)[0]["disjoint"][k]
+            self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_H9_KEYS", 15))
+
+
+# ------------------------------------------------------------------------------------------------ workflow + diagnostic
+def _step(text: str, name: str) -> str:
+    i = text.index("- name: " + name)
+    j = text.find("\n      - ", i + 1)
+    return text[i: j if j > 0 else len(text)]
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_workflow_valid_upload_success_only(self):
+        wf = WORKFLOW.read_text(encoding="utf-8")
+        valid = _step(wf, "Upload R1 VALID aggregates (job success only)")
+        cond = re.search(r"if: (.+)", valid).group(1)
+        self.assertTrue(cond.startswith("success() && "))
+        self.assertIn("== 'r1_signal_aggregates'", cond)
+        self.assertNotIn("always()", valid)
+        self.assertIn("name: mxm-r1-signal-aggregates\n", valid)
+        diag = _step(wf, "Upload R1 FAILED diagnostic (codes only, never a result)")
+        self.assertIn("if: failure() && ", diag)
+        self.assertIn("name: mxm-r1-signal-aggregates-FAILED-DIAGNOSTIC", diag)
+        for m in re.finditer(r"- if: always\(\) && hashFiles\('evidence/unified-custody-evaluation/SHA256SUMS'\)[^\n]*", wf):
+            self.assertIn("!= 'r1_signal_aggregates'", m.group(0))
+        self.assertIn("check-tree --dir evidence/r1-signal-aggregates", wf)
+        self.assertLess(wf.index("check-tree --dir evidence/r1-signal-aggregates"), wf.index("- name: Upload R1 VALID aggregates"))
+        self.assertIn('"r1_signal_aggregates",', wf)
+
+    def test_failed_diagnostic_codes_only(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "codes").mkdir()
+            (tmp / "codes" / "codes.txt").write_text("MXM_R1_LEAK_SIZE:aggregate\nEURUSD,1727740800000,1.0832\n"
+                                                     "digest 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\n"
+                                                     "MXM_R1_LEAK_SIZE\n")
+            CLI.diagnostic(tmp / "codes", 16, tmp / "out")
+            lines = (tmp / "out" / "codes.txt").read_text().splitlines()
+            self.assertEqual(lines, ["MXM_R1_LEAK_SIZE", "evaluateStatus=16"])
+            self.assertEqual(sorted(p.name for p in (tmp / "out").iterdir()), ["codes.txt"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_main_prints_codes_only(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            rc = CLI.main(["--codes-dir", str(tmp / "c"), "diagnostic", "--status", "10", "--out", str(tmp / "o")])
+            self.assertEqual(rc, 0)
+            with mock.patch.object(CLI, "check_tree", side_effect=R1Error("MXM_R1_LEAK_TREE", 16)):
+                self.assertEqual(CLI.main(["--codes-dir", str(tmp / "c"), "check-tree", "--dir", str(tmp)]), 16)
+            self.assertEqual((tmp / "c" / "codes.txt").read_text().split(), ["MXM_R1_LEAK_TREE"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

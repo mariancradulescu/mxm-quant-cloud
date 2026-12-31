@@ -1593,7 +1593,7 @@ def _merge_base_and_supplemental_bars(base_csv: Path, supp_rows: list[list], per
 # expDevWarmupPrefixEnabled is True; otherwise every path below is inert and the outputs stay byte-identical to main.
 WARMUP_PREFIX_MANIFEST = "warmup-prefix-manifest.json"
 WARMUP_PREFIX_SCHEMA = "mxm.wave2.warmup-prefix-manifest.v1"
-WARMUP_PREFIX_PROFILES = ("wave2_custody_eval", "track_c_dev_exp_q1_attribution")
+WARMUP_PREFIX_PROFILES = ("wave2_custody_eval", "track_c_dev_exp_q1_attribution", "r1_signal_aggregates")  # R1: S5 lookback only
 
 
 def _wp_fail(code: str):
