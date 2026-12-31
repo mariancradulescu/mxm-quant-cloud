@@ -20,7 +20,7 @@
 * Intervals are `[effectiveFromUtcMs, effectiveToUtcMs)` in UTC ms; `effectiveToUtcMs = null` = open-ended. Per (symbol, component) the intervals tile `[0, +inf)` with no gap and no overlap; missing stretches are explicit `UNKNOWN` entries. Lookup `(symbol, open_ms, component)` returns exactly one entry.
 * Components: `COMMISSION`, `FINANCING`, `MARGIN`. Spread is NOT in the table (it comes from bars).
 * COMMISSION block: `commissionRate`, `commissionBasis` in {PER_MILLION_NOTIONAL_USD, PER_LOT, PER_UNIT, PERCENT_NOTIONAL} exactly as the broker publishes it (no conversion), `commissionCurrency`, `lotSizeUnits`, `commissionSide` in {PER_SIDE, ROUND_TURN}, `minCommissionPerSide` = null (no minimum) or {amount, currency, basis}. Core applies `max(rate, min)`; the minimum is never folded into the rate.
-* FINANCING block: `swapLong`/`swapShort` separately (null = not provided, never 0), `swapUnit`, `swapCurrency`, `tripleDay`, `cryptoWeekendRule`, `valueSource`.
+* FINANCING block: `swapLong`/`swapShort` separately (null = not provided, never 0), `swapUnit`, `swapCurrency`, `tripleDay`, `cryptoWeekendRule`, `valueSource`, `rolloverLocalTime` + `rolloverTimezone` ("17:00" America/New_York = server midnight, DST-aware; PROXY from the current CMA1 schedule).
 * `status` in {VERIFIED_ARCHIVED_OFFICIAL, PROXY, UNKNOWN} + provenance (source URL, archive URL, snapshot date, sha256). VERIFIED requires every central source to be an archived official Pepperstone page. Valued entries carry complete `central` AND `stress` blocks on the same fields.
 * **Scenario use: CTRADER's Core uses `stress` for risk decisions (fail-conservative) and `central` for reporting, unless QUANT preregisters otherwise.** `stress` = the current captured broker tariff (post-window capture).
 
@@ -29,7 +29,9 @@
 ```python
 from research.terms.historical_tariffs import load_table, TermsRefused, label_capture, require_central_allowed, central_case_status
 t = load_table()                                  # schema + manifest sha256 + interval invariants
-r = t.lookup("XAUUSD", open_ms, component="COMMISSION", scenario="central", purpose="DEV_DECISION")
+r = t.lookup("XAUUSD", open_ms, component="COMMISSION", scenario="central", purpose="DEV_DECISION",
+             holding="OVERNIGHT", margin_basis="RETAIL", allow_captured_terms_for_sensitivity=False,
+             quant_prereg_id=None, forced_exit_ms=None, exit_margin_ms=None)
 r.tariff, r.provenance, r.status, r.scenario, r.entry_id, r.labels   # (tariff, provenance, status, scenario)
 central_case_status([r1, r2, ...])                # VERIFIED_CENTRAL or PROXY_CENTRAL
 label_capture(observed_ms, window_end_ms, window_from_ms)            # OOS_DATED_TERMS / IN_WINDOW_DATED_TERMS / CAUSAL
@@ -43,6 +45,16 @@ Refusals raise `TermsRefused(code, labels)`:
 * `OOS_DATED_TERMS_CENTRAL_WITHOUT_HISTORICAL_OVERRIDE:<syms>` from `require_central_allowed`.
 There is no fallback to the current tariff anywhere.
 
+## Null-field rule (binding, CTRADER 2026-12-31)
+
+The captured (post-window) value IS the contamination, so it is never a default for a null field.
+1. **Null margin field → refuse.** A MARGIN lookup refuses with `TERMS_UNKNOWN_NULL_FIELD:<entry>:<fields>` (label TERMS_UNKNOWN) when a field required by `margin_basis` is null: `RETAIL` needs `retailMaxLeverage`, `retailMarginPercent`; `PROFESSIONAL_TIERS` needs `professionalTiers`. ESMA retail central values are non-null, so RETAIL central lookups work wherever they exist.
+2. **Null swap → refuse** (`TERMS_UNKNOWN_NULL_FIELD`) for `holding="OVERNIGHT"` (default). `holding="INTRADAY"` is judged on the **maximum possible exposure, not intent**: it needs `forced_exit_ms` (guaranteed forced exit, >= open) and `exit_margin_ms` (> 0, the gap / failed-exit margin, Held+Pending), and is accepted only if `forced_exit_ms + exit_margin_ms < next_rollover_ms(open_ms)` (strict; the first rollover at or after `open_ms`, so a position opened exactly at rollover is exposed). Otherwise: `TERMS_UNKNOWN_SWAP_NULL_EXPOSURE_UNPROVEN:<entry>` (missing/invalid proof) or `TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:<entry>:<rolloverMs>`. Accepted results carry `SWAP_NOT_REQUIRED_INTRADAY`.
+3. **Opt-in exception, never default:** `allow_captured_terms_for_sensitivity=True` (default False) lets a null field be replaced by the captured value only for `purpose` SENSITIVITY or REPORTING; the result has `captured_required=(fields)` and labels PROXY + OOS_DATED_TERMS + CAPTURED_TERMS_REQUIRED. It never feeds a Dev result: with DEV_DECISION or QUALIFICATION it raises `TermsUsageError` (`CAPTURED_TERMS_FORBIDDEN_FOR_DEV_RESULT`) unless a non-blank `quant_prereg_id` is passed AND `scenario="stress"` (label QUANT_PREREG:<id>).
+4. Enforced in the loader and in the Wave2Eval / custody-eval gate (`termsPurpose`, `allowCapturedTermsForSensitivity`, `quantPreregId`; CLI `--terms-purpose`, `--allow-captured-terms-for-sensitivity`, `--quant-prereg-id`).
+
+**FUTURE (not implemented):** the preferred long-term option for null swaps is a documented derived `stress` block = the worse of the captured value and a published or archived bound, status PROXY, usable only under a QUANT preregistration.
+
 ## Note for the C# parser (CTRADER)
 
 1. Parse with `JsonDocument`; read every number with `decimal.Parse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture)` and reject `JsonValueKind.Number` anywhere.
@@ -50,7 +62,7 @@ There is no fallback to the current tariff anywhere.
 3. Rebuild the per-(symbol, component) interval index and refuse on gap/overlap, exactly like `validate()`.
 4. `Lookup(symbol, openMs, component, scenario, purpose)` mirrors the Python semantics and refusal codes; pass `fixtures/parity_grid.json` case by case (status, entryId, central, stress, refusalCode).
 5. Map `commissionBasis` to Core commission types inside Core (CTRADER owns `NativeBrokerContractCosts`); this table never converts units. `PER_UNIT` US share commission (0.02 USD per share) equals Open API type 2 with `LotUnits=1`.
-6. Swap fields null mean "not provided by the table": a consumer that prices swaps on Dev must take the captured rate and carry the PROXY and OOS_DATED_TERMS labels (no historical per-instrument swap rates were published).
+6. Swap/margin null fields follow the null-field rule above (refuse; captured value only via the opt-in exception). Lookup adds `purpose, holding, marginBasis, allowCapturedTermsForSensitivity, quantPreregId, forcedExitUtcMs, exitMarginMs`; compute the rollover with `TimeZoneInfo` "America/New_York" (DST-aware) and match the `SWAP_NULL_*` grid cases exactly (frontier: exit + margin == rollover refuses).
 
 ## MARGIN / leverage component
 
@@ -59,11 +71,11 @@ The broker API returns only the CURRENT dynamic leverage tiers, so any tiers cap
 * `[2018-08-01, 2024-05-15)` PROXY: retail cap only (30:1 major FX, 20:1 minor FX / major indices / gold, 10:1 other commodities / minor indices, 5:1 shares, 2:1 crypto);
 * `[2024-05-15, 2025-07-16)` PROXY: retail cap + CySEC professional tiers "Date May 2024" (4 tiers, USD notional) where the symbol is listed;
 * `[2025-07-16, +inf)` PROXY: retail cap; professional tiers null (superseded by "V4 16072025", content unrecoverable).
-Central = these public official values; `stress` = `CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED` (values null in the table: the consumer takes the captured tiers and carries PROXY + OOS_DATED_TERMS). All PROXY because the retail caps are archive-confirmed only at points from 2025-09-17 and the tier PDF is not archived. `accountCategory` stays UNDETERMINED (retail vs professional).
+Central = these public official values; `stress` = `CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED` (values null in the table: null required fields refuse; the captured tiers are usable only via the opt-in exception). All PROXY because the retail caps are archive-confirmed only at points from 2025-09-17 and the tier PDF is not archived. `accountCategory` stays UNDETERMINED (retail vs professional).
 
 ## Native evaluator gate (research/wave2eval)
 
-`OosDatedTerms.cs`: a contract observed after the first bar is projected ONLY when the config has `"projectCurrentTariffBackward": true` AND `"termsScenario": "STRESS_CURRENT_TARIFF"`; otherwise the run fails (`OOS_DATED_TERMS_PROJECTION_UNLABELLED`, `OOS_DATED_TERMS_WITHOUT_HISTORICAL_OVERRIDE`). Every projection is listed in `native_summary.json.termsDating` and surfaced by `mxm_wave2_custody_eval.py` as `report.termsDating` (native run = STRESS, central commission status from this table).
+`OosDatedTerms.cs`: a contract observed after the first bar is projected ONLY when the config has `"projectCurrentTariffBackward": true` AND `"termsScenario": "STRESS_CURRENT_TARIFF"`; otherwise the run fails (`OOS_DATED_TERMS_PROJECTION_UNLABELLED`, `OOS_DATED_TERMS_WITHOUT_HISTORICAL_OVERRIDE`). Projection additionally requires `termsPurpose` + `allowCapturedTermsForSensitivity: true`; DEV_DECISION / QUALIFICATION also require `quantPreregId` (scenario is then the stress block). Every projection is listed in `native_summary.json.termsDating` and surfaced by `mxm_wave2_custody_eval.py` as `report.termsDating` (native run = STRESS, central commission status from this table).
 
 ## Rebuild
 

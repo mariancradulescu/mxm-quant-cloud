@@ -1,16 +1,25 @@
 {
- "schemaVersion": "mxm.terms.parity-grid.v1",
+ "schemaVersion": "mxm.terms.parity-grid.v2",
  "table": "historical_tariffs.v1.json",
+ "lookupSignature": "lookup(symbol, openUtcMs, component, scenario, purpose, holding, marginBasis, allowCapturedTermsForSensitivity, quantPreregId, forcedExitUtcMs, exitMarginMs)",
  "cases": [
   {
+   "id": "G01-C",
    "symbol": "EURUSD",
    "openUtcMs": "1727740800000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/fx/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "3.00",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -18,28 +27,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "3.00",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": "100000",
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G01-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "tariff": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G02-C",
    "symbol": "EURUSD",
    "openUtcMs": "1759276799999",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/fx/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "3.00",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -47,28 +83,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "3.00",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": "100000",
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G02-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276799999",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "tariff": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G03-C",
    "symbol": "GBPUSD",
    "openUtcMs": "1735689600000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/fx/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "3.00",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -76,28 +139,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "3.00",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": "100000",
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G03-S",
+   "symbol": "GBPUSD",
+   "openUtcMs": "1735689600000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "tariff": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G04-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1727740800000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/metal_gold/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -105,7 +195,26 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
+   "labels": [],
+   "capturedRequired": []
+  },
+  {
+   "id": "G04-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1727740800000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "tariff": {
     "commissionRate": "3.50",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -113,20 +222,28 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "centralLabels": [],
-   "stressLabels": [
+   "labels": [
     "STRESS_CURRENT_TARIFF"
-   ]
+   ],
+   "capturedRequired": []
   },
   {
+   "id": "G05-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1745000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/metal_gold/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -134,7 +251,26 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
+   "labels": [],
+   "capturedRequired": []
+  },
+  {
+   "id": "G05-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1745000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "tariff": {
     "commissionRate": "3.50",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -142,20 +278,28 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "centralLabels": [],
-   "stressLabels": [
+   "labels": [
     "STRESS_CURRENT_TARIFF"
-   ]
+   ],
+   "capturedRequired": []
   },
   {
+   "id": "G06-C",
    "symbol": "XAGUSD",
    "openUtcMs": "1745000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/metal_silver/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -163,28 +307,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "0",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": null,
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G06-S",
+   "symbol": "XAGUSD",
+   "openUtcMs": "1745000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_silver/1701830983000",
+   "tariff": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G07-C",
    "symbol": "US500",
    "openUtcMs": "1740000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/index/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -192,28 +363,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "0",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": null,
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G07-S",
+   "symbol": "US500",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/index/1701830983000",
+   "tariff": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G08-C",
    "symbol": "BTCUSD",
    "openUtcMs": "1740000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/crypto/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -221,28 +419,55 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "0",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": null,
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G08-S",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/crypto/1701830983000",
+   "tariff": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G09-C",
    "symbol": "AAPL.US",
    "openUtcMs": "1740000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/equity_us/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0.02",
     "commissionBasis": "PER_UNIT",
     "commissionCurrency": "USD",
@@ -250,7 +475,26 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
+   "labels": [],
+   "capturedRequired": []
+  },
+  {
+   "id": "G09-S",
+   "symbol": "AAPL.US",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/equity_us/1701830983000",
+   "tariff": {
     "commissionRate": "0.02",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -262,20 +506,28 @@
      "basis": "PER_SIDE_PER_ORDER"
     }
    },
-   "centralLabels": [],
-   "stressLabels": [
+   "labels": [
     "STRESS_CURRENT_TARIFF"
-   ]
+   ],
+   "capturedRequired": []
   },
   {
+   "id": "G10-C",
    "symbol": "NatGas",
    "openUtcMs": "1740000000000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "COMMISSION/energy/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -283,31 +535,58 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
-    "commissionRate": "0",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": null,
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
-   ]
+   "capturedRequired": []
   },
   {
+   "id": "G10-S",
+   "symbol": "NatGas",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "COMMISSION/energy/1701830983000",
+   "tariff": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G11-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1701830983000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "VERIFIED_ARCHIVED_OFFICIAL",
    "entryId": "COMMISSION/metal_gold/1701830983000",
-   "central": {
+   "tariff": {
     "commissionRate": "0",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -315,7 +594,26 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "stress": {
+   "labels": [],
+   "capturedRequired": []
+  },
+  {
+   "id": "G11-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1701830983000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "tariff": {
     "commissionRate": "3.50",
     "commissionBasis": "PER_LOT",
     "commissionCurrency": "USD",
@@ -323,16 +621,24 @@
     "commissionSide": "PER_SIDE",
     "minCommissionPerSide": null
    },
-   "centralLabels": [],
-   "stressLabels": [
+   "labels": [
     "STRESS_CURRENT_TARIFF"
-   ]
+   ],
+   "capturedRequired": []
   },
   {
+   "id": "G12-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1701830982999",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
    "refusalCode": "TERMS_UNKNOWN:COMMISSION/metal_gold/0",
    "labels": [
@@ -341,32 +647,134 @@
    ]
   },
   {
+   "id": "G12-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1701830982999",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/metal_gold/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "G13-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1766350270999",
    "component": "COMMISSION",
-   "purpose": "DEV_DECISION",
-   "expect": "REFUSED",
-   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/metal_gold/1701830983000",
-   "labels": [
-    "OOS_DATED_TERMS"
-   ]
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "tariff": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [],
+   "capturedRequired": []
   },
   {
+   "id": "G13-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1766350270999",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "tariff": {
+    "commissionRate": "3.50",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G14-C",
    "symbol": "XAUUSD",
    "openUtcMs": "1766350271000",
    "component": "COMMISSION",
-   "purpose": "DEV_DECISION",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
-   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/metal_gold/1766350271000",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/metal_gold/1766350271000",
    "labels": [
+    "TERMS_UNKNOWN",
     "OOS_DATED_TERMS"
    ]
   },
   {
+   "id": "G14-S",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1766350271000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/metal_gold/1766350271000",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "G15-C",
    "symbol": "EURUSD",
    "openUtcMs": "0",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
    "refusalCode": "TERMS_UNKNOWN:COMMISSION/fx/0",
    "labels": [
@@ -375,10 +783,38 @@
    ]
   },
   {
+   "id": "G15-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "0",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/fx/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "G16-C",
    "symbol": "UNLISTED.SYM",
    "openUtcMs": "1727740800000",
    "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
    "refusalCode": "TERMS_MISSING:UNLISTED.SYM/COMMISSION",
    "labels": [
@@ -387,82 +823,118 @@
    ]
   },
   {
-   "symbol": "EURUSD",
+   "id": "G16-S",
+   "symbol": "UNLISTED.SYM",
    "openUtcMs": "1727740800000",
-   "component": "FINANCING",
+   "component": "COMMISSION",
+   "scenario": "stress",
    "purpose": "DEV_DECISION",
-   "expect": "OK",
-   "status": "PROXY",
-   "entryId": "FINANCING/fx/0",
-   "central": {
-    "swapLong": null,
-    "swapShort": null,
-    "swapUnit": "POINTS",
-    "swapCurrency": null,
-    "tripleDay": "WEDNESDAY",
-    "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
-   },
-   "stress": {
-    "swapLong": null,
-    "swapShort": null,
-    "swapUnit": "POINTS",
-    "swapCurrency": null,
-    "tripleDay": "WEDNESDAY",
-    "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
-   },
-   "centralLabels": [
-    "PROXY"
-   ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_MISSING:UNLISTED.SYM/COMMISSION",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
    ]
   },
   {
+   "id": "G17-C",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/fx/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "G17-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/fx/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "G18-C",
    "symbol": "BTCUSD",
    "openUtcMs": "1727740800000",
    "component": "FINANCING",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
-   "expect": "OK",
-   "status": "PROXY",
-   "entryId": "FINANCING/crypto/0",
-   "central": {
-    "swapLong": null,
-    "swapShort": null,
-    "swapUnit": "ANNUAL_PERCENT",
-    "swapCurrency": null,
-    "tripleDay": "NONE",
-    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
-   },
-   "stress": {
-    "swapLong": null,
-    "swapShort": null,
-    "swapUnit": "ANNUAL_PERCENT",
-    "swapCurrency": null,
-    "tripleDay": "NONE",
-    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
-   },
-   "centralLabels": [
-    "PROXY"
-   ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/crypto/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G18-S",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/crypto/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "G19-C",
    "symbol": "EURUSD",
    "openUtcMs": "1727740800000",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/EURUSD/1715731200000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "30",
     "retailMarginPercent": "3.33",
     "professionalTiers": [
@@ -491,31 +963,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G19-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/EURUSD/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G20-C",
    "symbol": "USDHKD",
    "openUtcMs": "1727740800000",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/USDHKD/1715731200000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "20",
     "retailMarginPercent": "5.00",
     "professionalTiers": null,
@@ -523,31 +1011,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G20-S",
+   "symbol": "USDHKD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/USDHKD/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G21-C",
    "symbol": "HK50",
    "openUtcMs": "1727740800000",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/HK50/1715731200000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "10",
     "retailMarginPercent": "10.00",
     "professionalTiers": [
@@ -576,31 +1080,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G21-S",
+   "symbol": "HK50",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/HK50/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G22-C",
    "symbol": "BTCUSD",
    "openUtcMs": "1752623999999",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/BTCUSD/1715731200000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "2",
     "retailMarginPercent": "50.00",
     "professionalTiers": [
@@ -629,31 +1149,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G22-S",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1752623999999",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/BTCUSD/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G23-C",
    "symbol": "BTCUSD",
    "openUtcMs": "1752624000000",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/BTCUSD/1752624000000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "2",
     "retailMarginPercent": "50.00",
     "professionalTiers": null,
@@ -661,31 +1197,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G23-S",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1752624000000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/BTCUSD/1752624000000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G24-C",
    "symbol": "AAPL.US",
    "openUtcMs": "1727740800000",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/AAPL.US/1715731200000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "5",
     "retailMarginPercent": "20.00",
     "professionalTiers": null,
@@ -693,31 +1245,47 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G24-S",
+   "symbol": "AAPL.US",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/AAPL.US/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G25-C",
    "symbol": "EURUSD",
    "openUtcMs": "1715731199999",
    "component": "MARGIN",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "OK",
    "status": "PROXY",
    "entryId": "MARGIN/EURUSD/1533081600000",
-   "central": {
+   "tariff": {
     "retailMaxLeverage": "30",
     "retailMarginPercent": "3.33",
     "professionalTiers": null,
@@ -725,27 +1293,43 @@
     "accountCategory": "UNDETERMINED",
     "valueSource": "PUBLIC_OFFICIAL_SOURCES"
    },
-   "stress": {
-    "retailMaxLeverage": null,
-    "retailMarginPercent": null,
-    "professionalTiers": null,
-    "tiersNotionalCurrency": "USD",
-    "accountCategory": "UNDETERMINED",
-    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
-   },
-   "centralLabels": [
+   "labels": [
     "PROXY"
    ],
-   "stressLabels": [
-    "PROXY",
-    "STRESS_CURRENT_TARIFF"
+   "capturedRequired": []
+  },
+  {
+   "id": "G25-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1715731199999",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/EURUSD/1533081600000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
    ]
   },
   {
+   "id": "G26-C",
    "symbol": "EURUSD",
    "openUtcMs": "1533081599999",
    "component": "MARGIN",
-   "purpose": "DEV_DECISION",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
    "refusalCode": "TERMS_UNKNOWN:MARGIN/EURUSD/0",
    "labels": [
@@ -754,41 +1338,621 @@
    ]
   },
   {
+   "id": "G26-S",
    "symbol": "EURUSD",
-   "openUtcMs": "1759276800000",
-   "component": "COMMISSION",
+   "openUtcMs": "1533081599999",
+   "component": "MARGIN",
+   "scenario": "stress",
    "purpose": "REPORTING",
-   "expect": "OK",
-   "status": "VERIFIED_ARCHIVED_OFFICIAL",
-   "entryId": "COMMISSION/fx/1701830983000",
-   "central": {
-    "commissionRate": "3.00",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": "100000",
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "stress": {
-    "commissionRate": "3.00",
-    "commissionBasis": "PER_LOT",
-    "commissionCurrency": "USD",
-    "lotSizeUnits": "100000",
-    "commissionSide": "PER_SIDE",
-    "minCommissionPerSide": null
-   },
-   "centralLabels": [],
-   "stressLabels": [
-    "STRESS_CURRENT_TARIFF"
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:MARGIN/EURUSD/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
    ]
   },
   {
+   "id": "G27-C",
    "symbol": "EURUSD",
    "openUtcMs": "1759276800000",
    "component": "COMMISSION",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "tariff": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [],
+   "capturedRequired": []
+  },
+  {
+   "id": "G27-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276800000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "tariff": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "labels": [
+    "STRESS_CURRENT_TARIFF"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "G28-C",
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276800000",
+   "component": "COMMISSION",
+   "scenario": "central",
    "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
    "expect": "REFUSED",
    "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/fx/1701830983000",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "G28-S",
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276800000",
+   "component": "COMMISSION",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/fx/1701830983000",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "NULL_TIERS_REFUSE",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1755000000000",
+   "component": "MARGIN",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "PROFESSIONAL_TIERS",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/BTCUSD/1752624000000:professionalTiers",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "NULL_TIERS_STRESS_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:MARGIN/EURUSD/1715731200000:retailMaxLeverage,retailMarginPercent",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "TIERS_PRESENT_OK",
+   "symbol": "BTCUSD",
+   "openUtcMs": "1745000000000",
+   "component": "MARGIN",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "PROFESSIONAL_TIERS",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/BTCUSD/1715731200000",
+   "tariff": {
+    "retailMaxLeverage": "2",
+    "retailMarginPercent": "50.00",
+    "professionalTiers": [
+     {
+      "fromNotional": "0",
+      "toNotional": "1000000",
+      "marginPercent": "10"
+     },
+     {
+      "fromNotional": "1000000",
+      "toNotional": "2000000",
+      "marginPercent": "20"
+     },
+     {
+      "fromNotional": "2000000",
+      "toNotional": "4000000",
+      "marginPercent": "50"
+     },
+     {
+      "fromNotional": "4000000",
+      "toNotional": null,
+      "marginPercent": "75"
+     }
+    ],
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "labels": [
+    "PROXY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "RETAIL_CENTRAL_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/EURUSD/1715731200000",
+   "tariff": {
+    "retailMaxLeverage": "30",
+    "retailMarginPercent": "3.33",
+    "professionalTiers": [
+     {
+      "fromNotional": "0",
+      "toNotional": "40000000",
+      "marginPercent": "0.20"
+     },
+     {
+      "fromNotional": "40000000",
+      "toNotional": "60000000",
+      "marginPercent": "0.50"
+     },
+     {
+      "fromNotional": "60000000",
+      "toNotional": "200000000",
+      "marginPercent": "3.00"
+     },
+     {
+      "fromNotional": "200000000",
+      "toNotional": null,
+      "marginPercent": "6.00"
+     }
+    ],
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "PUBLIC_OFFICIAL_SOURCES"
+   },
+   "labels": [
+    "PROXY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "NULL_SWAP_OVERNIGHT_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/fx/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "NULL_SWAP_INTRADAY_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727744400000",
+   "exitMarginMs": "1800000",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "SWAP_NOT_REQUIRED_INTRADAY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "SWAP_NULL_FRONTIER_CROSSES_ROLLOVER_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727815800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727816100000",
+   "exitMarginMs": "600000",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:FINANCING/fx/0:1727816400000",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "SWAP_NULL_EXIT_PLUS_MARGIN_BEFORE_ROLLOVER_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727805600000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727814600000",
+   "exitMarginMs": "900000",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "SWAP_NOT_REQUIRED_INTRADAY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "SWAP_NULL_EXIT_PLUS_MARGIN_AT_ROLLOVER_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727805600000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727815500000",
+   "exitMarginMs": "900000",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:FINANCING/fx/0:1727816400000",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "SWAP_NULL_INTRADAY_WITHOUT_EXIT_PROOF_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_EXPOSURE_UNPROVEN:FINANCING/fx/0",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "SWAP_NULL_INTRADAY_ZERO_MARGIN_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727805600000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727814600000",
+   "exitMarginMs": "0",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_EXPOSURE_UNPROVEN:FINANCING/fx/0",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "SWAP_NULL_OPEN_AT_ROLLOVER_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727816400000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1727816460000",
+   "exitMarginMs": "60000",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:FINANCING/fx/0:1727816400000",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "NO_OPTIN_SENSITIVITY_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "SENSITIVITY",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_NULL_FIELD:FINANCING/fx/0:swapLong,swapShort",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "OPTIN_SENSITIVITY_PROXY_OOS",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "SENSITIVITY",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF",
+    "OOS_DATED_TERMS",
+    "CAPTURED_TERMS_FOR_SENSITIVITY"
+   ],
+   "capturedRequired": [
+    "swapLong",
+    "swapShort"
+   ]
+  },
+  {
+   "id": "OPTIN_REPORTING_MARGIN_PROXY_OOS",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "REPORTING",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/XAUUSD/1715731200000",
+   "tariff": {
+    "retailMaxLeverage": null,
+    "retailMarginPercent": null,
+    "professionalTiers": null,
+    "tiersNotionalCurrency": "USD",
+    "accountCategory": "UNDETERMINED",
+    "valueSource": "CURRENT_BROKER_DYNAMIC_LEVERAGE_CAPTURE_OOS_DATED"
+   },
+   "labels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF",
+    "OOS_DATED_TERMS",
+    "CAPTURED_TERMS_FOR_SENSITIVITY"
+   ],
+   "capturedRequired": [
+    "retailMaxLeverage",
+    "retailMarginPercent"
+   ]
+  },
+  {
+   "id": "OPTIN_DEV_DECISION_ERROR",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "ERROR",
+   "refusalCode": "CAPTURED_TERMS_FORBIDDEN_FOR_DEV_RESULT:EURUSD/DEV_DECISION",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "OPTIN_QUALIFICATION_ERROR",
+   "symbol": "XAUUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "scenario": "stress",
+   "purpose": "QUALIFICATION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": null,
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "ERROR",
+   "refusalCode": "CAPTURED_TERMS_FORBIDDEN_FOR_DEV_RESULT:XAUUSD/QUALIFICATION",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "id": "OPTIN_DEV_PREREG_STRESS_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "stress",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": "QPR-TEST-0001",
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF",
+    "OOS_DATED_TERMS",
+    "CAPTURED_TERMS_FOR_SENSITIVITY",
+    "QUANT_PREREG:QPR-TEST-0001"
+   ],
+   "capturedRequired": [
+    "swapLong",
+    "swapShort"
+   ]
+  },
+  {
+   "id": "OPTIN_DEV_PREREG_CENTRAL_ERROR",
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "DEV_DECISION",
+   "holding": "OVERNIGHT",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": true,
+   "quantPreregId": "QPR-TEST-0001",
+   "forcedExitUtcMs": null,
+   "exitMarginMs": null,
+   "expect": "ERROR",
+   "refusalCode": "CAPTURED_TERMS_PREREG_REQUIRES_STRESS:EURUSD/DEV_DECISION",
    "labels": [
     "OOS_DATED_TERMS"
    ]

@@ -212,21 +212,22 @@ RETAIL_CONFIRMATIONS = ["MARGINREQ_20250917: 'In our CySEC jurisdiction, we offe
                         "S5 2025-12-21: table 'Major currency pairs 30:1; Major indices, minor currency pairs, gold 20:1; Commodities (excluding gold), minor indices 10:1; Shares 5:1; Cryptocurrencies 2:1' (page text says 'under our FCA licence' although the URL is en-eu)"]
 
 
-def financing(g):
+def financing(g, source):
     unit, ccy, triple, weekend = SWAP_RULES[g]
     return {"swapLong": None, "swapShort": None, "swapUnit": unit, "swapCurrency": ccy, "tripleDay": triple,
-            "cryptoWeekendRule": weekend, "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"}
+            "cryptoWeekendRule": weekend, "valueSource": source,
+            "rolloverLocalTime": "17:00", "rolloverTimezone": "America/New_York"}  # 17:00 New York (= server midnight); CMA1 swapTimeUtc 22:00 in winter
 
 
 def financing_entries():
     out = []
     for g, syms in UNIVERSE.items():
-        block = financing(g)
         out.append({"id": "FINANCING/%s/0" % g, "component": "FINANCING", "group": g, "symbols": syms,
                     "effectiveFromUtcMs": "0", "effectiveToUtcMs": None, "status": "PROXY",
                     "provenance": {"centralSourceIds": ["S11"], "stressSourceIds": ["S11"],
-                                   "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."},
-                    "central": block, "stress": dict(block), "informational": None})
+                                   "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."},
+                    "central": financing(g, "NOT_PUBLISHED_HISTORICALLY"), "stress": financing(g, "CURRENT_BROKER_CAPTURE_OOS_DATED"),
+                    "informational": None})
     return out
 
 
@@ -291,37 +292,83 @@ def sha256_bytes(b):
 
 
 GRID_CASES = [
-    # (symbol, open_ms, component) -- boundaries, every status, every group, refusals
+    # (symbol, open_ms, component[, purpose]) -- boundaries, every status, every group, refusals; expanded to central/stress rows
     ("EURUSD", DEV_FROM_MS, "COMMISSION"), ("EURUSD", DEV_END_MS - 1, "COMMISSION"), ("GBPUSD", 1735689600000, "COMMISSION"),
     ("XAUUSD", DEV_FROM_MS, "COMMISSION"), ("XAUUSD", 1745000000000, "COMMISSION"), ("XAGUSD", 1745000000000, "COMMISSION"),
     ("US500", 1740000000000, "COMMISSION"), ("BTCUSD", 1740000000000, "COMMISSION"), ("AAPL.US", 1740000000000, "COMMISSION"),
     ("NatGas", 1740000000000, "COMMISSION"), ("XAUUSD", S1_MS, "COMMISSION"), ("XAUUSD", S1_MS - 1, "COMMISSION"),
-    ("XAUUSD", S5_MS - 1, "COMMISSION"), ("XAUUSD", S5_MS, "COMMISSION"), ("EURUSD", 0, "COMMISSION"),
+    ("XAUUSD", S5_MS - 1, "COMMISSION", "REPORTING"), ("XAUUSD", S5_MS, "COMMISSION", "REPORTING"), ("EURUSD", 0, "COMMISSION"),
     ("UNLISTED.SYM", DEV_FROM_MS, "COMMISSION"), ("EURUSD", DEV_FROM_MS, "FINANCING"), ("BTCUSD", DEV_FROM_MS, "FINANCING"),
     ("EURUSD", DEV_FROM_MS, "MARGIN"), ("USDHKD", DEV_FROM_MS, "MARGIN"), ("HK50", DEV_FROM_MS, "MARGIN"),
     ("BTCUSD", TIERS_TO_MS - 1, "MARGIN"), ("BTCUSD", TIERS_TO_MS, "MARGIN"), ("AAPL.US", DEV_FROM_MS, "MARGIN"),
-    ("EURUSD", TIERS_FROM_MS - 1, "MARGIN"), ("EURUSD", ESMA_FROM_MS - 1, "MARGIN"),
+    ("EURUSD", TIERS_FROM_MS - 1, "MARGIN"), ("EURUSD", ESMA_FROM_MS - 1, "MARGIN", "REPORTING"),
     ("EURUSD", DEV_END_MS, "COMMISSION", "REPORTING"), ("EURUSD", DEV_END_MS, "COMMISSION"),
+]
+PREREG = "QPR-TEST-0001"
+ROLL = 1727816400000  # 2024-10-01T21:00:00Z = 17:00 America/New_York (EDT): EURUSD rollover inside Dev
+BEHAVIOUR_CASES = [
+    # id, symbol, open_ms, component, scenario, purpose, holding, marginBasis, allowCaptured, quantPreregId[, forcedExitMs, exitMarginMs]
+    ("NULL_TIERS_REFUSE", "BTCUSD", 1755000000000, "MARGIN", "central", "DEV_DECISION", "OVERNIGHT", "PROFESSIONAL_TIERS", False, None),
+    ("NULL_TIERS_STRESS_REFUSE", "EURUSD", DEV_FROM_MS, "MARGIN", "stress", "DEV_DECISION", "OVERNIGHT", "RETAIL", False, None),
+    ("TIERS_PRESENT_OK", "BTCUSD", 1745000000000, "MARGIN", "central", "DEV_DECISION", "OVERNIGHT", "PROFESSIONAL_TIERS", False, None),
+    ("RETAIL_CENTRAL_OK", "EURUSD", DEV_FROM_MS, "MARGIN", "central", "DEV_DECISION", "OVERNIGHT", "RETAIL", False, None),
+    ("NULL_SWAP_OVERNIGHT_REFUSE", "EURUSD", DEV_FROM_MS, "FINANCING", "central", "DEV_DECISION", "OVERNIGHT", "RETAIL", False, None),
+    ("NULL_SWAP_INTRADAY_OK", "EURUSD", DEV_FROM_MS, "FINANCING", "central", "DEV_DECISION", "INTRADAY", "RETAIL", False, None,
+     DEV_FROM_MS + 3600000, 1800000),
+    # exposure frontier (rollover 2024-10-01T21:00:00Z = 17:00 New York): maximum possible exposure, not intent
+    ("SWAP_NULL_FRONTIER_CROSSES_ROLLOVER_REFUSE", "EURUSD", ROLL - 600000, "FINANCING", "central", "DEV_DECISION", "INTRADAY", "RETAIL",
+     False, None, ROLL - 300000, 600000),
+    ("SWAP_NULL_EXIT_PLUS_MARGIN_BEFORE_ROLLOVER_OK", "EURUSD", ROLL - 10800000, "FINANCING", "central", "DEV_DECISION", "INTRADAY",
+     "RETAIL", False, None, ROLL - 1800000, 900000),
+    ("SWAP_NULL_EXIT_PLUS_MARGIN_AT_ROLLOVER_REFUSE", "EURUSD", ROLL - 10800000, "FINANCING", "central", "DEV_DECISION", "INTRADAY",
+     "RETAIL", False, None, ROLL - 900000, 900000),
+    ("SWAP_NULL_INTRADAY_WITHOUT_EXIT_PROOF_REFUSE", "EURUSD", DEV_FROM_MS, "FINANCING", "central", "DEV_DECISION", "INTRADAY",
+     "RETAIL", False, None, None, None),
+    ("SWAP_NULL_INTRADAY_ZERO_MARGIN_REFUSE", "EURUSD", ROLL - 10800000, "FINANCING", "central", "DEV_DECISION", "INTRADAY",
+     "RETAIL", False, None, ROLL - 1800000, 0),
+    ("SWAP_NULL_OPEN_AT_ROLLOVER_REFUSE", "EURUSD", ROLL, "FINANCING", "central", "DEV_DECISION", "INTRADAY", "RETAIL", False, None,
+     ROLL + 60000, 60000),
+    ("NO_OPTIN_SENSITIVITY_REFUSE", "EURUSD", DEV_FROM_MS, "FINANCING", "stress", "SENSITIVITY", "OVERNIGHT", "RETAIL", False, None),
+    ("OPTIN_SENSITIVITY_PROXY_OOS", "EURUSD", DEV_FROM_MS, "FINANCING", "stress", "SENSITIVITY", "OVERNIGHT", "RETAIL", True, None),
+    ("OPTIN_REPORTING_MARGIN_PROXY_OOS", "XAUUSD", DEV_FROM_MS, "MARGIN", "stress", "REPORTING", "OVERNIGHT", "RETAIL", True, None),
+    ("OPTIN_DEV_DECISION_ERROR", "EURUSD", DEV_FROM_MS, "FINANCING", "stress", "DEV_DECISION", "OVERNIGHT", "RETAIL", True, None),
+    ("OPTIN_QUALIFICATION_ERROR", "XAUUSD", DEV_FROM_MS, "MARGIN", "stress", "QUALIFICATION", "OVERNIGHT", "RETAIL", True, None),
+    ("OPTIN_DEV_PREREG_STRESS_OK", "EURUSD", DEV_FROM_MS, "FINANCING", "stress", "DEV_DECISION", "OVERNIGHT", "RETAIL", True, PREREG),
+    ("OPTIN_DEV_PREREG_CENTRAL_ERROR", "EURUSD", DEV_FROM_MS, "FINANCING", "central", "DEV_DECISION", "OVERNIGHT", "RETAIL", True, PREREG),
 ]
 
 
+def _grid_row(t, cid, sym, at, comp, scenario, purpose, holding="OVERNIGHT", basis="RETAIL", allow=False, prereg=None,
+              forced_exit=None, margin=None):
+    from research.terms.historical_tariffs import TermsRefused, TermsUsageError
+    row = {"id": cid, "symbol": sym, "openUtcMs": S(at), "component": comp, "scenario": scenario, "purpose": purpose,
+           "holding": holding, "marginBasis": basis, "allowCapturedTermsForSensitivity": allow, "quantPreregId": prereg,
+           "forcedExitUtcMs": S(forced_exit), "exitMarginMs": S(margin)}
+    try:
+        r = t.lookup(sym, at, comp, scenario, purpose, holding, basis, allow, prereg, forced_exit, margin)
+        row.update({"expect": "OK", "status": r.status, "entryId": r.entry_id, "tariff": r.tariff, "labels": list(r.labels),
+                    "capturedRequired": list(r.captured_required)})
+    except TermsUsageError as ex:
+        row.update({"expect": "ERROR", "refusalCode": ex.code, "labels": list(ex.labels)})
+    except TermsRefused as ex:
+        row.update({"expect": "REFUSED", "refusalCode": ex.code, "labels": list(ex.labels)})
+    return row
+
+
 def build_grid():
-    from research.terms.historical_tariffs import TariffTable, TermsRefused
+    from research.terms.historical_tariffs import TariffTable
     t = TariffTable(json.loads(TABLE.read_text(encoding="utf-8")))
     rows = []
-    for case in GRID_CASES:
+    for n, case in enumerate(GRID_CASES, 1):
         sym, at, comp = case[:3]
         purpose = case[3] if len(case) > 3 else "DEV_DECISION"
-        row = {"symbol": sym, "openUtcMs": S(at), "component": comp, "purpose": purpose}
-        try:
-            c = t.lookup(sym, at, comp, "central", purpose)
-            s = t.lookup(sym, at, comp, "stress", purpose)
-            row.update({"expect": "OK", "status": c.status, "entryId": c.entry_id, "central": c.tariff, "stress": s.tariff,
-                        "centralLabels": list(c.labels), "stressLabels": list(s.labels)})
-        except TermsRefused as ex:
-            row.update({"expect": "REFUSED", "refusalCode": ex.code, "labels": list(ex.labels)})
-        rows.append(row)
-    return {"schemaVersion": "mxm.terms.parity-grid.v1", "table": TABLE.name, "cases": rows}
+        for sc in ("central", "stress"):
+            rows.append(_grid_row(t, "G%02d-%s" % (n, sc[0].upper()), sym, at, comp, sc, purpose))
+    for case in BEHAVIOUR_CASES:
+        rows.append(_grid_row(t, *case))
+    return {"schemaVersion": "mxm.terms.parity-grid.v2", "table": TABLE.name,
+            "lookupSignature": "lookup(symbol, openUtcMs, component, scenario, purpose, holding, marginBasis, allowCapturedTermsForSensitivity, quantPreregId, forcedExitUtcMs, exitMarginMs)",
+            "cases": rows}
 
 
 def main(argv):

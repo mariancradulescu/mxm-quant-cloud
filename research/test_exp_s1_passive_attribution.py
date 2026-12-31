@@ -72,7 +72,7 @@ class ExpS1PassiveAttribution(unittest.TestCase):
         cfg = cls.tmp / ("cfg-%s-%s.json" % (mode, variant))
         body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
                 "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY if end_ms is None else end_ms,
-                "dataLabel": "SYNTHETIC_TEST", "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "signalEngineMode": mode}
+                "dataLabel": "SYNTHETIC_TEST", "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "termsPurpose": "SENSITIVITY", "allowCapturedTermsForSensitivity": True, "signalEngineMode": mode}
         body.update(flags)
         cfg.write_text(json.dumps(body))
         cmd = [_dotnet(), str(dll), "--h1", str(cls.h1), "--m5", str(cls.m5), "--terms", str(cls.terms), "--config", str(cfg), "--out", str(out)]

@@ -945,7 +945,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -954,7 +954,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -963,7 +965,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -984,7 +988,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -993,7 +997,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1002,7 +1008,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -1023,7 +1031,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -1032,7 +1040,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1041,7 +1051,9 @@
     "swapCurrency": null,
     "tripleDay": "WEDNESDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -1065,7 +1077,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -1074,7 +1086,9 @@
     "swapCurrency": null,
     "tripleDay": "FRIDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1083,7 +1097,9 @@
     "swapCurrency": null,
     "tripleDay": "FRIDAY",
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -1105,7 +1121,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -1114,7 +1130,9 @@
     "swapCurrency": null,
     "tripleDay": "NONE",
     "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1123,7 +1141,9 @@
     "swapCurrency": null,
     "tripleDay": "NONE",
     "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -1146,7 +1166,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -1155,7 +1175,9 @@
     "swapCurrency": null,
     "tripleDay": null,
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1164,7 +1186,9 @@
     "swapCurrency": null,
     "tripleDay": null,
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },
@@ -1196,7 +1220,7 @@
     "stressSourceIds": [
      "S11"
     ],
-    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null: the loader REFUSES (TERMS_UNKNOWN) any OVERNIGHT-holding lookup; INTRADAY-only decisions do not need swap; the captured rate is usable only via the opt-in allowCapturedTermsForSensitivity for SENSITIVITY / REPORTING (or a QUANT prereg on the stress block). Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
    },
    "central": {
     "swapLong": null,
@@ -1205,7 +1229,9 @@
     "swapCurrency": null,
     "tripleDay": null,
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "stress": {
     "swapLong": null,
@@ -1214,7 +1240,9 @@
     "swapCurrency": null,
     "tripleDay": null,
     "cryptoWeekendRule": "NOT_APPLICABLE",
-    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+    "valueSource": "CURRENT_BROKER_CAPTURE_OOS_DATED",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
    },
    "informational": null
   },

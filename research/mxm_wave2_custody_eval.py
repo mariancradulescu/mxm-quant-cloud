@@ -2600,6 +2600,27 @@ def build_native(build_dir: Path):
     return dotnet, dlls[0], env
 
 
+def captured_terms_policy(args, out=None):
+    """Gate for using captured (OOS-dated) broker terms in the native run. Fail-closed by default.
+
+    --allow-captured-terms-for-sensitivity (opt-in) -> purpose SENSITIVITY (or --terms-purpose REPORTING); never a Dev result.
+    --terms-purpose DEV_DECISION|QUALIFICATION additionally requires --quant-prereg-id (the capture is the stress block).
+    """
+    allow = bool(getattr(args, "allow_captured_terms_for_sensitivity", False))
+    prereg = (getattr(args, "quant_prereg_id", None) or "").strip() or None
+    purpose = getattr(args, "terms_purpose", None) or ("DEV_DECISION" if prereg else "SENSITIVITY")
+    if not allow:
+        fail("OOS_DATED_TERMS_CAPTURED_REQUIRES_OPT_IN", out, {"hint": "--allow-captured-terms-for-sensitivity"})
+    if purpose in ("DEV_DECISION", "QUALIFICATION") and prereg is None:
+        fail("OOS_DATED_TERMS_CAPTURED_FORBIDDEN_FOR_DEV_RESULT", out, {"purpose": purpose})
+    if purpose not in ("DEV_DECISION", "QUALIFICATION", "SENSITIVITY", "REPORTING"):
+        fail("OOS_DATED_TERMS_PURPOSE_INVALID", out, {"purpose": purpose})
+    pol = {"termsPurpose": purpose, "allowCapturedTermsForSensitivity": True}
+    if prereg:
+        pol["quantPreregId"] = prereg
+    return pol
+
+
 def terms_dating_public(native_terms_dating, window_from_ms, window_end_ms):
     """Public OOS_DATED_TERMS block: the native run is STRESS_CURRENT_TARIFF; central commission status from the table."""
     if not native_terms_dating:
@@ -3882,6 +3903,7 @@ def evaluate(args) -> int:
                    "tradeFromMs": trade_from, "endMs": end_ms, "dataLabel": data_label,
                    # OOS_DATED_TERMS: captured terms post-date the window, so the native run is the labelled STRESS scenario
                    "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF"}
+    cfg_payload.update(captured_terms_policy(args, out))  # opt-in only; never a Dev result without a QUANT prereg
     signal_engine_mode = getattr(args, "signal_engine_mode", None)
     if signal_engine_mode is not None:
         if signal_engine_mode not in ALLOWED_SIGNAL_ENGINE_MODES:
@@ -4144,6 +4166,12 @@ def main(argv=None) -> int:
                    help="EXP-Q1 next Dev arm: restrict the native evaluation to the real 17-symbol roster (opt-in, Dev-only)")
     e.add_argument("--exp-q1-residual-horizon-ablation", action="store_true", default=False,
                    help="EXP-Q1 arm D: E180 residual edge * min(1, barsRemaining/H_signal); decision-changing")
+    e.add_argument("--allow-captured-terms-for-sensitivity", action="store_true", default=False,
+                   help="OOS_DATED_TERMS opt-in (default OFF = fail closed): captured broker terms post-date the Dev window; allowed only for SENSITIVITY/REPORTING, labelled PROXY + OOS_DATED_TERMS, never a Dev result")
+    e.add_argument("--terms-purpose", default=None, choices=("SENSITIVITY", "REPORTING", "DEV_DECISION", "QUALIFICATION"),
+                   help="purpose of the captured-terms run (default SENSITIVITY; DEV_DECISION/QUALIFICATION require --quant-prereg-id)")
+    e.add_argument("--quant-prereg-id", default=None,
+                   help="QUANT preregistration id: the only way captured terms (as the stress block) may feed a Dev result")
     e.add_argument("--remediation-r1-cycle-feed", action="store_true", default=False,
                    help="R1 remediation (opt-in, Dev): complete-cycle calibration feed incl. partial legs; decision-changing")
     e.add_argument("--remediation-d2-rejected-feed", action="store_true", default=False,
