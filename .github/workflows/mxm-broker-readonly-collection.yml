@@ -368,6 +368,7 @@ jobs:
             --out broker-collection \
             --resume-dir "$resume_dir"
       - name: D0/D3c expanded-universe read-only metadata collection (sequential, batched <= 50, sealed + allowlisted clear)
+        id: universe_collect
         if: inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms'
         env:
           MXM_UNIFIED_PLAN: ${{ needs.plan.outputs.plan }}
@@ -397,12 +398,29 @@ jobs:
         if: always() && inputs.lane != 'D0_symbol_universe' && inputs.lane != 'D3c_full_universe_terms'
         run: python -m research.mxm_public_contract_terms check-tree broker-collection --profile collection --forbidden-hashes "$RUNNER_TEMP/mxm-forbidden-public-hashes.txt"
       - name: D0/D3c expanded-universe leak guard (whole-tree allowlist + schema/identity scan; fail closed)
+        id: universe_guard
         if: always() && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms')
         run: python -m research.mxm_universe_collect check-tree broker-collection --forbidden-hashes "$RUNNER_TEMP/mxm-forbidden-public-hashes.txt"
-      - if: always()
+      - if: always() && inputs.lane != 'D0_symbol_universe' && inputs.lane != 'D3c_full_universe_terms'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mxm-broker-readonly-collection
+          path: broker-collection/
+          retention-days: 90
+          if-no-files-found: error
+      - name: D0/D3c upload VALID (only when collection AND leak guard succeeded; never always())
+        if: success() && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-broker-readonly-collection
+          path: broker-collection/
+          retention-days: 90
+          if-no-files-found: error
+      - name: D0/D3c upload INCOMPLETE/FAILED (separate counts-only path; only a tree the leak guard accepted)
+        if: failure() && steps.universe_collect.outcome == 'failure' && steps.universe_guard.outcome == 'success' && (inputs.lane == 'D0_symbol_universe' || inputs.lane == 'D3c_full_universe_terms')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-broker-readonly-collection-incomplete
           path: broker-collection/
           retention-days: 90
           if-no-files-found: error

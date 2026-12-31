@@ -670,7 +670,7 @@ class ReservationsTest(unittest.TestCase):
         (root / "public").mkdir(parents=True)
         (root / "revision.txt").write_text("a" * 40 + "\n")
         doc = {"schema": pct.MARKET_SUMMARY_SCHEMA, "readOnly": True, "orders": 0, "rawBarsPublished": False,
-               "symbols": [], "fxReferenceSymbol": "EURUSD", "fxStatus": "MISSING", "fxStale": False,
+               "symbols": [{"symbolName": "SOLUSD"}], "fxReferenceSymbol": "EURUSD", "fxStatus": "MISSING", "fxStale": False,
                "fxRefAgeMs": None, "fxMaxAgeMs": pct.FX_MAX_AGE_MS, "eurUsdForConversion": None}
         (root / "public" / "public_market_summary.json").write_text(json.dumps(doc))
         lines = []
@@ -697,6 +697,32 @@ class ReservationsTest(unittest.TestCase):
             (root / "SHA256SUMS").write_text("\n".join(body) + "\n")
             self.assertEqual(self._guard(root), 1, name)
             self.assertEqual([p for p in root.rglob("*") if p.is_file()], [], name)
+
+    def test_m1_vacuous_market_summary_or_terms_never_pass_check_tree(self):  # M-1 #1308 (DIRECTOR)
+        root, lines = self._upload_tree("vacuous")
+        doc = json.loads((root / "public" / "public_market_summary.json").read_text())
+        doc["symbols"] = []
+        (root / "public" / "public_market_summary.json").write_text(json.dumps(doc))
+        pct.validate_market_summary(doc)  # schema-valid, but vacuous
+        lines = ["%s  ./%s" % (_sha((root / rel).read_bytes()), rel)
+                 for rel in ("public/public_market_summary.json", "revision.txt")]
+        (root / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(pct.check_tree(root, "public-upload", None), 1)
+        self.assertIn("MARKET_SUMMARY_VACUOUS", err.getvalue())
+        col_root = self.tmp / "vacuous-terms"
+        (col_root / "public").mkdir(parents=True)
+        terms = {k: v for k, v in pct.build_public_terms({"symbols": []}).items()}
+        pct.validate_public_terms(terms)  # m-2: empty rows, no claim -> schema-valid but vacuous
+        (col_root / "public" / "public_contract_terms.json").write_text(json.dumps(terms))
+        fh = self.tmp / "fh.txt"
+        pct.record_forbidden_values([ACCOUNT_ID], fh)
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(pct.check_tree(col_root, "collection", fh), 1)
+        self.assertIn("PUBLIC_TERMS_VACUOUS", err.getvalue())
+        self.assertFalse((col_root / "public" / "public_contract_terms.json").exists())
 
     def test_custody_provenance_step_has_no_secret(self):  # N-4
         wf = (ROOT / ".github" / "workflows" / "mxm-broker-readonly-collection.yml").read_text()
@@ -1066,6 +1092,42 @@ class Audit1306FixesTest(unittest.TestCase):
         self.assertEqual(self._ms_code(n4), "FX_REF_BAR_SIGMA_MISMATCH")
         ok, _ = self._doc(H, "n4ok")
         pct.validate_market_summary(ok)
+
+    # m-8 (AUDITOR #1308): the m-5 checks must not be skipped when the sibling field is missing or null (X01/X02)
+    def test_m8_missing_or_null_sibling_fields_rejected_X01_X02(self):
+        ok, _ = self._doc(H, "x01")
+        pct.validate_market_summary(ok)
+        self.assertEqual(self._ms_code({k: v for k, v in ok.items() if k != "refDateUtc"}), "FX_REF_DATE_UTC_MISMATCH")
+        self.assertEqual(self._ms_code(dict(ok, refDateUtc=None)), "FX_REF_DATE_UTC_MISMATCH")
+        for null in (False, True):
+            syms = [({k: v for k, v in r.items() if k != "sigma1h_24_lastBarOpenMs"} if not null
+                     else dict(r, sigma1h_24_lastBarOpenMs=None)) if r["symbolName"] == "EURUSD" else r
+                    for r in ok["symbols"]]
+            with self.subTest(null=null):
+                self.assertEqual(self._ms_code(dict(ok, symbols=syms)), "FX_REF_BAR_SIGMA_MISMATCH")
+
+    def test_m1_common_nonvacuity_helper(self):  # M-1 #1308
+        for bad in (0, -3, True, False, None, "2", 2.0):
+            with self.subTest(v=bad), self.assertRaises(pct.PublicTermsLeak):
+                pct.require_nonvacuous(bad, "VACUOUS")
+        self.assertEqual(pct.require_nonvacuous(3, "VACUOUS"), 3)
+
+    # m-6 (AUDITOR #1308, W8): a duplicate symbol is always a FAIL (FX row, summary row, terms row)
+    def test_m6_duplicate_fx_row_rejected_W8(self):
+        ok, _ = self._doc(H, "w8")
+        eur = next(r for r in ok["symbols"] if r["symbolName"] == "EURUSD")
+        shadow = dict(eur, refClose=9.99, refCloseBid=9.98, refCloseAsk=10.0)
+        self.assertEqual(self._ms_code(dict(ok, symbols=ok["symbols"] + [shadow])), "FX_DUPLICATE_ROW")
+        self.assertEqual(self._ms_code(dict(ok, symbols=[shadow] + ok["symbols"])), "FX_DUPLICATE_ROW")
+        other = dict(next(r for r in ok["symbols"] if r["symbolName"] != "EURUSD"))
+        self.assertEqual(self._ms_code(dict(ok, symbols=ok["symbols"] + [other])), "DUPLICATE_SYMBOL_ROW")
+
+    def test_m6_duplicate_symbol_in_public_terms_rejected(self):
+        good = self._good_terms(2)
+        pct.validate_public_terms(good, [ACCOUNT_ID])
+        s0, s1 = good["symbols"]
+        self.assertEqual(self._terms_code(dict(good, symbols=[s0, dict(s1, symbolName=s0["symbolName"])])), "DUPLICATE_SYMBOL")
+        self.assertEqual(self._terms_code(dict(good, symbols=[s0, dict(s1, symbolId=s0["symbolId"])])), "DUPLICATE_SYMBOL")
 
     def test_stale_with_fresh_age_rejected_A09(self):
         ok, rows = self._doc(H, "a09")

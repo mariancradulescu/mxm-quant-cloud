@@ -27,6 +27,10 @@ Safety (same protections as research.mxm_wave2_readonly_collect, whose primitive
   * resumable inside the run: a per-batch checkpoint; transient transport errors reconnect (bounded) and resume
     at the failed batch; broker errors bisect the batch down to one id; ids missing from a multi-id answer are
     re-asked singly; a single-id answer without the symbol = PROVIDER_NO_DETAILS (provider-verified);
+  * M-1 (DIRECTOR ask-qrouuf): complete only if roster non-empty, covering the 5339 inventory (exact count, or every
+    difference enumerated vs a committed reference id list), captured > 0 and captured == roster - enumerated
+    exclusions (PROVIDER_NO_DETAILS / CAPTURED_FIELDS_ABSENT, each with its code; no tolerance), tiers for EVERY
+    referenced leverageId; account-specific fields (leverage, class, isLive, isLimitedRisk, balance, id) SEALED only;
   * fail closed on partial capture: any FAILED_* symbol / leverage tier / account capture => complete=false,
     exit 1, the public terms file is NOT written (only a counts-only *_incomplete.json), sealed partial kept;
   * closed status enums only (the #1306 dynamicLeverageStatus pattern); raw server / exception text never
@@ -72,6 +76,22 @@ PUBLIC_INCOMPLETE_FILE = "public/public_full_universe_terms_incomplete.json"
 UNIVERSE_SCHEMA = "mxm.broker.public-symbol-universe-counts.v1"
 TERMS_SCHEMA = "mxm.broker.public-full-universe-terms.v1"
 INCOMPLETE_SCHEMA = "mxm.broker.public-full-universe-terms-incomplete.v1"
+PUBLIC_UNIVERSE_INCOMPLETE_FILE = "public/public_symbol_universe_counts_incomplete.json"
+UNIVERSE_INCOMPLETE_SCHEMA = "mxm.broker.public-symbol-universe-counts-incomplete.v1"
+# M-1 (#1308, DIRECTOR ask-qrouuf): the roster must cover the reference inventory (artifact 13375915680, 5339 symbols):
+# either exactly 5339, or every difference enumerated symbol by symbol against a committed reference id list.
+REFERENCE_ROSTER_FILE = Path(__file__).with_name("universe_reference_roster.json")
+REFERENCE_ROSTER_SCHEMA = "mxm.broker.universe-reference-roster.v1"
+ROSTER_BASIS = ("COUNT_EQUALS_INVENTORY", "REFERENCE_LIST", "UNEXPLAINED")
+RECON_ADDED, RECON_REMOVED = "ADDED_SINCE_REFERENCE", "REMOVED_SINCE_REFERENCE"
+INCOMPLETE_REASONS = ("ROSTER_EMPTY", "ROSTER_DRIFT_UNEXPLAINED", "NO_CAPTURED_SYMBOLS", "SYMBOL_CAPTURE_FAILED",
+                      "NO_LEVERAGE_IDS", "LEVERAGE_TIERS_MISSING", "ACCOUNT_CAPTURE_FAILED")
+# Account-specific (or ambiguous) keys: SEALED only, never in any clear public document.
+ACCOUNT_SEALED_KEYS = frozenset({
+    "account", "accountClassEvidence", "accountClassEvidenceBasis", "accountClassEvidenceStatus", "accountClassRule",
+    "accountLeveragePublished", "accountStatus", "accountType", "accountId", "accountID", "ctidTraderAccountId",
+    "isLive", "isLimitedRisk", "leverageInCents", "maxLeverage", "balance", "moneyDigits", "swapFree",
+    "depositAssetId", "traderLogin", "brokerName", "managerBonus", "ibBonus", "nonWithdrawableBonus"})
 
 OOS_DATED = "OOS_DATED_TERMS"
 DEV_DATED = "DEV_DATED_TERMS"
@@ -85,6 +105,8 @@ TERMS_LOCAL_CODES = ("MISSING_IN_RESPONSE", "DEADLINE", "RECONNECT_EXHAUSTED")
 TERMS_FAIL_CODES = frozenset(DYN_LEV_FAIL_CODES | set(TERMS_LOCAL_CODES))
 SYMBOL_STATUSES = frozenset({ST_CAPTURED, ST_FIELDS_ABSENT, ST_NO_DETAILS} | {"FAILED_" + c for c in TERMS_FAIL_CODES})
 ACCEPTED_SYMBOL_STATUSES = frozenset({ST_CAPTURED, ST_FIELDS_ABSENT, ST_NO_DETAILS})
+# M-1: captured == roster - enumerated exclusions; an exclusion is never captured and always carries its code.
+EXCLUSION_STATUSES = frozenset({ST_FIELDS_ABSENT, ST_NO_DETAILS})
 ACCOUNT_STATUSES = frozenset({"OK"} | {"FAILED_" + c for c in TERMS_FAIL_CODES})
 
 R0_REQUIRED_FIELDS = ("digits", "pipPosition", "minVolume", "stepVolume", "lotSize")
@@ -173,6 +195,85 @@ def account_class_evidence(account: dict) -> tuple:
 
 
 # --------------------------------------------------------------------------- broker access (read-only)
+_LOAD = object()
+
+
+def load_reference_roster(path=None):
+    """Committed public reference id list of the 5339-symbol inventory, or None when not (yet) committed."""
+    rp = Path(path) if path else REFERENCE_ROSTER_FILE
+    if not rp.is_file():
+        return None
+    d = json.loads(rp.read_text(encoding="utf-8"))
+    ids = d.get("symbolIds") if isinstance(d, dict) else None
+    if not isinstance(d, dict) or d.get("schema") != REFERENCE_ROSTER_SCHEMA or not isinstance(ids, list) \
+            or any(type(x) is not int or x <= 0 for x in ids) or len(set(ids)) != len(ids) \
+            or len(ids) != INVENTORY_REFERENCE_COUNT:
+        raise col.CollectionFailure("MXM_UNIVERSE_REFERENCE_ROSTER_INVALID")
+    return frozenset(ids)
+
+
+def roster_coverage(ids, reference=None) -> dict:
+    """M-1 roster coverage: exact inventory count, or the difference vs the reference list symbol by symbol."""
+    n = len(ids)
+    if reference is not None:
+        s = set(ids)
+        added = [{"symbolId": i, "code": RECON_ADDED} for i in sorted(s - set(reference))]
+        removed = [{"symbolId": i, "code": RECON_REMOVED} for i in sorted(set(reference) - s)]
+        basis = "REFERENCE_LIST"
+    else:
+        added, removed = [], []
+        basis = "COUNT_EQUALS_INVENTORY" if n == INVENTORY_REFERENCE_COUNT else "UNEXPLAINED"
+    explained = basis != "UNEXPLAINED" and n == INVENTORY_REFERENCE_COUNT + len(added) - len(removed)
+    return {"basis": basis, "explained": explained, "addedCount": len(added), "removedCount": len(removed),
+            "added": added, "removed": removed}
+
+
+def require_unique_roster(universe: list) -> None:
+    """m-6: a duplicate symbol (id or name) in the live roster is a FAIL (fatal, closed receipt)."""
+    ids = [u["symbolId"] for u in universe]
+    names = [u.get("symbolName") for u in universe if u.get("symbolName") is not None]
+    if len(set(ids)) != len(ids) or len(set(names)) != len(names):
+        raise col.CollectionFailure("MXM_UNIVERSE_DUPLICATE_SYMBOL")
+
+
+def discovery_reasons(universe: list, cov: dict) -> list:
+    r = []
+    if not universe:
+        r.append("ROSTER_EMPTY")
+    if not cov["explained"]:
+        r.append("ROSTER_DRIFT_UNEXPLAINED")
+    return r
+
+
+def terms_reasons(ids, statuses: dict, rows: dict, lev: dict, account: dict, cov: dict) -> list:
+    """M-1 (DIRECTOR): complete only if roster non-empty, covering the inventory, captured > 0 and
+    captured == roster - enumerated exclusions (no tolerance), tiers present for EVERY referenced leverageId."""
+    r = []
+    if not ids:
+        r.append("ROSTER_EMPTY")
+    if not cov["explained"]:
+        r.append("ROSTER_DRIFT_UNEXPLAINED")
+    captured = sum(1 for s in ids if statuses.get(s) == ST_CAPTURED)
+    excluded = sum(1 for s in ids if statuses.get(s) in EXCLUSION_STATUSES)
+    if captured == 0:
+        r.append("NO_CAPTURED_SYMBOLS")
+    if captured + excluded != len(ids):
+        r.append("SYMBOL_CAPTURE_FAILED")
+    referenced = {v["leverageId"] for v in rows.values() if v.get("leverageId") is not None}
+    if not referenced:
+        r.append("NO_LEVERAGE_IDS")
+    if any((lev.get(lid) or {}).get("status") != DYN_LEV_OK or not (lev.get(lid) or {}).get("tiers") for lid in referenced):
+        r.append("LEVERAGE_TIERS_MISSING")
+    if account.get("status") != "OK":
+        r.append("ACCOUNT_CAPTURE_FAILED")
+    return r
+
+
+def _recon_public(cov: dict) -> dict:
+    return {"basis": cov["basis"], "addedCount": cov["addedCount"], "removedCount": cov["removedCount"],
+            "added": list(cov["added"]), "removed": list(cov["removed"])}
+
+
 def symbol_to_dict(d) -> dict:
     names = d.DESCRIPTOR.fields_by_name
     row = {"symbolId": int(d.symbolId)}
@@ -417,7 +518,7 @@ def class_name(name, prefix: str, ident) -> str:
     return safe_name(name) or ("%s_%s" % (prefix, ident if type(ident) is int else "NONE"))
 
 
-def build_public_universe(universe: list, captured_ms: int) -> dict:
+def build_public_universe(universe: list, captured_ms: int, cov: dict) -> dict:
     by_class, by_cat = {}, {}
     for r in universe:
         if r.get("classified"):
@@ -438,12 +539,20 @@ def build_public_universe(universe: list, captured_ms: int) -> dict:
         "rosterCount": len(universe), "enabledCount": sum(1 for r in universe if r.get("enabled") is True),
         "inventoryReferenceCount": INVENTORY_REFERENCE_COUNT,
         "rosterDeltaVsInventory": len(universe) - INVENTORY_REFERENCE_COUNT,
+        "rosterReconciliation": {k: cov[k] for k in ("basis", "addedCount", "removedCount")},  # D0: counts only
         "unclassifiedCount": sum(1 for r in universe if not r.get("classified")),
         "assetClassCount": len(by_class), "categoryCount": len(by_cat),
         "countsByAssetClass": [{"assetClassName": k, "symbols": v[0], "enabled": v[1]} for k, v in sorted(by_class.items())],
         "countsByCategory": [{"assetClassName": k[0], "categoryName": k[1], "symbols": v[0], "enabled": v[1]}
                              for k, v in sorted(by_cat.items())],
     }
+
+
+def build_public_universe_incomplete(universe: list, captured_ms: int, cov: dict, reasons: list) -> dict:
+    return {"schema": UNIVERSE_INCOMPLETE_SCHEMA, "lane": LANE_DISCOVERY, "readOnly": True, "orders": 0,
+            "complete": False, "capturedAtUtc": col.iso(captured_ms), "rosterCount": len(universe),
+            "inventoryReferenceCount": INVENTORY_REFERENCE_COUNT, "rosterReconciliationBasis": cov["basis"],
+            "addedCount": cov["addedCount"], "removedCount": cov["removedCount"], "incompleteReasons": list(reasons)}
 
 
 def _units(v):
@@ -491,8 +600,8 @@ _ROW_WIRE_NUM = ("swapLong", "swapShort")
 _ROW_WIRE_BOOL = ("chargeSwapAtWeekends", "enableShortSelling")
 
 
-def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, account: dict, assets: dict,
-                       captured_ms: int) -> dict:
+def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, assets: dict,
+                       captured_ms: int, cov: dict) -> dict:
     pub_rows = [_public_row(u, rows.get(u["symbolId"]), statuses[u["symbolId"]], lev, assets) for u in universe]
     st_counts, lv_counts, ac_counts, ranking = {}, {}, {}, {}
     for r in pub_rows:
@@ -501,8 +610,7 @@ def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, ac
         ac_counts[r["assetClassName"]] = ac_counts.get(r["assetClassName"], 0) + 1
         if r["status"] in (ST_CAPTURED,) and r["enabled"] is True and r["symbolName"] and r["minVolumeUnits"]:
             ranking.setdefault(r["assetClassName"], []).append((Decimal(r["minVolumeUnits"]), r["symbolName"]))
-    acc_class, basis = account_class_evidence(account)
-    acc_ms = account.get("capturedAtMs")
+    excl = [{"symbolId": r["symbolId"], "code": r["status"]} for r in pub_rows if r["status"] in EXCLUSION_STATUSES]
     return {
         "schema": TERMS_SCHEMA, "lane": LANE_TERMS, "readOnly": True, "orders": 0, "complete": True,
         "capturedAtUtc": col.iso(captured_ms), "capturedAtMs": int(captured_ms),
@@ -510,6 +618,8 @@ def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, ac
         "evaluationWindowEndUtc": DEV_END_UTC,
         "rosterCount": len(universe), "inventoryReferenceCount": INVENTORY_REFERENCE_COUNT,
         "rosterDeltaVsInventory": len(universe) - INVENTORY_REFERENCE_COUNT,
+        "rosterReconciliation": _recon_public(cov),
+        "capturedCount": st_counts.get(ST_CAPTURED, 0), "exclusionCount": len(excl), "exclusions": excl,
         "symbolStatusCounts": dict(sorted(st_counts.items())),
         "dynamicLeverageStatusCounts": dict(sorted(lv_counts.items())),
         "dynamicLeverageComplete": all(v["status"] == DYN_LEV_OK for v in lev.values()),
@@ -518,12 +628,7 @@ def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, ac
                            "tiers": [{"volume": t["volumeWire"], "leverage": t["leverageWire"]} for t in (v["tiers"] or [])],
                            "capturedAtUtc": col.iso(v["capturedAtMs"]), "termsDating": terms_dating(v["capturedAtMs"])}
                           for lid, v in sorted(lev.items())],
-        "account": {"isLive": account.get("isLive") if type(account.get("isLive")) is bool else None,
-                    "isLimitedRisk": account.get("isLimitedRisk") if type(account.get("isLimitedRisk")) is bool else None,
-                    "accountClassEvidence": acc_class, "accountClassEvidenceBasis": basis,
-                    "accountClassEvidenceStatus": "NEDEMONSTRAT", "accountClassRule": ACCOUNT_CLASS_RULE,
-                    "accountLeveragePublished": False,
-                    "capturedAtUtc": col.iso(acc_ms), "termsDating": terms_dating(acc_ms)},
+        "accountSpecificFieldsPublished": False,  # account leverage/class/isLive/isLimitedRisk/balance/id: SEALED only
         "d31UnitFormula": D31_UNIT_FORMULA, "microContractRule": MICRO_RULE, "minLotUnitsClassRule": MIN_UNITS_RULE,
         "volumeUnits": VOLUME_UNITS, "dynamicLeverageTierSemantics": TIER_SEMANTICS,
         "oosDatedWitnessPublished": False,
@@ -533,8 +638,8 @@ def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, ac
     }
 
 
-def build_public_incomplete(universe: list, statuses: dict, lev: dict, account: dict, captured_ms: int,
-                            stats: dict, reconnects: int) -> dict:
+def build_public_incomplete(universe: list, statuses: dict, lev: dict, captured_ms: int,
+                            stats: dict, reconnects: int, cov: dict, reasons: list) -> dict:
     st, lv = {}, {}
     for u in universe:
         s = statuses.get(u["symbolId"], "FAILED_MISSING_IN_RESPONSE")
@@ -544,7 +649,9 @@ def build_public_incomplete(universe: list, statuses: dict, lev: dict, account: 
     return {"schema": INCOMPLETE_SCHEMA, "lane": LANE_TERMS, "readOnly": True, "orders": 0, "complete": False,
             "capturedAtUtc": col.iso(captured_ms), "termsDating": terms_dating(captured_ms),
             "rosterCount": len(universe), "symbolStatusCounts": dict(sorted(st.items())),
-            "leverageIdStatusCounts": dict(sorted(lv.items())), "accountStatus": account.get("status"),
+            "leverageIdStatusCounts": dict(sorted(lv.items())), "incompleteReasons": list(reasons),
+            "capturedCount": st.get(ST_CAPTURED, 0), "exclusionCount": sum(v for k, v in st.items() if k in EXCLUSION_STATUSES),
+            "rosterReconciliationBasis": cov["basis"], "addedCount": cov["addedCount"], "removedCount": cov["removedCount"],
             "batchesSent": stats.get("batchesSent", 0), "reconnects": int(reconnects)}
 
 
@@ -583,12 +690,24 @@ class M:
 
 _COUNT_ROW_C = {"assetClassName": NAME_, "symbols": INT_, "enabled": INT_}
 _COUNT_ROW_CAT = {"assetClassName": NAME_, "categoryName": NAME_, "symbols": INT_, "enabled": INT_}
+_RECON_ITEM = {"symbolId": INT_, "code": E((RECON_ADDED, RECON_REMOVED))}
+RECON_SPEC = {"basis": E(ROSTER_BASIS), "addedCount": INT_, "removedCount": INT_,
+              "added": L(_RECON_ITEM, 20000), "removed": L(_RECON_ITEM, 20000)}
+RECON_COUNTS_SPEC = {"basis": E(ROSTER_BASIS), "addedCount": INT_, "removedCount": INT_}
+_REASONS_SPEC = L(E(INCOMPLETE_REASONS), len(INCOMPLETE_REASONS))
 UNIVERSE_SPEC = {
     "schema": C(UNIVERSE_SCHEMA), "lane": C(LANE_DISCOVERY), "readOnly": C(True), "orders": C(0), "complete": C(True),
     "capturedAtUtc": ISO_, "capturedAtMs": INT_, "rosterCount": INT_, "enabledCount": INT_,
     "inventoryReferenceCount": C(INVENTORY_REFERENCE_COUNT), "rosterDeltaVsInventory": INT_,
+    "rosterReconciliation": RECON_COUNTS_SPEC,
     "unclassifiedCount": INT_, "assetClassCount": INT_, "categoryCount": INT_,
     "countsByAssetClass": L(_COUNT_ROW_C, 1000), "countsByCategory": L(_COUNT_ROW_CAT, 5000),
+}
+UNIVERSE_INCOMPLETE_SPEC = {
+    "schema": C(UNIVERSE_INCOMPLETE_SCHEMA), "lane": C(LANE_DISCOVERY), "readOnly": C(True), "orders": C(0),
+    "complete": C(False), "capturedAtUtc": ISO_, "rosterCount": INT_,
+    "inventoryReferenceCount": C(INVENTORY_REFERENCE_COUNT), "rosterReconciliationBasis": E(ROSTER_BASIS),
+    "addedCount": INT_, "removedCount": INT_, "incompleteReasons": _REASONS_SPEC,
 }
 ROW_SPEC = {"symbolId": INT_, "symbolName": Opt(NAME_), "nameWithheld": BOOL_, "enabled": Opt(BOOL_),
             "assetClassName": NAME_, "categoryName": NAME_, "baseAsset": Opt(NAME_), "quoteAsset": Opt(NAME_),
@@ -606,16 +725,15 @@ TERMS_SPEC = {
     "capturedAtUtc": ISO_, "capturedAtMs": INT_, "termsDating": E((OOS_DATED, DEV_DATED)),
     "termsDatingRule": C(TERMS_DATING_RULE), "evaluationWindowEndUtc": C(DEV_END_UTC),
     "rosterCount": INT_, "inventoryReferenceCount": C(INVENTORY_REFERENCE_COUNT), "rosterDeltaVsInventory": INT_,
+    "rosterReconciliation": RECON_SPEC, "capturedCount": INT_, "exclusionCount": INT_,
+    "exclusions": L({"symbolId": INT_, "code": E(EXCLUSION_STATUSES)}, 20000),
     "symbolStatusCounts": M(SYMBOL_STATUSES, INT_), "dynamicLeverageStatusCounts": M(DYN_LEV_STATUSES, INT_),
     "dynamicLeverageComplete": BOOL_,
     "assetClassCounts": L({"assetClassName": NAME_, "symbols": INT_}, 1000),
     "leverageTiers": L({"leverageId": INT_, "status": E(DYN_LEV_STATUSES),
                         "tiers": L({"volume": INT_, "leverage": INT_}, 200), "capturedAtUtc": ISO_,
                         "termsDating": E((OOS_DATED, DEV_DATED))}, 20000),
-    "account": {"isLive": Opt(BOOL_), "isLimitedRisk": Opt(BOOL_), "accountClassEvidence": E(ACCOUNT_CLASS_VALUES),
-                "accountClassEvidenceBasis": E(ACCOUNT_CLASS_BASIS), "accountClassEvidenceStatus": C("NEDEMONSTRAT"),
-                "accountClassRule": C(ACCOUNT_CLASS_RULE), "accountLeveragePublished": C(False),
-                "capturedAtUtc": ISO_, "termsDating": E((OOS_DATED, DEV_DATED))},
+    "accountSpecificFieldsPublished": C(False),
     "d31UnitFormula": C(D31_UNIT_FORMULA), "microContractRule": C(MICRO_RULE), "minLotUnitsClassRule": C(MIN_UNITS_RULE),
     "volumeUnits": C(VOLUME_UNITS), "dynamicLeverageTierSemantics": C(TIER_SEMANTICS),
     "oosDatedWitnessPublished": C(False),
@@ -626,9 +744,13 @@ INCOMPLETE_SPEC = {
     "schema": C(INCOMPLETE_SCHEMA), "lane": C(LANE_TERMS), "readOnly": C(True), "orders": C(0), "complete": C(False),
     "capturedAtUtc": ISO_, "termsDating": E((OOS_DATED, DEV_DATED)), "rosterCount": INT_,
     "symbolStatusCounts": M(SYMBOL_STATUSES, INT_), "leverageIdStatusCounts": M(DYN_LEV_STATUSES, INT_),
-    "accountStatus": Opt(E(ACCOUNT_STATUSES)), "batchesSent": INT_, "reconnects": INT_,
+    "incompleteReasons": _REASONS_SPEC, "capturedCount": INT_, "exclusionCount": INT_,
+    "rosterReconciliationBasis": E(ROSTER_BASIS), "addedCount": INT_, "removedCount": INT_,
+    "batchesSent": INT_, "reconnects": INT_,
 }
-SPECS = {PUBLIC_UNIVERSE_FILE: UNIVERSE_SPEC, PUBLIC_TERMS_FILE: TERMS_SPEC, PUBLIC_INCOMPLETE_FILE: INCOMPLETE_SPEC}
+SPECS = {PUBLIC_UNIVERSE_FILE: UNIVERSE_SPEC, PUBLIC_TERMS_FILE: TERMS_SPEC, PUBLIC_INCOMPLETE_FILE: INCOMPLETE_SPEC,
+         PUBLIC_UNIVERSE_INCOMPLETE_FILE: UNIVERSE_INCOMPLETE_SPEC}
+INCOMPLETE_FILES = (PUBLIC_INCOMPLETE_FILE, PUBLIC_UNIVERSE_INCOMPLETE_FILE)
 
 
 def _check(spec, v, path: str, forbidden_ints, forbidden_strs):
@@ -698,14 +820,81 @@ def validate_public(rel: str, doc, forbidden_values=()) -> None:
     if spec is None:
         _fail("PUBLIC_FILE_NOT_ALLOWLISTED")
     fv = {str(x).strip() for x in forbidden_values if str(x).strip()}
+    _refuse_account_keys(doc)
     _check(spec, doc, "$", fv, fv)
     if rel == PUBLIC_TERMS_FILE:
         _check_terms_consistency(doc)
+    elif rel == PUBLIC_UNIVERSE_FILE:
+        _check_universe_consistency(doc)
+    else:  # counts-only failure path: an incomplete document always names why
+        _nonvacuous(len(doc["incompleteReasons"]), "INCOMPLETE_WITHOUT_REASON")
+
+
+def _nonvacuous(n, code: str) -> int:
+    from research.mxm_public_contract_terms import PublicTermsLeak, require_nonvacuous
+    try:
+        return require_nonvacuous(n, code)
+    except PublicTermsLeak as exc:
+        raise UniverseLeak(str(exc)) from None
+
+
+def _unique(rows, code: str = "DUPLICATE_SYMBOL") -> None:
+    from research.mxm_public_contract_terms import PublicTermsLeak, require_unique_symbols
+    try:
+        require_unique_symbols(rows, code)
+    except PublicTermsLeak as exc:
+        raise UniverseLeak(str(exc)) from None
+
+
+def _refuse_account_keys(v) -> None:
+    """Public surface (DIRECTOR): account-specific or ambiguous fields are SEALED, never clear."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k in ACCOUNT_SEALED_KEYS:
+                _fail("ACCOUNT_FIELD_IN_PUBLIC")
+            _refuse_account_keys(x)
+    elif isinstance(v, list):
+        for x in v:
+            _refuse_account_keys(x)
+
+
+def _check_recon(rec: dict, n: int, roster_ids=None) -> None:
+    if rec["basis"] == "UNEXPLAINED":
+        _fail("ROSTER_DRIFT_UNEXPLAINED")
+    if "added" not in rec:  # D0 counts-only form (the symbol-by-symbol lists are sealed)
+        if (rec["basis"] == "COUNT_EQUALS_INVENTORY" and (rec["addedCount"] or rec["removedCount"])) \
+                or n != INVENTORY_REFERENCE_COUNT + rec["addedCount"] - rec["removedCount"]:
+            _fail("ROSTER_NOT_COVERING_INVENTORY")
+        return
+    added, removed = rec["added"], rec["removed"]
+    if rec["addedCount"] != len(added) or rec["removedCount"] != len(removed) \
+            or any(x["code"] != RECON_ADDED for x in added) or any(x["code"] != RECON_REMOVED for x in removed):
+        _fail("RECONCILIATION_MISMATCH")
+    ai, ri = [x["symbolId"] for x in added], [x["symbolId"] for x in removed]
+    if len(set(ai)) != len(ai) or len(set(ri)) != len(ri) or set(ai) & set(ri):
+        _fail("RECONCILIATION_MISMATCH")
+    if rec["basis"] == "COUNT_EQUALS_INVENTORY" and (ai or ri):
+        _fail("RECONCILIATION_MISMATCH")
+    if n != INVENTORY_REFERENCE_COUNT + len(ai) - len(ri):
+        _fail("ROSTER_NOT_COVERING_INVENTORY")
+    if roster_ids is not None and (not set(ai) <= roster_ids or set(ri) & roster_ids):
+        _fail("RECONCILIATION_MISMATCH")
+
+
+def _check_universe_consistency(doc) -> None:
+    n = _nonvacuous(doc["rosterCount"], "ROSTER_EMPTY")
+    if sum(r["symbols"] for r in doc["countsByAssetClass"]) != n or sum(r["symbols"] for r in doc["countsByCategory"]) != n:
+        _fail("UNIVERSE_COUNTS_MISMATCH")
+    if doc["rosterDeltaVsInventory"] != n - INVENTORY_REFERENCE_COUNT:
+        _fail("ROSTER_DELTA_MISMATCH")
+    _check_recon(doc["rosterReconciliation"], n)
 
 
 def _check_terms_consistency(doc) -> None:
     rows = doc["symbols"]
-    if doc["rosterCount"] != len(rows) or len({r["symbolId"] for r in rows}) != len(rows):
+    _nonvacuous(len(rows), "ROSTER_EMPTY")
+    _unique(rows)  # m-6
+    if doc["rosterCount"] != len(rows):
         _fail("ROSTER_COUNT_MISMATCH")
     if doc["rosterDeltaVsInventory"] != len(rows) - INVENTORY_REFERENCE_COUNT:
         _fail("ROSTER_DELTA_MISMATCH")
@@ -728,27 +917,50 @@ def _check_terms_consistency(doc) -> None:
         _fail("TERMS_DATING_INCONSISTENT")
     if not doc["dynamicLeverageComplete"] or any(t["status"] != DYN_LEV_OK or not t["tiers"] for t in doc["leverageTiers"]):
         _fail("PUBLIC_TERMS_WITH_FAILED_LEVERAGE")
+    # M-1 (DIRECTOR): captured > 0 and captured == roster - enumerated exclusions (each with its code), no tolerance.
+    captured = [r for r in rows if r["status"] == ST_CAPTURED]
+    excl = sorted((r["symbolId"], r["status"]) for r in rows if r["status"] in EXCLUSION_STATUSES)
+    _nonvacuous(doc["capturedCount"], "NO_CAPTURED_SYMBOLS")
+    if doc["capturedCount"] != len(captured) or doc["exclusionCount"] != len(doc["exclusions"]) \
+            or sorted((x["symbolId"], x["code"]) for x in doc["exclusions"]) != excl:
+        _fail("EXCLUSIONS_NOT_ENUMERATED")
+    if len(captured) + len(excl) != len(rows):
+        _fail("CAPTURED_NOT_ROSTER_MINUS_EXCLUSIONS")
+    # tiers present for EVERY referenced leverageId (and none unreferenced / duplicated)
+    tiers = [t["leverageId"] for t in doc["leverageTiers"]]
+    referenced = {r["leverageId"] for r in rows if r["leverageId"] is not None}
+    _nonvacuous(len(referenced), "NO_LEVERAGE_IDS")
+    if len(set(tiers)) != len(tiers) or set(tiers) != referenced:
+        _fail("LEVERAGE_TIERS_MISSING")
+    _check_recon(doc["rosterReconciliation"], len(rows), {r["symbolId"] for r in rows})
 
 
 # --------------------------------------------------------------------------- lane runners
-def run_discovery(b, plain: Path, wall_ms=None) -> tuple:
+def run_discovery(b, plain: Path, wall_ms=None, reference=_LOAD) -> tuple:
     wall_ms = wall_ms or (lambda: int(time.time() * 1000))
     light = b.light_symbols()
     cats = b.symbol_categories()
     classes = b.asset_classes()
     universe = classify_universe(light, cats, classes)
+    require_unique_roster(universe)
+    cov = roster_coverage([x["symbolId"] for x in universe], load_reference_roster() if reference is _LOAD else reference)
+    reasons = discovery_reasons(universe, cov)
     now = int(wall_ms())
     col.write_json(plain / "symbol_universe.json", {
-        "schema": "mxm.broker.symbol-universe.sealed.v1", "lane": LANE_DISCOVERY, "capturedAtUtc": col.iso(now),
+        "schema": "mxm.broker.symbol-universe.sealed.v1", "lane": LANE_DISCOVERY, "complete": not reasons,
+        "incompleteReasons": reasons, "rosterReconciliation": cov, "capturedAtUtc": col.iso(now),
         "capturedAtMs": now, "termsDating": terms_dating(now), "symbols": universe, "categories": cats,
         "assetClasses": classes, "readOnly": True, "orders": 0})
-    doc = build_public_universe(universe, now)
-    return doc, {"lane": LANE_DISCOVERY, "complete": True, "rosterCount": len(universe),
-                 "unclassifiedCount": doc["unclassifiedCount"]}
+    summary = {"lane": LANE_DISCOVERY, "complete": not reasons, "rosterCount": len(universe),
+               "unclassifiedCount": sum(1 for x in universe if not x.get("classified")),
+               "rosterReconciliationBasis": cov["basis"], "incompleteReasons": ",".join(reasons) or None}
+    if reasons:
+        return build_public_universe_incomplete(universe, now, cov, reasons), summary
+    return build_public_universe(universe, now, cov), summary
 
 
 def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: float = DEADLINE_S_DEFAULT,
-                   max_reconnects: int = MAX_RECONNECTS, clock=time.monotonic, wall_ms=None) -> tuple:
+                   max_reconnects: int = MAX_RECONNECTS, clock=time.monotonic, wall_ms=None, reference=_LOAD) -> tuple:
     wall_ms = wall_ms or (lambda: int(time.time() * 1000))
     sess = _Session(b, max_reconnects, clock() + deadline_s if deadline_s else None, clock)
     started = int(wall_ms())
@@ -756,8 +968,8 @@ def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: 
     universe = classify_universe(light, b.symbol_categories(), b.asset_classes())
     assets = b.assets()
     ids = [u["symbolId"] for u in universe]
-    if len(set(ids)) != len(ids):
-        raise col.CollectionFailure("MXM_UNIVERSE_DUPLICATE_SYMBOL_ID")
+    require_unique_roster(universe)
+    cov = roster_coverage(ids, load_reference_roster() if reference is _LOAD else reference)
     rows, statuses, stats = capture_symbol_details(sess, ids, wall_ms)
     lev = {}
     for lid in sorted({r["leverageId"] for r in rows.values() if r.get("leverageId") is not None}):
@@ -776,27 +988,30 @@ def run_full_terms(b, plain: Path, *, capture_margin: bool = False, deadline_s: 
                     margin_status[sid] = "OK" if em else "FAILED_EMPTY"
                 except Exception:
                     margin_status[sid] = "FAILED_UNKNOWN"
-    sym_ok = all(statuses[s] in ACCEPTED_SYMBOL_STATUSES for s in ids)
-    lev_ok = all(v["status"] == DYN_LEV_OK for v in lev.values())
-    acc_ok = account.get("status") == "OK"
-    complete = sym_ok and lev_ok and acc_ok
+    reasons = terms_reasons(ids, statuses, rows, lev, account, cov)
+    complete = not reasons
+    acc_class, acc_basis = account_class_evidence(account)
     col.write_json(plain / "full_universe_terms.json", {
         "schema": "mxm.broker.full-universe-terms.sealed.v1", "lane": LANE_TERMS, "complete": complete,
         "capturedAtUtc": col.iso(started), "capturedAtMs": started, "termsDating": terms_dating(started),
         "termsDatingRule": TERMS_DATING_RULE, "symbols": universe,
         "terms": {str(k): v for k, v in sorted(rows.items())}, "symbolStatus": {str(k): v for k, v in statuses.items()},
+        "incompleteReasons": reasons, "rosterReconciliation": cov,
+        "accountClassEvidence": {"value": acc_class, "basis": acc_basis, "status": "NEDEMONSTRAT", "rule": ACCOUNT_CLASS_RULE},
         "leverage": {str(k): v for k, v in sorted(lev.items())}, "account": account, "assets": {str(k): v for k, v in assets.items()},
         "expectedMarginCaptured": bool(capture_margin), "expectedMarginStatus": {str(k): v for k, v in margin_status.items()},
         "captureStats": stats, "reconnects": sess.reconnects, "readOnly": True, "orders": 0})
     summary = {"lane": LANE_TERMS, "complete": complete, "rosterCount": len(universe),
-               "symbolsAccepted": sum(1 for s in ids if statuses[s] in ACCEPTED_SYMBOL_STATUSES),
+               "capturedCount": sum(1 for s in ids if statuses.get(s) == ST_CAPTURED),
+               "exclusionCount": sum(1 for s in ids if statuses.get(s) in EXCLUSION_STATUSES),
                "distinctLeverageIds": len(lev), "leverageOk": sum(1 for v in lev.values() if v["status"] == DYN_LEV_OK),
-               "accountStatus": account.get("status"), "batchesSent": stats["batchesSent"],
-               "reconnects": sess.reconnects, "expectedMarginCaptured": bool(capture_margin)}
+               "batchesSent": stats["batchesSent"], "reconnects": sess.reconnects,
+               "expectedMarginCaptured": bool(capture_margin), "rosterReconciliationBasis": cov["basis"],
+               "incompleteReasons": ",".join(reasons) or None}
     if complete:
-        doc = build_public_terms(universe, rows, statuses, lev, account, assets, started)
+        doc = build_public_terms(universe, rows, statuses, lev, assets, started, cov)
         return doc, summary
-    return build_public_incomplete(universe, statuses, lev, account, started, stats, sess.reconnects), summary
+    return build_public_incomplete(universe, statuses, lev, started, stats, sess.reconnects, cov, reasons), summary
 
 
 # --------------------------------------------------------------------------- whole-tree guard
@@ -804,12 +1019,14 @@ _TREE_ALLOW = tuple(re.compile(x) for x in (
     r"revision\.txt", r"SHA256SUMS", r"manifest\.json", r"collection-failed\.json",
     r"sealed/[A-Za-z0-9][A-Za-z0-9._+-]{0,200}\.sealed",
     r"public/public_symbol_universe_counts\.json", r"public/public_full_universe_terms\.json",
-    r"public/public_full_universe_terms_incomplete\.json"))
+    r"public/public_full_universe_terms_incomplete\.json", r"public/public_symbol_universe_counts_incomplete\.json"))
+_LANE_PUBLIC = {LANE_DISCOVERY: (PUBLIC_UNIVERSE_FILE, PUBLIC_UNIVERSE_INCOMPLETE_FILE),
+                LANE_TERMS: (PUBLIC_TERMS_FILE, PUBLIC_INCOMPLETE_FILE)}
 _MANIFEST_KEYS = {"sealed", "runId", "lane", "complete", "files", "summary"}
 _FILE_META_KEYS = {"plainSha256", "plainBytes", "sealed", "sealedSha256"}
-_SUMMARY_KEYS = {"lane", "complete", "rosterCount", "unclassifiedCount", "symbolsAccepted", "distinctLeverageIds",
-                 "leverageOk", "accountStatus", "batchesSent", "reconnects", "expectedMarginCaptured", "publicFile",
-                 "publicSha256"}
+_SUMMARY_KEYS = {"lane", "complete", "rosterCount", "unclassifiedCount", "capturedCount", "exclusionCount",
+                 "distinctLeverageIds", "leverageOk", "batchesSent", "reconnects", "expectedMarginCaptured",
+                 "rosterReconciliationBasis", "incompleteReasons", "publicFile", "publicSha256"}
 _FAILED_KEYS = {"status", "code", "plaintextWiped", "readOnly", "orders", "lane"}
 _PUBLIC_CODE = re.compile(r"^[A-Za-z0-9_:,./\-]{1,160}$")
 
@@ -837,7 +1054,7 @@ def check_tree(root: Path, forbidden_hashes=None) -> int:
     from research.mxm_public_contract_terms import (PublicTermsLeak, _check_sealed_file, _load_forbidden_hashes,
                                                     _scan_forbidden_hashes)
     root = Path(root)
-    files, stray = [], []
+    files, stray, manifest, receipt, public = [], [], None, None, {}
     try:
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
             for n in list(dirnames) + list(filenames):
@@ -859,16 +1076,19 @@ def check_tree(root: Path, forbidden_hashes=None) -> int:
                 d = json.loads(p.read_text(encoding="utf-8"))
                 validate_public(rel, d)
                 _scan_forbidden_hashes(d, hashes)
+                public[rel] = p
             elif rel.startswith("sealed/"):
                 _check_sealed_file(p, True)
             elif rel == "manifest.json":
                 d = json.loads(p.read_text(encoding="utf-8"))
                 _validate_manifest(d)
                 _scan_forbidden_hashes(d, hashes)
+                manifest = d
             elif rel == "collection-failed.json":
                 d = json.loads(p.read_text(encoding="utf-8"))
                 if not isinstance(d, dict) or set(d) != _FAILED_KEYS or not _PUBLIC_CODE.fullmatch(str(d["code"])):
                     _fail("FAILED_RECEIPT_SCHEMA")
+                receipt = d
             elif rel == "revision.txt":
                 if not re.fullmatch(r"[0-9a-f]{40}\n?", p.read_text(encoding="ascii")):
                     _fail("REVISION_MALFORMED")
@@ -878,8 +1098,21 @@ def check_tree(root: Path, forbidden_hashes=None) -> int:
                     if not mm or ".." in mm.group(2).split("/") or not (root / mm.group(2)).is_file() \
                             or col.sha256_file(root / mm.group(2)) != mm.group(1):
                         _fail("SHA256SUMS_MISMATCH")
+        # m-7: exactly one terminal record; the manifest must name the one public file its lane/complete flag allows.
+        if (manifest is None) == (receipt is None):
+            _fail("MANIFEST_RECEIPT_AMBIGUOUS")
+        if receipt is not None and public:
+            _fail("PUBLIC_WITH_FAILURE_RECEIPT")
+        if manifest is not None:
+            want = _LANE_PUBLIC[manifest["lane"]][0 if manifest["complete"] else 1]
+            sm = manifest["summary"]
+            if set(public) != {want} or sm.get("publicFile") != want or sm.get("complete") is not manifest["complete"] \
+                    or sm.get("lane") != manifest["lane"] or sm.get("publicSha256") != col.sha256_file(public[want]):
+                _fail("MANIFEST_PUBLIC_MISMATCH")
     except Exception as exc:
-        doomed = [p for p in files if p.relative_to(root).as_posix().startswith("public/")] + stray
+        # m-7: an invalid tree publishes nothing clear: public files, manifest and receipt are all removed.
+        doomed = [p for p in files if p.relative_to(root).as_posix().startswith("public/")
+                  or p.relative_to(root).as_posix() in ("manifest.json", "collection-failed.json")] + stray
         for p in doomed:
             try:
                 p.unlink(missing_ok=True)
@@ -927,7 +1160,7 @@ def collect(args, *, broker_factory=None, seal_fn=None, clock=time.monotonic, wa
             forbidden = list(getattr(b, "forbidden_public_values", lambda: [])())
             if lane == LANE_DISCOVERY:
                 doc, summary = run_discovery(b, plain, wall_ms)
-                rel = PUBLIC_UNIVERSE_FILE
+                rel = PUBLIC_UNIVERSE_FILE if summary["complete"] else PUBLIC_UNIVERSE_INCOMPLETE_FILE
             else:
                 doc, summary = run_full_terms(b, plain, capture_margin=bool(args.capture_expected_margin),
                                               deadline_s=args.deadline_s, clock=clock, wall_ms=wall_ms)
