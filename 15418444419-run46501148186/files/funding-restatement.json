@@ -1,0 +1,153 @@
+{
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "Windows": 8,
+  "ConditionallyResolved": 0,
+  "Rows": [
+    {
+      "Study": "MONETARY_FULL_ESTATE_COMPETITION_1",
+      "Stress": 0,
+      "Id": "RECOVERED_DISTRIBUTION",
+      "OriginalReportSha256": "f34a8958b49e4a6b0ccc7fcba31a16fe7368b649092852651467e83eb5be427f",
+      "Windows": [
+        {
+          "Symbol": "HK50",
+          "PositionId": "UCP1/EUR_GENERAL_SELECT/HK50/RECOVERED_HRC21/1795536315000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_FULL_ESTATE_COMPETITION_1",
+      "Stress": 1,
+      "Id": "RECOVERED_DISTRIBUTION",
+      "OriginalReportSha256": "3abc4abe4001254bb9f35fe74fdf7a6aa40da0fa5f890d1a71ff12f5d6501b42",
+      "Windows": [
+        {
+          "Symbol": "HK50",
+          "PositionId": "UCP1/EUR_GENERAL_SELECT/HK50/RECOVERED_SQP_RUN/1795535415000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_PAV1_NORMALIZED_TRANSITION_1",
+      "Stress": 0,
+      "Id": "PAV1_NORM_CLOCK_61",
+      "OriginalReportSha256": "609848eaf85b2585edadb11118482206d5bbeac665d8af88b8db08c7a6553bda",
+      "Windows": [
+        {
+          "Symbol": "USDX-F",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/USDX-F/PAV1_LOCAL_TRANSITION/1795530315000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_PAV1_NORMALIZED_TRANSITION_1",
+      "Stress": 0,
+      "Id": "PAV1_NORM_ALLOCATE_61",
+      "OriginalReportSha256": "609848eaf85b2585edadb11118482206d5bbeac665d8af88b8db08c7a6553bda",
+      "Windows": [
+        {
+          "Symbol": "USDX-F",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/USDX-F/PAV1_LOCAL_TRANSITION/1795530315000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_PAV1_NORMALIZED_TRANSITION_1",
+      "Stress": 0.5,
+      "Id": "PAV1_NORM_CLOCK_61",
+      "OriginalReportSha256": "6b370ed7e8eb4cb3c78056b4d49923847f5eb792449a029e4b9c3c5ab610d457",
+      "Windows": [
+        {
+          "Symbol": "USDX-F",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/USDX-F/PAV1_LOCAL_TRANSITION/1795520115000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_PAV1_NORMALIZED_TRANSITION_1",
+      "Stress": 0.5,
+      "Id": "PAV1_NORM_ALLOCATE_61",
+      "OriginalReportSha256": "6b370ed7e8eb4cb3c78056b4d49923847f5eb792449a029e4b9c3c5ab610d457",
+      "Windows": [
+        {
+          "Symbol": "HK50",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/HK50/PAV1_LOCAL_TRANSITION/1795539915000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        },
+        {
+          "Symbol": "USDX-F",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/USDX-F/PAV1_LOCAL_TRANSITION/1795518615000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    },
+    {
+      "Study": "MONETARY_PAV1_NORMALIZED_TRANSITION_1",
+      "Stress": 1,
+      "Id": "PAV1_NORM_ALLOCATE_61",
+      "OriginalReportSha256": "49a21306116425a85692153810a68f093842e639d1ed31d667f783dbfe45f093",
+      "Windows": [
+        {
+          "Symbol": "HK50",
+          "PositionId": "UCP1/EUR_GENERAL_PROBE/HK50/PAV1_LOCAL_TRANSITION/1795539915000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    }
+  ],
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginalPoliciesReplayed": 0,
+  "HistoricalTariffCertified": false,
+  "IndependentConfirmationCertified": false
+}

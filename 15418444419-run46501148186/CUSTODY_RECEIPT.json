@@ -1,0 +1,35 @@
+{
+  "artifact_id": 15418444419,
+  "name": "estate-unfinished-windows-public",
+  "digest": "sha256:6a680c1a6040e70f64df8ec9a901b3a9cc589aefac315174de2903a111a6fefe",
+  "size_in_bytes": 485167,
+  "workflow_run_id": 46501148186,
+  "workflow_path": ".github/workflows/owner-estate-unfinished-windows.yml",
+  "head_sha": "ab3e761c58c3311735b5ee7fbdd504f3ce027fb9",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T19:59:10Z",
+  "downloaded_at": "2026-12-31T13:34:16Z",
+  "files": [
+    {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "path": "coverage.json"
+    },
+    {
+      "sha256": "301c7a1efe4e1b4893b7ebb5593fd09d06a8db40b02c3dfdbcdd43ba7719e6d6",
+      "path": "funding-after.json"
+    },
+    {
+      "sha256": "2c5015fb5c2ce4b04fc247a02f92f376c073dbc95406c959f97bea0c3f1b9557",
+      "path": "funding-restatement.json"
+    },
+    {
+      "sha256": "b279a56546d800de4b3397095ad7c22b936a420b2c5e7e803c59b142d97d2e19",
+      "path": "native-after.json"
+    },
+    {
+      "sha256": "71fdd7c7ca721c87863c3253e4eea38c4269f8938e3df6fd79b869ead80b26b5",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

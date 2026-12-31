@@ -1,0 +1,39 @@
+{
+  "artifact_id": 15376198150,
+  "name": "estate-residual-recovery-public",
+  "digest": "sha256:631e89be7ae03cd5dd80ab4f0069ae9bc992209d9a9a2199a35a1102a6a4a910",
+  "size_in_bytes": 510278,
+  "workflow_run_id": 46407528642,
+  "workflow_path": ".github/workflows/owner-estate-residual-recovery.yml",
+  "head_sha": "f4bf8ba250a8e5333b70d220e01cc908223bc793",
+  "head_branch": "main",
+  "expires_at": "2027-02-28T11:14:57Z",
+  "downloaded_at": "2026-12-31T13:34:14Z",
+  "files": [
+    {
+      "sha256": "edef51e0f1f2d1f4973ba0164bacdad167911f726673413d95edba0da0e0063f",
+      "path": "coverage.json"
+    },
+    {
+      "sha256": "301c7a1efe4e1b4893b7ebb5593fd09d06a8db40b02c3dfdbcdd43ba7719e6d6",
+      "path": "funding-after.json"
+    },
+    {
+      "sha256": "2c5015fb5c2ce4b04fc247a02f92f376c073dbc95406c959f97bea0c3f1b9557",
+      "path": "funding-restatement.json"
+    },
+    {
+      "sha256": "b279a56546d800de4b3397095ad7c22b936a420b2c5e7e803c59b142d97d2e19",
+      "path": "native-after.json"
+    },
+    {
+      "sha256": "5069250d33321f028aae7b63a35f3a96ee3de7ea5053c80f213af3258e243e0e",
+      "path": "registry-receipt.json"
+    },
+    {
+      "sha256": "e65583dc7c7edf43968756ec41bbcb19e11787802fb8797b73f1e5e3ddeffdf9",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}
