@@ -351,6 +351,8 @@ DST_DAYS = [
     ("2025-03-28", "EU_SPRING_BEFORE", 21), ("2025-03-31", "EU_SPRING_AFTER", 21),
     ("2025-10-24", "EU_FALL_BEFORE", 21), ("2025-10-27", "EU_FALL_AFTER", 21),
     ("2025-10-31", "US_FALL_BEFORE", 21), ("2025-11-03", "US_FALL_AFTER", 22),
+    # coverage extension past the generation date (projection under the generating tzdata): US DST starts 2027-03-14
+    ("2027-03-12", "US_SPRING_BEFORE", 22), ("2027-03-15", "US_SPRING_AFTER", 21),
 ]
 HOUR_MS = 3600000
 

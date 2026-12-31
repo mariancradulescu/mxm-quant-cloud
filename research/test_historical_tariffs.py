@@ -438,6 +438,50 @@ GEN_MUTANTS = [
 ]
 
 
+from research.terms import build_rollover_instants as G  # noqa: E402
+
+DAY = 86400000
+ROLL_FROM, ROLL_TO = 1483228800000, 1924984800000
+ROLL_COUNT = "5113"
+ROLL_SHA = "b8e1b51270e6af2692e8109da95b62b421f7e56b3f4d17d471d49c9d136fc3ac"
+GUARD_MUTANTS = [
+    ("guard_removed_from_check", "        level, left = coverage_guard(guard_now_ms())", "        level, left = 'OK', 9999"),
+    ("guard_always_ok", '        return "FAIL", left_ms // DAY_MS', '        return "OK", left_ms // DAY_MS'),
+    ("guard_fail_threshold_changed", "GUARD_FAIL_DAYS = 90", "GUARD_FAIL_DAYS = 60"),
+    ("guard_warn_threshold_changed", "GUARD_WARN_DAYS = 365", "GUARD_WARN_DAYS = 180"),
+    ("guard_fail_lt_to_le", "if left_ms < GUARD_FAIL_DAYS * DAY_MS:", "if left_ms <= GUARD_FAIL_DAYS * DAY_MS:"),
+    ("guard_warn_lt_to_le", "if left_ms < GUARD_WARN_DAYS * DAY_MS:", "if left_ms <= GUARD_WARN_DAYS * DAY_MS:"),
+    ("guard_warn_dropped", '        return "WARN", left_ms // DAY_MS', '        return "OK", left_ms // DAY_MS'),
+    ("guard_fail_exit_zero", "            return 2", "            return 0"),
+]
+
+
+def guard_failures(gen):
+    """Coverage guard oracle with injected dates (exact thresholds) + the --check exit codes. Returns failed check names."""
+    failed = []
+    path = H.ROLLOVER_PATH
+    to = json.loads(path.read_text(encoding="utf-8"))["interval"]["toExclusiveUtcMs"]
+    to = int(to)
+    for name, now, want in (("ok_far", to - 2000 * DAY, "OK"), ("ok_365", to - 365 * DAY, "OK"),
+                            ("warn_365_minus_1ms", to - 365 * DAY + 1, "WARN"), ("warn_90", to - 90 * DAY, "WARN"),
+                            ("fail_90_minus_1ms", to - 90 * DAY + 1, "FAIL"), ("fail_expired", to + DAY, "FAIL")):
+        if gen.coverage_guard(now, path)[0] != want:
+            failed.append(name)
+    old = os.environ.get("MXM_ROLLOVER_GUARD_NOW_MS")
+    try:
+        for name, now, rc in (("cli_fail_rc", to - 30 * DAY, 2), ("cli_warn_rc", to - 200 * DAY, 0), ("cli_ok_rc", to - 400 * DAY, 0)):
+            os.environ["MXM_ROLLOVER_GUARD_NOW_MS"] = str(now)
+            gen.check = lambda path=None: []  # noqa: E731 -- isolate the guard from the (slow) recomputation
+            if gen.main(["--check"]) != rc:
+                failed.append(name)
+    finally:
+        if old is None:
+            os.environ.pop("MXM_ROLLOVER_GUARD_NOW_MS", None)
+        else:
+            os.environ["MXM_ROLLOVER_GUARD_NOW_MS"] = old
+    return failed
+
+
 class RolloverCalendarFile(unittest.TestCase):
     def test_generator_check_passes(self):
         p = subprocess.run([sys.executable, "-m", "research.terms.build_rollover_instants", "--check"], cwd=ROOT,
@@ -454,6 +498,42 @@ class RolloverCalendarFile(unittest.TestCase):
         self.assertLessEqual(cal.from_ms, 1533081600000 - 365 * 86400000)   # margin before the first finite table boundary
         self.assertGreaterEqual(cal.to_ms, 1766350271000 + 365 * 86400000)  # and after the last one
         self.assertEqual(len(cal.instants), int(d["count"]))
+        self.assertEqual((cal.from_ms, cal.to_ms), (ROLL_FROM, ROLL_TO))         # 2017-01-01T00:00Z .. 2030-12-31T22:00Z
+        self.assertEqual((d["count"], d["instantsSha256"]), (ROLL_COUNT, ROLL_SHA))
+        pol = d["futureInstantsPolicy"]
+        self.assertEqual(pol["generatedOnUtcDate"], "2026-12-31")
+        self.assertIn("PROJECTION", pol["rule"])
+        self.assertEqual(int(pol["projectedCount"]), sum(1 for x in cal.instants if x >= int(pol["projectionFromUtcMs"])))
+
+    def test_coverage_guard_thresholds_injected_date(self):
+        self.assertEqual(guard_failures(G), [])
+
+    def test_check_cli_guard_injected_date(self):
+        env = dict(os.environ)
+        for now, rc, tag in ((ROLL_TO - 400 * DAY, 0, "ROLLOVER_COVERAGE_OK"), (ROLL_TO - 200 * DAY, 0, "::warning::ROLLOVER_COVERAGE_WARN"),
+                             (ROLL_TO - 30 * DAY, 2, "ROLLOVER_COVERAGE_FAIL")):
+            env["MXM_ROLLOVER_GUARD_NOW_MS"] = str(now)
+            p = subprocess.run([sys.executable, "-m", "research.terms.build_rollover_instants", "--check"], cwd=ROOT, env=env,
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, rc, p.stdout + p.stderr)
+            self.assertIn(tag, p.stdout)
+
+    def test_every_guard_mutant_is_killed(self):
+        base = GEN_SRC.read_text(encoding="utf-8")
+        survivors = []
+        for name, old, new in GUARD_MUTANTS:
+            self.assertEqual(base.count(old), 1, "guard mutant anchor not unique: " + name)
+            mod = types.ModuleType("guard_" + name)
+            mod.__file__ = str(GEN_SRC)
+            exec(compile(base.replace(old, new), str(GEN_SRC), "exec"), mod.__dict__)  # noqa: S102 -- test-only mutant
+            try:
+                killed = bool(guard_failures(mod))
+            except Exception:  # noqa: BLE001
+                killed = True
+            if not killed:
+                survivors.append(name)
+        self.assertEqual(survivors, [])
+        print("GUARD_MUTANTS_KILLED %d/%d" % (len(GUARD_MUTANTS) - len(survivors), len(GUARD_MUTANTS)))
 
     def test_decision_path_has_no_runtime_timezone(self):
         src = SRC.read_text(encoding="utf-8")

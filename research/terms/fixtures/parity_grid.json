@@ -2791,6 +2791,110 @@
    ]
   },
   {
+   "id": "DST_20270312_US_SPRING_BEFORE_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1804878000000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1804886400000",
+   "exitMarginMs": "1800000",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "SWAP_NOT_REQUIRED_INTRADAY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "DST_20270312_US_SPRING_BEFORE_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1804878000000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1804887600000",
+   "exitMarginMs": "1800000",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:FINANCING/fx/0:1804888800000",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
+   "id": "DST_20270315_US_SPRING_AFTER_OK",
+   "symbol": "EURUSD",
+   "openUtcMs": "1805133600000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1805142000000",
+   "exitMarginMs": "1800000",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "tariff": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "NOT_PUBLISHED_HISTORICALLY",
+    "rolloverLocalTime": "17:00",
+    "rolloverTimezone": "America/New_York"
+   },
+   "labels": [
+    "PROXY",
+    "SWAP_NOT_REQUIRED_INTRADAY"
+   ],
+   "capturedRequired": []
+  },
+  {
+   "id": "DST_20270315_US_SPRING_AFTER_REFUSE",
+   "symbol": "EURUSD",
+   "openUtcMs": "1805133600000",
+   "component": "FINANCING",
+   "scenario": "central",
+   "purpose": "REPORTING",
+   "holding": "INTRADAY",
+   "marginBasis": "RETAIL",
+   "allowCapturedTermsForSensitivity": false,
+   "quantPreregId": null,
+   "forcedExitUtcMs": "1805143200000",
+   "exitMarginMs": "1800000",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN_SWAP_NULL_CROSSES_ROLLOVER:FINANCING/fx/0:1805144400000",
+   "labels": [
+    "TERMS_UNKNOWN"
+   ]
+  },
+  {
    "id": "ROLLOVER_OUT_OF_RANGE_BEFORE_REFUSE",
    "symbol": "EURUSD",
    "openUtcMs": "1483225200000",
@@ -2812,7 +2916,7 @@
   {
    "id": "ROLLOVER_OUT_OF_RANGE_AFTER_REFUSE",
    "symbol": "EURUSD",
-   "openUtcMs": "1798754400000",
+   "openUtcMs": "1924984800000",
    "component": "FINANCING",
    "scenario": "central",
    "purpose": "REPORTING",
@@ -2820,10 +2924,10 @@
    "marginBasis": "RETAIL",
    "allowCapturedTermsForSensitivity": false,
    "quantPreregId": null,
-   "forcedExitUtcMs": "1798754460000",
+   "forcedExitUtcMs": "1924984860000",
    "exitMarginMs": "60000",
    "expect": "REFUSED",
-   "refusalCode": "TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE:FINANCING/fx/0:1798754400000",
+   "refusalCode": "TERMS_UNKNOWN_ROLLOVER_OUT_OF_RANGE:FINANCING/fx/0:1924984800000",
    "labels": [
     "TERMS_UNKNOWN"
    ]
