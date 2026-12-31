@@ -435,6 +435,13 @@ public sealed class CleanSlateCloudStatelessAdapter
     // AdvisoryOrderIntents (the cBot submits advisory intents immediately to the dry-run gateway) until the CLOSE outcome
     // at the next open is known. Released intents are emitted then; aborted intents are never emitted.
     private readonly List<(long DecisionOpenMs, CloudAdvisoryOrderIntent Intent)> _cloudHeldEntryIntents = new();
+
+    private bool HasHeldEntryIntentForSymbol(string sym)
+    {
+        foreach (var (_, held) in _cloudHeldEntryIntents)
+            if (string.Equals(held.Symbol, sym, StringComparison.Ordinal)) return true;
+        return false;
+    }
     private readonly List<CloudAdvisoryOrderIntent> _cloudAbortedEntryIntents = new();
     private readonly List<CloudAdvisoryOrderIntent> _cloudReleasedEntryIntents = new();
     private readonly List<CloudAdvisoryOrderIntent> _cloudReleaseThisBar = new();
@@ -1811,7 +1818,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 var ecand = CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(ebar, es);
                 if (ecand is null)
                     continue;
-                _executiveEmitted.Add(new ExecutiveEmittedCandidate(timestampUtcMs, es.HorizonHours, ecand));
+                // Emitted in the evaluation loop below, after the held-entry symbol skip (exact Replay order: skip, emit, evaluate).
                 work.Add((es.Symbol, ebar, null, ecand, es.HorizonHours));
             }
         }
@@ -1847,8 +1854,18 @@ public sealed class CleanSlateCloudStatelessAdapter
             }
         }
 
+        var nativeWork = candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority;
         foreach (var (sym, bar, sig, candidate, horizonBars) in work)
         {
+            if (nativeWork)
+            {
+                // #501 root-cause (parity with Replay CleanSlateReplayRunner.cs HasHeldEntryForSymbol): an entry withheld on this close
+                // because a planned active CLOSE is pending (IA-CP-m2) is a pending entry of its symbol; like a broker pending order it
+                // blocks any further candidate of that symbol on this close (no decision, no emitted candidate), exactly as Replay.
+                if (HasHeldEntryIntentForSymbol(sym))
+                    continue;
+                _executiveEmitted.Add(new ExecutiveEmittedCandidate(timestampUtcMs, horizonBars, candidate));
+            }
 
             // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
             // using real dynamic capital (Account.Equity / EffectivePeak / FreeMargin — ZERO hardcoded 300m).
