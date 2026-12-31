@@ -443,6 +443,35 @@ class EndToEndNative(unittest.TestCase):
         self.assertIn("WARMUP_PREFIX_MANIFEST_MISSING", txt)
 
 
+# E568: provenance.sources keys are FULL relative paths (mxm_wave2_custody_eval.source_provenance), never basenames.
+# Only these exact source-file hash fields are excluded from the OFF identity comparison.
+SOURCE_HASH_KEYS = (
+    "src/Mxm.Core/CleanSlate/MhTsrEngine.cs",
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs",
+    "src/Mxm.Core/NativeBrokerContractCosts.cs",
+    "research/wave2eval/Program.cs",
+)
+
+
+def _collect_outputs(out, ledgers, tmp_bytes):
+    """Collect evaluation outputs keyed by ROOT-QUALIFIED relative path ("out/..." / "private-ledgers/...").
+
+    Keying by basename would let two outputs with the same basename in different directories overwrite each other and
+    could mask a behavioural difference. A duplicate key fails explicitly.
+    """
+    files = {}
+    for root, label in ((out, "out"), (ledgers, "private-ledgers")):
+        for q in sorted(root.rglob("*")):
+            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
+                key = label + "/" + q.relative_to(root).as_posix()
+                if key in files:
+                    raise AssertionError("E568_DUPLICATE_OUTPUT_KEY:" + key)
+                files[key] = q.read_bytes().replace(tmp_bytes, b"<TMP>")
+    if "out/wave2_custody_evaluation.json" not in files:
+        raise AssertionError("E568_REPORT_MISSING")
+    return files
+
+
 class OffIdentityVsMain(unittest.TestCase):
     """Flag OFF (absent): plan and native evaluation outputs byte-identical to main 34261d40 (PR #1295 + PR #1294 merged)."""
 
@@ -475,11 +504,8 @@ class OffIdentityVsMain(unittest.TestCase):
                             "--out", str(out), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical", "--exp-q1-attribution"],
                            cwd=str(tree), env=env, capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout[-1500:] + p.stderr[-1500:])
-        files = {}
-        for q in list(out.rglob("*")) + list((work / "private-ledgers").rglob("*")):
-            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
-                files[q.name] = q.read_bytes().replace(str(self.tmp).encode(), b"<TMP>")
-        rep = json.loads(files["wave2_custody_evaluation.json"])
+        files = _collect_outputs(out, work / "private-ledgers", str(self.tmp).encode())
+        rep = json.loads(files["out/wave2_custody_evaluation.json"])
         rep.pop("elapsedSeconds", None)
         if isinstance(rep.get("provenance"), dict):
             rep["provenance"].pop("plainRoot", None)  # fixture directory name
@@ -490,9 +516,9 @@ class OffIdentityVsMain(unittest.TestCase):
         # (c2fdf9ff, PR #1297 V5) added one opt-in line to research/wave2eval/Program.cs, so its hash differs from the
         # baseline 34261d40 while OFF behaviour is unchanged. Source-file hashes are provenance metadata, not evaluation
         # outputs; the behavioural byte identity of every output file is still compared below.
-        for k in [k for k in src if k.startswith(("src/", "research/"))]:
+        for k in SOURCE_HASH_KEYS:
             src.pop(k, None)
-        files["wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
+        files["out/wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
         return files
 
     def test_off_evaluation_byte_identical_to_main(self):
@@ -504,7 +530,7 @@ class OffIdentityVsMain(unittest.TestCase):
                 import difflib
                 print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
             self.assertEqual(a[k], b[k], k)
-        self.assertIn("exp_q1_opportunities.csv", a)
+        self.assertIn("private-ledgers/exp_q1_opportunities.csv", a)
 
     def test_plan_off_identical_to_main(self):
         base_wf = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":.github/workflows/mxm-custody-evaluation-and-research.yml"],
@@ -799,6 +825,67 @@ class Ed60Exclusive(unittest.TestCase):
                 os.environ.pop("MXM_WAVE2_PLAN", None)
             else:
                 os.environ["MXM_WAVE2_PLAN"] = old
+
+
+class E568ProvenanceAndOutputKeys(unittest.TestCase):
+    """E568: provenance.sources keys are full relative paths; output collection must not collapse equal basenames."""
+
+    def test_source_provenance_keys_are_full_relative_paths(self):
+        src = ev.source_provenance(None)
+        file_keys = [k for k in src if k not in ("headCommit", "workingTreeCleanForSources")]
+        self.assertTrue(file_keys)
+        for k in file_keys:
+            self.assertIn("/", k, k)
+            self.assertTrue((ROOT / k).is_file(), k)
+        self.assertEqual(len({Path(k).name for k in file_keys}), len(file_keys))
+        self.assertTrue(set(file_keys) <= set(SOURCE_HASH_KEYS), file_keys)
+
+    def test_same_basename_in_two_directories_is_kept_apart(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            (out / "sub").mkdir(parents=True)
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (out / "cycles.csv").write_text("base-out")
+            (out / "sub" / "status.json").write_text("nested")
+            (led / "cycles.csv").write_text("private-ledgers")
+            (led / "status.json").write_text("ledger-status")
+            files = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(files["out/cycles.csv"], b"base-out")
+            self.assertEqual(files["private-ledgers/cycles.csv"], b"private-ledgers")
+            self.assertEqual(files["out/sub/status.json"], b"nested")
+            self.assertEqual(files["private-ledgers/status.json"], b"ledger-status")
+            # a behavioural difference in one of the colliding basenames stays visible
+            (led / "cycles.csv").write_text("private-ledgers-CHANGED")
+            files2 = _collect_outputs(out, led, b"<none>")
+            self.assertNotEqual(files["private-ledgers/cycles.csv"], files2["private-ledgers/cycles.csv"])
+            self.assertEqual(files["out/cycles.csv"], files2["out/cycles.csv"])
+
+    def test_basename_mutant_would_mask_the_difference(self):
+        # Witness for the old collector: keying by basename lets the later file overwrite the earlier one.
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            out.mkdir()
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (led / "wave2_custody_evaluation.json").write_text("{\"x\": 1}")
+            old = {}
+            for q in list(out.rglob("*")) + list(led.rglob("*")):
+                if q.is_file():
+                    old[q.name] = q.read_bytes()
+            self.assertEqual(len(old), 1)  # collision: one entry survives
+            new = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(len([k for k in new if k.endswith("wave2_custody_evaluation.json")]), 2)
+
+    def test_exclusion_is_strict_to_source_hash_fields(self):
+        src = {"research/wave2eval/Program.cs": "a", "research/other/Behavioral.json": "b", "src/x/Behavioral.csv": "c",
+               "headCommit": "d"}
+        for k in SOURCE_HASH_KEYS:
+            src.pop(k, None)
+        self.assertIn("research/other/Behavioral.json", src)
+        self.assertIn("src/x/Behavioral.csv", src)
 
 
 if __name__ == "__main__":
