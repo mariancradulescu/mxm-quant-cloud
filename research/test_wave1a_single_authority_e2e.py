@@ -27,7 +27,9 @@ METRICS = ("admittedEntries", "executedOpportunityRotations", "executedActiveClo
 # Cause: the Wave2Eval APM budget is the single Core authority (FreeRisk = E - (0.70P + 0.02P) - sum effective WCL, FreeMargin =
 # 0.50E - used margin) instead of the parallel local E - 0.70P / E - usedMargin with the max(stop, gap) WCL without asset floor.
 EXPECTED_HEAD = {
-    "CompactAlpha": {"admittedEntries": 108, "cycles": 130, "executedOpportunityRotations": 0, "executedActiveCloses": 0, "executedPartialReductions": 22},
+    # FloorGuard varianta A (DIRECTOR ask-w6svy7), rebaseline declarat: CompactAlpha admittedEntries 108 -> 102, cycles 130 -> 124.
+    # Valorile vechi raman aici in comentariu. Cauza: cele 2 inchideri FLOOR_GUARD in profit dispar, iar traseul ulterior schimba admiterile.
+    "CompactAlpha": {"admittedEntries": 102, "cycles": 124, "executedOpportunityRotations": 0, "executedActiveCloses": 0, "executedPartialReductions": 22},
     "MacroMicroArm1MacroDir": {"admittedEntries": 33, "cycles": 33, "executedOpportunityRotations": 0, "executedActiveCloses": 9, "executedPartialReductions": 0},
     "IntradayC3TrendM15Cooldown": {"admittedEntries": 541, "cycles": 1072, "executedOpportunityRotations": 4, "executedActiveCloses": 5, "executedPartialReductions": 531},
 }
@@ -116,9 +118,16 @@ class Wave1aSingleAuthorityE2E(unittest.TestCase):
                 print("WAVE1A_E2E_DELTA %s %s %s -> %s" % (mode, k, base[mode][k], self.head[mode][k]))
         for k, v in EXPECTED_BASE["IntradayC3TrendM15Cooldown"].items():  # the declared delta is reproducible
             self.assertEqual(base["IntradayC3TrendM15Cooldown"][k], v, k)
-        for mode in ("CompactAlpha", "MacroMicroArm1MacroDir"):
+        for mode in ("MacroMicroArm1MacroDir",):
             for k in ("cycles",) + METRICS:
                 self.assertEqual(base[mode][k], self.head[mode][k], (mode, k))
+        # FloorGuard varianta A: CompactAlpha nu mai este neschimbat fata de baza c2fdf9ff. Delta declarata, valori vechi pastrate in comentariu.
+        self.assertEqual(base["CompactAlpha"]["cycles"], 130)
+        self.assertEqual(base["CompactAlpha"]["admittedEntries"], 108)
+        self.assertEqual(self.head["CompactAlpha"]["cycles"], 124)
+        self.assertEqual(self.head["CompactAlpha"]["admittedEntries"], 102)
+        for k in ("executedOpportunityRotations", "executedActiveCloses", "executedPartialReductions"):
+            self.assertEqual(base["CompactAlpha"][k], self.head["CompactAlpha"][k], ("CompactAlpha", k))
         for mode in MODES:  # base risk certification also holds (the delta is not bought with drawdown)
             self.assertEqual(int(base[mode]["drawdownBreachEventsAtOrAbove30Pct"]), 0, mode)
 
