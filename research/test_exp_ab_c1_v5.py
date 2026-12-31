@@ -35,7 +35,7 @@ from research import expq1_diff_lint as LINT  # noqa: E402
 from research.test_remediation_r1_cycle_feed import _build, _dotnet, MODES, DAYS  # noqa: E402
 
 WF = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
-BASE_REF = os.environ.get("MXM_EXP_AB_C1_V5_BASELINE_REF", "34261d40b3d9117d8685253b24943560949aef00")  # main after PR #1294 (ED60)
+BASE_REF = os.environ.get("MXM_EXP_AB_C1_V5_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # main after PR #1300 (F9 re-baseline; was 34261d40, main after PR #1294 ED60)
 KU, KR, KT = "expAbV5ClassMapCompletion", "expAbV5RemainderBreakEven", "expAbC1V5PassiveTelemetry"
 UX_FLAGS = {"expAbPistaAAsymmetricExit": True, "expAbPistaBSignalEngine": True, "expC1CausalConstraintCleanup": True,
             "expAbC1V1V2PassiveTelemetry": True, "expAbPistaATimeStopMode": "AdverseOnly"}

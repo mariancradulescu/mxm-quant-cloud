@@ -220,6 +220,24 @@ EXACT_REMOVED |= {
     "if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
 }
 
+# Wave 1B (RC-1, 2026-12-28): opt-in causal calibrator convergence ("remediationWave1bCalibratorConvergence": true): single
+# empirical-Bayes shrink + Kish SE, decision/update regime alignment, causal idle decay, complete-cycle feed (implies R1).
+# Exact identity when absent/false (proven by research/test_wave1b_calibrator_convergence.py byte-identity on synthetic data).
+EXACT_ADDED |= {
+    "if (w1bFlags.Enabled) summary[\"remediationWave1bCalibrator\"] = w1bFlags.Telemetry();",
+    "w1bFlags.BindEntryRegime(positions[^1], closeTime, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: entry regime = decision regime; identity when off",
+    "w1bFlags.NoteDecisionRegime(closeTime, s.Symbol, s.Horizon, volRegS); // Wave 1B: regime used by the calibrator for this admitted decision; identity when off",
+    "w1bFlags.AdvanceClock(edgeCalibrator, closeTime); // Wave 1B: causal decision clock for idle decay; identity when off",
+    "w1bFlags.BindEntryRegime(positions[^1], long.MinValue, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: sub-hour entry, fill-time regime; identity when off",
+    "volReg = w1bFlags.AlignRegime(p, volReg); // Wave 1B: credit the entry-decision regime, not the close-time regime; identity when off",
+    "edgeCalibrator = w1bFlags.Calibrator(edgeCalibrator, Wave2EdgeCalibratorConfig); // Wave 1B: single shrink + causal idle decay when on; identity when off",
+    "var w1bFlags = Wave1BCalibratorFlags.Parse(cfg); // Wave 1B (RC-1): opt-in causal calibrator convergence, exact identity when absent",
+    "Wave1BCalibratorFlags.SelfTest(Check); // Wave 1B (RC-1) T5 wiring witnesses under the real Wave2 configuration (lambda 0.96)",
+    # audit PR #1299 F1 / F4: fail-closed warm-up policy of idle-decayed cells and calibrator-observation veto (identity when off)
+    "warmupBlendW = w1bFlags.WarmupBlendWeight(calEst, warmupBlendW, edgeCalibrator, closeTime); // Wave 1B (F1): an idle-decayed cell never re-admits the raw signal, fail-closed to the prior; identity when off",
+    "if (!w1bFlags.ObservationVetoed(r1Flags)) // Wave 1B (F4): fail-closed, no calibrator observation without entry regime or valid complete cycle; identity when off",
+}
+
 # Wave 1A (PR #1300, DIRECTOR ask-rhhwlx / ask-ih6div, audit M4): SINGLE Core economic authority in Wave2Eval. Declared line by line (no
 # pattern, no suppression): every added line is either a call of the single Core authority (NativeContinuousRiskAllocator.
 # EffectiveWorstCaseLossEur / ActiveManagementBudgetEur, CleanSlateFamilyCircuitBreaker.RealizedNetIr) replacing a parallel local formula
