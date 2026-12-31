@@ -567,7 +567,10 @@ jobs:
               subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "evaluate",
                               "--work", work, "--out", str(out_dir)], check=True)
           elif profile == "r0_feasibility_aggregates":
-              subprocess.run([sys.executable, "-m", "research.r0_feasibility_aggregates", "evaluate", "--work", work, "--out", str(out_dir)], check=True)
+              # AUDITOR m-7: propagate the real evaluate exit code (4 = not usable for R0, 5 = section 7 acceptance failed)
+              r0_rc = subprocess.run([sys.executable, "-m", "research.r0_feasibility_aggregates", "evaluate", "--work", work, "--out", str(out_dir)]).returncode
+              if r0_rc:
+                  raise SystemExit(r0_rc)
           elif profile == "track_b_dev_ablation_h2_h3":
               if (
                   plan.get("window") != "annual_2024_2025"
@@ -752,9 +755,9 @@ jobs:
             # QUANT R-1: check-tree also rejects usableForR0 != true and acceptance.pass != true, so a failed run never leaves a VALID tree.
             # Failure codes (no data) go to a separate artifact whose name says FAILED-DIAGNOSTIC.
             python -m research.r0_feasibility_aggregates check-tree --dir evidence/unified-custody-evaluation 2> "$RUNNER_TEMP/r0-check-tree.err" || {
-              rm -rf evidence/unified-custody-evaluation; status=1
+              evaluate_status=$status; rm -rf evidence/unified-custody-evaluation; status=1
               mkdir -p evidence/r0-FAILED-DIAGNOSTIC
-              { grep -o 'MXM_R0_[A-Z0-9_]*' "$RUNNER_TEMP/r0-check-tree.err" | head -5; echo "evaluateStatus=$status"; } > evidence/r0-FAILED-DIAGNOSTIC/check-tree-codes.txt
+              { grep -oE 'MXM_R0_[A-Z0-9_]+(:[^[:space:]]*)?' "$RUNNER_TEMP/r0-check-tree.err" | head -5; echo "evaluateStatus=$evaluate_status"; } > evidence/r0-FAILED-DIAGNOSTIC/check-tree-codes.txt
             }
           fi
           exit "$status"

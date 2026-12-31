@@ -322,6 +322,14 @@ class EndToEnd(unittest.TestCase):
             g["gapMaxWithFloor"] = g["gapFloorPct"] + 1.0
             with self.assertRaises(SystemExit):
                 r0.validate(bad)
+            # AUDITOR m-4 (P10): the WCL gap basis can never sit below the class floor
+            bad = copy.deepcopy(doc)
+            g = next(iter(bad["symbols"].values()))["gaps"]
+            g["wclGapBasisPct"] = g["gapFloorPct"] - 0.01
+            bad["acceptance"] = r0.acceptance(bad)
+            with self.assertRaises(SystemExit) as cm:
+                r0.validate(bad)
+            self.assertIn("GAP_BASIS", str(cm.exception.code))
             bad = copy.deepcopy(doc)
             bad["barDivergence"]["suppressionPolicy"]["p99BelowN"] = 30
             with self.assertRaises(SystemExit):
@@ -426,9 +434,10 @@ class WorkflowR1(unittest.TestCase):
         steps = y.split("\n      - ")
         valid = [s for s in steps if "profile == 'r0_feasibility_aggregates'" in s and "upload-artifact" in s and "name: mxm-unified-custody-evaluation" in s]
         self.assertEqual(len(valid), 1)
-        cond = re.search(r"if: (.+)", valid[0]).group(1)
-        self.assertTrue(cond.startswith("success() && "), cond)
-        self.assertNotIn("always()", cond)
+        cond = re.search(r"if: (.+)", valid[0]).group(1).strip()
+        # AUDITOR m-4 (P3): the exact condition, nothing appended (no "|| !cancelled()", no always())
+        self.assertEqual(cond, "success() && fromJSON(needs.technical.outputs.plan).profile == 'r0_feasibility_aggregates' "
+                               "&& hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != ''")
         generic = [s for s in steps if "upload-artifact" in s and "name: mxm-unified-custody-evaluation" in s and s not in valid]
         self.assertEqual(len(generic), 1)
         self.assertIn("profile != 'r0_feasibility_aggregates'", generic[0])
@@ -437,6 +446,23 @@ class WorkflowR1(unittest.TestCase):
         self.assertRegex(diag[0], r"if: failure\(\) && ")
         self.assertIn("name: mxm-r0-feasibility-aggregates-FAILED-DIAGNOSTIC", diag[0])
         self.assertNotIn("unified-custody-evaluation/", diag[0].split("path:")[1].splitlines()[0])
+
+    def test_failed_diagnostic_keeps_full_code_and_real_evaluate_status(self):
+        """AUDITOR m-7: full code (with its suffix) and the evaluate exit code as it was before status=1."""
+        y = (ROOT / ".github/workflows/mxm-custody-evaluation-and-research.yml").read_text()
+        blk = y[y.index("check-tree --dir evidence/unified-custody-evaluation"):]
+        blk = blk[:blk.index("check-tree-codes.txt") + 30]
+        self.assertLess(blk.index("evaluate_status=$status"), blk.index("status=1"))
+        self.assertIn('echo "evaluateStatus=$evaluate_status"', blk)
+        self.assertIn("grep -oE 'MXM_R0_[A-Z0-9_]+(:", blk)
+        m = re.search(r"grep -oE '([^']+)'", blk)
+        line = "SystemExit: MXM_R0_TREE_SEALED_FIELD:$.symbols.EURUSD.coverage.AccountSwapFree"
+        out = subprocess.run(["grep", "-oE", m.group(1)], input=line, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, "MXM_R0_TREE_SEALED_FIELD:$.symbols.EURUSD.coverage.AccountSwapFree")
+        ev_line = [ln for ln in y.splitlines() if '"research.r0_feasibility_aggregates", "evaluate"' in ln]
+        self.assertEqual(len(ev_line), 1)
+        self.assertNotIn("check=True", ev_line[0])
+        self.assertIn(".returncode", ev_line[0])
 
 
 class Suppression(unittest.TestCase):
@@ -468,6 +494,60 @@ class Suppression(unittest.TestCase):
         self.assertEqual(m["inputs"]["H1"], {"rows": 2, "symbols": 2, "minOpenMs": 3, "maxOpenMs": 9})
 
 
+class PlanPinsAndManifest(unittest.TestCase):
+    @staticmethod
+    def metadata():
+        heads = dict(r0.EVIDENCE_BRANCH_PINS)
+        arts = {rid: [{"id": aid, "name": r0.COLLECTION_ARTIFACT_NAME, "digest": "sha256:" + dg, "expired": False}]
+                for rid, (aid, dg) in r0.SUPPLEMENTAL_PINS.items()}
+        return heads, arts
+
+    def test_check_plan_fixed_including_window(self):
+        """AUDITOR m-4 (P8): every fixed plan key, the window included, is fail-closed."""
+        r0.check_plan(r0.expected_plan())
+        for k in r0.expected_plan():
+            bad = r0.expected_plan()
+            bad[k] = "annual_2024_2026" if k == "window" else "X"
+            with self.assertRaises(SystemExit, msg=k) as cm:
+                r0.check_plan(bad)
+            self.assertEqual(str(cm.exception.code), "MXM_R0_PLAN_NOT_FIXED_DEV:" + k)
+
+    def test_pin_negative_control_computed_not_declared(self):
+        """AUDITOR m-4 (P14): PASSED only when wrong pins were really fed and rejected."""
+        heads, arts = self.metadata()
+        rec = r0.pins_record(heads, arts)
+        self.assertEqual(rec["negativeControl"], "PASSED")
+        self.assertEqual(r0.negative_control(heads, arts), "PASSED")
+        fed = []
+        def lenient(h, a, branch_pins=None, supp_pins=None):
+            fed.append(supp_pins)
+            return {}
+        with unittest.mock.patch.object(r0, "verify_pins", lenient):
+            with self.assertRaises(SystemExit) as cm:
+                r0.pins_record(heads, arts)
+            self.assertEqual(str(cm.exception.code), "MXM_R0_PIN_NEGATIVE_CONTROL_FAILED")
+        self.assertTrue(any(p is not None and p != r0.SUPPLEMENTAL_PINS for p in fed))
+        with self.assertRaises(SystemExit):
+            r0.pins_record({**heads, next(iter(heads)): "0" * 40}, arts)
+
+    def test_evaluate_requires_zero_oos_supplemental_manifest(self):
+        """AUDITOR m-4 (P7): evaluate re-checks oosRowsSeen == 0 on the verified manifest before any work."""
+        from research import mxm_wave2_custody_eval as wev
+        with tempfile.TemporaryDirectory() as td:
+            work = Path(td) / "work"
+            (work / "plain").mkdir(parents=True)
+            (work / "plain" / "annual-ticks.bin.gz").write_bytes(b"")
+            def reached(*a, **k):
+                raise SystemExit("REACHED_PARITY")
+            with unittest.mock.patch.object(r0, "bar_parity", reached):
+                for sm, code in (({"oosRowsSeen": 1}, "MXM_R0_SUPPLEMENTAL_MANIFEST_REQUIRED"), (None, "MXM_R0_SUPPLEMENTAL_MANIFEST_REQUIRED"),
+                                 ({"oosRowsSeen": 0}, "REACHED_PARITY")):
+                    with unittest.mock.patch.object(wev, "_load_and_verify_supplemental_manifest", lambda p, sm=sm: sm):
+                        with self.assertRaises(SystemExit, msg=str(sm)) as cm:
+                            r0.evaluate(work, Path(td) / "out", require_isolation=False)
+                        self.assertEqual(str(cm.exception.code), code)
+
+
 class ValidatorNegatives(unittest.TestCase):
     def test_bar_divergence_open_ms_outside_dev_rejected(self):
         for v in (r0.DEV_UNTIL_MS, r0.DEV_FROM_MS - 1):
@@ -484,6 +564,22 @@ class ValidatorNegatives(unittest.TestCase):
         with self.assertRaises(SystemExit):
             r0._walk({"ticks": {"n": 3}}, "$.symbols.X", "", False)
         r0._walk({"ticks": {"n": 3, "mean": 1.0}, "rows": 4}, "$.barDivergence.symbols.X", "", False)
+
+    def test_first_affected_open_ms_half_open_dev_window(self):
+        """AUDITOR m-4 (P5a): firstAffectedOpenMs must be < DEV_UNTIL (OOS boundary excluded)."""
+        for v in (r0.DEV_UNTIL_MS, r0.DEV_FROM_MS - 1):
+            with self.assertRaises(SystemExit) as cm:
+                r0._walk({"firstAffectedOpenMs": v}, "$.symbols.X.gaps", "", False)
+            self.assertIn("OPEN_MS_OUTSIDE_DEV", str(cm.exception.code))
+        r0._walk({"firstAffectedOpenMs": r0.DEV_UNTIL_MS - 1}, "$.symbols.X.gaps", "", False)
+
+    def test_float_timestamps_rejected(self):
+        """AUDITOR m-6: boundary timestamps are exact ints; a float (even an in-window one) is rejected."""
+        for k, v in (("firstAffectedOpenMs", float(r0.DEV_FROM_MS)), ("firstOpenMsOnlyFirst", float(r0.DEV_FROM_MS)),
+                     ("minOpenMs", float(r0.DEV_FROM_MS)), ("oosCutoffMs", float(r0.DEV_UNTIL_MS)), ("oosBoundaryUtcMs", float(r0.DEV_UNTIL_MS))):
+            with self.assertRaises(SystemExit, msg=k) as cm:
+                r0._walk({k: v}, "$.barDivergence.config", "", False)
+            self.assertIn("FLOAT_TIMESTAMP", str(cm.exception.code), k)
 
     def test_code_ref_must_be_hex(self):
         with self.assertRaises(SystemExit):

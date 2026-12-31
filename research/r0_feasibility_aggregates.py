@@ -118,18 +118,28 @@ def verify_pins(branch_heads: dict, artifacts: dict, branch_pins=None, supp_pins
     return out
 
 
-def negative_control(branch_heads: dict, artifacts: dict) -> None:
-    """The pin check MUST reject a tampered digest and an unpinned run; otherwise the gate is broken."""
+def negative_control(branch_heads: dict, artifacts: dict) -> str:
+    """The pin check MUST reject a tampered digest and an unpinned run; otherwise the gate is broken.
+    AUDITOR m-4 (P14): "PASSED" is returned only after both wrong pins were actually fed and rejected."""
     rid = SUPPLEMENTAL_RUN_IDS[0]
     bad = dict(SUPPLEMENTAL_PINS)
     aid, dg = bad[rid]
     bad[rid] = (aid, ("0" if dg[0] != "0" else "1") + dg[1:])
+    rejected = 0
     for kwargs in ({"supp_pins": bad}, {"supp_pins": {**SUPPLEMENTAL_PINS, "1": (1, "0" * 64)}}):
         try:
             verify_pins(branch_heads, artifacts, **kwargs)
         except SystemExit:
+            rejected += 1
             continue
         raise SystemExit("MXM_R0_PIN_NEGATIVE_CONTROL_FAILED")
+    return "PASSED" if rejected == 2 else "FAILED"
+
+
+def pins_record(branch_heads: dict, artifacts: dict) -> dict:
+    """Content of r0-pins.json: verified pins plus the negative control result as actually computed."""
+    pins = verify_pins(branch_heads, artifacts)
+    return {"branches": branch_heads, "supplemental": pins, "negativeControl": negative_control(branch_heads, artifacts)}
 
 
 def fetch_pin_metadata(token: str, repo: str) -> tuple[dict, dict]:
@@ -169,15 +179,14 @@ def prepare(work: Path) -> int:
         raise SystemExit("MXM_R0_GH_TOKEN_MISSING")
     repo = os.environ.get("GITHUB_REPOSITORY", "mariancradulescu/mxm-quant-cloud")
     heads, arts = fetch_pin_metadata(token, repo)
-    pins = verify_pins(heads, arts)
-    negative_control(heads, arts)
+    record = pins_record(heads, arts)
     env = dict(os.environ)
     env["MXM_WAVE2_PLAN"] = json.dumps(plan)
     subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "prepare", "--work", str(work)], check=True, env=env)
     sm = json.loads((work / "plain" / "supplemental-manifest.json").read_text(encoding="utf-8"))
     if sm.get("oosRowsSeen") != 0 or sorted(str(r["runId"]) for r in sm.get("runs", [])) != sorted(SUPPLEMENTAL_RUN_IDS):
         raise SystemExit("MXM_R0_SUPPLEMENTAL_MANIFEST_MISMATCH")
-    write_json(work / "r0-pins.json", {"branches": heads, "supplemental": pins, "negativeControl": "PASSED"})
+    write_json(work / "r0-pins.json", record)
     return 0
 
 
@@ -578,7 +587,7 @@ def sealed_hits(node, path: str = "$") -> list:
         for i, v in enumerate(node):
             out.extend(sealed_hits(v, "%s[%d]" % (path, i)))
     elif isinstance(node, str) and _SEALED_VALUE.search(_norm(node)):
-        out.append(path + "=" + node[:40])
+        out.append(path)  # path only: the sealed value itself never reaches a diagnostic
     return out
 
 
