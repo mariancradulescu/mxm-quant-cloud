@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using Mxm.Core.CleanSlate;
 using Mxm.Cloud;
@@ -116,5 +117,29 @@ internal static class FloorGuardC1ProposalChecks
             slipQuant, 1.0m, 0.02m, true, 0.07m, 0.07m, 40m);
         check(CleanSlateBrokerLedgerBridge.TryBuildBookExposures(Array.Empty<CloudBrokerOpenPositionRaw>(), new[] { pend }, bars, out var pendExp, out _) &&
               pendExp.Count == 1 && pendExp[0].InitialStopDistancePrice == 0.0100m, "FGA_CLOUD_PENDING_INITIAL_DISTANCE_TARGET_MINUS_STOP");
+
+        // Wave2Eval: apelantul transmite distanta initiala de stop (p.StopDistance, fixata la fill) catre CleanSlateExposure.
+        // Un mutant care nu mai transmite distanta lasa FloorGuard pe distanta curenta si este omorat aici.
+        var root = FindRepoRoot();
+        var w2 = File.ReadAllText(Path.Combine(root, "research", "wave2eval", "Program.cs"));
+        check(w2.Contains("p.StopDistance > 0m ? p.StopDistance : null", StringComparison.Ordinal),
+            "FGA_WAVE2EVAL_PASSES_INITIAL_STOP_DISTANCE");
+        var replay = File.ReadAllText(Path.Combine(root, "src", "Mxm.Replay", "CleanSlateReplayRunner.cs"));
+        check(replay.Contains("InitialStopDistance(pos.EntryPrice, pos.StopPrice)", StringComparison.Ordinal) &&
+              replay.Contains("InitialStopDistance(hp.EntryPrice, hp.StopPrice)", StringComparison.Ordinal) &&
+              replay.Contains("InitialStopDistance(p.TargetPrice, p.StopPrice)", StringComparison.Ordinal),
+            "FGA_REPLAY_SUPPLIES_INITIAL_STOP_DISTANCE_FROM_ENTRY");
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "src", "Mxm.Cloud", "MxmCloud.CleanSlate.cs")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("Could not locate repository root.");
     }
 }
