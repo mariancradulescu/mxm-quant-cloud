@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15541596496,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:fc0021deaba0e6d75829e5caad8651c850792666aadad571c07223b8af631e8a",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46747461566,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "7c0bfd608fb66dd1357468bf9b51696afd8b7eb3",
+  "head_branch": "owner-targeted-range-hk50-recovery",
+  "expires_at": "2026-12-31T21:21:03Z",
+  "downloaded_at": "2026-12-31T13:21:12Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

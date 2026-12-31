@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15540853116,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:b4cf0890695c6a006e9003b5aedb70269ff767a3b981a8a3f8baec26b2a77260",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46748600116,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "a67c5105d73c394f66533bf74608d1b49d606784",
+  "head_branch": "owner-stage-separated-monetary-learning",
+  "expires_at": "2026-12-31T21:32:02Z",
+  "downloaded_at": "2026-12-31T13:21:23Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

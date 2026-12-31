@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15540734527,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:a0c4ab97dac2b6c3938684fd3a08d0ecb72f8def18dae0c9309001331d9023f1",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46750906315,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "750bcb67298d74f19e3bfd765d25bfe3142ac809",
+  "head_branch": "main",
+  "expires_at": "2026-12-31T21:38:29Z",
+  "downloaded_at": "2026-12-31T13:21:31Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

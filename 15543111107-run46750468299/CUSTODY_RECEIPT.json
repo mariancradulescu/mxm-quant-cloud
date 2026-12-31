@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15543111107,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:5a4b9cd7d798315c4af0641f39ca18e3b0582204014efeddfee4755603b799c2",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46750468299,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "02bd5b1843be6b83e2ccf9c356d16436f6441b6c",
+  "head_branch": "owner-phase-history-transfer-evidence",
+  "expires_at": "2026-12-31T21:37:01Z",
+  "downloaded_at": "2026-12-31T13:21:26Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

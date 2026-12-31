@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15493379713,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:26bf1ade152eeaf8e01f0c02fdc01014964975557a94dcf4559c28dab8e20614",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46660674488,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "6b5a3e662c7ea4acf21efa0a50efcab1a11302e3",
+  "head_branch": "owner-conditional-trajectory-distribution",
+  "expires_at": "2026-12-31T13:54:54Z",
+  "downloaded_at": "2026-12-31T13:20:19Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

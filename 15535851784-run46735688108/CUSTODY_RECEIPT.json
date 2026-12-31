@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15535851784,
+  "name": "owner-native-bayes-synthetic-parity",
+  "digest": "sha256:7a8bd566146f04dac279867967b71eabe4696b70fc5acf5ab64cb65908568258",
+  "size_in_bytes": 5816,
+  "workflow_run_id": 46735688108,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "8203b8e537c09cfae9db0f86e28c4e2febffc3fe",
+  "head_branch": "owner-range-frozen-equity-and-funding",
+  "expires_at": "2026-12-31T20:16:46Z",
+  "downloaded_at": "2026-12-31T13:21:01Z",
+  "files": [
+    {
+      "sha256": "e8968b7cb62bc06983252d1a556666e3091e036a22039512476d74d37f9e672c",
+      "path": "owner-native-bayes-parity.json"
+    }
+  ],
+  "decrypted": false
+}

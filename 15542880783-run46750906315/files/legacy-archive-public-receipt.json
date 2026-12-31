@@ -1,0 +1,17 @@
+{
+  "broker_requests": 0,
+  "earliest_public_coverage": "2026-08-20T00:00:00Z",
+  "economic_replays_in_this_run": 0,
+  "hard21_proven": false,
+  "latest_public_coverage": "2026-09-16T23:55:00Z",
+  "manifest_sha256": "cc28c61a7788fc9d18bd54a343bc0e2c7467b27f1dbb111bf54185f9f0f16cb4",
+  "net_edge_proven": false,
+  "original_cipher_asset_count_verified": 100,
+  "original_manifest_row_count": 3355389,
+  "original_shards_decrypted_in_this_run": 0,
+  "schema": "mxm.legacy-authentic-encrypted-source-admission.v1",
+  "source_commit": "0e5349115de72f9824986acb00cdb410a3097dcf",
+  "status": "ENCRYPTED_SOURCE_IDENTITIES_VERIFIED_NOT_DECRYPTED",
+  "trading_orders_submitted": 0,
+  "twelve_calendar_months_proven": false
+}

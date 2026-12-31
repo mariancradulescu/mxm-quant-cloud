@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15536545428,
+  "name": "original-archive-public-identity-only",
+  "digest": "sha256:74c3c50dac57f4b0229a08f0ad6b81aa1f8dd40fc939bfd2775d5aabea75a9f9",
+  "size_in_bytes": 616,
+  "workflow_run_id": 46735688108,
+  "workflow_path": ".github/workflows/verify.yml",
+  "head_sha": "8203b8e537c09cfae9db0f86e28c4e2febffc3fe",
+  "head_branch": "owner-range-frozen-equity-and-funding",
+  "expires_at": "2026-12-31T20:17:45Z",
+  "downloaded_at": "2026-12-31T13:21:02Z",
+  "files": [
+    {
+      "sha256": "d458249ef91e6528c91202ade9f9069259de303eab30f8414351586b3923d4b5",
+      "path": "legacy-archive-public-receipt.json"
+    }
+  ],
+  "decrypted": false
+}
