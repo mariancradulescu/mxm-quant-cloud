@@ -178,6 +178,8 @@ internal static class SelfTest
         Check(gj["gapP99Status"]!.GetValue<string>() == "SUPPRESSED_LOW_N" && gj["gapP99Pct"] is null &&
               gj["wclGapBasisPct"]!.GetValue<double>() == gj["gapMaxWithFloor"]!.GetValue<double>() &&
               gj["gapMaxWithFloor"]!.GetValue<double>() >= gj["gapFloorPct"]!.GetValue<double>(), "gap_low_n_published_basis");
+        // spec M15: the asset-class gap floor is applied in the published analysis (EURUSD = fx = 2 %), basis never below it
+        Check(gj["gapFloorPct"]!.GetValue<double>() == 2.0 && gj["wclGapBasisPct"]!.GetValue<double>() >= 2.0 && gj["gapMaxWithFloor"]!.GetValue<double>() >= 2.0, "gap_class_floor_published_fx_2pct");
         var ddj = eu["economics"]!["byH"]!["H1"]!["ddEffAtMinLot"]!;
         Check(Math.Abs(ddj["ddBlocajCore"]!.GetValue<double>() - (0.28 - 2.5 * ddj["wclMinEur"]!.GetValue<double>() / 300.0)) < 1e-5, "dd_blocaj_core_published");
         Check(outA["correlation"]!["universe"]!.GetValue<string>() == "PASSES_MIN_LOT_DEFAULT_OR_EXPC1" &&
@@ -185,6 +187,9 @@ internal static class SelfTest
 
         // 7. HF7 quantile, Core constants, tier conversion reconciliation, gap floors
         Check(Math.Abs(R0Stats.Quantile(Enumerable.Range(1, 10).Select(x => (double)x).ToArray(), 0.25) - 3.25) < 1e-12, "hf7_quantile");
+        // spec M9: G2 EXCESS kurtosis (Excel KURT / pandas kurt reference: 1..10 -> -1.2), G1 skew 0, sample SD sqrt(55/6)
+        var mo = R0Stats.Moments(Enumerable.Range(1, 10).Select(x => (double)x).ToArray());
+        Check(Math.Abs(mo.Kurt - (-1.2)) < 1e-12 && Math.Abs(mo.Skew) < 1e-12 && Math.Abs(mo.Sd - Math.Sqrt(55.0 / 6.0)) < 1e-12 && mo.Mean == 5.5, "moments_excess_kurtosis_g2");
         Check(R0Engine.DefaultMaxMargin == 105m && R0Engine.DefaultMaxWcl == 13.5m && R0Engine.ExpC1MaxWcl == 33.6m && R0Engine.ExpC1MaxMargin == 150m, "min_lot_limits");
         // QUANT m-4: replica self-consistency + Cloud's <= 0 rejection (Cloud source text pinned by the Python test, not executed)
         Check(CloudTierConversion.VolumeThresholdEur(1_000_000m, 0.92m) == 920_000m && CloudTierConversion.VolumeThresholdEur(250_000m, 1m / 1.0850m) == 250_000m / 1.0850m &&
@@ -215,6 +220,18 @@ internal static class SelfTest
         decimal? WS(decimal sp) => R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, 0.02m, sp, cqEu);
         var slipFloor = ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * 1.1m;
         Check(slipFloor == 0.000022m && WS(0m) is decimal ws0 && WS(slipFloor) == ws0 && WS(0.00001m) == ws0 && WS(0.001m) > ws0, "wcl_slippage_min_adverse_2e5_mid");
+        // spec M11 (cost variant, QUANT m-7): the Core slippage used in costRt.slipRtBpsCore keeps the 0.00002*mid term
+        Check(R0Engine.CoreAdverseSlipPerSide(0.00001m, 0m, 1.1m) == 0.000022m && R0Engine.CoreAdverseSlipPerSide(0.00001m, 0.00002m, 1.1m) == 0.000022m &&
+              R0Engine.CoreAdverseSlipPerSide(0.00001m, 0.0001m, 1.1m) == 0.0001m && R0Engine.CoreAdverseSlipPerSide(0.001m, 0m, 1.1m) == 0.001m, "cost_slip_core_min_adverse_2e5_mid");
+        // spec M12: per-side commission minimum (floor) applies when the linear fee is below it (Core EffectiveSideCommissionEur)
+        var tFl = new TermsRow { Symbol = "EURUSD", AssetClass = "fx", Factor = "fx", Contract = Contract("EURUSD", "USD") with { PreciseMinimumWire = 1_000_000_000L }, MarginPerUnitEur = 0.0333m, PriceDigits = 5 };
+        var cqFl = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m).Commission(tFl, fxr, 0, 1.09995m, 1.10005m, 1000m, out var stFl);
+        Check(stFl == "OK" && cqFl is not null && cqFl.Floor > 0m && cqFl.Floor > cqFl.PerUnit * 1000m && cqFl.Buy == cqFl.Floor && cqFl.Sell == cqFl.Floor &&
+              cqEu.Floor == 0m && cqEu.Buy > 0m && cqEu.Buy < cqFl.Buy, "commission_per_side_floor");
+        // spec M14: R0 WCL is a PENDING exposure, so the entry commission (comm.Buy) is part of it: +1 EUR entry cost => +1 EUR WCL
+        var wBase = R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, 0.02m, 0.0001m, cqEu);
+        var wEntry = R0Engine.Wcl(tEu, "EURUSD", 1.1m, rateEu, 1000m, 0.004, 0.02m, 0.0001m, cqEu with { Buy = cqEu.Buy + 1m });
+        Check(wBase is decimal wb && wEntry is decimal we && Math.Abs(we - wb - 1m) < 0.001m, "wcl_includes_entry_cost_pending");
 
         // 10. QUANT M-2: DD_blocaj A2 = 0.28 - 2.5 * WCL_min / P through Core constants (independent literal oracle here)
         Check(R0Engine.DdBlocajCore(13.5m, 300m) == 0.28m - 2.5m * 13.5m / 300m && R0Engine.DdBlocajCore(33.6m, 300m) == 0m &&
@@ -224,7 +241,10 @@ internal static class SelfTest
         var ra = Enumerable.Range(0, 250).Select(i => Math.Sin(i * 0.37)).ToList(); var rb = ra.Select((x, i) => x + 0.1 * Math.Cos(i)).ToList();
         Check(R0Stats.MinPairN == 200 && double.IsNaN(R0Stats.PairRho(ra.Take(199).ToList(), rb.Take(199).ToList())) &&
               double.IsFinite(R0Stats.PairRho(ra.Take(200).ToList(), rb.Take(200).ToList())) &&
-              R0Engine.RhoCell(199, 0.5)!.GetValue<string>() == "SUPPRESSED_LOW_N" && R0Engine.RhoCell(0, double.NaN) is null, "correlation_min_pair_200");
+              R0Engine.RhoCell(199, 0.5) is JsonValue sv1 && sv1.TryGetValue<string>(out var sstr1) && sstr1 == "SUPPRESSED_LOW_N" && R0Engine.RhoCell(0, double.NaN) is null, "correlation_min_pair_200");
+        // spec M18 (published cell): n == 0 -> null, 0 < n < 200 -> SUPPRESSED_LOW_N, n >= 200 -> rho
+        Check(R0Engine.RhoCell(0, 0.5) is null && R0Engine.RhoCell(199, 0.5) is JsonValue sv2 && sv2.TryGetValue<string>(out var sstr2) && sstr2 == "SUPPRESSED_LOW_N" &&
+              R0Engine.RhoCell(200, 0.5) is JsonValue dv2 && dv2.TryGetValue<double>(out var dd2) && dd2 == 0.5, "rho_cell_suppressed_below_200");
 
         // 12. QUANT m-1 / m-2: last minute sampled; prefix_rows_used measured on aggregated data
         var e5 = new R0Engine(R0Engine.DevFromMs, R0Engine.DevUntilMs, 0.5m); var s5 = e5.AddSymbol("EURUSD", "TICKS");

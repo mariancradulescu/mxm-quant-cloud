@@ -298,6 +298,36 @@ class EndToEnd(unittest.TestCase):
                 bad[key] = val
                 with self.assertRaises(SystemExit, msg=key):
                     r0.validate(bad)
+            # spec M16: the strict validator rejects an unknown key at top level and inside a record
+            for where in ("top", "record"):
+                bad = copy.deepcopy(doc)
+                (bad if where == "top" else bad["records"][0])["unknownExtraKey"] = 1
+                with self.assertRaises(SystemExit, msg=where) as cm:
+                    r0.validate(bad)
+                self.assertIn("TOP_KEYS" if where == "top" else "RECORD_KEYS", str(cm.exception.code))
+            # spec M20 (validator side): usableForR0 must equal (parity IDENTICAL and no reasons); acceptance recomputed so only this rule can fire
+            bad = copy.deepcopy(doc)
+            bad["usableForR0"] = not doc["usableForR0"]
+            bad["acceptance"] = r0.acceptance(bad)
+            with self.assertRaises(SystemExit) as cm:
+                r0.validate(bad)
+            self.assertIn("USABLE_FLAG_INCONSISTENT", str(cm.exception.code))
+            # spec M19: an integer above 1e12 (e.g. a disguised ms timestamp) is rejected by the generic int check
+            bad = copy.deepcopy(doc)
+            stack, hit = [bad], None
+            while stack and hit is None:
+                node = stack.pop()
+                if isinstance(node, dict):
+                    if isinstance(node.get("barsM5"), int):
+                        hit = node
+                    stack.extend(node.values())
+                elif isinstance(node, list):
+                    stack.extend(node)
+            self.assertIsNotNone(hit)
+            hit["barsM5"] = 10 ** 12 + 1
+            with self.assertRaises(SystemExit) as cm:
+                r0.validate(bad)
+            self.assertIn("INT_TOO_LARGE", str(cm.exception.code))
             # whole-tree upload allowlist (same layout the workflow writes: revision.txt + sha256sum ./name)
             def tree(extra: bool, d: dict, name: str) -> Path:
                 t = td / name

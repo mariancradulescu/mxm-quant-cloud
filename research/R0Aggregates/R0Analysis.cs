@@ -37,6 +37,9 @@ internal sealed partial class R0Engine
         return (p99, mx, mwf, Math.Max(p99, floorPct), "OK");
     }
 
+    /// <summary>Core adverse slippage per side = max(tick, spread, MinAdverseSlippageFractionOfPrice * mid) (ContractTermsAuthority.cs:187-188); QUANT m-7 cost variant.</summary>
+    public static decimal CoreAdverseSlipPerSide(decimal tk, decimal spref, decimal mref) => Math.Max(tk, Math.Max(spref, ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * mref));
+
     /// <summary>
     /// QUANT M-2 / prereg amendment A2 (principal authority): with an empty book at E = P, MinimumLotFeasibility.Check
     /// (src/Mxm.Core/CleanSlate/MinimumLotFeasibility.cs:50-53, uFactor) admits iff WCL_min &lt;= FactorCapFraction * (E - AdmissionFloorFraction * P),
@@ -128,7 +131,7 @@ internal sealed partial class R0Engine
         if (refs[0] is decimal mref && mref > 0m && spP50Px[0] is decimal spref)
         {
             var tk = t?.PriceDigits is int pdx && pdx is >= 0 and <= 10 ? Pow10Neg(pdx) : 0m;
-            var sl = Math.Max(tk, Math.Max(spref, ContinuousRiskConfig.Canonical.MinAdverseSlippageFractionOfPrice * mref));
+            var sl = CoreAdverseSlipPerSide(tk, spref, mref);
             slipRtCore = (double)(2m * sl / mref * 10_000m);
         }
         var crt50Core = spP50Bps + (double.IsFinite(commRtBpsMin) ? commRtBpsMin : double.NaN) + slipRtCore;
