@@ -17,6 +17,8 @@ internal sealed class RemediationR1Flags
     internal long ClosesWithPartials;
     internal long InvalidObservations;
     internal double SumGrossDeltaBps; // complete-cycle minus residual-only gross bps (closes with partials)
+    internal bool LastApplyInvalid;   // set by Apply; consumed by Wave 1B ObservationVetoed (F4 fail-closed); unused by R1 alone
+    internal double LastAppliedGrossBps; // gross bps returned by the last enabled Apply; read only by Wave 1B wiring telemetry (F6)
 
     private RemediationR1Flags(bool enabled) => Enabled = enabled;
 
@@ -28,6 +30,7 @@ internal sealed class RemediationR1Flags
             if (v.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) throw new Wave2Failure("INPUT_REMEDIATION_R1_FLAG_INVALID");
             on = v.GetBoolean();
         }
+        on = on || Wave1BCalibratorFlags.IsRequested(cfg); // Wave 1B (RC-1) requires the complete-cycle feed (requirement 4)
         return new RemediationR1Flags(on);
     }
 
@@ -44,10 +47,12 @@ internal sealed class RemediationR1Flags
     {
         if (!Enabled) return (legacyGrossBps, legacyNetBps, legacyCostBps);
         ClosesObserved++;
+        LastApplyInvalid = false;
         var o = CompleteCycleCalibrationFeed.CompleteCycle(residualGrossMidEur, residualNetEur, p.Units,
             p.PartialGrossMidEur, p.RealizedSoFarEur, p.InitialUnits, p.EntryMid, eurPerUnitPerPrice);
-        if (!o.Valid) { InvalidObservations++; return (legacyGrossBps, legacyNetBps, legacyCostBps); }
+        if (!o.Valid) { InvalidObservations++; LastApplyInvalid = true; LastAppliedGrossBps = legacyGrossBps; return (legacyGrossBps, legacyNetBps, legacyCostBps); }
         if (o.IncludesPartials) { ClosesWithPartials++; SumGrossDeltaBps += o.GrossBps - legacyGrossBps; }
+        LastAppliedGrossBps = o.GrossBps;
         return (o.GrossBps, o.NetBps, o.CostBps);
     }
 
