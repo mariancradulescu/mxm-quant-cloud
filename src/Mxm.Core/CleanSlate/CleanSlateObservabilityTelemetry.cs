@@ -237,8 +237,10 @@ public static class CleanSlateDynamicUniverseGate
         DynamicUniverseEligibilityConfig config,
         CrossMarketIntelligenceEngine? crossMarket = null)
     {
+        // Free margin unică: Used is consumed as given (committed margin, never reconstructed); Free is only bounded by E − Used, the
+        // same expression the engine checks (idempotent on a CleanSlateGateAccountMargin pair).
         var clampedUsed = Math.Max(0m, usedMarginEur);
-        var clampedFree = Math.Max(0m, Math.Min(freeMarginEur, Math.Max(0m, currentEquityEur - clampedUsed)));
+        var clampedFree = Math.Max(0m, Math.Min(freeMarginEur, currentEquityEur - clampedUsed));
         var account = new DynamicUniverseAccountState(
             EquityEur: currentEquityEur,
             PeakEquityEur: Math.Max(peakEquityEur, currentEquityEur),

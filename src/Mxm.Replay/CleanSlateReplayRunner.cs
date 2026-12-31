@@ -1550,8 +1550,9 @@ public sealed class CleanSlateCoreSession
             // Wave 1A (E488): same-symbol notional on the SINGLE Core basis (same book, same function as the post-sizing check).
             var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
             _existingSymbolNotionalTrace.Add((timestampUtcMs, sym, ExistingNotionalPhaseGate, existingSymNotionalEur));
-            var committedMarginForGate = usedMargin + pendingMarginForGate;
-            var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);
+            // Free margin unică: the SAME Core pair as the Cloud adapter (Replay broker Margin = open + held margin, FreeMargin = E − Margin).
+            var (committedMarginForGate, freeMarginForGate) = CleanSlateGateAccountMargin.Compute(
+                currentEquity, usedMargin, currentEquity - usedMargin, usedMargin + pendingMarginForGate);
             var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
             var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                 symbol: sym,

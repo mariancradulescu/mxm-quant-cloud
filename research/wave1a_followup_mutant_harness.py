@@ -64,6 +64,16 @@ MUTANTS = [
      "var cloud = RunCloud(fx);", ("checks",)),
     ("F09P", "F-09 class in PRODUCTION: the Cloud adapter keeps the intrabar floating peak as a witness only (never applied) -> Cloud peak < Replay peak",
      CA, "witnessOnly: _restartParityShadowEnabled", "witnessOnly: true", ("checks",)),
+    ("FM1", "Free margin unică reverted in REPLAY: legacy gate pair Free = E − Committed (28-digit rounding -> spurious REJECT_INVALID_ACCOUNT_STATE)", RR,
+     "var (committedMarginForGate, freeMarginForGate) = CleanSlateGateAccountMargin.Compute(
+                currentEquity, usedMargin, currentEquity - usedMargin, usedMargin + pendingMarginForGate);",
+     "var committedMarginForGate = usedMargin + pendingMarginForGate;
+            var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);", ("checks",)),
+    ("FM2", "Free margin unică reverted in the CLOUD adapter: legacy gate pair Free = ledger.Free − max(0, Committed − ledger.Margin)", CA,
+     "var (totalCommittedMarginForGate, availFreeMarginForGate) = CleanSlateGateAccountMargin.Compute(
+                    currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, usedMargin + pendingMargin);",
+     "var totalCommittedMarginForGate = usedMargin + pendingMargin;
+                var availFreeMarginForGate = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMarginForGate - currentLedger.MarginEur));", ("checks",)),
 ]
 
 
