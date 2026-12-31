@@ -221,6 +221,7 @@ TrackAPrA2ExecutiveParityChecks.Run(Check);
 TrackCExpC1MacroMicroChecks.Run(Check);
 E180ManagementSignalVisibilityChecks.Run(Check);
 RemediationR1CompleteCycleFeedChecks.Run(Check);
+Wave1BCausalCalibratorConvergenceChecks.Run(Check);
 RemediationD2RealizableRejectedFeedChecks.Run(Check);
 ExpS1PassiveRealizableAttributionChecks.Run(Check);
 ExpAb2x2Checks.Run(Check);
