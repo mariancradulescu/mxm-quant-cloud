@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15089223530,
+  "name": "eur-funding-2-checkpoint-2-RISK_JOINT-1",
+  "digest": "sha256:121fe5779515c21ff515384657a966314e877cea226fadd20a45a6cdc98d5344",
+  "size_in_bytes": 1580706,
+  "workflow_run_id": 45759378427,
+  "workflow_path": ".github/workflows/owner-eur-archive-funding-2.yml",
+  "head_sha": "c0a2970a91ffd030f3cdee9ce2bc36ce229758f6",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T05:06:15Z",
+  "downloaded_at": "2026-12-31T13:31:55Z",
+  "files": [
+    {
+      "sha256": "3c192136abf75db8031c579a7b1a2fa7353c1efe6a1d99df2685c0f2f98e52c9",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

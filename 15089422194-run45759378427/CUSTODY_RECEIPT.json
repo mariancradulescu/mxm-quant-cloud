@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15089422194,
+  "name": "eur-funding-2-checkpoint-0-CONTROL-1",
+  "digest": "sha256:062b4fa5da17dca9819026733ffb402290e5cf808106b3eba60f1e4da05664c5",
+  "size_in_bytes": 1661566,
+  "workflow_run_id": 45759378427,
+  "workflow_path": ".github/workflows/owner-eur-archive-funding-2.yml",
+  "head_sha": "c0a2970a91ffd030f3cdee9ce2bc36ce229758f6",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T05:06:15Z",
+  "downloaded_at": "2026-12-31T13:31:54Z",
+  "files": [
+    {
+      "sha256": "cd28f75a8507737e56728ac6a44822035306939c22235a76d475a77618d70791",
+      "path": "checkpoint.sealed"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,43 @@
+{
+  "artifact_id": 15087344013,
+  "name": "eur-recent-archive-result-1",
+  "digest": "sha256:df692752fc9c5b7a91a5c3847aed9923feabfeebc32f7efaafe015abc9373c28",
+  "size_in_bytes": 5684818,
+  "workflow_run_id": 45753017182,
+  "workflow_path": ".github/workflows/owner-eur-recent-archive.yml",
+  "head_sha": "ddbd61dd337ec453076d4e4982d6167172a2f5ca",
+  "head_branch": "main",
+  "expires_at": "2027-02-24T04:05:51Z",
+  "downloaded_at": "2026-12-31T13:31:55Z",
+  "files": [
+    {
+      "sha256": "8ece553ae8f13080bbb344cf8a9fed9c3a3b0aa8373a93a8a650ee7a22cd0b2f",
+      "path": "materialized-protocol.json"
+    },
+    {
+      "sha256": "9c7a046c387c6581c3edbcd07f114c509ba046784c819ef828c6461416297594",
+      "path": "recent-archive-result.json"
+    },
+    {
+      "sha256": "321a4688e034d233f2c95e829819e51de058a400431cecab83e802630a666d24",
+      "path": "recent-archive-source.json"
+    },
+    {
+      "sha256": "34d35b41ec8476fc75d2306dc6ac8d905dcdab9beae264f057063089d1c99530",
+      "path": "window-receipts/85991a03a9798c4c9cd6616cd3a8f451d59e1af541e39aa0fe5681f465d05c2a-fold-001.json"
+    },
+    {
+      "sha256": "2e5f39765c95351e94cb36e198dc46fd1a4f8f8e5c3f51efcb9e6192cc6167cb",
+      "path": "window-receipts/85991a03a9798c4c9cd6616cd3a8f451d59e1af541e39aa0fe5681f465d05c2a-fold-002.json"
+    },
+    {
+      "sha256": "bbe0b5aea4ab81deb65ffdc430acb5b79abb0ed9551b949c4b80db1ca57614b5",
+      "path": "window-receipts/85991a03a9798c4c9cd6616cd3a8f451d59e1af541e39aa0fe5681f465d05c2a-fold-003.json"
+    },
+    {
+      "sha256": "0a2f9550bde1d27c04563385be7a58d4318b2078c79a105b97836d95300a0bce",
+      "path": "window-receipts/85991a03a9798c4c9cd6616cd3a8f451d59e1af541e39aa0fe5681f465d05c2a-fold-004.json"
+    }
+  ],
+  "decrypted": false
+}
