@@ -53,7 +53,8 @@ public readonly record struct DynamicUniverseCandidateGateOutcome(
     bool Eligible,
     string? RejectionReason,
     DynamicUniverseSelectionResult Selection,
-    DynamicUniverseSymbolAssessment? Assessment);
+    DynamicUniverseSymbolAssessment? Assessment,
+    CleanSlateGateAccountTrace GateAccount);
 
 public static class CleanSlateDynamicUniverseGate
 {
@@ -230,16 +231,23 @@ public static class CleanSlateDynamicUniverseGate
     public static DynamicUniverseCandidateGateOutcome EvaluateCandidateGate(
         decimal currentEquityEur,
         decimal peakEquityEur,
-        decimal usedMarginEur,
-        decimal freeMarginEur,
+        decimal brokerMarginEur,
+        decimal? brokerFreeMarginEur,
+        decimal committedMarginEur,
         long asOfUtcMs,
         DynamicUniverseSymbolSpec spec,
         DynamicUniverseEligibilityConfig config,
         CrossMarketIntelligenceEngine? crossMarket = null)
     {
-        // Free margin unică: Used is consumed as given (committed margin, never reconstructed); Free is only bounded by E − Used, the
-        // same expression the engine checks (idempotent on a CleanSlateGateAccountMargin pair).
-        var account = CleanSlateGateAccountMargin.GateAccountState(currentEquityEur, peakEquityEur, usedMarginEur, freeMarginEur, asOfUtcMs);
+        // Free margin unică (ask DIRECTOR 23:18, FM1): the gate receives ONLY broker-side inputs (Equity, broker Margin, broker FreeMargin
+        // when the broker reports one, committed = Margin + held/pending reservations). The (Used, Free) pair is computed HERE, once, by
+        // CleanSlateGateAccountMargin — Replay and the Cloud adapter hold no Free/Used computation of their own. brokerFreeMarginEur null
+        // = no broker report (Replay): cTrader semantics FreeMargin = Equity − Margin, derived here.
+        var brokerFree = brokerFreeMarginEur ?? (currentEquityEur - brokerMarginEur);
+        var (usedForGate, freeForGate) = CleanSlateGateAccountMargin.Compute(currentEquityEur, brokerMarginEur, brokerFree, committedMarginEur);
+        var account = CleanSlateGateAccountMargin.GateAccountState(currentEquityEur, peakEquityEur, usedForGate, freeForGate, asOfUtcMs);
+        var gateAccount = new CleanSlateGateAccountTrace(asOfUtcMs, spec.Symbol, currentEquityEur, brokerMarginEur, brokerFree,
+            committedMarginEur, account.UsedMarginEur, account.FreeMarginEur);
 
         var selection = DynamicUniverseEligibilityEngine.Evaluate(
             account,
@@ -253,7 +261,8 @@ public static class CleanSlateDynamicUniverseGate
                 Eligible: false,
                 RejectionReason: $"{RejectionReasonPrefix}{selection.AccountFailureReason ?? "INVALID_ACCOUNT_STATE"}",
                 Selection: selection,
-                Assessment: null);
+                Assessment: null,
+                GateAccount: gateAccount);
         }
 
         var assessment = selection.AllAssessments.Count > 0 ? selection.AllAssessments[0] : null;
@@ -264,14 +273,16 @@ public static class CleanSlateDynamicUniverseGate
                 Eligible: false,
                 RejectionReason: $"{RejectionReasonPrefix}{reason}",
                 Selection: selection,
-                Assessment: assessment);
+                Assessment: assessment,
+                GateAccount: gateAccount);
         }
 
         return new DynamicUniverseCandidateGateOutcome(
             Eligible: true,
             RejectionReason: null,
             Selection: selection,
-            Assessment: assessment);
+            Assessment: assessment,
+            GateAccount: gateAccount);
     }
 
     public static ShadowClosedQuote? BuildShadowClosedQuote(

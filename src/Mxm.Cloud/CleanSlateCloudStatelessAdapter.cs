@@ -1771,10 +1771,13 @@ public sealed class CleanSlateCloudStatelessAdapter
         decimal usedMargin = 0m;
         decimal pendingMargin = 0m;
         _lastBarGateAccountTrace.Clear();
+        // Free margin unică: every committed margin (open, pending, admitted on this close) also goes to the ONE Core canonical sum.
+        var gateMargins = new List<decimal>();
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
         {
             openSymbols.Add(currentLedger.OpenPositions[i].Symbol);
             usedMargin += currentLedger.OpenPositions[i].MarginEur;
+            gateMargins.Add(currentLedger.OpenPositions[i].MarginEur);
         }
         if (currentLedger.PendingOrders is not null)
         {
@@ -1782,6 +1785,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 openSymbols.Add(currentLedger.PendingOrders[i].Symbol);
                 pendingMargin += currentLedger.PendingOrders[i].MarginEur;
+                gateMargins.Add(currentLedger.PendingOrders[i].MarginEur);
             }
         }
 
@@ -1877,11 +1881,6 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 // Wave 1A (E488): single Core basis of the existing same-symbol notional (identical function in Replay).
                 var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
-                // Free margin unică: the SAME Core pair as Replay (broker Account.Margin / Account.FreeMargin from the ledger).
-                var (totalCommittedMarginForGate, availFreeMarginForGate) = CleanSlateGateAccountMargin.Compute(
-                    currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, usedMargin + pendingMargin);
-                _lastBarGateAccountTrace.Add(new CleanSlateGateAccountTrace(timestampUtcMs, sym, currentLedger.EquityEur, currentLedger.MarginEur,
-                    currentLedger.FreeMarginEur, usedMargin + pendingMargin, totalCommittedMarginForGate, availFreeMarginForGate));
                 var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
                 var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                     symbol: sym,
@@ -1921,13 +1920,17 @@ public sealed class CleanSlateCloudStatelessAdapter
                 var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
                     currentEquityEur: currentLedger.EquityEur,
                     peakEquityEur: peakSnapForGate.EffectivePeakEquityEur,
-                    usedMarginEur: totalCommittedMarginForGate,
-                    freeMarginEur: availFreeMarginForGate,
+                    // Free margin unică: broker Account.Margin / Account.FreeMargin from the ledger + committed (open + pending); the
+                    // (Used, Free) pair is computed only inside the Core gate (pinned by lint D1-GATE-MARGIN, F-14).
+                    brokerMarginEur: currentLedger.MarginEur,
+                    brokerFreeMarginEur: currentLedger.FreeMarginEur,
+                    committedMarginEur: CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins),
                     asOfUtcMs: timestampUtcMs,
                     spec: uniSpec,
                     config: _dynamicUniverseConfig,
                     crossMarket: _crossMarket);
                 _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+                _lastBarGateAccountTrace.Add(gateOutcome.GateAccount);
 
                 if (!gateOutcome.Eligible)
                 {
@@ -2167,6 +2170,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 // and margin immediately using R1-M4 updated effectiveBar (fillQuote when revalidated).
                 var addedMargin = reservedMarginEur ?? 0m; // admitted here, so never null (single consumed value)
                 usedMargin += addedMargin;
+                gateMargins.Add(addedMargin);
                 openSymbols.Add(sym);
                 openExposures.Add(new CleanSlateExposure(
                     Id: $"CS-INTENT-{intents.Count}",

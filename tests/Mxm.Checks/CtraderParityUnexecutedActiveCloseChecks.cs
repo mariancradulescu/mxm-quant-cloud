@@ -83,7 +83,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
-        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false, bool brokerHistoryFields = false)
+        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false, bool brokerHistoryFields = false,
+        decimal brokerFreeShortfallEur = 0m, decimal brokerMarginFraction = 1m)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -147,7 +148,11 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var bal = Equity + deals.Sum(d => d.NetProfitEur);
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };
             var m = pos.Sum(p => p.MarginEur);
-            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
+            // F-11c: a broker Account.Margin BELOW the margin the adapter commits for the book (brokerMarginFraction < 1, e.g. hedged-account
+            // netting: the difference is committed beyond the broker Margin) and a broker FreeMargin BELOW E − Margin (brokerFreeShortfallEur);
+            // defaults (1, 0) = the F-09 ledger. (A resting pending order was tried first: the executive emits no candidate then.)
+            var bm = m * brokerMarginFraction;
+            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, bm, eq - bm - brokerFreeShortfallEur, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
             var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
@@ -162,6 +167,16 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
 
         }
         return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt, gateTrace);
+    }
+
+    /// <summary>Free margin unică (F-11c): the Cloud adapter on the F-09 ledger with a broker FreeMargin below E − Margin and a broker
+    /// Margin below the committed book margin; returns its gate evaluations and the number of non-operational bars.</summary>
+    internal static (IReadOnlyList<CleanSlateGateAccountTrace> Trace, int Halts) Wave1aFollowupCloudBrokerFreeGateTrace(
+        IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal brokerFreeShortfallEur, decimal brokerMarginFraction)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var c = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true, brokerFreeShortfallEur: brokerFreeShortfallEur, brokerMarginFraction: brokerMarginFraction);
+        return (c.GateAccountTrace, c.Halts);
     }
 
     /// <summary>Free margin unică (F-11b): Replay-only session on the same fixture with non-terminating tiered leverages (28-digit

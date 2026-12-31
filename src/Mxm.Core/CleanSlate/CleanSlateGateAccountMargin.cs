@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Mxm.Core.CleanSlate;
 
@@ -17,9 +18,31 @@ public static class CleanSlateGateAccountMargin
     {
         var used = Math.Max(0m, committedMarginEur);
         var reservedBeyondBroker = Math.Max(0m, committedMarginEur - brokerMarginEur);
-        var brokerFree = Math.Min(brokerFreeMarginEur, equityEur - brokerMarginEur) - reservedBeyondBroker;
-        var free = Math.Max(0m, Math.Min(brokerFree, equityEur - used));
-        return (used, free);
+        // Canonical form (audit PR #1314 m-1 / m-2): when the broker FreeMargin is the cTrader identity Equity − Margin (or more), the
+        // broker imposes nothing beyond E − Used and Free = E − Used with ONE rounding — the correctly rounded value, independent of how
+        // the committed margin splits into broker Margin + reservations (the double-rounded (E − M) − R differed by ulps, and differed
+        // between Replay and Cloud when they observe the same committed margin with a different broker Margin). Only a broker FreeMargin
+        // BELOW E − Margin constrains further: it is honoured net of the reservations beyond the broker Margin.
+        var free = brokerFreeMarginEur >= equityEur - brokerMarginEur
+            ? equityEur - used
+            : Math.Min(brokerFreeMarginEur - reservedBeyondBroker, equityEur - used);
+        return (used, Math.Max(0m, free));
+    }
+
+    /// <summary>
+    /// Free margin unică (audit PR #1314 m-2): the ONE Core summation of a set of margins (open positions, held entries, pending orders,
+    /// entries admitted earlier on the same close). Decimal addition is not associative at 28 digits, so Replay and Cloud summing the
+    /// same margins in their own book order could differ by an ulp (Used == E in one, E + 1 ulp in the other). The canonical order —
+    /// ascending value — makes the sum a function of the multiset only: bit-identical in Replay and Cloud.
+    /// </summary>
+    public static decimal CanonicalMarginSumEur(List<decimal> margins)
+    {
+        ArgumentNullException.ThrowIfNull(margins);
+        var sorted = new List<decimal>(margins);
+        sorted.Sort();
+        var sum = 0m;
+        for (var i = 0; i < sorted.Count; i++) sum += sorted[i];
+        return sum;
     }
 
     /// <summary>

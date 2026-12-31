@@ -232,9 +232,28 @@ internal static class Wave1aFollowupFillOracleChecks
                 replayGateTrace.Zip(cloudGateTrace).All(p => p.First.TimestampUtcMs == p.Second.TimestampUtcMs && p.First.Symbol == p.Second.Symbol);
             var pairEqual = gateKeysEqual ? replayGateTrace.Zip(cloudGateTrace).Count(p => p.First.GateUsedMarginEur == p.Second.GateUsedMarginEur && p.First.GateFreeMarginEur == p.Second.GateFreeMarginEur) : 0;
             var inputsEqual = gateKeysEqual ? replayGateTrace.Zip(cloudGateTrace).Count(p => p.First.EquityEur == p.Second.EquityEur && p.First.BrokerMarginEur == p.Second.BrokerMarginEur && p.First.BrokerFreeMarginEur == p.Second.BrokerFreeMarginEur && p.First.CommittedMarginEur == p.Second.CommittedMarginEur) : 0;
-            C(replayGateTrace.Count > 0 && gateKeysEqual && rc.Bad == 0 && cc.Bad == 0 &&
-              cc.LegacyCloudDiffers > 0,
-                $"WAVE1A-F-11: SESSION gate pair = Core pair, decimal-exact, in Replay ({replayGateTrace.Count} evaluations, {rc.Bad} off {rc.BadS}) and in the Cloud adapter ({cloudGateTrace.Count} evaluations, same keys in order: {gateKeysEqual}, {cc.Bad} off {cc.BadS}); the legacy Cloud formula differs from the Core pair on {cc.LegacyCloudDiffers} Cloud evaluations (kills FM2; legacy Replay formula on this session: {rc.LegacyReplayDiffers}, see F-11b) (cross: legacyCloud-on-Replay {rc.LegacyCloudDiffers}, legacyReplay-on-Cloud {cc.LegacyReplayDiffers}; Replay/Cloud identical pair {pairEqual}/{replayGateTrace.Count}, identical broker inputs {inputsEqual}/{replayGateTrace.Count})");
+            // Replay has no broker FreeMargin: the Core gate derives E − Margin; the F-09 Cloud ledger reports exactly E − Margin.
+            var rDerived = replayGateTrace.Count(g => g.BrokerFreeMarginEur != g.EquityEur - g.BrokerMarginEur);
+            var cDerived = cloudGateTrace.Count(g => g.BrokerFreeMarginEur != g.EquityEur - g.BrokerMarginEur);
+            C(replayGateTrace.Count > 0 && gateKeysEqual && rc.Bad == 0 && cc.Bad == 0 && rDerived == 0 && cDerived == 0,
+                $"WAVE1A-F-11: SESSION gate pair = Core pair, decimal-exact, in Replay ({replayGateTrace.Count} evaluations, {rc.Bad} off {rc.BadS}) and in the Cloud adapter ({cloudGateTrace.Count} evaluations, same keys in order: {gateKeysEqual}, {cc.Bad} off {cc.BadS}); the legacy Cloud formula differs from the Core pair on {cc.LegacyCloudDiffers} Cloud evaluations (legacy Replay formula on this session: {rc.LegacyReplayDiffers}; broker FreeMargin ≠ E − Margin: Replay {rDerived}, Cloud {cDerived}) (cross: legacyCloud-on-Replay {rc.LegacyCloudDiffers}, legacyReplay-on-Cloud {cc.LegacyReplayDiffers}; Replay/Cloud identical pair {pairEqual}/{replayGateTrace.Count}, identical broker inputs {inputsEqual}/{replayGateTrace.Count})");
+            // ---- F-13 (ask DIRECTOR 23:18): the 1-ulp Replay/Cloud pair differences change ZERO verdicts -------------------------------
+            var ulpKeys = new HashSet<(long, string)>();
+            if (gateKeysEqual)
+                foreach (var (rg, cg) in replayGateTrace.Zip(cloudGateTrace))
+                    if (rg.GateUsedMarginEur != cg.GateUsedMarginEur || rg.GateFreeMarginEur != cg.GateFreeMarginEur) ulpKeys.Add((rg.TimestampUtcMs, rg.Symbol));
+            int changedAll = 0, atUlp = 0, changedAtUlp = 0; var chS = "";
+            var sameCount = replayDecisions.Count == cloudDecisions.Count;
+            for (var i = 0; sameCount && i < replayDecisions.Count; i++)
+            {
+                var a = replayDecisions[i]; var c = cloudDecisions[i];
+                var changed = a.TimestampUtcMs != c.TimestampUtcMs || a.Symbol != c.Symbol || a.Horizon != c.HorizonBars || a.Direction != c.Direction ||
+                              a.Admitted != c.Admitted || a.Reason != c.Reason || a.VolumeUnits != c.VolumeUnits || a.ReservedMarginEur != c.ReservedMarginEur;
+                if (changed) { changedAll++; if (chS.Length == 0) chS = $"#{i} {a.TimestampUtcMs} {a.Symbol} replay={a.Reason} cloud={c.Reason}"; }
+                if (ulpKeys.Contains((a.TimestampUtcMs, a.Symbol))) { atUlp++; if (changed) changedAtUlp++; }
+            }
+            C(sameCount && replayDecisions.Count > 0 && gateKeysEqual && changedAll == 0 && changedAtUlp == 0 && ulpKeys.Count == 0 && pairEqual == replayGateTrace.Count,
+                $"WAVE1A-F-13: ZERO verdicts changed and ZERO ulp differences (canonical Core sum + single-rounded free margin): {ulpKeys.Count} evaluations differ by ulp ({replayGateTrace.Count - pairEqual} pairs), {atUlp} decisions on those keys, {changedAtUlp} changed; all {replayDecisions.Count} decisions identical in order on verdict, code / reason, volume and reserved margin ({changedAll} changed {chS})");
         }
 
         // ---- Free margin unică (F-11b): Replay SESSION with 28-digit margins (non-terminating tiered leverages) --------------------------
@@ -252,8 +271,33 @@ internal static class Wave1aFollowupFillOracleChecks
             // FM1 note: Replay's broker inputs are Margin = open positions and FreeMargin = E − Margin (what cTrader reports), so the Core pair
             // reduces to max(0, E − Committed) up to one double rounding of (E − M) − (C − M): the legacy Replay formula is EQUIVALENT on these
             // inputs (counted below, informational); FM1 is reported as an equivalent mutant, the defect itself is the engine identity (FME).
-            C(t.Count > 0 && bad == 0 && lr0 > 0,
-                $"WAVE1A-F-11b: Replay SESSION with 28-digit margins (tiers 29.7 / 9.3, resting broker pending order reserving 7/3 EUR): every one of the {t.Count} gate evaluations received EXACTLY the Core pair ({bad} off {bs}); {lr0} of them with held / pending reservations beyond the broker Margin; legacy Replay formula max(0, E − Committed) differs on {lr} (equivalent on Replay inputs, FM1)");
+            // FM1 (ask DIRECTOR 23:18): Replay no longer holds a Free/Used computation (removed; the Core gate computes the pair). What could
+            // still be injected in Replay is a wrong broker INPUT: a Replay-made FreeMargin (FM1) or the committed margin passed as the broker
+            // Margin (FM1b). Both are detected here: every evaluation must carry the pending reservation BEYOND the broker Margin, and the
+            // broker FreeMargin must be the Core-derived E − Margin.
+            var pend = 7m / 3m;
+            var notReserved = t.Count(g => g.CommittedMarginEur - g.BrokerMarginEur < pend);
+            var notDerived = t.Count(g => g.BrokerFreeMarginEur != g.EquityEur - g.BrokerMarginEur);
+            C(t.Count > 0 && bad == 0 && lr0 == t.Count && notReserved == 0 && notDerived == 0,
+                $"WAVE1A-F-11b: Replay SESSION with 28-digit margins (tiers 29.7 / 9.3, resting broker pending order reserving 7/3 EUR): every one of the {t.Count} gate evaluations received EXACTLY the Core pair ({bad} off {bs}); {lr0} carry reservations beyond the broker Margin ({notReserved} without the 7/3 pending reservation); broker FreeMargin = Core-derived E − Margin ({notDerived} off; kills FM1 / FM1b); legacy max(0, E − Committed) differs on {lr} (informational)");
+        }
+
+        // ---- F-11c: Cloud adapter SESSION with a broker FreeMargin BELOW E − Margin and committed margin beyond the broker Margin (FM2) --
+        {
+            var tiers11c = new[] { new DynamicLeverageTierSpec(1500m, 30m), new DynamicLeverageTierSpec(100_000_000m, 10m) };
+            const decimal shortfall = 5m; var marginFraction = 2m / 3m;
+            var (t, halts) = CtraderParityUnexecutedActiveCloseChecks.Wave1aFollowupCloudBrokerFreeGateTrace(tiers11c, 30m, shortfall, marginFraction);
+            int bad = 0, notBroker = 0, reserved = 0, notHonoured = 0; var bs = "";
+            foreach (var g in t)
+            {
+                var (cu, cf) = CleanSlateGateAccountMargin.Compute(g.EquityEur, g.BrokerMarginEur, g.BrokerFreeMarginEur, g.CommittedMarginEur);
+                if (g.GateUsedMarginEur != cu || g.GateFreeMarginEur != cf) { bad++; if (bs.Length == 0) bs = $"{g.TimestampUtcMs} {g.Symbol}"; }
+                if (g.BrokerFreeMarginEur != g.EquityEur - g.BrokerMarginEur - shortfall) notBroker++;
+                if (g.CommittedMarginEur > g.BrokerMarginEur) reserved++;
+                if (g.GateFreeMarginEur > Math.Max(0m, g.EquityEur - g.BrokerMarginEur - shortfall - (g.CommittedMarginEur - g.BrokerMarginEur))) notHonoured++;
+            }
+            C(t.Count > 0 && bad == 0 && notBroker == 0 && reserved > 0 && notHonoured == 0,
+                $"WAVE1A-F-11c: Cloud adapter SESSION, broker Margin = 2/3 of the committed book margin and broker FreeMargin = E − Margin − {shortfall}: every one of the {t.Count} gate evaluations takes the broker FreeMargin AS REPORTED ({notBroker} off), {reserved} carry committed margin beyond the broker Margin, receives exactly the Core pair ({bad} off {bs}) and never more free margin than the broker reports net of the reservation ({notHonoured} off) (kills FM2 / FM2n; non-operational bars {halts})");
         }
 
         // ---- Free margin unică: the ONE Core gate pair + the EXACT engine identity on the literal F-09 residual values ----------------
@@ -342,6 +386,122 @@ internal static class Wave1aFollowupFillOracleChecks
             }
             C(cases > 15000 && boundary > 5000 && invalidCases > 1000 && wrongDirect == 0 && wrongCompute == 0 && legacyFalseRejects > 0,
                 $"WAVE1A-F-12: PROPERTY (no tolerance): on {cases} deterministic adversarial 28-digit decimal accounts ({boundary} at E−ulp / E / E+ulp, {invalidCases} over-committed; broker Free above, at and below E − Margin; Used and broker Margin from different summation orders) the gate account is invalid EXACTLY when Used > E (direct {wrongDirect} wrong, via Compute {wrongCompute} wrong {wS}); the legacy reconstruction E − (E − Used) falsely rejects {legacyFalseRejects} valid ones");
+        }
+
+        // ---- F-14 (ask DIRECTOR 23:18 / audit m-1, structural): Replay and the Cloud adapter have NO other path to a gate Free/Used pair ----
+        // The Replay / Cloud sources are linked into this assembly, so the scan walks the IL of the production TYPES (CleanSlateCoreSession,
+        // CleanSlateCloudStatelessAdapter and all their nested / compiler-generated closure types), resolving every call / callvirt / newobj
+        // / ldftn token: no CleanSlateGateAccountMargin.Compute / GateAccountState, no DynamicUniverseEligibilityEngine.Evaluate, no
+        // DynamicUniverseAccountState constructor; the engine is reached only through EvaluateCandidateGate, whose single signature takes broker
+        // inputs only; the committed gate margin is the Core canonical sum (Replay: broker Margin + committed = 2 call sites, Cloud: 1).
+        {
+            static (int Forbidden, string ForbiddenS, int GateRefs, int CanonRefs, int Methods, int Tokens) ScanType(Type root)
+            {
+                const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+                var types = new List<Type> { root };
+                for (var q = 0; q < types.Count; q++) types.AddRange(types[q].GetNestedTypes(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic));
+                int forb = 0, gate = 0, canon = 0, methods = 0, tokens = 0; var fs = "";
+                foreach (var t in types)
+                {
+                    var bodies = t.GetMethods(all).Cast<System.Reflection.MethodBase>().Concat(t.GetConstructors(all));
+                    foreach (var mb in bodies)
+                    {
+                        var il = mb.GetMethodBody()?.GetILAsByteArray();
+                        if (il is null) continue;
+                        methods++;
+                        for (var i = 0; i + 4 < il.Length; i++)
+                        {
+                            int at;
+                            if (il[i] == 0x28 || il[i] == 0x6F || il[i] == 0x73) at = i + 1;
+                            else if (il[i] == 0xFE && i + 5 < il.Length && il[i + 1] == 0x06) at = i + 2;
+                            else continue;
+                            var token = BitConverter.ToInt32(il, at);
+                            var table = (token >> 24) & 0xFF;
+                            if (table != 0x06 && table != 0x0A && table != 0x2B) continue;
+                            System.Reflection.MemberInfo? mi;
+                            try
+                            {
+                                mi = mb.Module.ResolveMember(token, t.IsGenericType ? t.GetGenericArguments() : null,
+                                    mb.IsGenericMethod ? mb.GetGenericArguments() : null);
+                            }
+                            catch (Exception) { continue; }                 // a byte pattern inside an operand, not an instruction
+                            if (mi is null) continue;
+                            tokens++;
+                            var tn = mi.DeclaringType?.FullName ?? "";
+                            var hit = (tn == typeof(CleanSlateGateAccountMargin).FullName && (mi.Name == "Compute" || mi.Name == "GateAccountState")) ||
+                                      (tn == typeof(DynamicUniverseEligibilityEngine).FullName && mi.Name == "Evaluate") ||
+                                      (tn == typeof(DynamicUniverseAccountState).FullName && mi.Name == ".ctor");
+                            if (hit) { forb++; if (fs.Length == 0) fs = t.Name + "." + mb.Name + " -> " + tn + "." + mi.Name; }
+                            if (tn == typeof(CleanSlateDynamicUniverseGate).FullName && mi.Name == "EvaluateCandidateGate") gate++;
+                            if (tn == typeof(CleanSlateGateAccountMargin).FullName && mi.Name == "CanonicalMarginSumEur") canon++;
+                        }
+                    }
+                }
+                return (forb, fs, gate, canon, methods, tokens);
+            }
+            var rs = ScanType(typeof(CleanSlateCoreSession));
+            var cs = ScanType(typeof(CleanSlateCloudStatelessAdapter));
+            var sigs = typeof(CleanSlateDynamicUniverseGate).GetMethods().Where(m => m.Name == "EvaluateCandidateGate").ToList();
+            var pnames = sigs.Count == 1 ? sigs[0].GetParameters().Select(p => p.Name ?? "").ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
+            var sigOk = sigs.Count == 1 && !pnames.Contains("usedMarginEur") && !pnames.Contains("freeMarginEur") &&
+                        pnames.Contains("brokerMarginEur") && pnames.Contains("brokerFreeMarginEur") && pnames.Contains("committedMarginEur");
+            C(rs.Forbidden == 0 && cs.Forbidden == 0 && rs.GateRefs == 1 && cs.GateRefs == 1 && rs.CanonRefs == 2 && cs.CanonRefs == 1 &&
+              rs.Methods > 20 && cs.Methods > 20 && sigOk,
+                $"WAVE1A-F-14: STRUCTURAL single path (per-type IL scan): Replay CleanSlateCoreSession ({rs.Methods} methods, {rs.Tokens} resolved call tokens) and CleanSlateCloudStatelessAdapter ({cs.Methods}, {cs.Tokens}) call no Free/Used computation (Compute / GateAccountState / engine Evaluate / account ctor: {rs.Forbidden} {rs.ForbiddenS} / {cs.Forbidden} {cs.ForbiddenS}), reach the engine only through EvaluateCandidateGate ({rs.GateRefs} / {cs.GateRefs} call sites) whose single signature takes broker inputs only ({sigOk}), and sum the gate margins only through the Core canonical sum ({rs.CanonRefs} / {cs.CanonRefs} call sites) (kills FM1S / FMS)");
+        }
+
+        // ---- F-15 (audit PR #1314 m-1, literal counter-example): the double-rounded (E − Margin) − R is NOT the gate free margin ----------
+        {
+            var e = 89.826567358839068876580m;
+            var mm = 4.792846831188790936549817016m;
+            var rr = 6.9880376450209798007555437m;
+            var cm = mm + rr;                                                   // committed = broker Margin + reservation beyond it
+            var single = e - cm;                                                // ONE rounding: the correctly rounded E − Used
+            var dblAudit = (e - mm) - rr;                                       // the audit's double-rounded head value
+            var dblCore = (e - mm) - Math.Max(0m, cm - mm);                     // the pre-canonical Core consistent-broker value
+            var (u1, f1) = CleanSlateGateAccountMargin.Compute(e, mm, e - mm, cm);   // Cloud ledger form: Margin + reservation
+            var (u2, f2) = CleanSlateGateAccountMargin.Compute(e, cm, e - cm, cm);   // Replay form, everything open
+            var (u3, f3) = CleanSlateGateAccountMargin.Compute(e, 0m, e, cm);        // Cloud form, everything reserved (M = 0)
+            bool Valid(decimal uu, decimal ff) => DynamicUniverseEligibilityEngine.Evaluate(
+                new DynamicUniverseAccountState(EquityEur: e, PeakEquityEur: e, UsedMarginEur: uu, FreeMarginEur: ff, AsOfUtcMs: 2491200000L),
+                Array.Empty<DynamicUniverseSymbolSpec>()).AccountStateValid;
+            C(dblAudit != single && dblCore != single && f1 == single && f2 == single && f3 == single && u1 == cm && u2 == cm && u3 == cm &&
+              Valid(u1, f1) && !Valid(cm, single + 0.0000000000000000000000001m),
+                $"WAVE1A-F-15: audit m-1 literal counter-example E={e} M={mm} R={rr}: the gate free margin is the single-rounded E − (M + R) = {single} for EVERY split of the committed margin (Margin + reservation {f1}, all open {f2}, all reserved {f3}), never the double-rounded (E − M) − R = {dblAudit} / Core legacy {dblCore}; valid at E − Used, invalid one ulp above (kills FMD)");
+        }
+
+        // ---- F-13b (audit m-2, constructed Used == E): the Core canonical sum makes Used bit-identical whatever the book order -----------
+        {
+            ulong s = 0x9E3779B97F4A7C15UL;
+            uint NextU() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return (uint)s; }
+            decimal NextM() => new decimal((int)NextU(), (int)NextU(), (int)(NextU() % 0x80000000u), false, (byte)(24 + NextU() % 5u));
+            decimal a = 0m, b = 0m, c = 0m, canon = 0m, rBook = 0m, cBook = 0m; var tries = 0;
+            for (; tries < 100000; tries++)
+            {
+                a = NextM(); b = NextM(); c = NextM();
+                canon = CleanSlateGateAccountMargin.CanonicalMarginSumEur(new List<decimal> { a, b, c });
+                rBook = (a + b) + c;                                             // Replay book order: open, held, pending
+                cBook = (c + b) + a;                                             // Cloud book order: ledger, then admitted on this close
+                if (rBook != cBook && Math.Max(rBook, cBook) > canon) break;
+            }
+            var canonR = CleanSlateGateAccountMargin.CanonicalMarginSumEur(new List<decimal> { a, b, c });
+            var canonC = CleanSlateGateAccountMargin.CanonicalMarginSumEur(new List<decimal> { c, b, a });
+            var canonX = CleanSlateGateAccountMargin.CanonicalMarginSumEur(new List<decimal> { b, c, a });
+            var eq = canon;                                                     // Used == E exactly
+            DynamicUniverseSelectionResult Eval(decimal used)
+            {
+                var (u, f) = CleanSlateGateAccountMargin.Compute(eq, 0m, eq, used);
+                return DynamicUniverseEligibilityEngine.Evaluate(
+                    CleanSlateGateAccountMargin.GateAccountState(eq, eq, u, f, 2491200000L), Array.Empty<DynamicUniverseSymbolSpec>());
+            }
+            var vr = Eval(canonR); var vc = Eval(canonC);
+            var br = Eval(rBook); var bc = Eval(cBook);
+            var bookDiverges = br.AccountStateValid != bc.AccountStateValid || br.AccountFailureReason != bc.AccountFailureReason;
+            C(tries < 100000 && rBook != cBook && decimal.GetBits(canonR).SequenceEqual(decimal.GetBits(canonC)) &&
+              decimal.GetBits(canonR).SequenceEqual(decimal.GetBits(canonX)) && canonR == eq &&
+              vr.AccountStateValid && vc.AccountStateValid && vr.AccountFailureReason == vc.AccountFailureReason && bookDiverges,
+                $"WAVE1A-F-13b: constructed Used == E (margins {a} / {b} / {c}, found after {tries + 1} draws): book-order sums differ (Replay {rBook}, Cloud {cBook}) and would give DIFFERENT verdicts (Replay valid={br.AccountStateValid} {br.AccountFailureReason ?? "OK"}, Cloud valid={bc.AccountStateValid} {bc.AccountFailureReason ?? "OK"}); the Core canonical sum is bit-identical for every order ({canonR}) and Replay / Cloud get the SAME verdict and reason (valid={vr.AccountStateValid}/{vc.AccountStateValid}, {vr.AccountFailureReason ?? "OK"}/{vc.AccountFailureReason ?? "OK"})");
         }
 
         DistinctChecks = names.Count;
