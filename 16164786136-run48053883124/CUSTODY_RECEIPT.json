@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16164786136,
+  "name": "annual-auth-recovery-recipient",
+  "digest": "sha256:f4541bbdfc677baa643e1c29b23e751d2e0bd3df56ec00acc18d0860ff8a8f5f",
+  "size_in_bytes": 962,
+  "workflow_run_id": 48053883124,
+  "workflow_path": ".github/workflows/owner-annual-auth-cause-recovery.yml",
+  "head_sha": "f8a4543bf8e8786f78d703649ea14469bf9c71d7",
+  "head_branch": "main",
+  "expires_at": "2027-03-08T11:51:57Z",
+  "downloaded_at": "2026-12-31T13:35:03Z",
+  "files": [
+    {
+      "sha256": "5a3df15c65893c517f55bad906fc64a5f1314d207d6db6a5b8ab0a3766903a05",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

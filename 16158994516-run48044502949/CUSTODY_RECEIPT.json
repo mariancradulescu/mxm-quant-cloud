@@ -1,0 +1,23 @@
+{
+  "artifact_id": 16158994516,
+  "name": "annual-extension-recipient",
+  "digest": "sha256:440679f9587420f2b80443cfff811dafb4b66efb79b61b9bf0e567fd67aed058",
+  "size_in_bytes": 962,
+  "workflow_run_id": 48044502949,
+  "workflow_path": ".github/workflows/owner-annual-context-m15-tick-extension.yml",
+  "head_sha": "2d87ad2e7b259e3f56f4aa934f46ca16e6ca0ecc",
+  "head_branch": "main",
+  "expires_at": "2027-03-08T10:54:46Z",
+  "downloaded_at": "2026-12-31T13:35:02Z",
+  "files": [
+    {
+      "sha256": "764aae24bd5e889a88acbfd48187cac96106837781dffb9f600963cdd77fb145",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15711581479,
+  "name": "original-eurusd-prefix-custody-public-recipient",
+  "digest": "sha256:07b1e2515a87da9a823ce3ab7f40cefe6138b2994d5b25f147d2699e5e7ee20c",
+  "size_in_bytes": 962,
+  "workflow_run_id": 47092859074,
+  "workflow_path": ".github/workflows/owner-original-eurusd-prefix-extension.yml",
+  "head_sha": "fbf200c5c1f55a5ac06c6e44625f83b67b40aa23",
+  "head_branch": "main",
+  "expires_at": "2027-03-03T11:07:38Z",
+  "downloaded_at": "2026-12-31T13:34:43Z",
+  "files": [
+    {
+      "sha256": "43bb305a725eff2685c58f52d30ca1b919faf4fc194e5cd8cd847be521016337",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

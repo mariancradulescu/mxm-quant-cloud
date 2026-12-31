@@ -1,0 +1,19 @@
+{
+  "artifact_id": 16164516623,
+  "name": "annual-auth-recovery-public",
+  "digest": "sha256:57c76cd4a6539458bb9fc59bffa05c5fec8ece2104cdf44c89e2d11f558eb7a7",
+  "size_in_bytes": 512,
+  "workflow_run_id": 48053883124,
+  "workflow_path": ".github/workflows/owner-annual-auth-cause-recovery.yml",
+  "head_sha": "f8a4543bf8e8786f78d703649ea14469bf9c71d7",
+  "head_branch": "main",
+  "expires_at": "2027-03-08T11:51:57Z",
+  "downloaded_at": "2026-12-31T13:35:04Z",
+  "files": [
+    {
+      "sha256": "f8d75e2d6f618287741446fad2c148a6201835a9455356206cba4a08c5e19824",
+      "path": "auth-diagnostic.json"
+    }
+  ],
+  "decrypted": false
+}

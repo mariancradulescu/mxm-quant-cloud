@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15616545555,
+  "name": "us2000-incremental-context-public",
+  "digest": "sha256:7a1f27ebd35fcfbeb36f0196b00b2d0d35dcd48856baf689e4c3918d7c38fc5e",
+  "size_in_bytes": 4059,
+  "workflow_run_id": 46902347557,
+  "workflow_path": ".github/workflows/owner-us2000-context.yml",
+  "head_sha": "42481ab1c302e3dbd9921f3b2e3a5858b025986c",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T14:25:10Z",
+  "downloaded_at": "2026-12-31T13:34:38Z",
+  "files": [
+    {
+      "sha256": "58b406981fe80bf86e4e5579ed5ead7ccbd8c9ea15e046108183efb3f0ccdd81",
+      "path": "information.json"
+    },
+    {
+      "sha256": "eeea46916f09f5489cb70ffd2dee056fb656c240ebdecbaf62af70cafead6188",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

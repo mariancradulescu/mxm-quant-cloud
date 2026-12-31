@@ -1,0 +1,23 @@
+{
+  "artifact_id": 15710053925,
+  "name": "original-eurusd-custody-public-recipient",
+  "digest": "sha256:d16f89896c710ac738f5f70b8aa6a2c25aacb2307f2bbb653bc9ab485dddb525",
+  "size_in_bytes": 962,
+  "workflow_run_id": 47090653662,
+  "workflow_path": ".github/workflows/owner-original-eurusd-conversion-source.yml",
+  "head_sha": "130298ac0622f14da07ff2f01a4d10c12fe7982c",
+  "head_branch": "main",
+  "expires_at": "2027-03-03T10:54:09Z",
+  "downloaded_at": "2026-12-31T13:34:43Z",
+  "files": [
+    {
+      "sha256": "94434676aa8f63722f1398472278dbfde6a913c4c7817a892bdef83f5f314b1e",
+      "path": "new-source-recipient.public.json"
+    },
+    {
+      "sha256": "3673e536f996b15e36a4b28484b46c5c5b734c94868deff20ddabd40e92ffee1",
+      "path": "new-source-recipient.public.pem"
+    }
+  ],
+  "decrypted": false
+}

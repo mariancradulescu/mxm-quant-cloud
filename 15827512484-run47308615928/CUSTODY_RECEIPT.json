@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15827512484,
+  "name": "cli-autonomous-custody",
+  "digest": "sha256:a1a3dfd2bfcf55358865013fa6274438894e25ebc1cf02cd6671291aac6db8d1",
+  "size_in_bytes": 340,
+  "workflow_run_id": 47308615928,
+  "workflow_path": ".github/workflows/owner-cli-autonomous-executor.yml",
+  "head_sha": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+  "head_branch": "security/cli-authenticate-only-v5",
+  "expires_at": "2027-03-04T09:39:51Z",
+  "downloaded_at": "2026-12-31T13:34:51Z",
+  "files": [
+    {
+      "sha256": "e5a0216c74dabd4c07f11416d0d579b2eddd94f435c6d34f6cdd2c9eb63d6f76",
+      "path": "custody.json"
+    }
+  ],
+  "decrypted": false
+}
