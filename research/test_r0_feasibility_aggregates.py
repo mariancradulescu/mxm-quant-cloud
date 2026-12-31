@@ -358,9 +358,11 @@ class EndToEnd(unittest.TestCase):
                 ok["acceptance"] = all_pass(ok)
                 self.assertEqual(r0.check_tree(tree(False, ok, "tree")), 0)
                 self.assertGreaterEqual(r0.dd_blocaj_core_check(ok), 1)
+                # spec M17: an extra file is refused by the per-file allowlist check itself (explicit code), and the tree is deleted
                 t = tree(True, ok, "tree-extra")
-                with self.assertRaises(SystemExit):
+                with self.assertRaises(SystemExit) as cm:
                     r0.check_tree(t)
+                self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_NOT_ALLOWLISTED:bars.csv")
                 self.assertFalse(t.exists())
                 # usableForR0 == false (parity mismatch) => explicit refusal even when acceptance is (forced) true
                 bad = copy.deepcopy(ok)
