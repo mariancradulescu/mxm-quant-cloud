@@ -171,7 +171,7 @@ class Wave2HookWitnesses(unittest.TestCase):
             shutil.rmtree(out)
         c = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
              "tradeFromMs": START + 30 * DAY, "endMs": end or cls.end, "dataLabel": "SYNTHETIC_TEST",
-             "projectCurrentTariffBackward": True}
+             "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF"}
         c.update(cfg)
         cp = cls.tmp / ("cfg-" + name + ".json")
         cp.write_text(json.dumps(c))
@@ -1921,7 +1921,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         cfg_p.write_text(json.dumps({
             "initialCapitalEur": 300.0, "nonCanonical": True, "slippageBpsPerSide": 0.5,
             "requireMature": False, "tradeFromMs": trade_from, "endMs": end_ms,
-            "dataLabel": "SYNTHETIC_WM1_WITNESS", "projectCurrentTariffBackward": True,
+            "dataLabel": "SYNTHETIC_WM1_WITNESS", "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF",
         }))
         p = subprocess.run([self.dotnet, str(self.dll), "--h1", str(h1_p), "--m5", str(m5_p),
                             "--terms", str(terms_p), "--config", str(cfg_p), "--out", str(out_p)],

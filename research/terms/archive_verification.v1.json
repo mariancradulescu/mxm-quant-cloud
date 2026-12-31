@@ -1,0 +1,113 @@
+{
+ "schemaVersion": "mxm.terms.archive-verification.v1",
+ "refetchedUtc": "2026-12-31",
+ "method": "GET https://arquivo.pt/wayback/<ts>id_/<url> (raw archived bytes), sha256 compared with the D14 custody copy; tab contents extracted from the embedded page JSON",
+ "arquivo": [
+  {
+   "id": "S1",
+   "archiveUrl": "https://arquivo.pt/wayback/20231206024943id_/https://pepperstone.com/en-eu/trading/spreads-swaps-commissions/",
+   "snapshotUtc": "20231206024943",
+   "httpStatus": "200",
+   "fetchedSha256": "bfad954786d98a5f52c4629bee905f773349b2151d1ef696d2ac6aab3a63dcc3",
+   "localFile": "team/d14-sources/arq_ssc_20231206024943.html",
+   "localSha256": "bfad954786d98a5f52c4629bee905f773349b2151d1ef696d2ac6aab3a63dcc3",
+   "byteIdentical": true,
+   "fxOnlyStatement": "only charged on Razor accounts when trading CFDs on Forex",
+   "cTraderTab": "Commission per 1 standard FX lot per side $3.00 If your trading account is not USD, $3.00 will be converted at spot rate in your account currency. Commissions on trades lower than 1 lot will be proportionally adjusted.",
+   "usSharesRow": "US Share and ETF CFDs 0.02 USD per share No minimum commission Click h"
+  },
+  {
+   "id": "S2",
+   "archiveUrl": "https://arquivo.pt/wayback/20240831034321id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "20240831034321",
+   "httpStatus": "200",
+   "fetchedSha256": "4f920e605d6e3aac993a597fe4f6fc5f3957d9e2459a15c11453122b5b7feb41",
+   "localFile": "team/d14-sources/arq_pricing_20240831034321.html",
+   "localSha256": "4f920e605d6e3aac993a597fe4f6fc5f3957d9e2459a15c11453122b5b7feb41",
+   "byteIdentical": true,
+   "fxOnlyStatement": "only charged on Razor accounts when trading CFDs on Forex",
+   "cTraderTab": "Commission per 1 standard FX lot per side $3.00 If your trading account is not USD, $3.00 will be converted at spot rate in your account currency. Commissions on trades lower than 1 lot will be proportionally adjusted.",
+   "usSharesRow": "US Share and ETF CFDs 0.02 USD per share No minimum commission Click h"
+  },
+  {
+   "id": "S3",
+   "archiveUrl": "https://arquivo.pt/wayback/20241020090157id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "20241020090157",
+   "httpStatus": "200",
+   "fetchedSha256": "c2bb528829d11d4b2461e4405f271aa4af1ae47247ae83064406cade0aad4f1f",
+   "localFile": "team/d14-sources/arq_pricing_20241020090157.html",
+   "localSha256": "c2bb528829d11d4b2461e4405f271aa4af1ae47247ae83064406cade0aad4f1f",
+   "byteIdentical": true,
+   "fxOnlyStatement": "only charged on Razor accounts when trading CFDs on Forex",
+   "cTraderTab": "Commission per 1 standard FX lot per side $3.00 If your trading account is not USD, $3.00 will be converted at spot rate in your account currency. Commissions on trades lower than 1 lot will be proportionally adjusted.",
+   "usSharesRow": "US Share and ETF CFDs 0.02 USD per share No minimum commission Click h"
+  },
+  {
+   "id": "S4",
+   "archiveUrl": "https://arquivo.pt/wayback/20250917031357id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "20250917031357",
+   "httpStatus": "200",
+   "fetchedSha256": "26bd3b610986da4fcbef3222fa0b50b8e9b58fef7bb272a74b396c930f2a6a8f",
+   "localFile": "team/d14-sources/arq_pricing_20250917031357.html",
+   "localSha256": "26bd3b610986da4fcbef3222fa0b50b8e9b58fef7bb272a74b396c930f2a6a8f",
+   "byteIdentical": true,
+   "fxOnlyStatement": "only charged on Razor accounts when trading CFDs on Forex",
+   "cTraderTab": "Commission per 1 standard FX lot per side $3.00 If your trading account is not USD, $3.00 will be converted at spot rate in your account currency. Commissions on trades lower than 1 lot will be proportionally adjusted.",
+   "usSharesRow": "US Share and ETF CFDs 0.02 USD per share No minimum commission Click h"
+  },
+  {
+   "id": "S5",
+   "archiveUrl": "https://arquivo.pt/wayback/20251221205111id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "20251221205111",
+   "httpStatus": "200",
+   "fetchedSha256": "0dc2f26e49c0fc58cc0180c4fef3015e0eee2ed2cde7f39052e121344a49460e",
+   "localFile": "team/d14-sources/arq_pricing_20251221205111.html",
+   "localSha256": "0dc2f26e49c0fc58cc0180c4fef3015e0eee2ed2cde7f39052e121344a49460e",
+   "byteIdentical": true,
+   "fxOnlyStatement": "commission-based pricing on margin FX",
+   "cTraderTab": "cTrader commissions are charged as $6 USD round-trip. For example, if you're trading 100,000 EUR/USD, the commission charge will be USD $3 to open the contract and USD $3 to close out the contract. If your trading account is not in USD, we will convert the cos",
+   "usSharesRow": "US Share and ETF CFDs 0.02 USD per share No minimum commission"
+  },
+  {
+   "id": "S7",
+   "archiveUrl": "https://arquivo.pt/wayback/20250917033524id_/https://pepperstone.com/en-eu/ways-to-trade/trading-accounts/",
+   "snapshotUtc": "20250917033524",
+   "httpStatus": "200",
+   "fetchedSha256": "f428f9307fcf18bdb576ff70736da11748f5ea8f0e23510271d3d837afb97e09",
+   "localFile": "team/d14-sources/arq_accounts_20250917033524.html",
+   "localSha256": "f428f9307fcf18bdb576ff70736da11748f5ea8f0e23510271d3d837afb97e09",
+   "byteIdentical": true,
+   "fxOnlyStatement": null,
+   "cTraderTab": null,
+   "usSharesRow": null
+  },
+  {
+   "id": "S8",
+   "archiveUrl": "https://arquivo.pt/wayback/20250917033552id_/https://pepperstone.com/en-eu/markets/cryptocurrencies/",
+   "snapshotUtc": "20250917033552",
+   "httpStatus": "200",
+   "fetchedSha256": "380fb8de38a653d17546c188dc7293aebf865dd24880f0c16424b8c00b1f87de",
+   "localFile": "team/d14-sources/arq_crypto_20250917033552.html",
+   "localSha256": "380fb8de38a653d17546c188dc7293aebf865dd24880f0c16424b8c00b1f87de",
+   "byteIdentical": true,
+   "fxOnlyStatement": null,
+   "cTraderTab": null,
+   "usSharesRow": null
+  }
+ ],
+ "wayback": {
+  "status": "CONTENT_NOT_VERIFIED",
+  "detail": "2026-12-31 retries: CDX and snapshot requests from the box ended without an HTTP response (curl code 000); the web fetch tool reported no stored copy for 2025-01-23 / 2025-04-20 pinned URLs. Earlier (D14) CDX listed 200 snapshots 2024-09-19..2025-08-26 whose content returned HTTP 429. No Wayback content is used as evidence.",
+  "cdxListedSnapshotsFromD14": [
+   "20240715",
+   "20240919",
+   "20240930",
+   "20241101",
+   "20250123",
+   "20250420",
+   "20250429",
+   "20250809",
+   "20250826"
+  ]
+ }
+}

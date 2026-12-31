@@ -108,7 +108,7 @@ class ExpC1ConstraintCleanup(unittest.TestCase):
         cfg = cls.tmp / ("cfg-%s-%s.json" % (mode, variant))
         body = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": slippage, "requireMature": False,
                 "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
-                "projectCurrentTariffBackward": True, "signalEngineMode": mode}
+                "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "signalEngineMode": mode}
         if flag is not None:
             body[FLAG] = flag
         cfg.write_text(json.dumps(body))

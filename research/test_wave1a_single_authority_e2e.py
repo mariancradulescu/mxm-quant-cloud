@@ -47,7 +47,7 @@ def measure(dll, tmp, label):
         cfg = tmp / ("cfg-%s-%s.json" % (label, mode))
         cfg.write_text(json.dumps({"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
                                    "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
-                                   "projectCurrentTariffBackward": True, "signalEngineMode": mode}))
+                                   "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "signalEngineMode": mode}))
         p = subprocess.run([_dotnet(), str(dll), "--h1", str(tmp / "h1.csv"), "--m5", str(tmp / "m5.csv"), "--terms", str(tmp / "terms.json"),
                             "--config", str(cfg), "--out", str(o)], capture_output=True, text=True)
         if p.returncode != 0:

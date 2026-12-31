@@ -142,7 +142,7 @@ class ExpQ1ArmsNative(unittest.TestCase):
         cfg = cls.tmp / ("cfg-arm-%s-%s.json" % (mode, name))
         c = {"initialCapitalEur": 300, "nonCanonical": False, "slippageBpsPerSide": 0.5, "requireMature": False,
              "tradeFromMs": T.START + 30 * T.DAY, "endMs": T.START + P.DAYS * T.DAY, "dataLabel": "SYNTHETIC_TEST",
-             "projectCurrentTariffBackward": True, "signalEngineMode": mode}
+             "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF", "signalEngineMode": mode}
         c.update(extra)
         cfg.write_text(json.dumps(c))
         cmd = [P._dotnet(), str(dll), "--h1", str(cls.h1), "--m5", str(cls.m5), "--terms", str(cls.terms), "--config", str(cfg), "--out", str(out)]

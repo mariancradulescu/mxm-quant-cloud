@@ -1,0 +1,1452 @@
+{
+ "schemaVersion": "mxm.terms.historical-tariffs.v1",
+ "tableVersion": "1",
+ "broker": "Pepperstone EU Limited (CySEC), Razor account, cTrader, EUR deposit",
+ "devWindowUtcMs": {
+  "from": "1727740800000",
+  "toExclusive": "1759276800000"
+ },
+ "intervalSemantics": "[effectiveFromUtcMs, effectiveToUtcMs) UTC ms; effectiveToUtcMs=null means open-ended",
+ "statusSemantics": {
+  "VERIFIED_ARCHIVED_OFFICIAL": "central re-confirmed on archived official Pepperstone pages (arquivo.pt), snapshots bracket the Dev window",
+  "PROXY": "not archive-verified; central and stress both complete; any central case using it is PROXY_CENTRAL",
+  "UNKNOWN": "lookup refuses (TERMS_UNKNOWN / OOS_DATED_TERMS); no fallback"
+ },
+ "scenarioSemantics": {
+  "central": "historical tariff in force at open_ms (reporting)",
+  "stress": "current captured broker tariff (post-window capture), fail-conservative (risk decisions)"
+ },
+ "symbols": {
+  "AAPL.US": "equity_us",
+  "AMD.US": "equity_us",
+  "AMZN.US": "equity_us",
+  "BTCUSD": "crypto",
+  "ETHUSD": "crypto",
+  "EURHKD": "fx",
+  "EURJPY": "fx",
+  "EURUSD": "fx",
+  "GBPUSD": "fx",
+  "GER40-F": "index",
+  "GOOGL.US": "equity_us",
+  "HK50": "index",
+  "INTC.US": "equity_us",
+  "JPM.US": "equity_us",
+  "JPN225-F": "index",
+  "META.US": "equity_us",
+  "MSFT.US": "equity_us",
+  "NVDA.US": "equity_us",
+  "NatGas": "energy",
+  "PLTR.US": "equity_us",
+  "SpotBrent": "energy",
+  "SpotCrude": "energy",
+  "TSLA.US": "equity_us",
+  "US500": "index",
+  "USDHKD": "fx",
+  "USDJPY": "fx",
+  "XAGUSD": "metal_silver",
+  "XAUUSD": "metal_gold",
+  "XOM.US": "equity_us"
+ },
+ "sources": {
+  "S1": {
+   "kind": "ARCHIVED_OFFICIAL_PAGE",
+   "sourceUrl": "https://pepperstone.com/en-eu/trading/spreads-swaps-commissions/",
+   "archive": "arquivo.pt",
+   "archiveUrl": "https://arquivo.pt/wayback/20231206024943id_/https://pepperstone.com/en-eu/trading/spreads-swaps-commissions/",
+   "snapshotUtc": "2023-12-06T02:49:43Z",
+   "snapshotUtcMs": "1701830983000",
+   "localFile": "team/d14-sources/arq_ssc_20231206024943.html",
+   "sha256": "bfad954786d98a5f52c4629bee905f773349b2151d1ef696d2ac6aab3a63dcc3",
+   "refetchedUtc": "2026-12-31",
+   "refetchByteIdentical": true
+  },
+  "S2": {
+   "kind": "ARCHIVED_OFFICIAL_PAGE",
+   "sourceUrl": "https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "archive": "arquivo.pt",
+   "archiveUrl": "https://arquivo.pt/wayback/20240831034321id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "2024-08-31T03:43:21Z",
+   "snapshotUtcMs": "1725075801000",
+   "localFile": "team/d14-sources/arq_pricing_20240831034321.html",
+   "sha256": "4f920e605d6e3aac993a597fe4f6fc5f3957d9e2459a15c11453122b5b7feb41",
+   "refetchedUtc": "2026-12-31",
+   "refetchByteIdentical": true
+  },
+  "S3": {
+   "kind": "ARCHIVED_OFFICIAL_PAGE",
+   "sourceUrl": "https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "archive": "arquivo.pt",
+   "archiveUrl": "https://arquivo.pt/wayback/20241020090157id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "2024-10-20T09:01:57Z",
+   "snapshotUtcMs": "1729414917000",
+   "localFile": "team/d14-sources/arq_pricing_20241020090157.html",
+   "sha256": "c2bb528829d11d4b2461e4405f271aa4af1ae47247ae83064406cade0aad4f1f",
+   "refetchedUtc": "2026-12-31",
+   "refetchByteIdentical": true
+  },
+  "S4": {
+   "kind": "ARCHIVED_OFFICIAL_PAGE",
+   "sourceUrl": "https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "archive": "arquivo.pt",
+   "archiveUrl": "https://arquivo.pt/wayback/20250917031357id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "2025-09-17T03:13:57Z",
+   "snapshotUtcMs": "1758078837000",
+   "localFile": "team/d14-sources/arq_pricing_20250917031357.html",
+   "sha256": "26bd3b610986da4fcbef3222fa0b50b8e9b58fef7bb272a74b396c930f2a6a8f",
+   "refetchedUtc": "2026-12-31",
+   "refetchByteIdentical": true
+  },
+  "S5": {
+   "kind": "ARCHIVED_OFFICIAL_PAGE",
+   "sourceUrl": "https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "archive": "arquivo.pt",
+   "archiveUrl": "https://arquivo.pt/wayback/20251221205111id_/https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "snapshotUtc": "2025-12-21T20:51:11Z",
+   "snapshotUtcMs": "1766350271000",
+   "localFile": "team/d14-sources/arq_pricing_20251221205111.html",
+   "sha256": "0dc2f26e49c0fc58cc0180c4fef3015e0eee2ed2cde7f39052e121344a49460e",
+   "refetchedUtc": "2026-12-31",
+   "refetchByteIdentical": true
+  },
+  "S6": {
+   "kind": "LIVE_OFFICIAL_PAGE_NOT_ARCHIVED",
+   "sourceUrl": "https://pepperstone.com/en-eu/ways-to-trade/pricing/",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": "2026-12-31T00:00:00Z",
+   "snapshotUtcMs": "1798675200000",
+   "localFile": "team/d14-sources/live_ways-to-trade_pricing.html",
+   "sha256": "9882ec77de808fd1f1db10be6691baa357869d447ed5a5521af78b8d8d975481",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null
+  },
+  "S11": {
+   "kind": "OFFICIAL_PDF_NOT_ARCHIVE_VERIFIED",
+   "sourceUrl": "https://eu-assets.contentstack.com/v3/assets/bltaec35894448c7261/blte28195566b68f02b/Pepperstone%20EU%20Limited_%20Cost%20and%20Charges",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": null,
+   "snapshotUtcMs": null,
+   "localFile": "team/d14-sources/eu_Cost_and_Charges_blt_e2819_latest.pdf",
+   "sha256": "9fda0d55d4b9124ab927f649845d6c0773e4bafde51e6e7797746f64babb9fd2",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null
+  },
+  "S14_S16": {
+   "kind": "OFFICIAL_KID_PDFS_NOT_ARCHIVE_VERIFIED",
+   "sourceUrl": "https://pepperstone.com/en-eu/legal-documents/ (KIDs linked 2024-08-31)",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": null,
+   "snapshotUtcMs": null,
+   "localFile": "team/d14-sources/hist2024_KID_FX.pdf, hist2024_KID_precious_metal.pdf, hist2024_KID_stock_index.pdf, hist2024_KID_commodity.pdf",
+   "sha256": "4ac6ce3f17f66b7cdbf74b4588a82014bcf11bc68e05a0c3cca3db5f80a0f0cd",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null
+  },
+  "CAP_FX": {
+   "kind": "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+   "sourceUrl": "repo:docs/PDR1_AUTHENTIC_PUBLIC_RECEIPT_20261112.json",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": "2026-11-12T00:00:00Z",
+   "snapshotUtcMs": "1794441600000",
+   "localFile": "docs/PDR1_AUTHENTIC_PUBLIC_RECEIPT_20261112.json",
+   "sha256": "13c3a9733b663662efd1e9fd239ed951e63a940dd669761a536fc9c28d956125",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null,
+   "note": "EURUSD CommissionType=2 (USD per lot) PreciseRateWire=300000000 (scale 1e8 -> 3.00 per side) LotUnits=100000 PreciseMinimumWire=0"
+  },
+  "CAP_XAU": {
+   "kind": "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+   "sourceUrl": "repo:docs/SEM1_AUTHENTIC_PUBLIC_RECEIPT_20261112.json",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": "2026-11-12T00:00:00Z",
+   "snapshotUtcMs": "1794441600000",
+   "localFile": "docs/SEM1_AUTHENTIC_PUBLIC_RECEIPT_20261112.json",
+   "sha256": "afe44d2c795b8d6b17f3af5d006d24ceaffeb00b3573b61e4d02ea7a48495455",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null,
+   "note": "XAUUSD CommissionType=2 PreciseRateWire=350000000 (3.50 per side = USD 7 round turn) LotUnits=100 PreciseMinimumWire=0"
+  },
+  "CAP_EQ": {
+   "kind": "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+   "sourceUrl": "repo:research/fixtures/prospective_original_contract_cost_parity_20261108.json",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": "2026-11-05T00:00:00Z",
+   "snapshotUtcMs": "1793836800000",
+   "localFile": "research/fixtures/prospective_original_contract_cost_parity_20261108.json",
+   "sha256": "326dac6d65fc218ee0873c4e9f86e655d440698a8dd21594152922d991e4cc37",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null,
+   "note": "AMD.US CommissionType=2 PreciseRateWire=2000000 (0.02 per side) LotUnits=1 PreciseMinimumWire=2000000 (0.02 USD minimum per side)"
+  },
+  "CAP_ZERO": {
+   "kind": "CURRENT_BROKER_CAPTURE_PUBLIC_RECEIPT_POST_WINDOW",
+   "sourceUrl": "repo:docs/evidence/cpe1-funding-source-audit-14911512496.json",
+   "archive": null,
+   "archiveUrl": null,
+   "snapshotUtc": "2026-11-17T00:00:00Z",
+   "snapshotUtcMs": "1794873600000",
+   "localFile": "docs/evidence/cpe1-funding-source-audit-14911512496.json",
+   "sha256": "a7d351f3838f88773097bf52c407fa5b10802ea68bfa17b23cd6e2d1aeb8764d",
+   "refetchedUtc": null,
+   "refetchByteIdentical": null,
+   "note": "US500 / XPDUSD / crypto / energy rows: CommissionType=2 PreciseRateWire=0 PreciseMinimumWire=0"
+  }
+ },
+ "entries": [
+  {
+   "id": "COMMISSION/fx/0",
+   "component": "COMMISSION",
+   "group": "fx",
+   "symbols": [
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "USDHKD",
+    "EURHKD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/fx/1701830983000",
+   "component": "COMMISSION",
+   "group": "fx",
+   "symbols": [
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "USDHKD",
+    "EURHKD"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_FX"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "cTrader tab: 'Commission per 1 standard FX lot per side $3.00' (S1, S2, S3, S4)",
+     "'cTrader commissions are charged as $6 USD round-trip ... USD $3 to open ... USD $3 to close' (S5)"
+    ],
+    "note": null
+   },
+   "central": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/fx/1766350271000",
+   "component": "COMMISSION",
+   "group": "fx",
+   "symbols": [
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "USDHKD",
+    "EURHKD"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/metal_gold/0",
+   "component": "COMMISSION",
+   "group": "metal_gold",
+   "symbols": [
+    "XAUUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/metal_gold/1701830983000",
+   "component": "COMMISSION",
+   "group": "metal_gold",
+   "symbols": [
+    "XAUUSD"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_XAU",
+     "S6"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "'Commissions are only charged on Razor accounts when trading CFDs on Forex.' (S1, S2, S3, S4, S5)"
+    ],
+    "note": "XAU/USD Razor commission (USD 7 round turn on cTrader) introduced AFTER 2025-12-21 (absent on S5, present on live S6)."
+   },
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.50",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/metal_gold/1766350271000",
+   "component": "COMMISSION",
+   "group": "metal_gold",
+   "symbols": [
+    "XAUUSD"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/metal_silver/0",
+   "component": "COMMISSION",
+   "group": "metal_silver",
+   "symbols": [
+    "XAGUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/metal_silver/1701830983000",
+   "component": "COMMISSION",
+   "group": "metal_silver",
+   "symbols": [
+    "XAGUSD"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "S6"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "'Commissions are only charged on Razor accounts when trading CFDs on Forex.' (S1, S2, S3, S4, S5)"
+    ],
+    "note": "Live S6 (2026-12-31) charges Razor commission only on FX and XAU/USD; stress keeps 0."
+   },
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/metal_silver/1766350271000",
+   "component": "COMMISSION",
+   "group": "metal_silver",
+   "symbols": [
+    "XAGUSD"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/index/0",
+   "component": "COMMISSION",
+   "group": "index",
+   "symbols": [
+    "GER40-F",
+    "US500",
+    "HK50",
+    "JPN225-F"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/index/1701830983000",
+   "component": "COMMISSION",
+   "group": "index",
+   "symbols": [
+    "GER40-F",
+    "US500",
+    "HK50",
+    "JPN225-F"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_ZERO"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "'Commissions are only charged on Razor accounts when trading CFDs on Forex.' (S1, S2, S3, S4, S5)"
+    ],
+    "note": null
+   },
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/index/1766350271000",
+   "component": "COMMISSION",
+   "group": "index",
+   "symbols": [
+    "GER40-F",
+    "US500",
+    "HK50",
+    "JPN225-F"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/crypto/0",
+   "component": "COMMISSION",
+   "group": "crypto",
+   "symbols": [
+    "BTCUSD",
+    "ETHUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/crypto/1701830983000",
+   "component": "COMMISSION",
+   "group": "crypto",
+   "symbols": [
+    "BTCUSD",
+    "ETHUSD"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_ZERO"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "'Commissions are only charged on Razor accounts when trading CFDs on Forex.' (S1, S2, S3, S4, S5)"
+    ],
+    "note": null
+   },
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/crypto/1766350271000",
+   "component": "COMMISSION",
+   "group": "crypto",
+   "symbols": [
+    "BTCUSD",
+    "ETHUSD"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/energy/0",
+   "component": "COMMISSION",
+   "group": "energy",
+   "symbols": [
+    "NatGas",
+    "SpotBrent",
+    "SpotCrude"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/energy/1701830983000",
+   "component": "COMMISSION",
+   "group": "energy",
+   "symbols": [
+    "NatGas",
+    "SpotBrent",
+    "SpotCrude"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_ZERO"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "'Commissions are only charged on Razor accounts when trading CFDs on Forex.' (S1, S2, S3, S4, S5)"
+    ],
+    "note": "PROXY: the archived page excludes non-FX CFDs generically, but energy is not named on any archived page or in Cost & Charges (index/metal/crypto/soft only)."
+   },
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/energy/1766350271000",
+   "component": "COMMISSION",
+   "group": "energy",
+   "symbols": [
+    "NatGas",
+    "SpotBrent",
+    "SpotCrude"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/equity_us/0",
+   "component": "COMMISSION",
+   "group": "equity_us",
+   "symbols": [
+    "AAPL.US",
+    "AMD.US",
+    "NVDA.US",
+    "AMZN.US",
+    "GOOGL.US",
+    "XOM.US",
+    "JPM.US",
+    "PLTR.US",
+    "INTC.US",
+    "TSLA.US",
+    "MSFT.US",
+    "META.US"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": "1701830983000",
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "No archived official snapshot before S1 (2023-12-06) re-verified."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "COMMISSION/equity_us/1701830983000",
+   "component": "COMMISSION",
+   "group": "equity_us",
+   "symbols": [
+    "AAPL.US",
+    "AMD.US",
+    "NVDA.US",
+    "AMZN.US",
+    "GOOGL.US",
+    "XOM.US",
+    "JPM.US",
+    "PLTR.US",
+    "INTC.US",
+    "TSLA.US",
+    "MSFT.US",
+    "META.US"
+   ],
+   "effectiveFromUtcMs": "1701830983000",
+   "effectiveToUtcMs": "1766350271000",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "provenance": {
+    "centralSourceIds": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5"
+    ],
+    "stressSourceIds": [
+     "CAP_EQ"
+    ],
+    "continuityBasis": "IDENTICAL_VALUE_ON_EVERY_ARCHIVED_SNAPSHOT_S1_S2_S3_S4_S5",
+    "largestUnobservedGapDays": "332",
+    "evidenceQuotes": [
+     "Shares tab: 'US Share and ETF CFDs 0.02 USD per share No minimum commission' (S1, S2, S3, S4, S5)"
+    ],
+    "note": "Current capture adds a USD 0.02 minimum per side that the archived Dev-window tariff did NOT have ('No minimum commission')."
+   },
+   "central": {
+    "commissionRate": "0.02",
+    "commissionBasis": "PER_UNIT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "1",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0.02",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "1",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": {
+     "amount": "0.02",
+     "currency": "USD",
+     "basis": "PER_SIDE_PER_ORDER"
+    }
+   },
+   "informational": {
+    "spreadNotUsedForDecisions": true
+   }
+  },
+  {
+   "id": "COMMISSION/equity_us/1766350271000",
+   "component": "COMMISSION",
+   "group": "equity_us",
+   "symbols": [
+    "AAPL.US",
+    "AMD.US",
+    "NVDA.US",
+    "AMZN.US",
+    "GOOGL.US",
+    "XOM.US",
+    "JPM.US",
+    "PLTR.US",
+    "INTC.US",
+    "TSLA.US",
+    "MSFT.US",
+    "META.US"
+   ],
+   "effectiveFromUtcMs": "1766350271000",
+   "effectiveToUtcMs": null,
+   "status": "UNKNOWN",
+   "provenance": {
+    "centralSourceIds": [],
+    "stressSourceIds": [],
+    "note": "After S5 (2025-12-21) the change date of the XAU/USD commission is not located; post-Dev, never valid for a Dev decision."
+   },
+   "central": null,
+   "stress": null,
+   "informational": null
+  },
+  {
+   "id": "FINANCING/fx/0",
+   "component": "FINANCING",
+   "group": "fx",
+   "symbols": [
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "USDHKD",
+    "EURHKD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/metal_gold/0",
+   "component": "FINANCING",
+   "group": "metal_gold",
+   "symbols": [
+    "XAUUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/metal_silver/0",
+   "component": "FINANCING",
+   "group": "metal_silver",
+   "symbols": [
+    "XAGUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/index/0",
+   "component": "FINANCING",
+   "group": "index",
+   "symbols": [
+    "GER40-F",
+    "US500",
+    "HK50",
+    "JPN225-F"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "FRIDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "FRIDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/crypto/0",
+   "component": "FINANCING",
+   "group": "crypto",
+   "symbols": [
+    "BTCUSD",
+    "ETHUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "ANNUAL_PERCENT",
+    "swapCurrency": null,
+    "tripleDay": "NONE",
+    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "ANNUAL_PERCENT",
+    "swapCurrency": null,
+    "tripleDay": "NONE",
+    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/energy/0",
+   "component": "FINANCING",
+   "group": "energy",
+   "symbols": [
+    "NatGas",
+    "SpotBrent",
+    "SpotCrude"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": null,
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": null,
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "FINANCING/equity_us/0",
+   "component": "FINANCING",
+   "group": "equity_us",
+   "symbols": [
+    "AAPL.US",
+    "AMD.US",
+    "NVDA.US",
+    "AMZN.US",
+    "GOOGL.US",
+    "XOM.US",
+    "JPM.US",
+    "PLTR.US",
+    "INTC.US",
+    "TSLA.US",
+    "MSFT.US",
+    "META.US"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S11"
+    ],
+    "stressSourceIds": [
+     "S11"
+    ],
+    "note": "Pepperstone publishes only the swap FORMULA (Cost & Charges); per-instrument daily rates for 2024-2025 are NOT published. swapLong/swapShort are null = not provided by this table: a consumer that prices swaps must take the captured broker rate and carry the PROXY and OOS_DATED_TERMS labels. Triple-day / weekend rules are from Cost & Charges (not archive-verified)."
+   },
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": null,
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": null,
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/fx/20/0",
+   "component": "MARGIN",
+   "group": "fx",
+   "symbols": [
+    "USDHKD",
+    "EURHKD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/fx/30/0",
+   "component": "MARGIN",
+   "group": "fx",
+   "symbols": [
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "30",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "30",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/metal_gold/20/0",
+   "component": "MARGIN",
+   "group": "metal_gold",
+   "symbols": [
+    "XAUUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/metal_silver/10/0",
+   "component": "MARGIN",
+   "group": "metal_silver",
+   "symbols": [
+    "XAGUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/index/10/0",
+   "component": "MARGIN",
+   "group": "index",
+   "symbols": [
+    "HK50"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/index/20/0",
+   "component": "MARGIN",
+   "group": "index",
+   "symbols": [
+    "GER40-F",
+    "US500",
+    "JPN225-F"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/crypto/2/0",
+   "component": "MARGIN",
+   "group": "crypto",
+   "symbols": [
+    "BTCUSD",
+    "ETHUSD"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "2",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "2",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/energy/10/0",
+   "component": "MARGIN",
+   "group": "energy",
+   "symbols": [
+    "NatGas",
+    "SpotBrent",
+    "SpotCrude"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  },
+  {
+   "id": "MARGIN/equity_us/5/0",
+   "component": "MARGIN",
+   "group": "equity_us",
+   "symbols": [
+    "AAPL.US",
+    "AMD.US",
+    "NVDA.US",
+    "AMZN.US",
+    "GOOGL.US",
+    "XOM.US",
+    "JPM.US",
+    "PLTR.US",
+    "INTC.US",
+    "TSLA.US",
+    "MSFT.US",
+    "META.US"
+   ],
+   "effectiveFromUtcMs": "0",
+   "effectiveToUtcMs": null,
+   "status": "PROXY",
+   "provenance": {
+    "centralSourceIds": [
+     "S14_S16"
+    ],
+    "stressSourceIds": [
+     "S14_S16"
+    ],
+    "note": "ESMA/CySEC retail caps from 2023 KIDs linked from the 2024 legal page; not re-verified against an archived page; MXM account category (retail/professional) undetermined."
+   },
+   "central": {
+    "retailMaxLeverage": "5",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "5",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "informational": null
+  }
+ ]
+}

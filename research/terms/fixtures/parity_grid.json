@@ -1,0 +1,570 @@
+{
+ "schemaVersion": "mxm.terms.parity-grid.v1",
+ "table": "historical_tariffs.v1.json",
+ "cases": [
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "central": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276799999",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "central": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "GBPUSD",
+   "openUtcMs": "1735689600000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "central": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1727740800000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.50",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1745000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.50",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "XAGUSD",
+   "openUtcMs": "1745000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_silver/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "US500",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/index/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "BTCUSD",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/crypto/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "AAPL.US",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/equity_us/1701830983000",
+   "central": {
+    "commissionRate": "0.02",
+    "commissionBasis": "PER_UNIT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "1",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0.02",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "1",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": {
+     "amount": "0.02",
+     "currency": "USD",
+     "basis": "PER_SIDE_PER_ORDER"
+    }
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "NatGas",
+   "openUtcMs": "1740000000000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "COMMISSION/energy/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1701830983000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/metal_gold/1701830983000",
+   "central": {
+    "commissionRate": "0",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": null,
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.50",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1701830982999",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/metal_gold/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1766350270999",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/metal_gold/1701830983000",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "symbol": "XAUUSD",
+   "openUtcMs": "1766350271000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/metal_gold/1766350271000",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "0",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_UNKNOWN:COMMISSION/fx/0",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "symbol": "UNLISTED.SYM",
+   "openUtcMs": "1727740800000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_MISSING:UNLISTED.SYM/COMMISSION",
+   "labels": [
+    "TERMS_UNKNOWN",
+    "OOS_DATED_TERMS"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/fx/0",
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "POINTS",
+    "swapCurrency": null,
+    "tripleDay": "WEDNESDAY",
+    "cryptoWeekendRule": "NOT_APPLICABLE",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "BTCUSD",
+   "openUtcMs": "1727740800000",
+   "component": "FINANCING",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "FINANCING/crypto/0",
+   "central": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "ANNUAL_PERCENT",
+    "swapCurrency": null,
+    "tripleDay": "NONE",
+    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "stress": {
+    "swapLong": null,
+    "swapShort": null,
+    "swapUnit": "ANNUAL_PERCENT",
+    "swapCurrency": null,
+    "tripleDay": "NONE",
+    "cryptoWeekendRule": "CHARGED_DAILY_INCLUDING_WEEKENDS",
+    "valueSource": "CURRENT_CAPTURE_PROJECTED_BACKWARD_LABELLED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/fx/30/0",
+   "central": {
+    "retailMaxLeverage": "30",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "30",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "USDHKD",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/fx/20/0",
+   "central": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "20",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "HK50",
+   "openUtcMs": "1727740800000",
+   "component": "MARGIN",
+   "purpose": "DEV_DECISION",
+   "expect": "OK",
+   "status": "PROXY",
+   "entryId": "MARGIN/index/10/0",
+   "central": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "stress": {
+    "retailMaxLeverage": "10",
+    "accountCategory": "RETAIL_ASSUMED_UNVERIFIED"
+   },
+   "centralLabels": [
+    "PROXY"
+   ],
+   "stressLabels": [
+    "PROXY",
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276800000",
+   "component": "COMMISSION",
+   "purpose": "REPORTING",
+   "expect": "OK",
+   "status": "VERIFIED_ARCHIVED_OFFICIAL",
+   "entryId": "COMMISSION/fx/1701830983000",
+   "central": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "stress": {
+    "commissionRate": "3.00",
+    "commissionBasis": "PER_LOT",
+    "commissionCurrency": "USD",
+    "lotSizeUnits": "100000",
+    "commissionSide": "PER_SIDE",
+    "minCommissionPerSide": null
+   },
+   "centralLabels": [],
+   "stressLabels": [
+    "STRESS_CURRENT_TARIFF"
+   ]
+  },
+  {
+   "symbol": "EURUSD",
+   "openUtcMs": "1759276800000",
+   "component": "COMMISSION",
+   "purpose": "DEV_DECISION",
+   "expect": "REFUSED",
+   "refusalCode": "TERMS_EFFECTIVE_AFTER_DEV_USED_FOR_DEV:COMMISSION/fx/1701830983000",
+   "labels": [
+    "OOS_DATED_TERMS"
+   ]
+  }
+ ]
+}

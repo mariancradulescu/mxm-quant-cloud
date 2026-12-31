@@ -56,6 +56,14 @@ EXACT_ADDED |= {
     "RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect",
     'if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();',
 }
+# OOS_DATED_TERMS gate (2026-12-31): the backward tariff projection is only allowed as the labelled STRESS_CURRENT_TARIFF
+# scenario and is always reported (native_summary.json "termsDating"); captured terms dated after the first bar fail closed
+# otherwise. Evidence: research/test_historical_tariffs.py (OOS gate e2e on the native binary).
+EXACT_ADDED |= {
+    "OosDatedTerms.Begin(cfg, projectTariff, endMs); // OOS_DATED_TERMS: backward projection only as a labelled STRESS scenario, fail-closed otherwise",
+    "if (contract.ObservedAtUtcMs > firstMs) contract = OosDatedTerms.Project(contract, projectTariff, firstMs); // OOS_DATED_TERMS gate: never a silent projection",
+    'if (OosDatedTerms.Any) summary["termsDating"] = OosDatedTerms.Telemetry(); // OOS_DATED_TERMS: projection always reported',
+}
 # D2 remediation (2026-12-24): opt-in realizable rejected-candidate calibration feed, identity when absent/false.
 EXACT_ADDED |= {
     "var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent",
@@ -249,6 +257,11 @@ EXACT_REMOVED |= {
     "var riskUsedEur = (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;",
     "(double)((Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv));",
     "var standaloneWclEur = (double)((Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU);",
+}
+
+# OOS_DATED_TERMS gate (2026-12-31): the silent backward projection line is replaced by the gated form above.
+EXACT_REMOVED |= {
+    "if (projectTariff && contract.ObservedAtUtcMs > firstMs) contract = contract with { ObservedAtUtcMs = firstMs };",
 }
 
 def _hunks(diff_text):

@@ -2600,10 +2600,19 @@ def build_native(build_dir: Path):
     return dotnet, dlls[0], env
 
 
+def terms_dating_public(native_terms_dating, window_from_ms, window_end_ms):
+    """Public OOS_DATED_TERMS block: the native run is STRESS_CURRENT_TARIFF; central commission status from the table."""
+    if not native_terms_dating:
+        return {"label": "CAUSAL", "nativeScenario": None, "nativeCentralEvaluated": True, "native": None}
+    from research.terms.historical_tariffs import terms_dating_report
+    syms = [p["symbol"] for p in native_terms_dating.get("projected", [])]
+    return terms_dating_report(native_terms_dating, syms, int(window_from_ms), int(window_end_ms))
+
+
 KNOWN_LIMITS = (
     "OOS evaluation supports both D1 bars (H1/M5 BID/ASK) and D2 full-session ticks (single or multi-chunk).",
     "Intraday swap schedules (e.g. BTCUSD/ETHUSD 4-hour) are priced by the canonical Core swap model (modulo-period phase, exact fractional accrual); excludedSymbols reports only the symbols actually excluded fail-closed by the native run.",
-    "Current contract terms are projected backward onto historical windows (projectCurrentTariffBackward); historicalTermsCertified=false.",
+    "Captured contract terms dated after the window (OOS_DATED_TERMS) are projected backward ONLY as the labelled STRESS_CURRENT_TARIFF scenario (report.termsDating); the historical central case comes from research/terms/historical_tariffs.v1.json and is not evaluated by the native run; historicalTermsCertified=false.",
     "The EUR margin per unit is the currently captured margin, not rescaled with historical prices.",
     "The collection workflow has a 300-minute timeout; long OOS windows can be split into contiguous chunks and aggregated via comma-separated collection_run_id.",
     "Economic value remains UNDEMONSTRATED until real custody runs and an independent audit are complete.",
@@ -3871,7 +3880,8 @@ def evaluate(args) -> int:
     cfg_payload = {"initialCapitalEur": float(Decimal(str(args.initial_capital))), "nonCanonical": bool(args.non_canonical),
                    "slippageBpsPerSide": float(Decimal(str(args.slippage_bps))), "requireMature": bool(args.require_mature),
                    "tradeFromMs": trade_from, "endMs": end_ms, "dataLabel": data_label,
-                   "projectCurrentTariffBackward": True}
+                   # OOS_DATED_TERMS: captured terms post-date the window, so the native run is the labelled STRESS scenario
+                   "projectCurrentTariffBackward": True, "termsScenario": "STRESS_CURRENT_TARIFF"}
     signal_engine_mode = getattr(args, "signal_engine_mode", None)
     if signal_engine_mode is not None:
         if signal_engine_mode not in ALLOWED_SIGNAL_ENGINE_MODES:
@@ -4009,6 +4019,7 @@ def evaluate(args) -> int:
     if ed60_on:
         report["privateLedgers"].update({n: sha256_file(priv / n) for n in EXP_ED60_PRIVATE_FILES})
     report["expQ1"] = expq1_public
+    report["termsDating"] = terms_dating_public(summ.get("termsDating"), trade_from, end_ms)  # OOS_DATED_TERMS, never silent
     if getattr(args, "remediation_r1_cycle_feed", False) or getattr(args, "remediation_d2_rejected_feed", False):
         # opt-in only: the key is absent on default runs so default public outputs stay byte-identical
         report["remediation"] = {"r1CompleteCycleCalibrationFeed": bool(getattr(args, "remediation_r1_cycle_feed", False)),
