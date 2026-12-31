@@ -1,0 +1,21 @@
+{
+  "schema": "mxm.exp_warmup_prefix.off_source_pin.v1",
+  "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+  "reason": "#1300 merged (efcc1a0c) legitimately changes OFF outputs",
+  "reanchorHistory": [
+    {
+      "baselineRef": "34261d40b3d9117d8685253b24943560949aef00",
+      "note": "previous OFF identity baseline (PR #1295 + PR #1294)"
+    },
+    {
+      "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+      "reason": "#1300 merged (efcc1a0c) legitimately changes OFF outputs"
+    }
+  ],
+  "sources": {
+    "research/wave2eval/Program.cs": "1087ad6d18b2eb22be0f6413ef62b5f648628ab3abb33ba9eb53964dd5f737ee",
+    "src/Mxm.Core/CleanSlate/MhTsrEngine.cs": "e99864bbcc787b172e25c1c422f43577e31cbda6f66ed4e73788e14a30575447",
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
+    "src/Mxm.Core/NativeBrokerContractCosts.cs": "ab103e6103bee054a4a681c453ce5a92e61c95a6c783423be3291f8c7668e3c1"
+  }
+}
