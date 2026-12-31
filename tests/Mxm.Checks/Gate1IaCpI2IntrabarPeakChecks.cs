@@ -78,8 +78,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         string ReplayAdmittedAtF, string CloudAdmittedAtF, string ReplayDecisionsAtF, string CloudDecisionsAtF,
         int DecisionMismatches, string FirstDecisionMismatch, CleanSlateCloudStatelessAdapter Cloud, CleanSlateCoreSession Replay,
         int CloudLooserCount, string FirstCloudLooser, IReadOnlySet<long> MismatchTs,
-        int CloudAboveReplayTs = 0, decimal CloudAboveReplayMax = 0m, int CloudBelowReplayTs = 0,
-        int PeakDiffEpisodes = 0, int UnattributedPeakDiffEpisodes = 0);
+        int CloudAboveReplayTs = 0, decimal CloudAboveReplayMax = 0m, int CloudBelowReplayTs = 0);
 
     /// <param name="cloudKeep">IA-1285 W5: (stream index, bar) -> whether Cloud receives that bar (Replay always receives the full row).</param>
     /// <param name="toRange">IA-1285 W6: observation-only real-OHLC bars passed as intrabarRangeBars (cBot MarketData.GetBars shape).</param>
@@ -101,11 +100,6 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         string rAdmF = "", cAdmF = "", rDecF = "", cDecF = "";
         var replayDecCount = 0;
         var looser = 0; var firstLooser = ""; var misTs = new HashSet<long>();
-        // Wave 1A-2 (finding W1A2-F1, pre-existing Replay defect): when several realized deals fill at the SAME bar open, Replay marks
-        // the equity after each deal with the not-yet-filled same-open units still valued at the bar CLOSE quotes
-        // (ComputeTotalFloatingPnlEur(currentBars)), an order-dependent state that never exists at the broker; ledger-only Cloud cannot
-        // see it. A peak-difference episode is ATTRIBUTED to it when it starts at a timestamp with >= 2 Replay realized deals.
-        var prevPeakDiff = false; int peakEpisodes = 0, unattributedEpisodes = 0;
         foreach (var row in stream)
         {
             sIdx++;
@@ -113,7 +107,6 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
             replay.StepTimestamp(ts, row);
             var eq = replay.ExecutiveDecisions[^1].Partition.EquityEur;
             var res0 = replay.BuildResult();
-            var sameOpenMultiFill = res0.BrokerRealizedDeals.Count(d => d.TimestampUtcMs == ts) >= 2;
             // Broker History fields a cBot reads (side, volume, entry time, entry/closing price) mirrored from the Replay closed cycle.
             var deals = res0.BrokerRealizedDeals.Where(d => d.TimestampUtcMs <= ts)
                 .Select(d =>
@@ -153,14 +146,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
             if (rDecs.Count > 0 && res.Decisions.Count > 0)
             {
                 if (rDecs[0].EquityEur != res.Decisions[0].EquityEur) eqDiff++;
-                var peakDiffHere = rDecs[0].EffectivePeakEquityEur != res.Decisions[0].EffectivePeakEquityEur;
-                if (peakDiffHere && !prevPeakDiff)
-                {
-                    peakEpisodes++;
-                    if (!sameOpenMultiFill) unattributedEpisodes++;
-                }
-                prevPeakDiff = peakDiffHere;
-                if (peakDiffHere)
+                if (rDecs[0].EffectivePeakEquityEur != res.Decisions[0].EffectivePeakEquityEur)
                 {
                     peakDiff++;
                     if (firstPeakDiff < 0) firstPeakDiff = ts;
@@ -202,14 +188,13 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         }
         return new Measure(compared, eqDiff, peakDiff, firstPeakDiff, replay.PeakEngine.EffectivePeakEquityEur, cloud.PeakEngine!.EffectivePeakEquityEur,
             maxGap, rMaxDd, cMaxDd, halts, rPeakF, cPeakF, rDdF, cDdF, rAdmF, cAdmF, rDecF, cDecF, decMis, firstDecMis, cloud, replay, looser, firstLooser, misTs,
-            cloudAbove, cloudAboveMax, cloudBelow, peakEpisodes, unattributedEpisodes);
+            cloudAbove, cloudAboveMax, cloudBelow);
     }
 
     internal static string Describe(string tag, Measure x) =>
         $"{tag}: compared={x.Compared} eqDiffTs={x.EquityDiffTs} peakDiffTs={x.PeakDiffTs} firstPeakDiff={x.FirstPeakDiffTs} maxReplayMinusCloudPeak={x.ReplayMaxPeakGap} " +
         $"finalPeak R={x.ReplayPeakFinal} C={x.CloudPeakFinal} maxDD R={x.ReplayMaxDd} C={x.CloudMaxDd} halts={x.Halts} | F={FillTs}: peak R={x.ReplayPeakAtF} C={x.CloudPeakAtF} " +
-        $"DD R={x.ReplayDdAtF} C={x.CloudDdAtF} admitted R=[{x.ReplayAdmittedAtF}] C=[{x.CloudAdmittedAtF}] decisions R=[{x.ReplayDecisionsAtF}] C=[{x.CloudDecisionsAtF}] decisionMismatchTs={x.DecisionMismatches} first={x.FirstDecisionMismatch} cloudLooser={x.CloudLooserCount} firstLooser={x.FirstCloudLooser} " +
-        $"peakEpisodes={x.PeakDiffEpisodes} unattributed={x.UnattributedPeakDiffEpisodes} cloudAboveTs={x.CloudAboveReplayTs}";
+        $"DD R={x.ReplayDdAtF} C={x.CloudDdAtF} admitted R=[{x.ReplayAdmittedAtF}] C=[{x.CloudAdmittedAtF}] decisions R=[{x.ReplayDecisionsAtF}] C=[{x.CloudDecisionsAtF}] decisionMismatchTs={x.DecisionMismatches} first={x.FirstDecisionMismatch} cloudLooser={x.CloudLooserCount} firstLooser={x.FirstCloudLooser} cloudAboveTs={x.CloudAboveReplayTs}";
 
     public static int RunVerbose()
     {
@@ -255,15 +240,11 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         check(before.CloudLooserCount > 0,
             $"IA-CP-I2-1b: BEFORE Cloud admits more than Replay (looser decisions={before.CloudLooserCount}, first: {before.FirstCloudLooser})");
 
-        // Wave 1A-2 re-baseline: with the favourable-excursion fixture the control path reaches new equity highs while several deals
-        // fill at the same open; Replay then marks an order-dependent intra-open state (finding W1A2-F1, pre-existing, open). Every
-        // control peak-difference episode must be attributed to it, with equity, decisions and admissions identical and Cloud never
-        // above Replay; any other peak difference still fails.
-        Console.WriteLine($"W1A2_F1_OPEN_DEFECT control peakDiffTs={ctlOff.PeakDiffTs} episodes={ctlOff.PeakDiffEpisodes} unattributed={ctlOff.UnattributedPeakDiffEpisodes} maxReplayMinusCloudPeak={ctlOff.ReplayMaxPeakGap}");
-        check((ctlOff.PeakDiffTs == 0 || (ctlOff.UnattributedPeakDiffEpisodes == 0 && ctlOff.CloudAboveReplayTs == 0 && ctlOff.EquityDiffTs == 0 &&
-               ctlOff.DecisionMismatches == 0 && ctlOff.CloudLooserCount == 0 && ctlOff.Halts == 0)) &&
-              after.ReplayPeakFinal >= ctlOff.ReplayPeakFinal && after.ReplayMaxDd >= ctlOff.ReplayMaxDd,
-            $"IA-CP-I2-5: control: Replay without intrabar == Cloud ledger-only except W1A2-F1 same-open multi-fill marks (episodes={ctlOff.PeakDiffEpisodes}, unattributed={ctlOff.UnattributedPeakDiffEpisodes}, eqDiffTs={ctlOff.EquityDiffTs}, decisionMismatchTs={ctlOff.DecisionMismatches}, looser={ctlOff.CloudLooserCount}, cloudAboveTs={ctlOff.CloudAboveReplayTs}); Replay intrabar peak/DD never lower than without (Replay observation not reduced)");
+        // Wave 1A-2 (W1A2-F1 fixed in Replay: same-step deals settle peak-neutral, peak observed on the consistent end-of-phase
+        // equity, Cloud MC-26 semantics): the control keeps its ORIGINAL strict expectation, no exception.
+        Console.WriteLine($"IA_CP_I2_5_CONTROL peakDiffTs={ctlOff.PeakDiffTs} maxReplayMinusCloudPeak={ctlOff.ReplayMaxPeakGap} cloudAboveTs={ctlOff.CloudAboveReplayTs}");
+        check(ctlOff.PeakDiffTs == 0 && after.ReplayPeakFinal >= ctlOff.ReplayPeakFinal && after.ReplayMaxDd >= ctlOff.ReplayMaxDd,
+            "IA-CP-I2-5: control: Replay without intrabar == Cloud ledger-only; Replay intrabar peak/DD never lower than without (Replay observation not reduced)");
 
         CashFlowAndNoInventedPeak(check);
         Gate1Ia1285WitnessChecks.Run(check);

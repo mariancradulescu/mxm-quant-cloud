@@ -846,7 +846,12 @@ public sealed class CleanSlateCoreSession
             // Open (symbol, horizon) pairs were already suppressed inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON).
             foreach (var es in execSet.ExecutableSignals)
             {
-                if (HasHeldEntryForSymbol(es.Symbol) || HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
+                // Wave 1A-2 (W1A2-F2): only a held entry of an EARLIER decision blocks the symbol. Entries decided on THIS close are
+                // deduplicated per (symbol, horizon) inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON, held pairs included), exactly as
+                // Wave2Eval pendingFills and the Cloud adapter; a symbol-level skip dropped the second horizon of the same decision
+                // only when a full active CLOSE was planned (never in the legacy timing), so Replay held 1 entry where Wave2Eval /
+                // Cloud hold (and, on an unexecuted CLOSE, abort) every entry of the decision. Held entries stay in the Held+Pending book.
+                if (HasHeldEntryForSymbolFromEarlierDecision(es.Symbol, timestampUtcMs) || HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
                     continue;
                 var ecand = BuildCandidateFromExecutive(ebar, es);
                 if (ecand is null)
@@ -985,6 +990,13 @@ public sealed class CleanSlateCoreSession
             _openPositions.RemoveAt(i);
             i--;
         }
+    }
+
+    private bool HasHeldEntryForSymbolFromEarlierDecision(string sym, long decisionTimeUtcMs)
+    {
+        foreach (var h in _heldEntryFills)
+            if (string.Equals(h.Symbol, sym, StringComparison.Ordinal) && h.DecisionOpenMs != decisionTimeUtcMs) return true;
+        return false;
     }
 
     private bool HasHeldEntryForSymbol(string sym)
@@ -1145,8 +1157,7 @@ public sealed class CleanSlateCoreSession
         pos.InitialExpectedEdgeEur *= (1m - ratio);
         pos.BestUnrealizedNetEur *= (1m - ratio);
         pos.RealizedSoFarEur += netPnl;
-        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
-        _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
+        ApplyRealizedDealAtomicStep(deal);
         RecordMaxDrawdown();
         _realizedDeals.Add(deal);
         // Wave 1A-2: breaker input = NET / σ of the CLOSED units (single Core authority, same function as Cloud; Wave2Eval RealizedNetIr).
@@ -1892,8 +1903,7 @@ public sealed class CleanSlateCoreSession
             dealId, exitTimeUtcMs, pos.Symbol, netPnl, AfterSameTimestampCashFlows: afterSameTimestampCashFlows);
         // MAI-27 R1-B2: pass exact mark-to-market floating PnL of all remaining open positions so
         // ApplyRealizedDeal updates NAV/Peak/DD from true total equity (never realized-only balance).
-        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
-        _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
+        ApplyRealizedDealAtomicStep(deal);
         RecordMaxDrawdown();
 
         _realizedDeals.Add(deal);
@@ -1995,6 +2005,22 @@ public sealed class CleanSlateCoreSession
             bounds.Add((Math.Max(v.AtHigh, v.AtLow), Math.Min(v.AtHigh, v.AtLow)));
         var lift = SimultaneousPortfolioPeak.Combine(bounds) is decimal c && c > 0m ? c : 0m;
         return _peakEngine.RealizedBalanceEur + closeFloating + lift;
+    }
+
+    /// <summary>
+    /// Wave 1A-2 (W1A2-F1): a realized deal settled while other exposure is still open in this step is PEAK-NEUTRAL; the peak
+    /// is observed once on the consistent end-of-phase equity (ObserveEquity after the stops / FloorGuard / horizon phases),
+    /// exactly the broker-ledger semantics of the Cloud adapter (MC-26 atomic batch / Gate 1 peak-neutral). Marking the
+    /// remaining units at the bar CLOSE right after a fill at the bar OPEN (or at a stop) mixed two instants and fabricated an
+    /// artificial peak/trough that never existed at the broker (contrary to the ApplyRealizedDeal contract, MAI-27 R1-B2).
+    /// With no other exposure open, the post-deal equity is the realized balance (no floating), observed immediately.
+    /// </summary>
+    private void ApplyRealizedDealAtomicStep(BrokerRealizedDeal deal)
+    {
+        if (_openPositions.Count > 0)
+            _peakEngine.ApplyRealizedDealPeakNeutral(deal);
+        else
+            _peakEngine.ApplyRealizedDeal(deal, 0m);
     }
 
     private decimal ComputeTotalFloatingPnlEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)

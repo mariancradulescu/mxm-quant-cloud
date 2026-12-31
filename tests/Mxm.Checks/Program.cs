@@ -29,6 +29,11 @@ if (args is ["--gate1-ia3-m1"])
 {
     Environment.Exit(Gate1Ia3M1Checks.RunVerbose() == 0 ? 0 : 1);
 }
+if (args is ["--w1a2-cpr9-ids"])
+{
+    // Wave 1A-2 diagnostic: CPR9 same-close entry sequence ids (fixture re-baseline evidence).
+    Environment.Exit(CtraderParityUnexecutedActiveCloseChecks.DescribeEntryIds());
+}
 if (args is ["--gate1-ia-cp-i2"])
 {
     Environment.Exit(Gate1IaCpI2IntrabarPeakChecks.RunVerbose() == 0 ? 0 : 1);
