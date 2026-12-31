@@ -670,7 +670,8 @@ class ReservationsTest(unittest.TestCase):
         (root / "public").mkdir(parents=True)
         (root / "revision.txt").write_text("a" * 40 + "\n")
         doc = {"schema": pct.MARKET_SUMMARY_SCHEMA, "readOnly": True, "orders": 0, "rawBarsPublished": False,
-               "symbols": []}
+               "symbols": [], "fxReferenceSymbol": "EURUSD", "fxStatus": "MISSING", "fxStale": False,
+               "fxRefAgeMs": None, "fxMaxAgeMs": pct.FX_MAX_AGE_MS, "eurUsdForConversion": None}
         (root / "public" / "public_market_summary.json").write_text(json.dumps(doc))
         lines = []
         for rel in ("public/public_market_summary.json", "revision.txt"):
@@ -710,6 +711,294 @@ class ReservationsTest(unittest.TestCase):
         self.assertIn("verified-ids.txt", dec[0])
         verify = (ROOT / ".github" / "workflows" / "verify.yml").read_text()
         self.assertIn("python -m unittest research.test_mxm_public_contract_terms -v", verify)
+
+
+
+
+# ----------------------------------------------------------------------------- dynamicLeverageStatus (pre-(d))
+RAW_ERR = "raw server text for account 44556677 Traceback secret-detail"
+
+
+class FailLevBroker(LevBroker):
+    def dynamic_leverage(self, lid):
+        raise RuntimeError(RAW_ERR)
+
+
+class TimeoutLevBroker(LevBroker):
+    def dynamic_leverage(self, lid):
+        raise TimeoutError(RAW_ERR)
+
+
+class BrokerCodeLevBroker(LevBroker):
+    def dynamic_leverage(self, lid):
+        raise col.DynamicLeverageFailure("ENTITY_NOT_FOUND")
+
+
+class EmptyLevBroker(LevBroker):
+    def dynamic_leverage(self, lid):
+        return {"leverageId": lid, "tiers": []}
+
+
+class NoLeverageIdBroker(FakeBroker):
+    """leverageId absent in the symbol specs: tiers must not be requested at all."""
+    calls = 0
+
+    def dynamic_leverage(self, lid):
+        NoLeverageIdBroker.calls += 1
+        return {"leverageId": lid, "tiers": [{"volumeWire": 1, "leverageWire": 1}]}
+
+    def forbidden_public_values(self):
+        return [ACCOUNT_ID]
+
+
+class DynamicLeverageStatusTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="d3b-dls-"))
+        self.fh = self.tmp / pct.FORBIDDEN_HASHES_FILE
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _run(self, name, fake):
+        from research.custody_new import emit_public
+        rec = self.tmp / ("rec-" + name)
+        emit_public(test_key(), rec, "987654321")
+        out = self.tmp / name
+        plan = {"mode": "public_contract_terms", "symbols": ["EURUSD", "XAUUSD"], "startMs": START,
+                "endMs": START + DAY, "readOnly": True}
+        env = {"MXM_WAVE2_PLAN": json.dumps(plan), "GITHUB_RUN_ID": "987654321", "GITHUB_ACTIONS": "true",
+               "RUNNER_TEMP": str(self.tmp)}
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, env), mock.patch.object(col, "ReadOnlyBroker", fake), redirect_stderr(err):
+            rc = col.main(["--recipient", str(rec), "--out", str(out)])
+        self.assertEqual(rc, 0)
+        doc = json.loads((out / pct.PUBLIC_TERMS_FILE).read_text())
+        pct.validate_public_terms(doc, [ACCOUNT_ID])
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(pct.check_tree(out, "collection", self.fh), 0)
+        return doc, out, err.getvalue()
+
+    def _sealed_specs(self, out) -> bytes:
+        from research.custody import unseal_new
+        return unseal_new((out / "sealed" / "contract_specs.json.sealed").read_bytes(), test_key(), "987654321")
+
+    def test_success_ok_with_tiers(self):
+        doc, out, log = self._run("ok", LevBroker)
+        for row in doc["symbols"]:
+            self.assertEqual(row["dynamicLeverageStatus"], "OK")
+            self.assertEqual(row["dynamicLeverageTiers"], [{"volume": 1_000_000, "leverage": 3000}])
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"OK": 2})
+        self.assertIs(doc["dynamicLeverageComplete"], True)
+        self.assertIn("MXM_DYNAMIC_LEVERAGE_STATUS complete=true OK=2", log)
+
+    def test_failure_path_failed_code_flagged_and_no_raw_text(self):
+        doc, out, log = self._run("fail", FailLevBroker)
+        self.assertEqual(doc["termsStatus"], "TERMS_CAPTURED")
+        for row in doc["symbols"]:
+            self.assertEqual(row["dynamicLeverageStatus"], "FAILED_UNKNOWN")
+            self.assertNotIn("dynamicLeverageTiers", row)
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_UNKNOWN": 2})
+        self.assertIs(doc["dynamicLeverageComplete"], False)          # visible flag next to TERMS_CAPTURED
+        self.assertIn("MXM_DYNAMIC_LEVERAGE_STATUS complete=false FAILED_UNKNOWN=2", log)
+        public = (out / pct.PUBLIC_TERMS_FILE).read_text()
+        sealed = self._sealed_specs(out).decode()
+        for blob in (public, sealed, log):
+            for frag in ("raw server text", "Traceback", "secret-detail", "RuntimeError", str(ACCOUNT_ID)):
+                self.assertNotIn(frag, blob)
+        self.assertIn('"code": "FAILED_UNKNOWN"', sealed)
+
+    def test_timeout_and_broker_code_map_to_closed_codes(self):
+        doc, _, log = self._run("timeout", TimeoutLevBroker)
+        self.assertEqual({r["dynamicLeverageStatus"] for r in doc["symbols"]}, {"FAILED_TIMEOUT"})
+        self.assertNotIn("raw server text", log)
+        doc, _, _ = self._run("brokercode", BrokerCodeLevBroker)
+        self.assertEqual({r["dynamicLeverageStatus"] for r in doc["symbols"]}, {"FAILED_ENTITY_NOT_FOUND"})
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_ENTITY_NOT_FOUND": 2})
+
+    def test_empty_tiers_failed_empty(self):
+        doc, _, _ = self._run("empty", EmptyLevBroker)
+        for row in doc["symbols"]:
+            self.assertEqual(row["dynamicLeverageStatus"], "FAILED_EMPTY")
+            self.assertNotIn("dynamicLeverageTiers", row)
+        self.assertIs(doc["dynamicLeverageComplete"], False)
+
+    def test_absent_leverage_id_not_requested(self):
+        NoLeverageIdBroker.calls = 0
+        doc, _, _ = self._run("absent", NoLeverageIdBroker)
+        self.assertEqual(NoLeverageIdBroker.calls, 0)
+        for row in doc["symbols"]:
+            self.assertEqual(row["dynamicLeverageStatus"], "NOT_REQUESTED")
+            self.assertIsNone(row.get("leverageId"))
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"NOT_REQUESTED": 2})
+        self.assertIs(doc["dynamicLeverageComplete"], True)
+
+    def test_capture_helper_closed_codes(self):
+        self.assertEqual(col.dynamic_leverage_capture(None, 7), (None, "FAILED_UNSUPPORTED"))
+        self.assertEqual(col.dynamic_leverage_capture(lambda lid: {"tiers": "x"}, 7), (None, "FAILED_PARSE"))
+        self.assertEqual(col.dynamic_leverage_capture(lambda lid: {"tiers": []}, 7), (None, "FAILED_EMPTY"))
+        tiers = [{"volumeWire": 1, "leverageWire": 2}]
+        self.assertEqual(col.dynamic_leverage_capture(lambda lid: {"tiers": tiers}, 7), (tiers, "OK"))
+
+        def boom(lid):
+            raise KeyError(RAW_ERR)
+        self.assertEqual(col.dynamic_leverage_capture(boom, 7), (None, "FAILED_PARSE"))
+        self.assertEqual(col.dynamic_leverage_failure_status(OSError(RAW_ERR)), "FAILED_UNKNOWN")
+        self.assertEqual(col.dynamic_leverage_failure_status(col.DynamicLeverageFailure(RAW_ERR)), "FAILED_UNKNOWN")
+
+    def test_real_broker_method_maps_proto_errors_without_echo(self):
+        from research.ctrader_proto import OpenApiMessages_pb2 as m, OpenApiModelMessages_pb2 as e
+        b = object.__new__(col.ReadOnlyBroker)
+        b.m, b.account = m, 1
+
+        def with_res(res):
+            b.request = lambda q: res
+            try:
+                return b.dynamic_leverage(53589)
+            except col.DynamicLeverageFailure as exc:
+                return exc.code
+        self.assertEqual(with_res(m.ProtoOAErrorRes(errorCode="ENTITY_NOT_FOUND", description=RAW_ERR)),
+                         "ENTITY_NOT_FOUND")
+        self.assertEqual(with_res(m.ProtoOAErrorRes(errorCode="WEIRD raw " + RAW_ERR, description=RAW_ERR)),
+                         "BROKER_ERROR")
+        self.assertEqual(with_res(m.ProtoOASymbolsListRes()), "UNEXPECTED_RESPONSE")
+        lev = e.ProtoOADynamicLeverage(leverageId=1, tiers=[e.ProtoOADynamicLeverageTier(volume=5, leverage=200)])
+        self.assertEqual(with_res(m.ProtoOAGetDynamicLeverageByIDRes(leverage=lev)), "BINDING")
+        lev.leverageId = 53589
+        self.assertEqual(with_res(m.ProtoOAGetDynamicLeverageByIDRes(leverage=lev)),
+                         {"leverageId": 53589, "tiers": [{"volumeWire": 5, "leverageWire": 200}]})
+
+    def test_build_maps_unknown_or_inconsistent_status(self):
+        def one(**kw):
+            r = {"symbol": "EURUSD", "symbolId": 1, "leverageId": 7}
+            r.update(kw)
+            return pct.build_public_terms({"symbols": [r]})
+        d = one(dynamicLeverageStatus="FAILED_" + RAW_ERR)
+        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "FAILED_UNKNOWN")
+        self.assertNotIn("raw server", json.dumps(d))
+        d = one(dynamicLeverageStatus="OK", dynamicLeverageTiersWire=[])
+        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "FAILED_EMPTY")
+        d = one(dynamicLeverageStatus="FAILED_TIMEOUT", dynamicLeverageTiersWire=[{"volumeWire": 1, "leverageWire": 1}])
+        self.assertNotIn("dynamicLeverageTiers", d["symbols"][0])
+        self.assertIs(d["dynamicLeverageComplete"], False)
+        d = one()  # legacy specs: no status, no tiers -> NOT_REQUESTED but incomplete (leverageId present)
+        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "NOT_REQUESTED")
+        self.assertIs(d["dynamicLeverageComplete"], False)
+        for dd in (d, one(dynamicLeverageStatus="OK", dynamicLeverageTiersWire=[{"volumeWire": 1, "leverageWire": 1}])):
+            pct.validate_public_terms(dd)
+
+    def test_validator_rejects_hidden_or_free_text_status(self):
+        good = pct.build_public_terms({"symbols": [
+            {"symbol": "EURUSD", "symbolId": 1, "leverageId": 7, "dynamicLeverageStatus": "OK",
+             "dynamicLeverageTiersWire": [{"volumeWire": 1, "leverageWire": 1}]},
+            {"symbol": "XAUUSD", "symbolId": 2, "leverageId": 7, "dynamicLeverageStatus": "FAILED_TIMEOUT"}]})
+        pct.validate_public_terms(good, [ACCOUNT_ID])
+        self.assertEqual(good["dynamicLeverageStatusCounts"], {"OK": 1, "FAILED_TIMEOUT": 1})
+        s0, s1 = good["symbols"]
+        bad = [dict(good, dynamicLeverageComplete=True),
+               dict(good, dynamicLeverageStatusCounts={"OK": 2}),
+               dict(good, dynamicLeverageStatusCounts={"OK": 1, "FAILED_TIMEOUT": 1, "FAILED_raw text": 1}),
+               dict(good, dynamicLeverageStatusCounts=[1]),
+               {k: v for k, v in good.items() if k != "dynamicLeverageStatusCounts"},
+               {k: v for k, v in good.items() if k != "dynamicLeverageComplete"},
+               dict(good, symbols=[dict(s0, dynamicLeverageStatus="FAILED_TIMEOUT"), s1]),
+               dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="OK")]),
+               dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="FAILED_" + RAW_ERR)]),
+               dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="FAILED_%d" % ACCOUNT_ID)]),
+               dict(good, symbols=[s0, {k: v for k, v in s1.items() if k != "dynamicLeverageStatus"}])]
+        for b in bad:
+            with self.assertRaises(pct.PublicTermsLeak):
+                pct.validate_public_terms(b, [ACCOUNT_ID])
+        # every closed status passes the long-string / forbidden-value guards
+        for st in sorted(pct.DYN_LEV_STATUSES - {"OK"}):
+            d = pct.build_public_terms({"symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 7,
+                                                     "dynamicLeverageStatus": st}]})
+            self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], st)
+            pct.validate_public_terms(d, [ACCOUNT_ID])
+
+
+
+
+# ----------------------------------------------------------------------------- N-b1 FX freshness (fxStatus)
+class FxFreshnessTest(unittest.TestCase):
+    AID = "17940033755"
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="d3b-fx-"))
+        from research.custody_new import derive_recipient
+        self.fp = derive_recipient(test_key())[1]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _doc(self, last_close_before_ref_ms, name):
+        ref, start = 1_730_332_800_000, 1_727_740_800_000
+        rows, o, px = [], start - 40 * DAY, 1.11
+        while o + H <= ref - last_close_before_ref_ms:
+            px *= 1.0001 if (o // H) % 2 else 0.99995
+            rows.append(_row(o, round(px, 5), round(px + 0.0001, 5)))
+            o += H
+        zp = _bars_zip(self.tmp, rows, name=name + ".zip", sym="EURUSD")
+        env = {"R3_CUSTODY_PRIVATE_KEY_PEM": test_key().decode(), "GITHUB_RUN_ID": "424242"}
+        with mock.patch.dict(os.environ, env):
+            dst = pct.market_summary([(self.AID, zp)], self.tmp / name, ref, start, expected_recipient=self.fp,
+                                     pins={self.AID: _pin(zp, 51944482603, "market_summary")})
+        doc = json.loads(dst.read_text())
+        pct.validate_market_summary(doc)
+        return doc, {r["symbolName"]: r for r in doc["symbols"]}
+
+    def test_fresh_fx_ok_publishes_conversion(self):
+        doc, rows = self._doc(H, "fresh")
+        self.assertEqual(doc["fxStatus"], "OK")
+        self.assertIs(doc["fxStale"], False)
+        self.assertEqual(doc["fxRefAgeMs"], H)
+        self.assertEqual(doc["eurUsdForConversion"], rows["EURUSD"]["refClose"])
+        self.assertIsNotNone(doc["eurUsdForConversion"])
+        doc2, _ = self._doc(DAY, "edge")   # exactly 1 day old -> still OK (stale only if MORE than 1 day)
+        self.assertEqual(doc2["fxStatus"], "OK")
+
+    def test_stale_fx_publishes_no_eur_conversion(self):
+        doc, rows = self._doc(31 * DAY, "stale")
+        self.assertEqual(doc["fxStatus"], "STALE")
+        self.assertIs(doc["fxStale"], True)
+        self.assertGreater(doc["fxRefAgeMs"], pct.FX_MAX_AGE_MS)
+        self.assertIsNone(doc["eurUsdForConversion"])
+        for k in pct.FX_PRICE_FIELDS:
+            self.assertNotIn(k, rows["EURUSD"])
+        self.assertEqual(rows["EURUSD"]["coverage"], "WINDOW_PARTIAL")
+        doc2, _ = self._doc(DAY + H, "justover")
+        self.assertEqual(doc2["fxStatus"], "STALE")
+
+    def test_missing_fx(self):
+        rows, o = [], 1_727_740_800_000
+        for i in range(30):
+            rows.append(_row(o + i * H, 150.0 + i, 150.2 + i))
+        zp = _bars_zip(self.tmp, rows, name="sol.zip", sym="SOLUSD")
+        env = {"R3_CUSTODY_PRIVATE_KEY_PEM": test_key().decode(), "GITHUB_RUN_ID": "424242"}
+        with mock.patch.dict(os.environ, env):
+            dst = pct.market_summary([(self.AID, zp)], self.tmp / "m", 1_730_332_800_000, 1_727_740_800_000,
+                                     expected_recipient=self.fp, pins={self.AID: _pin(zp, 51944482603, "market_summary")})
+        doc = json.loads(dst.read_text())
+        self.assertEqual(doc["fxStatus"], "MISSING")
+        self.assertIsNone(doc["eurUsdForConversion"])
+
+    def test_validator_rejects_stale_fx_published_as_usable(self):
+        ok, rows = self._doc(H, "v-ok")
+        st, srows = self._doc(31 * DAY, "v-st")
+        eur_ok = rows["EURUSD"]
+        sym_st = [dict(r, **({"refClose": 1.11} if r["symbolName"] == "EURUSD" else {})) for r in st["symbols"]]
+        bad = [dict(st, eurUsdForConversion=1.11),
+               dict(st, symbols=sym_st),
+               dict(st, fxStatus="OK"),
+               dict(st, fxStale=False),
+               dict(ok, fxStatus="STALE", fxStale=True),
+               dict(ok, fxRefAgeMs=2 * DAY),
+               dict(ok, eurUsdForConversion=eur_ok["refClose"] + 0.01),
+               dict(ok, fxMaxAgeMs=40 * DAY),
+               dict(ok, fxStatus="FRESHISH"),
+               {k: v for k, v in ok.items() if k != "fxStatus"}]
+        for b in bad:
+            with self.assertRaises(pct.PublicTermsLeak):
+                pct.validate_market_summary(b)
 
 
 if __name__ == "__main__":

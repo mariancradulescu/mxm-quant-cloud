@@ -103,6 +103,49 @@ class CollectionFailure(Exception):
     """Fail-closed collection error carrying a public, non-sensitive code."""
 
 
+class DynamicLeverageFailure(Exception):
+    """Dynamic-leverage capture failure carrying ONLY a closed code (never server or exception text)."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def dynamic_leverage_failure_status(exc: BaseException) -> str:
+    """Exception -> closed FAILED_<code> public status. Raw exception text is never used."""
+    from research.mxm_public_contract_terms import dynamic_leverage_failed
+    if isinstance(exc, DynamicLeverageFailure):
+        return dynamic_leverage_failed(exc.code)
+    if isinstance(exc, TimeoutError):
+        return dynamic_leverage_failed("TIMEOUT")
+    try:
+        from research.guard import CaptureContractError  # type: ignore
+        if isinstance(exc, CaptureContractError):
+            return dynamic_leverage_failed("GUARD")
+    except Exception:
+        pass
+    if isinstance(exc, (ValueError, TypeError, KeyError, AttributeError, IndexError)):
+        return dynamic_leverage_failed("PARSE")
+    return dynamic_leverage_failed("UNKNOWN")
+
+
+def dynamic_leverage_capture(lev_fn, leverage_id) -> tuple:
+    """One read-only tier capture -> (tiers | None, closed public status)."""
+    from research.mxm_public_contract_terms import DYN_LEV_OK, dynamic_leverage_failed
+    if lev_fn is None:
+        return None, dynamic_leverage_failed("UNSUPPORTED")
+    try:
+        res = lev_fn(leverage_id)
+        tiers = res.get("tiers") if isinstance(res, dict) else None
+        if not isinstance(tiers, list):
+            return None, dynamic_leverage_failed("PARSE")
+        if not tiers:
+            return None, dynamic_leverage_failed("EMPTY")
+        return tiers, DYN_LEV_OK
+    except Exception as exc:
+        return None, dynamic_leverage_failure_status(exc)
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -223,9 +266,15 @@ class ReadOnlyBroker:
 
     def dynamic_leverage(self, leverage_id) -> dict:
         """Read-only ProtoOAGetDynamicLeverageByIDReq (D3b only): raw wire tiers for one leverageId."""
+        from research.mxm_public_contract_terms import dynamic_leverage_broker_code
         res = self.request(self.m.ProtoOAGetDynamicLeverageByIDReq(ctidTraderAccountId=self.account,
                                                                    leverageId=int(leverage_id)))
-        self.need(type(res) is self.m.ProtoOAGetDynamicLeverageByIDRes, "DYNAMIC_LEVERAGE_UNAVAILABLE")
+        if type(res) is self.m.ProtoOAErrorRes:
+            raise DynamicLeverageFailure(dynamic_leverage_broker_code(getattr(res, "errorCode", "")))
+        if type(res) is not self.m.ProtoOAGetDynamicLeverageByIDRes:
+            raise DynamicLeverageFailure("UNEXPECTED_RESPONSE")
+        if res.leverage.leverageId != int(leverage_id):
+            raise DynamicLeverageFailure("BINDING")
         return {"leverageId": res.leverage.leverageId,
                 "tiers": [{"volumeWire": t.volume, "leverageWire": t.leverage} for t in res.leverage.tiers]}
 
@@ -492,23 +541,21 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path, *, strict: b
         specs["symbols"].append(row)
 
     if extended:
-        # D3b only: dynamic leverage tiers; failures recorded separately, never change termsStatus.
+        # D3b only: dynamic leverage tiers. termsStatus is unchanged, but every row carries a closed public
+        # dynamicLeverageStatus (OK / FAILED_<code> / NOT_REQUESTED) and failures are counted top-level.
         lev_errors, lev_cache = [], {}
         lev_fn = getattr(b, "dynamic_leverage", None)
         for row in specs["symbols"]:
             lid = row.get("leverageId")
             if lid is None:
                 row["dynamicLeverageTiersWire"] = None
+                row["dynamicLeverageStatus"] = "NOT_REQUESTED"
                 continue
             if lid not in lev_cache:
-                try:
-                    lev_cache[lid] = lev_fn(lid) if lev_fn else None
-                    if lev_fn is None:
-                        lev_errors.append({"leverageId": lid, "code": "DYNAMIC_LEVERAGE_UNSUPPORTED"})
-                except Exception as exc:
-                    lev_cache[lid] = None
-                    lev_errors.append({"leverageId": lid, "code": public_code(exc)})
-            row["dynamicLeverageTiersWire"] = lev_cache[lid]["tiers"] if lev_cache[lid] else None
+                lev_cache[lid] = dynamic_leverage_capture(lev_fn, lid)
+                if lev_cache[lid][1] != "OK":
+                    lev_errors.append({"leverageId": lid, "code": lev_cache[lid][1]})
+            row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]
         specs["dynamicLeverageCaptureErrors"] = lev_errors
 
     captured_syms = [r["symbol"] for r in specs["symbols"] if r["status"] == "CAPTURED"]
@@ -547,7 +594,8 @@ def write_public_terms(plain: Path, out: Path, forbidden) -> dict:
     """D3b: allowlist-only clear contract terms; leak guard runs BEFORE anything is written (fail closed)."""
     from research.mxm_public_contract_terms import (PUBLIC_TERMS_FILE, PublicTermsLeak, build_public_terms,
                                                     default_forbidden_hashes_path, derive_forbidden_values,
-                                                    record_forbidden_values, validate_public_terms)
+                                                    dynamic_leverage_marker, record_forbidden_values,
+                                                    validate_public_terms)
     src = plain / "contract_specs.json"
     if not src.is_file():
         raise CollectionFailure("MXM_PUBLIC_TERMS_SOURCE_MISSING")
@@ -563,8 +611,10 @@ def write_public_terms(plain: Path, out: Path, forbidden) -> dict:
         record_forbidden_values(forbidden, hashes)
     dst = out / PUBLIC_TERMS_FILE
     write_json(dst, doc)
+    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)  # enum-only, visible in the run log
     return {"file": PUBLIC_TERMS_FILE, "sha256": sha256_file(dst), "schema": doc["schema"],
-            "symbols": len(doc["symbols"])}
+            "symbols": len(doc["symbols"]), "dynamicLeverageComplete": doc.get("dynamicLeverageComplete"),
+            "dynamicLeverageStatusCounts": doc.get("dynamicLeverageStatusCounts")}
 
 
 def split_collection_chunks(start_ms: int, end_ms: int, max_days: int = 60) -> list[tuple[int, int]]:

@@ -73,3 +73,34 @@ _M = [
  ("A-22 public-upload SHA256SUMS check skipped", '                _check_sha256sums(p, root)', '                pass'),
 ]
 MUTANTS = [(m[0].split(" ")[0], m[0], m[1], m[2]) for m in _M]
+
+
+# dynamicLeverageStatus (pre-(d)) mutants; 5th element = target file.
+_C = "research/mxm_wave2_readonly_collect.py"
+_DL = [
+ ("DL-01 status forced to OK (collector rows)", 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]', 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid][0], "OK"', _C),
+ ("DL-02 status forced to OK (public build)", '        row["dynamicLeverageStatus"] = st\n', '        row["dynamicLeverageStatus"] = "OK"\n', TARGET),
+ ("DL-03 FAILED mapped to OK (closed mapping)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "OK"', TARGET),
+ ("DL-04 FAILED mapped to OK (capture exception)", '        return None, dynamic_leverage_failure_status(exc)', '        return None, "OK"', _C),
+ ("DL-05 empty tiers accepted as OK", '        if not tiers:\n            return None, dynamic_leverage_failed("EMPTY")\n', '', _C),
+ ("DL-06 raw error text leaked (exception)", '    return dynamic_leverage_failed("UNKNOWN")\n\n\ndef dynamic_leverage_capture', '    return "FAILED_" + str(exc)\n\n\ndef dynamic_leverage_capture', _C),
+ ("DL-07 raw error text leaked (closed mapping removed)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "FAILED_" + str(code)', TARGET),
+ ("DL-08 raw error text leaked (broker errorCode echoed)", '    return error_code if isinstance(error_code, str) and error_code in DYN_LEV_BROKER_CODES else "BROKER_ERROR"', '    return str(error_code)', TARGET),
+ ("DL-09 completeness flag forced true", '        doc["dynamicLeverageComplete"] = complete', '        doc["dynamicLeverageComplete"] = True', TARGET),
+ ("DL-10 consistency check removed", '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)\n    _check_dynamic_leverage_consistency(doc)', '            _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)', TARGET),
+ ("DL-11 status enum check removed", '             "dynamicLeverageStatus": DYN_LEV_STATUSES}', '}', TARGET),
+ ("DL-12 binding check removed", '        if res.leverage.leverageId != int(leverage_id):\n            raise DynamicLeverageFailure("BINDING")\n', '', _C),
+ ("DL-13 tiers kept on FAILED", '        if st != DYN_LEV_OK:\n            row.pop("dynamicLeverageTiers", None)\n', '', TARGET),
+ ("DL-14 log marker dropped", '    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)', '    pass', _C),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _DL]
+
+
+# N-b1 FX freshness mutants (target: mxm_public_contract_terms.py).
+_FX = [
+ ("FX-01 staleness ignored", '        elif fx_age > FX_MAX_AGE_MS:\n            fx_status = "STALE"', '        elif False:\n            fx_status = "STALE"'),
+ ("FX-02 stale EURUSD price kept", '            for k in FX_PRICE_FIELDS:\n                fx.pop(k, None)', '            pass'),
+ ("FX-03 validator freshness check removed", '    _check_fx_freshness(doc)\n', ''),
+ ("FX-04 stale only at >= instead of >", '        elif fx_age > FX_MAX_AGE_MS:', '        elif fx_age >= FX_MAX_AGE_MS:'),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], TARGET) for m in _FX]

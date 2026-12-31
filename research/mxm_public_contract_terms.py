@@ -67,7 +67,34 @@ SYMBOL_FIELDS = {
 EXTRA_SYMBOL_FIELDS = {
     "symbolName": STR, "symbolId": INT, "baseAsset": STR, "quoteAsset": STR, "status": STR,
     "minVolumeUnits": STR, "stepVolumeUnits": STR, "maxVolumeUnits": STR, "lotUnits": STR,
+    "dynamicLeverageStatus": STR,
 }
+# dynamicLeverageStatus: closed enum. OK = tiers captured and non-empty; FAILED_<code> = capture attempted and
+# failed (code from the closed sets below, never raw error text); NOT_REQUESTED = no leverageId or capture off.
+DYN_LEV_OK = "OK"
+DYN_LEV_NOT_REQUESTED = "NOT_REQUESTED"
+DYN_LEV_LOCAL_CODES = ("EMPTY", "TIMEOUT", "PARSE", "BINDING", "UNSUPPORTED", "UNEXPECTED_RESPONSE", "GUARD",
+                       "BROKER_ERROR", "UNKNOWN")
+DYN_LEV_BROKER_CODES = (  # ProtoErrorCode + infrastructure/auth ProtoOAErrorCode names; others -> BROKER_ERROR
+    "UNKNOWN_ERROR", "UNSUPPORTED_MESSAGE", "INVALID_REQUEST", "TIMEOUT_ERROR", "ENTITY_NOT_FOUND",
+    "CANT_ROUTE_REQUEST", "FRAME_TOO_LONG", "MARKET_CLOSED", "CONCURRENT_MODIFICATION", "BLOCKED_PAYLOAD_TYPE",
+    "OA_AUTH_TOKEN_EXPIRED", "ACCOUNT_NOT_AUTHORIZED", "CH_CLIENT_AUTH_FAILURE", "CH_CLIENT_NOT_AUTHENTICATED",
+    "CH_ACCESS_TOKEN_INVALID", "CH_SERVER_NOT_REACHABLE", "CH_CTID_TRADER_ACCOUNT_NOT_FOUND",
+    "CH_OA_CLIENT_NOT_FOUND", "REQUEST_FREQUENCY_EXCEEDED", "SERVER_IS_UNDER_MAINTENANCE", "CHANNEL_IS_BLOCKED",
+    "CONNECTIONS_LIMIT_EXCEEDED")
+DYN_LEV_FAIL_CODES = frozenset(DYN_LEV_LOCAL_CODES + DYN_LEV_BROKER_CODES)
+DYN_LEV_STATUSES = frozenset({DYN_LEV_OK, DYN_LEV_NOT_REQUESTED} | {"FAILED_" + c for c in DYN_LEV_FAIL_CODES})
+
+
+def dynamic_leverage_failed(code) -> str:
+    """Map any code to a closed FAILED_<code> status; anything outside the closed set becomes FAILED_UNKNOWN."""
+    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")
+
+
+def dynamic_leverage_broker_code(error_code) -> str:
+    """ProtoOAErrorRes.errorCode -> closed code (the server string itself is never echoed unless allowlisted)."""
+    return error_code if isinstance(error_code, str) and error_code in DYN_LEV_BROKER_CODES else "BROKER_ERROR"
+
 SCHEDULE_FIELDS = {"startSecond": INT, "endSecond": INT}                     # ProtoOAInterval
 HOLIDAY_FIELDS = {"holidayId": INT, "name": STR, "scheduleTimeZone": STR,    # ProtoOAHoliday
                   "holidayDate": INT, "isRecurring": BOOL, "startSecond": INT, "endSecond": INT}
@@ -78,7 +105,8 @@ OBJ_FIELDS = {"expectedMarginAtMinVolume": MARGIN_FIELDS}
 TOP_FIELDS = {"schema": STR, "observedAtUtc": STR, "observedAtMs": INT, "termsStatus": STR,
               "marginAsset": STR, "volumeUnits": STR, "dynamicLeverageTierSemantics": STR,
               "readOnly": BOOL, "orders": INT, "symbols": "symbols", "origin": STR,
-              "sourceArtifactId": INT, "sourceRunId": INT}
+              "sourceArtifactId": INT, "sourceRunId": INT,
+              "dynamicLeverageStatusCounts": "statusCounts", "dynamicLeverageComplete": BOOL}
 
 ALLOWLIST = {"top": sorted(TOP_FIELDS), "symbol": sorted(set(SYMBOL_FIELDS) | set(EXTRA_SYMBOL_FIELDS)
                                                           | set(LIST_FIELDS) | set(OBJ_FIELDS)),
@@ -95,7 +123,8 @@ _TOKEN_WORDS = re.compile(r"(?i)(token|secret|password|bearer|ctid|login|account
 _LONG_RUN = re.compile(r"[A-Za-z0-9+=_\-]{28,}")  # MIN-6: any long unbroken run (letters-only secrets too)
 _ASCII_INT = re.compile(r"[0-9]{1,19}")
 _ENUM_STR = {"origin": {"DECRYPTED_EXISTING_SEALED_CONTRACT_SPECS"},
-             "coverage": {"NO_BARS_BEFORE_REF_IN_INPUT_ARTIFACTS", "WINDOW_COVERED", "WINDOW_PARTIAL"}}
+             "coverage": {"NO_BARS_BEFORE_REF_IN_INPUT_ARTIFACTS", "WINDOW_COVERED", "WINDOW_PARTIAL"},
+             "dynamicLeverageStatus": DYN_LEV_STATUSES}
 VOLUME_UNITS = "cTrader wire volumes are cents of units; fields ending in Units are converted units"
 TIER_SEMANTICS = ("ProtoOADynamicLeverageTier wire values as sent by the server (volume = tier upper bound, "
                   "leverage = applied leverage); not converted")
@@ -199,8 +228,40 @@ def validate_public_terms(doc, forbidden_values=()) -> None:
                                 _check_decimal(iv, ik)  # margins must be plain finite decimal strings
                     else:
                         _fail("KEY_NOT_ALLOWLISTED:symbol")
+        elif k == "dynamicLeverageStatusCounts":
+            if not isinstance(v, dict):
+                _fail("TYPE:" + k)
+            for ck, cv in v.items():
+                if ck not in DYN_LEV_STATUSES:
+                    _fail("ENUM_VALUE:" + k)
+                if type(cv) is not int or cv < 1:
+                    _fail("TYPE:" + k)
         else:
             _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)
+    _check_dynamic_leverage_consistency(doc)
+
+
+def _check_dynamic_leverage_consistency(doc) -> None:
+    """OK <=> non-empty tiers; counts and the completeness flag must match the rows (a FAILED_* row is never hidden)."""
+    rows = doc.get("symbols") or []
+    if not rows:
+        return
+    counts = {}
+    complete = True
+    for row in rows:
+        st = row.get("dynamicLeverageStatus")
+        if st not in DYN_LEV_STATUSES:
+            _fail("DYNAMIC_LEVERAGE_STATUS_MISSING")
+        tiers = row.get("dynamicLeverageTiers")
+        if (st == DYN_LEV_OK) != bool(tiers):
+            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")
+        if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
+            complete = False
+        counts[st] = counts.get(st, 0) + 1
+    if doc.get("dynamicLeverageStatusCounts") != counts:
+        _fail("DYNAMIC_LEVERAGE_COUNTS_MISMATCH")
+    if doc.get("dynamicLeverageComplete") is not complete:
+        _fail("DYNAMIC_LEVERAGE_COMPLETE_FLAG_MISMATCH")
 
 
 def build_public_terms(specs: dict) -> dict:
@@ -224,12 +285,39 @@ def build_public_terms(specs: dict) -> dict:
         m = r.get("expectedMarginAtMinVolume")
         if isinstance(m, dict):
             row["expectedMarginAtMinVolume"] = {ik: m.get(ik) for ik in MARGIN_FIELDS}
+        st = r.get("dynamicLeverageStatus")
+        if st is None:  # legacy specs without a status: tiers present -> OK, else capture was not requested
+            st = DYN_LEV_OK if row.get("dynamicLeverageTiers") else DYN_LEV_NOT_REQUESTED
+        elif st not in DYN_LEV_STATUSES:
+            st = dynamic_leverage_failed(None)
+        if st == DYN_LEV_OK and not row.get("dynamicLeverageTiers"):
+            st = dynamic_leverage_failed("EMPTY")
+        if st != DYN_LEV_OK:
+            row.pop("dynamicLeverageTiers", None)
+        row["dynamicLeverageStatus"] = st
         rows.append(row)
+    counts, complete = {}, True
+    for row in rows:
+        st = row["dynamicLeverageStatus"]
+        counts[st] = counts.get(st, 0) + 1
+        if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
+            complete = False
     doc = {"schema": PUBLIC_TERMS_SCHEMA, "observedAtUtc": specs.get("observedAtUtc"),
            "observedAtMs": specs.get("observedAtMs"), "termsStatus": specs.get("termsStatus"),
            "marginAsset": acct.get("depositAsset"), "volumeUnits": VOLUME_UNITS,
            "dynamicLeverageTierSemantics": TIER_SEMANTICS, "readOnly": True, "orders": 0, "symbols": rows}
+    if rows:
+        doc["dynamicLeverageStatusCounts"] = counts
+        doc["dynamicLeverageComplete"] = complete
     return doc
+
+
+def dynamic_leverage_marker(doc) -> str:
+    """Public, enum-only log line so a single collection run makes any tier-capture failure obvious."""
+    counts = doc.get("dynamicLeverageStatusCounts") or {}
+    parts = " ".join("%s=%d" % (k, counts[k]) for k in sorted(counts))
+    return "MXM_DYNAMIC_LEVERAGE_STATUS complete=%s %s" % (
+        "true" if doc.get("dynamicLeverageComplete") else "false", parts)
 
 
 # ----------------------------------------------------------------------------- forbidden identity values
@@ -683,7 +771,15 @@ def validate_dev_bars_csv(text: str, expected_symbol: str) -> int:
 
 SUMMARY_TOP = {"schema": STR, "refDateUtc": STR, "refDateMs": INT, "window30dStartUtc": STR, "readOnly": BOOL,
                "orders": INT, "rawBarsPublished": BOOL, "devBarsSealed": BOOL, "devBarsSealedFiles": INT, "closeRule": STR, "sigmaRule": STR, "priceRule": STR,
-               "sourceArtifactIds": "ints", "symbols": "summary"}
+               "sourceArtifactIds": "ints", "symbols": "summary",
+               "fxReferenceSymbol": STR, "fxStatus": STR, "fxStale": BOOL, "fxRefAgeMs": INT, "fxMaxAgeMs": INT,
+               "eurUsdForConversion": NUM}
+# N-b1: fail-closed FX freshness. The EUR conversion rate is published only when the EURUSD reference bar closes
+# at most FX_MAX_AGE_MS before refDate; otherwise fxStatus=STALE (or MISSING) and every EURUSD price is omitted.
+FX_REFERENCE_SYMBOL = "EURUSD"
+FX_MAX_AGE_MS = 86_400_000
+FX_STATUSES = ("OK", "STALE", "MISSING")
+FX_PRICE_FIELDS = ("refClose", "refCloseBid", "refCloseAsk")
 SUMMARY_SYMBOL = {"symbolName": STR, "quoteCurrency": STR, "refClose": NUM, "refCloseBid": NUM, "refCloseAsk": NUM,
                   "refBarOpenMs": INT, "sigma1h_24": NUM, "sigma1h_24_barCount": INT, "sigma1h_24_firstBarOpenMs": INT,
                   "sigma1h_24_lastBarOpenMs": INT, "sigma1h_30d": NUM, "sigma1h_30d_barCount": INT,
@@ -734,6 +830,27 @@ def validate_market_summary(doc) -> None:
                 _check_scalar(kind, v, k, set(), set())
     if doc.get("rawBarsPublished") is not False:
         _fail("RAW_BARS_FLAG_MUST_BE_FALSE")  # clear outputs never contain raw bars (sealed instead)
+    _check_fx_freshness(doc)
+
+
+def _check_fx_freshness(doc) -> None:
+    """N-b1: a stale or missing EURUSD reference can never be published as a usable EUR conversion."""
+    st = doc.get("fxStatus")
+    if st not in FX_STATUSES or doc.get("fxReferenceSymbol") != FX_REFERENCE_SYMBOL:
+        _fail("FX_STATUS_MISSING")
+    if doc.get("fxStale") is not (st == "STALE") or doc.get("fxMaxAgeMs") != FX_MAX_AGE_MS:
+        _fail("FX_FLAG_MISMATCH")
+    fx = {r.get("symbolName"): r for r in doc.get("symbols") or [] if isinstance(r, dict)}.get(FX_REFERENCE_SYMBOL)
+    age, eur = doc.get("fxRefAgeMs"), doc.get("eurUsdForConversion")
+    if st == "OK":
+        if (type(age) is not int or age < 0 or age > FX_MAX_AGE_MS or fx is None or eur is None
+                or eur != fx.get("refClose")):
+            _fail("FX_OK_INCONSISTENT")
+    else:
+        if eur is not None or (fx is not None and any(k in fx for k in FX_PRICE_FIELDS)):
+            _fail("FX_STALE_PRICE_PUBLISHED")
+        if st == "STALE" and (type(age) is not int or age <= FX_MAX_AGE_MS):
+            _fail("FX_STALE_INCONSISTENT")
 
 
 def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_recipient: str = EXPECTED_RECIPIENT,
@@ -832,6 +949,20 @@ def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_
             full = w and w[0][0] - window_start_ms < HOUR_MS * 2 and ref_ms - (w[-1][0] + HOUR_MS) <= HOUR_MS * 2
             row["coverage"] = "WINDOW_COVERED" if full else "WINDOW_PARTIAL"
             rows.append(row)
+        fx = {r["symbolName"]: r for r in rows}.get(FX_REFERENCE_SYMBOL)
+        fx_age = ref_ms - (fx["refBarOpenMs"] + HOUR_MS) if fx is not None and "refBarOpenMs" in fx else None
+        if fx_age is None:
+            fx_status = "MISSING"
+        elif fx_age > FX_MAX_AGE_MS:
+            fx_status = "STALE"
+        else:
+            fx_status = "OK"
+        if fx_status != "OK" and fx is not None:  # fail closed: no stale EURUSD price can be used for EUR
+            for k in FX_PRICE_FIELDS:
+                fx.pop(k, None)
+        fx_fields = {"fxReferenceSymbol": FX_REFERENCE_SYMBOL, "fxStatus": fx_status, "fxStale": fx_status == "STALE",
+                     "fxRefAgeMs": fx_age, "fxMaxAgeMs": FX_MAX_AGE_MS,
+                     "eurUsdForConversion": fx["refClose"] if fx_status == "OK" else None}
         sealed_out = {}
         if emit_dev_bars:  # MAJ-3 / INF-6: Dev bars are re-sealed, never clear
             for sym in DEV_BARS_SYMBOLS:
@@ -862,7 +993,7 @@ def market_summary(zips, out: Path, ref_ms: int, window_start_ms: int, expected_
                              "= all bars from window30dStart closing before refDate"),
                "priceRule": ("Dev window only; the lane fails closed if any source bar closes after "
                              "2025-10-01T00:00:00Z; raw bars are never published in clear"),
-               "sourceArtifactIds": [int(a) for a, _ in zips], "symbols": rows}
+               "sourceArtifactIds": [int(a) for a, _ in zips], "symbols": rows, **fx_fields}
         validate_market_summary(doc)
         dst = out / MARKET_SUMMARY_FILE
         if sealed_out:
