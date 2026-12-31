@@ -8,6 +8,53 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 173 · E610–E612 · 31 decembrie 2026
+
+### E610 · Ce rezistă din inversarea observată în E609
+
+AnnualMonetaryBook Calibrated H1 49748176630 istoric. Reproduse diferențele LowerExpectedLog ales minus opus înainte și după C la cerere E609. În cele 90 duble E589, comparații între un ciclu care atinge întâi limita favorabilă și unul care atinge întâi limita adversă, în aceeași lună, același simbol, sens ales și volum. Un scor mai mare pentru primul este concordant.
+
+Luna | cicluri participante | fără C | cu C | diferența Mean brut de C / equity | ponderi uniforme în Mean / equity
+---|---:|---:|---:|---:|---:
+oct |30|24/34|23/34|24/34|24/34
+nov |29|21/77|22/77|21/77|21/77
+
+Descompunere exactă a diferenței Mean înainte de C. Diferența probabilităților de scenariu pozitiv înmulțită cu media celor două amplitudini câștig condiționat plus pierdere absolută condiționată dă 21/34 și 18/77. Restul datorat mărimilor condiționate dă 23/34 și 23/77. Normalizare la equity. Schimbarea ponderilor, curbura log și penalizarea de incertitudine nu sunt necesare pentru apariția inversării pe aceste payoff-uri deja modelate. Nu izolăm prețul de geometria STOP/TARGET sau de selecția istorică.
+
+Limită majoră pentru E609. Doar EURUSD LONG 1.000 are ambele clase în ambele luni între duble la această potrivire, cu numai o comparație oct și nouă nov. Compoziția între luni rămâne confuzantă. În restul de 154 simple, același control cu C dă invers 16/42 oct și 29/45 nov. Fără verdict de schimbare generală a regimului.
+
+### E611 · Amestecul experienței proprii și donor poate depăși ambele corecții separate
+
+Recalcul E591–592 din SourceIds, Weights, DifferencesEur și zile, cu maturitate anterioară originii. A = cicluri ANNUAL, D = ROBUST donor, P = ansamblu. Păstrăm pentru comparația principală doar evaluările cu minimum două zile distincte de origine în fiecare sursă. 157/180 direcții la duble și 223/308 la simple. Aceleași ponderi relative în interiorul sursei. M media reziduurilor, L limita inferioară HAC, B=min(0,M)+max(0,L), h=zile efective/(zile efective+5), C=hB. Număr de evaluări cu valoarea P peste maximul A și D, toleranță 1e−10 EUR.
+
+Etapă | duble | simple
+---|---:|---:
+M |0/157|0/223
+B |51/157|21/223
+hM |60/157|70/223
+C |86/157|56/223
+
+La duble, 38 pe ales și 48 pe opus, exces însumat 6,77756 EUR, maxim 0,29170. Zero sub minimul separat, față de șapte la simple. Sumele includ alternative incompatibile. Combinarea poate reduce penalizarea și contracția simultan. Este o amplificare aritmetică demonstrată, compatibilă inclusiv cu precizie crescută justificată. Independența informațională și validitatea economică rămân de verificat. Selecția pe dublă eligibilitate favorizează corecții pozitive.
+
+Control diagnostic numai pe suportul comun, înlocuind C cu min(C,max(C_A,C_D)) și recalculând ambele porți conservative pe aceleași scenarii. Rămân 74/90 duble. În 15 cade numai opusul, într-una numai alesul, acesta având NET +0,35305 EUR. Nicio dovadă că această limitare ar recupera pierderea. Nu propun plafon. Geometria, resursele, selecția și banca viitoare rămân fixe.
+
+### E612 · Efect asupra ordonării profitului gestionat
+
+Toate cele 90, fără condiție de atingere. Comparăm diferența de scor ales minus opus între câștigător și pierzător din aceeași zi UTC. Număr de concordanțe. Sursele A și D se separă la calibrare, cu C=0 dacă suportul este insuficient. Coloana ex-induse exclude doar experiențele identificate E592 cu poarta brută neîndeplinită la fill.
+
+Luna | perechi | fără C | D | A | P | ex-induse | control E611
+---|---:|---:|---:|---:|---:|---:|---:
+oct |64|23|31|33|24|18|28
+nov |51|27|20|23|8|16|16
+
+În nov P deteriorează 19 și repară zero față de fără C. Opt câștigători și nouă pierzători, trei zile, 12 deteriorări pe 12 nov. Cu aceeași zi, simbol, sens și volum, 12→4 din 22 nov și 5→6 din 15 oct. În nov 50/51 comparații au ambele Mean la cerere sub 1 EUR, toate cele 19 deteriorări incluse. Reper istoric E589. În cele 180 evaluări, nicio sursă folosită nu a devenit disponibilă în chiar ziua deciziei. Eliminarea acestor actualizări nu poate explica efectul.
+
+Martor 12 nov EURUSD SHORT 1.000. P63834 NET +0,86397, P64738 +1,04666, P64610 −0,23537. Pe ambele comparații cu P64610, A și D separat ordonează corect. P dă 0,00017533 și 0,00025722 față de 0,00029727 pentru pierzător. Pe opusul P64610 C_A +0,29773, C_D +0,28987, C_P +0,38053. Ambele inversări persistă și folosind numai media reziduurilor comune în loc de C. Peste toate cele 51, orice combinație convexă cu aceeași pondere fixă între scorurile diferențiale A și D separate dă între 15 și 23 concordanțe, evaluând toate punctele de schimbare și intervalele, egalități la jumătate. P dă opt. Nu este test de implementare a unei ponderi alternative.
+
+Perechi dependente, selectate retrospectiv, inclusiv alternative devenite neeligibile în controale. Reușita ordonării între ceasuri diferite nu dovedește o alegere simultan executabilă. Infirmare prin replay temporal independent cu istorii separate și reunite, incluzând origini respinse, dependența pe zile și proveniență, reoptimizarea geometriei și volumelor, efectul pe NET, DD flotant și HARD21 în portofoliul unic. Main 1ea8f6b212c1927a9f9c7644c5ffae492470d7f2 și HEAD-uri E567 identice la verificare. E569 și XIX-A deschise.
+
+Probe MXM_Ed173_probe.zip, Library libfile_ca439e6865b48191a3d274be568349cb, SHA256 91dac447ba247630cac2bcac3bb94b87f394e2870fbce2c78e47dfc41f8e62e7. Reproducere în README.txt.
+
 ## Ediția 172 · E607–E609 · 31 decembrie 2026
 
 ### E607 · Care sens parcurge primul distanța necesară pentru a realiza prognoza
