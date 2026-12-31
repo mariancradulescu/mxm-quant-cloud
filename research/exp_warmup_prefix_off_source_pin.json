@@ -29,7 +29,7 @@
   "headSources": {
     "research/wave2eval/Program.cs": {
       "sha256": "5e8e67dc5a8f25c23cb5fd632fb35ca8834c381d15875b728d8e886cf2bceb65",
-      "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
+      "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb); audit: team/internal-audit-pr1299-8545e29a.md sha256:222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"
     }
   },
   "diskOnlySources": {

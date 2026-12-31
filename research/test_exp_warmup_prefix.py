@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -516,7 +517,114 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
         if not isinstance(v["reason"], str) or not v["reason"].strip():
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_REASON_MISSING:" + k
                                  + " (declaring a head source change requires a non-empty reason)")
+        # m-3 (audit intern PR #1299, 8545e29a): reason must cite a committed internal audit report.
+        cite_problem = _audit_citation_problem(v["reason"])
+        if cite_problem:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_" + cite_problem + ":" + k)
+    for problem in _allowlist_audit_problems():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":LINT_ALLOWLIST_" + problem)
     return pin
+
+
+# m-3: exact citation format inside reason: "audit: team/<raport>.md sha256:<64 hex>".
+# The team/ directory is not on the CI runner, so the cited report is committed byte-identically under
+# research/audit/<raport>.md and the citation is verified against that committed copy.
+AUDIT_CITATION_RE = re.compile(r"audit: team/([A-Za-z0-9][A-Za-z0-9._-]*\.md) sha256:([0-9a-f]{64})(?![0-9A-Za-z])")
+AUDIT_REPORT_DIR = ROOT / "research" / "audit"
+ALLOWLIST_AUDIT_PATH = ROOT / "research" / "expq1_diff_lint_allowlist_audit.json"
+
+
+def _audit_citation_problem(reason, audit_dir=None):
+    """None if reason cites exactly one committed audit report whose sha256 matches; else a problem code."""
+    if not isinstance(reason, str):
+        return "AUDIT_CITATION_MISSING"
+    found = AUDIT_CITATION_RE.findall(reason)
+    if not found:
+        return "AUDIT_CITATION_MISSING (reason must contain 'audit: team/<raport>.md sha256:<64 hex>')"
+    if len(set(found)) != 1:
+        return "AUDIT_CITATION_AMBIGUOUS"
+    name, want = found[0]
+    f = Path(audit_dir or AUDIT_REPORT_DIR) / name
+    if not f.is_file():
+        return "AUDIT_REPORT_MISSING:research/audit/" + name
+    got = hashlib.sha256(f.read_bytes()).hexdigest()
+    if got != want:
+        return "AUDIT_REPORT_SHA_MISMATCH:research/audit/%s cited %s actual %s" % (name, want[:12], got[:12])
+    return None
+
+
+def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None):
+    """m-3: every expq1_diff_lint allowlist entry is either in the frozen baseline (main 032b95c0) or declared in
+    citedEntries with a verified audit citation. Returns a list of problems ([] == OK)."""
+    import ast
+    problems = []
+    lp = Path(lint_path or (ROOT / "research" / "expq1_diff_lint.py"))
+    mp = Path(manifest_path or ALLOWLIST_AUDIT_PATH)
+    if not mp.is_file():
+        return ["MANIFEST_MISSING:" + str(mp)]
+    try:
+        man = json.loads(mp.read_text())
+    except ValueError:
+        return ["MANIFEST_INVALID_JSON"]
+    base = {}
+    for key in ("baselineAdded", "baselineRemoved"):
+        v = man.get(key)
+        if not isinstance(v, list) or not all(isinstance(x, str) and len(x) == 64 for x in v):
+            return ["MANIFEST_INVALID:" + key]
+        base[key] = set(v)
+    cited = man.get("citedEntries")
+    if not isinstance(cited, list):
+        return ["MANIFEST_INVALID:citedEntries"]
+    cited_ok = {"EXACT_ADDED": set(), "EXACT_REMOVED": set()}
+    for e in cited:
+        if not isinstance(e, dict) or sorted(e) != ["citation", "kind", "line"] or e["kind"] not in cited_ok \
+                or not isinstance(e["line"], str):
+            problems.append("CITED_ENTRY_INVALID:" + repr(e)[:120])
+            continue
+        cp = _audit_citation_problem(e["citation"], audit_dir)
+        if cp:
+            problems.append("CITED_ENTRY_" + cp + ":" + e["kind"] + ":" + e["line"][:80])
+            continue
+        cited_ok[e["kind"]].add(hashlib.sha256(e["line"].encode()).hexdigest())
+    # Read the allowlist statically (AST literal evaluation), without importing or executing the lint module.
+    try:
+        tree = ast.parse(lp.read_text())
+    except (OSError, SyntaxError) as ex:
+        return problems + ["LINT_SOURCE_UNREADABLE:" + str(ex)]
+    current = {"EXACT_ADDED": set(), "EXACT_REMOVED": set()}
+    seen = set()
+    for node in tree.body:
+        targets = []
+        if isinstance(node, ast.Assign):
+            targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
+            value = node.value
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and isinstance(node.op, ast.BitOr):
+            targets = [node.target.id]
+            value = node.value
+        else:
+            continue
+        for t in targets:
+            if t in current:
+                try:
+                    vals = ast.literal_eval(value)
+                except ValueError:
+                    problems.append("ALLOWLIST_NOT_LITERAL:" + t)
+                    continue
+                if not all(isinstance(x, str) for x in vals):
+                    problems.append("ALLOWLIST_NOT_LITERAL:" + t)
+                    continue
+                current[t].update(vals)
+                seen.add(t)
+    for t in current:
+        if t not in seen:
+            problems.append("ALLOWLIST_NOT_FOUND:" + t)
+    for kind, bkey in (("EXACT_ADDED", "baselineAdded"), ("EXACT_REMOVED", "baselineRemoved")):
+        for line in sorted(current[kind]):
+            hh = hashlib.sha256(line.encode()).hexdigest()
+            if hh in base[bkey] or hh in cited_ok[kind]:
+                continue
+            problems.append("ENTRY_WITHOUT_AUDIT_CITATION:" + kind + ":" + line.strip()[:120])
+    return problems
 
 
 def _pin_expected_for_side(pin, side, k):
@@ -1269,6 +1377,142 @@ class Val1AbPreregManifest(unittest.TestCase):
         v2 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md").read_bytes()
         self.assertEqual(a2[:len(v1)], v1)
         self.assertEqual(a2[:len(v2)], v2)
+
+
+class M3AuditCitation(unittest.TestCase):
+    """m-3 (audit intern PR #1299, 8545e29a): headSources and lint allowlist entries must cite a committed audit report.
+
+    Citation format inside reason: "audit: team/<raport>.md sha256:<64 hex>". The report is committed byte-identically
+    under research/audit/<raport>.md because team/ is not present on the CI runner.
+    """
+
+    REPORT = "internal-audit-pr1299-8545e29a.md"
+    REPORT_SHA = "222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"
+    PROG = "research/wave2eval/Program.cs"
+    NAN_LINE = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-m3-"))
+        self.audit = self.tmp / "audit"
+        shutil.copytree(AUDIT_REPORT_DIR, self.audit)
+        self.pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _with_reason(self, reason):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["reason"] = reason
+        return pin
+
+    def _citation_problem_with_local_audit(self, reason):
+        return _audit_citation_problem(reason, self.audit)
+
+    def test_control_committed_citation_passes(self):
+        pin = _load_off_source_pin()
+        reason = pin["headSources"][self.PROG]["reason"]
+        self.assertIn("audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA), reason)
+        self.assertEqual(hashlib.sha256((AUDIT_REPORT_DIR / self.REPORT).read_bytes()).hexdigest(), self.REPORT_SHA)
+        self.assertIsNone(_audit_citation_problem(reason))
+        self.assertEqual(_allowlist_audit_problems(), [])
+
+    def test_mutant_reason_without_citation(self):
+        for reason in ("x", "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)",
+                       "audit: team/internal-audit-pr1299-8545e29a.md sha256:222367d9"):
+            with self.assertRaises(AssertionError) as cm:
+                self._load(self._with_reason(reason))
+            self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception), reason)
+
+    def test_mutant_wrong_sha(self):
+        bad = "0" * 64
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/%s sha256:%s" % (self.REPORT, bad)))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+
+    def test_mutant_cited_report_missing(self):
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/internal-audit-pr1299-does-not-exist.md sha256:%s" % self.REPORT_SHA))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING:research/audit/internal-audit-pr1299-does-not-exist.md", str(cm.exception))
+
+    def test_mutant_valid_citation_of_another_file_than_committed(self):
+        # The citation is well formed and its sha256 is the real sha256 of another committed file (the prereg A2),
+        # but the report committed under the cited name is the audit report: sha mismatch => FAIL.
+        other = ROOT / "research" / "prereg" / "quant-val1-combined-ab-dev-prereg.md"
+        other_sha = hashlib.sha256(other.read_bytes()).hexdigest()
+        self.assertNotEqual(other_sha, self.REPORT_SHA)
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/%s sha256:%s" % (self.REPORT, other_sha)))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+        # Same sha, but the cited name is a different report that is not the committed one.
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/quant-val1-combined-ab-dev-prereg.md sha256:%s" % other_sha))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING", str(cm.exception))
+
+    def _lint_copy(self, extra_removed=None, extra_added=None):
+        lp = self.tmp / "expq1_diff_lint.py"
+        text = (ROOT / "research" / "expq1_diff_lint.py").read_text()
+        if extra_removed is not None:
+            anchor = "EXACT_REMOVED = {\n"
+            self.assertEqual(text.count(anchor), 1)
+            text = text.replace(anchor, anchor + "    " + repr(extra_removed) + ",\n", 1)
+        if extra_added is not None:
+            anchor = "EXACT_ADDED = {\n"
+            self.assertEqual(text.count(anchor), 1)
+            text = text.replace(anchor, anchor + "    " + repr(extra_added) + ",\n", 1)
+        lp.write_text(text)
+        return lp
+
+    def test_mutant_allowlist_entry_without_citation(self):
+        lp = self._lint_copy(extra_removed=self.NAN_LINE)
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_REMOVED") for x in probs), probs)
+        lp2 = self._lint_copy(extra_added="if (!double.IsFinite(rawGrossBps)) { Count(\"REJECT_NON_FINITE_GROSS_PREDICTION\"); }")
+        probs = _allowlist_audit_problems(lint_path=lp2)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_ADDED") for x in probs), probs)
+
+    def test_allowlist_cited_entry_passes_only_with_valid_citation(self):
+        new_line = "if (!double.IsFinite(rawGrossBps)) { Count(\"REJECT_NON_FINITE_GROSS_PREDICTION\"); }"
+        lp = self._lint_copy(extra_added=new_line)
+        man = json.loads(ALLOWLIST_AUDIT_PATH.read_text())
+        mp = self.tmp / "allow.json"
+        man["citedEntries"] = [{"kind": "EXACT_ADDED", "line": new_line, "citation": "x"}]
+        mp.write_text(json.dumps(man))
+        probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
+        self.assertTrue(any("CITED_ENTRY_AUDIT_CITATION_MISSING" in x for x in probs), probs)
+        man["citedEntries"][0]["citation"] = "audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA)
+        mp.write_text(json.dumps(man))
+        self.assertEqual(_allowlist_audit_problems(lint_path=lp, manifest_path=mp), [])
+
+    def test_mutant_auditor_ma2_off_change_plus_repin_plus_allowlist(self):
+        # Auditor MA2: delete the NaN fail-closed continue (OFF path not exercised by the synthetic fixture),
+        # re-pin headSources to the mutated Program.cs hash with reason "x", and whitelist the removed line in the lint.
+        prog = self.tmp / "Program.cs"
+        src = (ROOT / self.PROG).read_text()
+        old = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+        self.assertEqual(src.count(old), 1)
+        prog.write_text(src.replace(old, 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }', 1))
+        mutated_sha = hashlib.sha256(prog.read_bytes()).hexdigest()
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = mutated_sha  # REPIN
+        pin["headSources"][self.PROG]["reason"] = "x"
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception))
+        lp = self._lint_copy(extra_removed=old,
+                             extra_added='if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }')
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_REMOVED") for x in probs), probs)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_ADDED") for x in probs), probs)
+        # Even with the honest citation copied from #1299, the lint entries still need their own citedEntries declaration:
+        # copying the citation into reason alone does not whitelist new allowlist lines.
+        pin["headSources"][self.PROG]["reason"] = self.pin["headSources"][self.PROG]["reason"]
+        self._load(pin)
+        self.assertTrue(_allowlist_audit_problems(lint_path=lp))
 
 
 if __name__ == "__main__":
