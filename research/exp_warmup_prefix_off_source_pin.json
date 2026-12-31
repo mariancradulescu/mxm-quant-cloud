@@ -1,7 +1,7 @@
 {
   "schema": "mxm.exp_warmup_prefix.off_source_pin.v1",
   "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
-  "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)",
+  "reason": "extend OFF source pin to research/mxm_wave2_custody_eval.py (audit mutant M4: fail-closed RUN_IDS_WITHOUT_OPT_IN not exercised by OffIdentity); baseline stays efcc1a0c",
   "reanchorHistory": [
     {
       "baselineRef": "34261d40b3d9117d8685253b24943560949aef00",
@@ -17,14 +17,20 @@
     },
     {
       "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
-      "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
+      "reason": "two-sided pin (DIRECTOR option A): sources stays the baseline pin (efcc1a0c); PR head source changes are declared in headSources with a non-empty reason; PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
     }
   ],
   "sources": {
-    "research/wave2eval/Program.cs": "5e8e67dc5a8f25c23cb5fd632fb35ca8834c381d15875b728d8e886cf2bceb65",
+    "research/wave2eval/Program.cs": "1087ad6d18b2eb22be0f6413ef62b5f648628ab3abb33ba9eb53964dd5f737ee",
     "src/Mxm.Core/CleanSlate/MhTsrEngine.cs": "e99864bbcc787b172e25c1c422f43577e31cbda6f66ed4e73788e14a30575447",
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
     "src/Mxm.Core/NativeBrokerContractCosts.cs": "ab103e6103bee054a4a681c453ce5a92e61c95a6c783423be3291f8c7668e3c1"
+  },
+  "headSources": {
+    "research/wave2eval/Program.cs": {
+      "sha256": "5e8e67dc5a8f25c23cb5fd632fb35ca8834c381d15875b728d8e886cf2bceb65",
+      "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
+    }
   },
   "diskOnlySources": {
     "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d"
