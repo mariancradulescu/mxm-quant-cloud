@@ -82,7 +82,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
-        bool brokerCommissionsOnLedger = false)
+        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -140,7 +140,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var m = pos.Sum(p => p.MarginEur);
             var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(ToCloud).ToList(), led, nextBarOpenBySymbol: nextOpen);
+            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
             {
                 // Real cBot order: the decision close D is evaluated at the open of F; the fill bar F is evaluated at the close of F.
@@ -191,7 +191,10 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
         var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
         foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
-        var cloud = RunCloud(fx);
+        // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
+        // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
+        // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
+        var cloud = RunCloud(fx, intrabarRangeObserved: true);
         return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList());
     }
 

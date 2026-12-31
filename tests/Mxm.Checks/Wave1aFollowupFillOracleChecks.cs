@@ -185,13 +185,29 @@ internal static class Wave1aFollowupFillOracleChecks
             {
                 var rd = replayDecisions.Where(d => d.Admitted && d.TimestampUtcMs == cdec.TimestampUtcMs && d.Symbol == cdec.Symbol &&
                     d.Horizon == cdec.HorizonBars && d.Direction == cdec.Direction && d.VolumeUnits == cdec.VolumeUnits).ToList();
-                if (rd.Count != 1) continue;
+                if (rd.Count != 1) { if (mS.Length == 0) mS = $"unpaired {cdec.TimestampUtcMs} {cdec.Symbol} h={cdec.HorizonBars} vol={cdec.VolumeUnits} peak={cdec.EffectivePeakEquityEur}"; continue; }
                 matched++;
                 if (rd[0].ReservedMarginEur != cdec.ReservedMarginEur) { mism++; if (mS.Length == 0) mS = $"{cdec.TimestampUtcMs} {cdec.Symbol} cloud={cdec.ReservedMarginEur} replay={rd[0].ReservedMarginEur}"; }
                 else if (discKeys.Contains((cdec.TimestampUtcMs, cdec.Symbol, cdec.HorizonBars, cdec.Direction))) discMatched++;
             }
-            C(matched > 0 && mism == 0 && discMatched > 0,
-                $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers): every admitted Cloud decision RESERVES exactly the Replay (= literal oracle) margin, incl. {discMatched} entries where the existing notional changes it (E488 in Cloud closed; kills the Cloud zero-notional / broker-only mutant) (matched={matched}/{cloudDecisions.Count(d => d.Admitted)} {mS})");
+            var rAdm = replayDecisions.Count(d => d.Admitted);
+            var cAdm = cloudDecisions.Count(d => d.Admitted);
+            // Strict decision-sequence parity: every decision (admitted or not), in order, identical on key, verdict, volume, effective peak
+            // and reserved margin (F-09 root-cause: a Cloud peak that misses the intrabar peak changes the floor, the room and the volume).
+            // Residual (open, reported): the REJECT REASON of a non-admitted decision is compared and counted, not enforced (1 known:
+            // US500 h48 @2491200000 Replay UNIVERSE_INELIGIBLE:REJECT_INVALID_ACCOUNT_STATE vs Cloud REJECT_RESERVE_BELOW_MINIMUM, both vol 0).
+            var seqEqual = replayDecisions.Count == cloudDecisions.Count; var firstDiv = ""; var rejectReasonDiffs = 0; var rrS = "";
+            for (var i = 0; seqEqual && i < replayDecisions.Count; i++)
+            {
+                var a = replayDecisions[i]; var c = cloudDecisions[i];
+                if (a.Reason != c.Reason && !a.Admitted && !c.Admitted) { rejectReasonDiffs++; if (rrS.Length == 0) rrS = $"{a.TimestampUtcMs} {a.Symbol} h={a.Horizon} replay={a.Reason} cloud={c.Reason}"; }
+                if (a.TimestampUtcMs != c.TimestampUtcMs || a.Symbol != c.Symbol || a.Horizon != c.HorizonBars || a.Direction != c.Direction ||
+                    a.Admitted != c.Admitted || (a.Admitted && a.Reason != c.Reason) || a.VolumeUnits != c.VolumeUnits ||
+                    a.EffectivePeakEquityEur != c.EffectivePeakEquityEur || a.ReservedMarginEur != c.ReservedMarginEur)
+                { seqEqual = false; firstDiv = $"first divergence #{i} {a.TimestampUtcMs} {a.Symbol}: replay(adm={a.Admitted} vol={a.VolumeUnits} peak={a.EffectivePeakEquityEur} margin={a.ReservedMarginEur}) cloud(adm={c.Admitted} vol={c.VolumeUnits} peak={c.EffectivePeakEquityEur} margin={c.ReservedMarginEur})"; }
+            }
+            C(seqEqual && matched > 0 && matched == cAdm && cAdm == rAdm && mism == 0 && discMatched > 0,
+                $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers, real intrabar range as the cBot supplies it): STRICT parity, every one of the {replayDecisions.Count} decisions identical in order (verdict, volume, effective peak, reserved margin) and every admitted Cloud decision paired 1:1 with Replay ({matched}/{cAdm}, Replay {rAdm}), incl. {discMatched} entries where the existing notional changes the margin (E488 in Cloud closed); reject-reason label differences on non-admitted decisions (reported, not enforced): {rejectReasonDiffs} {rrS} ({firstDiv} {mS})");
         }
 
         DistinctChecks = names.Count;

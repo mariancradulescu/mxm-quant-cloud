@@ -59,6 +59,11 @@ MUTANTS = [
      "bar.AccountPreciseLeverage, postExistingSymNotionalEur,", "bar.AccountPreciseLeverage, 0m,", ("d1", "checks")),
     ("E488M", "cBot fill margin back on a basis WITHOUT the existing same-symbol notional (MxmCloud.CleanSlate.cs)", MC,
      "fillBook.ExistingSymbolNotionalEur(intent.Symbol),", "0m,", ("d1",)),
+    ("F09H", "F-09 root-cause reintroduced in the TEST HARNESS: Cloud session fed bars without the observed intrabar range (pre-fix harness)",
+     "tests/Mxm.Checks/CtraderParityUnexecutedActiveCloseChecks.cs", "var cloud = RunCloud(fx, intrabarRangeObserved: true);",
+     "var cloud = RunCloud(fx);", ("checks",)),
+    ("F09P", "F-09 class in PRODUCTION: the Cloud adapter keeps the intrabar floating peak as a witness only (never applied) -> Cloud peak < Replay peak",
+     CA, "witnessOnly: _restartParityShadowEnabled", "witnessOnly: true", ("checks",)),
 ]
 
 
