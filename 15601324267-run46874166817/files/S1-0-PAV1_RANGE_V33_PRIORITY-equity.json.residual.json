@@ -1,0 +1,2801 @@
+{
+  "Id": "PAV1_RANGE_V33_PRIORITY",
+  "stress": 0.5,
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "ConditionalBothLatestCoveredOnly": true,
+  "ExecutableLiquidityCertified": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "UnknownAfter": 9,
+  "Residual": [
+    {
+      "At": 1793570715000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "US500",
+          "Status": "MISSING_QUOTE_CONVERSION",
+          "RequiredAsset": "USD",
+          "OfficialRouteSymbols": [
+            "EURUSD"
+          ],
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "US500",
+            "at": 1793570715000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  }
+                ]
+              },
+              {
+                "Symbol": "US500",
+                "CalendarValid": true,
+                "VerifiedClosed": true,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1793393699244,
+                    "RegistryWallAgeMs": 177015756,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 300000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1793393699244,
+                    "RegistryWallAgeMs": 177015756,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 300000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1793571015000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "US500",
+          "Status": "MISSING_QUOTE_CONVERSION",
+          "RequiredAsset": "USD",
+          "OfficialRouteSymbols": [
+            "EURUSD"
+          ],
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "US500",
+            "at": 1793571015000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  }
+                ]
+              },
+              {
+                "Symbol": "US500",
+                "CalendarValid": true,
+                "VerifiedClosed": true,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1793393699244,
+                    "RegistryWallAgeMs": 177315756,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 300000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1793393699244,
+                    "RegistryWallAgeMs": 177315756,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 300000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1794521115000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "MISSING_QUOTE_CONVERSION",
+          "RequiredAsset": "USD",
+          "OfficialRouteSymbols": [
+            "EURUSD"
+          ],
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "SpotCrude",
+            "at": 1794521115000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794521100661,
+                    "TickWallAgeMs": 14339,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1794521100661,
+                    "RegistryWallAgeMs": 14339,
+                    "RegistryFresh": true,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 14339,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794521084454,
+                    "TickWallAgeMs": 30546,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 30546,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "SpotCrude",
+                "CalendarValid": true,
+                "VerifiedClosed": true,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794520738458,
+                    "TickWallAgeMs": 376542,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376542,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794520738458,
+                    "TickWallAgeMs": 376542,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376542,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Status": "MISSING_QUOTE_CONVERSION",
+          "RequiredAsset": "USD",
+          "OfficialRouteSymbols": [
+            "EURUSD"
+          ],
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "US500",
+            "at": 1794521115000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794521100661,
+                    "TickWallAgeMs": 14339,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1794521100661,
+                    "RegistryWallAgeMs": 14339,
+                    "RegistryFresh": true,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 14339,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1794521084454,
+                    "TickWallAgeMs": 30546,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 30546,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "US500",
+                "CalendarValid": true,
+                "VerifiedClosed": true,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1794520733754,
+                    "RegistryWallAgeMs": 381246,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 381246,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1794520733754,
+                    "RegistryWallAgeMs": 381246,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 381246,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1795385115000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795385103803,
+          "AskAt": 1795385103803,
+          "EvidenceSha256": "f518f7df817e0995432999b8f4bc4b98ec7ac367d136acbc65055b6ace67fb19",
+          "Components": null
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "GBPUSD",
+            "at": 1795385115000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385111641,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385111641,
+                    "TickWallAgeMs": 3359,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 3359,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385111641,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385111641,
+                    "TickWallAgeMs": 3359,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 3359,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "GBPUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173414938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 600000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173414938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 600000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "9145a4c39c3d31f1a3b5277f9d1b36f22e85451bd3ef65032be503a5f649d6e7",
+          "Components": null
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "80d2d8e35321f61dea450f7d5b299e370201248cfd4049e70bc69cf9a9484677",
+          "Components": null
+        }
+      ]
+    },
+    {
+      "At": 1795385415000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795385413392,
+          "AskAt": 1795385413795,
+          "EvidenceSha256": "582aa7a6ac55db8b6b39ae45c0c8dc4ecae573f058e5624ae8397d037cbb3573",
+          "Components": null
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "GBPUSD",
+            "at": 1795385415000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385414850,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385414850,
+                    "TickWallAgeMs": 150,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 150,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385414850,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385414850,
+                    "TickWallAgeMs": 150,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 150,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "GBPUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173714938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 900000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173714938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 900000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "0182896369a50d221659caf3314b4980b466d2eda1d6bc86cf8f6b465c7d2046",
+          "Components": null
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "931537aea9e7b598116b13879a3113cc7e03b7dfd68be171160792ff395ee034",
+          "Components": null
+        }
+      ]
+    },
+    {
+      "At": 1795471515000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "EURJPY",
+            "at": 1795471515000,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471136857,
+                    "TickWallAgeMs": 378143,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 378143,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138415,
+                    "TickWallAgeMs": 376585,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376585,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "USDJPY",
+            "at": 1795471515000,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471136857,
+                    "TickWallAgeMs": 378143,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 378143,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138415,
+                    "TickWallAgeMs": 376585,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376585,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 376357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376357,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 376357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376357,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795471513939,
+          "AskAt": 1795471513939,
+          "EvidenceSha256": "3f6f238b8812cab73f421fec48e8923245ecf8c725d4146e62a3b5aaefa4d619",
+          "Components": null
+        }
+      ]
+    },
+    {
+      "At": 1795471528336,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795471528227,
+          "AskAt": 1795471528227,
+          "EvidenceSha256": "012870dc0418ec80ec87e1b8a56d081fe8eab36e52ad65aba39e6ab7f6e90f83",
+          "Components": null
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "USDJPY",
+            "at": 1795471528336,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471528227,
+                    "TickWallAgeMs": 109,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 109,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471528227,
+                    "TickWallAgeMs": 109,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 109,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471528336,
+                    "TickWallAgeMs": 0,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 0,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471528336,
+                    "TickWallAgeMs": 0,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 0,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 389693,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 389693,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 389693,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 389693,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1795471815000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795471806973,
+          "AskAt": 1795471806973,
+          "EvidenceSha256": "114925ef9fd8684d63af52531fcb11a89086bd8fb22fee266f6ece2374b1fefb",
+          "Components": null
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "USDJPY",
+            "at": 1795471815000,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471806973,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471806973,
+                    "TickWallAgeMs": 8027,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 8027,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471806973,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471806973,
+                    "TickWallAgeMs": 8027,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 8027,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471814690,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471814690,
+                    "TickWallAgeMs": 310,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 310,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471814690,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471814690,
+                    "TickWallAgeMs": 310,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 310,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 676357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 676357,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 676357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 676357,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1795472115000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795472112988,
+          "AskAt": 1795472112988,
+          "EvidenceSha256": "e79c745ef6d97101ef7580052a02880f8f147cf1697cab02ab895ef1bfd88c27",
+          "Components": null
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "USDJPY",
+            "at": 1795472115000,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795472112988,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795472112988,
+                    "TickWallAgeMs": 2012,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 2012,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795472112988,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795472112988,
+                    "TickWallAgeMs": 2012,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 2012,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795472112817,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795472112817,
+                    "TickWallAgeMs": 2183,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 2183,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795472112817,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795472112817,
+                    "TickWallAgeMs": 2183,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 2183,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 976357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 976357,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138643,
+                    "TickWallAgeMs": 976357,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 976357,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "RecoveredMarkBases": [
+    {
+      "At": 1793053515000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793053513617,
+          "AskAt": 1793053513617,
+          "EvidenceSha256": "154d4350cade22ebb45cdaca2bd0a3f604e89a0915de815de106d62fa1394bd1"
+        }
+      ]
+    },
+    {
+      "At": 1793053815000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793053811901,
+          "AskAt": 1793053811901,
+          "EvidenceSha256": "f180937de63a84669dc5af6f3611f7ba7e47927e364dc62e5bc40c7410abdf51"
+        }
+      ]
+    },
+    {
+      "At": 1793054115000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793054110705,
+          "AskAt": 1793054110705,
+          "EvidenceSha256": "18abe9493d400f72ef4ddc59926cceeb370b9e01c291e20ab7561b638b469431"
+        }
+      ]
+    },
+    {
+      "At": 1793259615000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793259614474,
+          "AskAt": 1793259614474,
+          "EvidenceSha256": "26f56059540209d53249f8ca53240efd7d663ce9cdf1f897fb8321d8a146cb91"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793259580197,
+          "AskAt": 1793259580197,
+          "EvidenceSha256": "433b81e373fd1d97ae881300840339eee9014373dd2ca6e849624e5001dabe44"
+        },
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793259614886,
+          "AskAt": 1793259614886,
+          "EvidenceSha256": "9a4312e1067a907e534249c73d88b7b4112d073a3915945c6b277af281a01fe6"
+        }
+      ]
+    },
+    {
+      "At": 1793312115000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793312079150,
+          "AskAt": 1793312079150,
+          "EvidenceSha256": "fb727dc7b85cccf52eeb88f05cd41998f3aaba2352e597bca400aa35354cc974"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1793307540011,
+          "AskAt": 1793307540011,
+          "EvidenceSha256": "f5b7ff8817a56c447628a4e72e65c4f993b4f37961d4e85bcd7829f57f18ea70"
+        }
+      ]
+    },
+    {
+      "At": 1793315715000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793315682410,
+          "AskAt": 1793315682410,
+          "EvidenceSha256": "b878c30eebd7fd808cdb5cdc6f7acf65d5822ef8e337ba34617aa2a9a78d6f72"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1793307540011,
+          "AskAt": 1793307540011,
+          "EvidenceSha256": "87441a9d044719f8f0bfb0bb84cb73820c0ebb9a4c6f9be4cc515bd423690597"
+        }
+      ]
+    },
+    {
+      "At": 1793318115000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793318029504,
+          "AskAt": 1793318029504,
+          "EvidenceSha256": "190e24be143aae2f4374581b6df1e059837af75e404a43671756c4106a9c775e"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1793307540011,
+          "AskAt": 1793307540011,
+          "EvidenceSha256": "d073486636f383c46bc4e71e75e56839925b04792a7a7fdcff8808d2d8b1df2b"
+        }
+      ]
+    },
+    {
+      "At": 1793371215000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793371214698,
+          "AskAt": 1793371214698,
+          "EvidenceSha256": "9ae543ace34a4ad93b756716ac3c5049f18751ac5d5791f044bea0320c0423d8"
+        },
+        {
+          "Symbol": "NatGas",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793371176354,
+          "AskAt": 1793371176354,
+          "EvidenceSha256": "d52b47b9d6999e2c89f8137ff0ca38be2a8feb45dff5683ca7ac105112ac67e1"
+        }
+      ]
+    },
+    {
+      "At": 1793376615000,
+      "Marks": [
+        {
+          "Symbol": "NatGas",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793376581521,
+          "AskAt": 1793376602751,
+          "EvidenceSha256": "064c1a8644ffa817a921babb3472ffd122f97786b572362a93900d2ac810bc2e"
+        }
+      ]
+    },
+    {
+      "At": 1793380215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793380210921,
+          "AskAt": 1793380214293,
+          "EvidenceSha256": "dbf668759b5c56a5f8f4bb267d97bba6cba893884b2d2952aad2b99d87cf7399"
+        },
+        {
+          "Symbol": "NatGas",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793380174894,
+          "AskAt": 1793380204237,
+          "EvidenceSha256": "59be67383691c1e485859b562054982c273a2a8bbd938a67a8492adc33d62e23"
+        }
+      ]
+    },
+    {
+      "At": 1793381415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793381414907,
+          "AskAt": 1793381413283,
+          "EvidenceSha256": "97b5323b1be1cd894dceff1b439e3c76e1913af65861657939688b79d6d0ce8b"
+        },
+        {
+          "Symbol": "NatGas",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793381381151,
+          "AskAt": 1793381381151,
+          "EvidenceSha256": "b7836bceb064d4ec9a5b26d2bbad29f9980f5eb8e16167312bb07e1d2071365b"
+        }
+      ]
+    },
+    {
+      "At": 1793387715000,
+      "Marks": [
+        {
+          "Symbol": "NatGas",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793387682620,
+          "AskAt": 1793387682620,
+          "EvidenceSha256": "5701477b4308d7df61920e796a38ba432db364a3af471244ed9165bc6486c8e4"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793387714968,
+          "AskAt": 1793387714968,
+          "EvidenceSha256": "3bae58eb93013662a5a5565e427161ef18e92b3fb8ee95b9e23feab2edd4864f"
+        }
+      ]
+    },
+    {
+      "At": 1793388915000,
+      "Marks": [
+        {
+          "Symbol": "NatGas",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793388864781,
+          "AskAt": 1793388864983,
+          "EvidenceSha256": "ffdb1608622bc58b83ec0de6708f0ea15223d04936fecce0eec227c0e9c5ffe1"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793388914066,
+          "AskAt": 1793388914066,
+          "EvidenceSha256": "a7f5cd50e1d8be848c85903e8a145cc1ad4e97ef2f4b7215f308dc3677cf67d5"
+        }
+      ]
+    },
+    {
+      "At": 1793389215000,
+      "Marks": [
+        {
+          "Symbol": "NatGas",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793389112958,
+          "AskAt": 1793389112958,
+          "EvidenceSha256": "52281ba94260bbc64b1b9846e2205e03086f4a6bfcc05bf0fde0dfa00e72047b"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793389214908,
+          "AskAt": 1793389214908,
+          "EvidenceSha256": "905c14a419e6cf3bd6f641fa9ce89cfde8510c916c5e4c87e067ba4edb11e25f"
+        }
+      ]
+    },
+    {
+      "At": 1793661315000,
+      "Marks": [
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793661314358,
+          "AskAt": 1793661314358,
+          "EvidenceSha256": "aefa79791b56cd4be8de3152fe35b067461604ed8caed094be17a6ce90672229"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793661245856,
+          "AskAt": 1793661245856,
+          "EvidenceSha256": "aaa21efced57a2fe8d7553d521e380c17b8644cc933915f0a9c5790bdf5337aa"
+        }
+      ]
+    },
+    {
+      "At": 1793665815000,
+      "Marks": [
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793665814279,
+          "AskAt": 1793665814279,
+          "EvidenceSha256": "9200e1550c683f7105a9d94b0652b84c8c6b42f275a1bf8fc1c0cc8e92cff173"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793665775116,
+          "AskAt": 1793665775116,
+          "EvidenceSha256": "a9126aea31a6597a791b48a183de3323feae2853b01cba55ed81c75350fe2be8"
+        }
+      ]
+    },
+    {
+      "At": 1793758815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793758777022,
+          "AskAt": 1793758805122,
+          "EvidenceSha256": "0e0f078758c0efead93b39949e74e7f0f33cd32bc3091f1d5863ea803da26c7f"
+        }
+      ]
+    },
+    {
+      "At": 1793759415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793759408267,
+          "AskAt": 1793759364346,
+          "EvidenceSha256": "311ad83fdaebbee2d73b65a2bcb22ea438aa92a4e39182157b325febd2a51a13"
+        }
+      ]
+    },
+    {
+      "At": 1793762415000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793762414831,
+          "AskAt": 1793762414831,
+          "EvidenceSha256": "471a5bcb3f8b56c3d27f5b0e7fab2e3088054cf15209498239dc11f240679ace"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793762367241,
+          "AskAt": 1793762405714,
+          "EvidenceSha256": "6a88d8f96a794a3aade3e773f29e3c46eb93e1a7553afe7df1bb6497111c931b"
+        }
+      ]
+    },
+    {
+      "At": 1793763615000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793763613598,
+          "AskAt": 1793763613598,
+          "EvidenceSha256": "5e3485b900cf7eb32b7fda916a653b974a917b69a7b4a6a0e83865c67d791a80"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793763591934,
+          "AskAt": 1793763575669,
+          "EvidenceSha256": "a1b4dd7465fe2d457a3a20b52876279766dd485b060db45ff928c2d5dfefb697"
+        }
+      ]
+    },
+    {
+      "At": 1793764215000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793764214979,
+          "AskAt": 1793764214979,
+          "EvidenceSha256": "45cd36c83401a2b6d389e0f4737c39cdb5985a5b27a788ee7220bc66cc758be5"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793764212287,
+          "AskAt": 1793764179570,
+          "EvidenceSha256": "14e94bbd9e69d6cb71acb268471a2f6a71f22a70efdc0c2164b69f2ef605c780"
+        }
+      ]
+    },
+    {
+      "At": 1793769915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793769870719,
+          "AskAt": 1793769892037,
+          "EvidenceSha256": "77a31a64313636a9cbe94b2f8f09b88a04cc71f38fed24e04a283330ff030a3e"
+        }
+      ]
+    },
+    {
+      "At": 1793830515000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1793829537038,
+          "AskAt": 1793829537038,
+          "EvidenceSha256": "1fb19585a0b1146f65d2b88a94c7cd5e1e672ca12b6c8a5ba5ca03ab828f743b"
+        }
+      ]
+    },
+    {
+      "At": 1793832015000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1793829537038,
+          "AskAt": 1793829537038,
+          "EvidenceSha256": "971aceec0598b1bca512d938d34fd8382d3bd7ee773f5e7e2cbf649a48d8ea40"
+        }
+      ]
+    },
+    {
+      "At": 1794258315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794258283114,
+          "AskAt": 1794258302751,
+          "EvidenceSha256": "4eb0c6ddb62b73a30c4b94c1392cbaebe16d8fb91166d18ff8e4107ac17043e3"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794258314908,
+          "AskAt": 1794258314908,
+          "EvidenceSha256": "6806f3ec1130126916cf6f7c25971437b52958380e1f9d65d9594c17d04c4e4e"
+        }
+      ]
+    },
+    {
+      "At": 1794263115000,
+      "Marks": [
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794261539471,
+          "AskAt": 1794261539471,
+          "EvidenceSha256": "61c3c498febe2648694c9eaa4dbf50a3f8db0d0187c82684a5a85f513520bc3e"
+        }
+      ]
+    },
+    {
+      "At": 1794345015000,
+      "Marks": [
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794344998773,
+          "AskAt": 1794344998773,
+          "EvidenceSha256": "5904bb592f0db5c683e9f645febc6eee026f61c34e7de204539ce92c9f227e86"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794344977370,
+          "AskAt": 1794344977370,
+          "EvidenceSha256": "e5a4a425ef4f4a89205e0c3558ed4fc79c48c81f2192406dc60dbd57579c77e8"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794345014343,
+          "AskAt": 1794345014343,
+          "EvidenceSha256": "3e071e3590699933cfcb8b03fc3ed00cf70a8899f47dfe8761cae72cccd5c7d5"
+        }
+      ]
+    },
+    {
+      "At": 1794526815000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794526781503,
+          "AskAt": 1794526781503,
+          "EvidenceSha256": "76cd1608cf5c39766d86f34c572381889a4389d8c7c5282c9e5e42a09c79ec7b"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794526814914,
+          "AskAt": 1794526814914,
+          "EvidenceSha256": "4ec284ca904f2ee55694247dcfaeed58525adf6f7a3c18d075badc69b546df60"
+        }
+      ]
+    },
+    {
+      "At": 1794527415000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794527381005,
+          "AskAt": 1794527381005,
+          "EvidenceSha256": "7d7e22bb5dce84f68d73a8b5d2abc0fc421184d60eb607e1224b9249e363c1a5"
+        }
+      ]
+    },
+    {
+      "At": 1794867315000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866339976,
+          "AskAt": 1794866339976,
+          "EvidenceSha256": "4b35721f6f3fd1e5edfb86178818fe56f5ff1adb34c839f3bce1f0466c7ca494"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866337021,
+          "AskAt": 1794866337021,
+          "EvidenceSha256": "0baba951f18673132026ca8f2a84c4e98b39b686471930191d3c09594aac49ba"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866339507,
+          "AskAt": 1794866339507,
+          "EvidenceSha256": "541959d6878bf0d8912018ff8bf2f4f5363312b71e3ab05d43ddbdbaecc1f08d"
+        }
+      ]
+    },
+    {
+      "At": 1794871215000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794871182047,
+          "AskAt": 1794871182047,
+          "EvidenceSha256": "f5d3f7ed98e5795a28e2d7c5822be91ba282101d9f1a65bd68478e34568927ff"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794871214686,
+          "AskAt": 1794871214686,
+          "EvidenceSha256": "9710705171819331d200c576cb957a615f086823037c05b087a7f8ddd2fd28ac"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866339507,
+          "AskAt": 1794866339507,
+          "EvidenceSha256": "9136c9ea8f51ae053f8210fe1255e20ce6992e1c631d1f5f5efcbbda48747ac7"
+        }
+      ]
+    },
+    {
+      "At": 1794871515000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794871469764,
+          "AskAt": 1794871469764,
+          "EvidenceSha256": "faa8b18e1bc9a8b6076e02e0a57560b7c75091d82437ac7edb4673ca130e18a9"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794871514359,
+          "AskAt": 1794871514359,
+          "EvidenceSha256": "f535b813eeaad9582f4bfe41143a86b2dd29bffd994dfca170ca780aec65223a"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866339507,
+          "AskAt": 1794866339507,
+          "EvidenceSha256": "396d1fb4b0becfffa53fb0daabf684a1f6e15aee274a89992b45679da5fb703d"
+        }
+      ]
+    },
+    {
+      "At": 1794872115000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794872099686,
+          "AskAt": 1794872099686,
+          "EvidenceSha256": "90dd307e4b185615e876fc3af00247143c150fcb4994bebeaf7e34c8e3c5e060"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794872112585,
+          "AskAt": 1794872112585,
+          "EvidenceSha256": "0acb1bd4232b9dae07a7f4c6a6c09e0729f476966fbca7153bdde931ee6ca74f"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1794866339507,
+          "AskAt": 1794866339507,
+          "EvidenceSha256": "0797c8af009442e709af010b55ea5825071e8a319731efc30e51105abe4640d1"
+        }
+      ]
+    },
+    {
+      "At": 1794889215000,
+      "Marks": [
+        {
+          "Symbol": "SpotCrude",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794889171273,
+          "AskAt": 1794889171273,
+          "EvidenceSha256": "f493298af55f67597d90440a322f1592ba591b370147e865c16f1ee5e1933294"
+        },
+        {
+          "Symbol": "US500",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794889214918,
+          "AskAt": 1794889214918,
+          "EvidenceSha256": "f999a7ff391e28e953be3f7f3794b25206fcd00c02e8c08d11fffd94742faf17"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794889213143,
+          "AskAt": 1794889213143,
+          "EvidenceSha256": "c4d71933922a7c84d3b3d71bb2235b4fe381bafe3041971c711eff3aabf9b30e"
+        }
+      ]
+    },
+    {
+      "At": 1794958815000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794958778111,
+          "AskAt": 1794958778111,
+          "EvidenceSha256": "e2fa77d8819cafa2875b2b723ae804291c0a2ae40e1e52d15a813ec96d0abd36"
+        },
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794958814933,
+          "AskAt": 1794958814933,
+          "EvidenceSha256": "9e1c148a961395b1d0847e6277cf16a24ef5159af3e8e202daab0e2ee6684012"
+        }
+      ]
+    },
+    {
+      "At": 1795072215000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072214082,
+          "AskAt": 1795072214082,
+          "EvidenceSha256": "50ec3fa3f2918be9405057d3618c815c79382a0e73924790a5f09d865639d76a"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795072090501,
+          "AskAt": 1795072124543,
+          "EvidenceSha256": "b017ec197091f3a429582e9288d0e47db0e0abe17353b2c42dbb79c3bbe6a1e8"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072214007,
+          "AskAt": 1795072214007,
+          "EvidenceSha256": "4bfaab7152f978608a12c8d6a6f0cf8691bf4c3c7524d9e3d9d23bc0c99ef6ec"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072213604,
+          "AskAt": 1795072213604,
+          "EvidenceSha256": "833d928c2992ef8c13435bffb267f84ed7e2e32a54bcf37b0c5080d603f60b7e"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072213628,
+          "AskAt": 1795072213628,
+          "EvidenceSha256": "a9bd92adce822491b7553d73b43e961de8c6256036fe7bdfcff59610cdfc3388"
+        }
+      ]
+    },
+    {
+      "At": 1795072815000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072814583,
+          "AskAt": 1795072814583,
+          "EvidenceSha256": "84f6537a5fbfe90cf28ac219bfc455a82e6755ecb6d271c87137ba81a5a5f046"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795072758575,
+          "AskAt": 1795072759378,
+          "EvidenceSha256": "d6c2945af0e8e3b6a7569a4e15c725975719af1b9ed770eda53d7d08d1bc45e9"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072811824,
+          "AskAt": 1795072811824,
+          "EvidenceSha256": "62a61c824cf1a08bc6ba7d13392c6488ea2faaac80b32be493c69ac98bf2403a"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072809997,
+          "AskAt": 1795072809997,
+          "EvidenceSha256": "1b60a6d6b4b6b884917d0b309223241bb791fe6fa5f8c0c1fb3a6eec589f04d3"
+        }
+      ]
+    },
+    {
+      "At": 1795073117404,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073114794,
+          "AskAt": 1795073114794,
+          "EvidenceSha256": "4239be3573573bdb7f0f5cfb1d4c8b1248680671ebec1b0eff065a21eb5dcf2c"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795073114340,
+          "AskAt": 1795073086181,
+          "EvidenceSha256": "2ee34f0479836595eaed946fdf8c603c6f50739aff1697a87f003801553829fb"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073116843,
+          "AskAt": 1795073116843,
+          "EvidenceSha256": "834fe3eeea4e5b002ed2576681d1e343fec3327929fa4083b6b75752a6ed6640"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073117038,
+          "AskAt": 1795073117038,
+          "EvidenceSha256": "6f29aa1047e91955ec98f391df420c79323ef361eeaca1cec69fe7a29bcdb197"
+        }
+      ]
+    },
+    {
+      "At": 1795073415000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073414873,
+          "AskAt": 1795073414873,
+          "EvidenceSha256": "740631ded5d70b970e03d24e699bb5d6fd5cb60bb5ed7e093e8deefff5d1a29f"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795073374750,
+          "AskAt": 1795073329259,
+          "EvidenceSha256": "52d9547998c94439d663d67e3c9486aee049a22b77ab1cd0a67ad4098ac06308"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073414434,
+          "AskAt": 1795073414434,
+          "EvidenceSha256": "c1ee8d125840028e184cb465b22c1f5f8aaebbea4f01f9cbb692e70b8d1f5591"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073414234,
+          "AskAt": 1795073414234,
+          "EvidenceSha256": "b1ae2785903d09bf716fd68673f779c7db96c8c1b7681904e652d5c63ab7cd12"
+        }
+      ]
+    },
+    {
+      "At": 1795074315000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074314255,
+          "AskAt": 1795074313854,
+          "EvidenceSha256": "c672deb2467c278de073ecf289d5952e621874783fb0a882d7f07e772c504d2d"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795074306151,
+          "AskAt": 1795074265953,
+          "EvidenceSha256": "788026a0c37f46ac9b2b777a020f832b7b328afa58ca2d3819cea25a7d193630"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074314853,
+          "AskAt": 1795074314853,
+          "EvidenceSha256": "481340172c4bfd0952a7e9c904fda4a8abd143885a05e9690c4aafa151f67002"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074314883,
+          "AskAt": 1795074314883,
+          "EvidenceSha256": "9af8b856c7a0094f23ace96a61d58624db1b93957fedb21c218453df7de377c5"
+        }
+      ]
+    },
+    {
+      "At": 1795074615000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074613836,
+          "AskAt": 1795074613836,
+          "EvidenceSha256": "0910e2ba760ee5abff53946ce72ba9fd0bb333622282320d624f64e03ccf2922"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795074611867,
+          "AskAt": 1795074548827,
+          "EvidenceSha256": "72d404aa84b717576eb53cce7f674002223488e07bcf22b16f4d1b6552b1ecf8"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074612962,
+          "AskAt": 1795074612962,
+          "EvidenceSha256": "85866a9d7ed40971ae3c348a88125b9202a3de4cdb52b87c469b201b567825ee"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074614367,
+          "AskAt": 1795074614367,
+          "EvidenceSha256": "b401948b90ae7a87c72ad80e4903fa738057ef60b104b167164121c345fa1f54"
+        }
+      ]
+    },
+    {
+      "At": 1795077915000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077914241,
+          "AskAt": 1795077914241,
+          "EvidenceSha256": "44821de589b2ab2c57b71bf257fc62b1bd864562cbabfb64cc81bc82e5c8cd83"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795077843414,
+          "AskAt": 1795077911755,
+          "EvidenceSha256": "8eaca0e6cf1e139c2ae9a741dce0191a5a946b36f464032bfc7b131b26b42693"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077914538,
+          "AskAt": 1795077914538,
+          "EvidenceSha256": "33cbc8119d42ca3d02b250edcffd3670059e2a2bfaeca243bbb335982befe461"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077912920,
+          "AskAt": 1795077912920,
+          "EvidenceSha256": "e357dc47ee8e39f9dba7d965c75900d7a3c441d6bc7085cdaf088768de688a1a"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077914327,
+          "AskAt": 1795077914327,
+          "EvidenceSha256": "2050f5a11e50dcf05f0a9f9ae28b51f6a7b10acea1f32e9713854156f528a6c5"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077914913,
+          "AskAt": 1795077913266,
+          "EvidenceSha256": "10db55faff36a06255a9d43063ed70c4c66c2a24e2f1015f08415f196235cdbe"
+        }
+      ]
+    },
+    {
+      "At": 1795078215000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078214584,
+          "AskAt": 1795078214584,
+          "EvidenceSha256": "b911386b653a37aa9babc73e730e1d9b48a10b277a9d55c380200df4ff337732"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795078127082,
+          "AskAt": 1795078197678,
+          "EvidenceSha256": "a5a74eae4a4b77327884f8e7896f12b7bd2bb1482b436284f98927a3759caab8"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078214669,
+          "AskAt": 1795078214669,
+          "EvidenceSha256": "a8fae64bab1caf2c2d80361a4911761c608dd30ba4c4c4b71d6a93d1fd94ad69"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078214594,
+          "AskAt": 1795078214594,
+          "EvidenceSha256": "66945d21c60b3be6d2fc07b72dc1e03140442d80bbb69527e6731de78517eb83"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078214993,
+          "AskAt": 1795078214993,
+          "EvidenceSha256": "e2199facc035031503f1359e6f3d213188518c88a9d004bd9459031fadfb71fc"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078213019,
+          "AskAt": 1795078213422,
+          "EvidenceSha256": "1c4f3d513e96502739990f5806afb7afe9a3e69b5f5b0c3035931b8426b5203a"
+        }
+      ]
+    },
+    {
+      "At": 1795078515000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514753,
+          "AskAt": 1795078513504,
+          "EvidenceSha256": "1fa667ff89fdc887f594f51ef7c7448eeb2787fee39e62f3d584841aa8e948f5"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078477146,
+          "AskAt": 1795078477146,
+          "EvidenceSha256": "336fa5c3c337fc21931963b69324178a5926beb3fb89f004b3f93599806aa3cc"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514922,
+          "AskAt": 1795078514922,
+          "EvidenceSha256": "3fb603007ef5e16ea496ac87ceaaa0bce396b5f294d0fe168702aab7929b327a"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514968,
+          "AskAt": 1795078514968,
+          "EvidenceSha256": "c0199f019d967c046f5fd993e159e1698cc7aa666c942cc24ec350daf21139c3"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514803,
+          "AskAt": 1795078514803,
+          "EvidenceSha256": "ab1fb3d42570952d3f58a94e3bc99dab700f93169ead3cf6d595a0c980c32c0b"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514922,
+          "AskAt": 1795078514922,
+          "EvidenceSha256": "eec14401871bab040f66a8760bf654af037b77003c000aa34f2c7535aa3e31d3"
+        }
+      ]
+    },
+    {
+      "At": 1795078815000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078814683,
+          "AskAt": 1795078814683,
+          "EvidenceSha256": "a5d109f002c13fc6077524f6e9635039cf1be79808b09562882f2840defc5ebb"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078722229,
+          "AskAt": 1795078721426,
+          "EvidenceSha256": "200e675a2e0afa29a67bc5be70be0655a88b4e0f1ef0e718a3a97b1dc3c17a5c"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078814731,
+          "AskAt": 1795078814731,
+          "EvidenceSha256": "0cefa01acdd6e45dae485a6a6bbc4ebdea7cd4c23289f8dbb58bf9ef52067ee2"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078814993,
+          "AskAt": 1795078814993,
+          "EvidenceSha256": "6fa21ab3647b0989c4db6fa6ff14962a7526eb6fc25eb8ff714e8d53ddbce435"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078813491,
+          "AskAt": 1795078813491,
+          "EvidenceSha256": "72b0318b96264e27e87b43352d2ff6c6859cb9d16f10c4bf270d0937777af777"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078813984,
+          "AskAt": 1795078813984,
+          "EvidenceSha256": "1f026b66fbb1a7640cd3cb4cde0e9670afd43da7a8d9739b0f5db2f172ceda05"
+        }
+      ]
+    },
+    {
+      "At": 1795078816722,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078815285,
+          "AskAt": 1795078815485,
+          "EvidenceSha256": "3caaa23bec664e6d56bc5f31575563c012170f2394676190cc9cf8f5d3646e65"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078722229,
+          "AskAt": 1795078721426,
+          "EvidenceSha256": "f7efd983e056a6fa29959e52e4f578445709ad85ed49aa35b58e7bcdcd77ff5e"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078815335,
+          "AskAt": 1795078815335,
+          "EvidenceSha256": "05f5f450384fb300ffafd362903d548b98cfe2096ed95abb83f91e7a0b21e7dc"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078813491,
+          "AskAt": 1795078813491,
+          "EvidenceSha256": "acfe35c8078fcbd49faaeaf5994ddf2acd86d1ffd28723dd0ad02173e741674c"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078816539,
+          "AskAt": 1795078816539,
+          "EvidenceSha256": "42bdadc813c79a4e46a9a4389f307e793d978ce4916e9bc51b093a46f4d40d2d"
+        }
+      ]
+    },
+    {
+      "At": 1795078818623,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078818434,
+          "AskAt": 1795078818434,
+          "EvidenceSha256": "26f920e83f14fa86e2f72f6936ca25f40efe06dddc4f15871956feadff0880f2"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078722229,
+          "AskAt": 1795078721426,
+          "EvidenceSha256": "09a7b8e20835ecab686dae2c7f8523ae965c4dc5262640baefb005392bd24c37"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078818155,
+          "AskAt": 1795078818155,
+          "EvidenceSha256": "c37e717701aa692d018f5c09fcafba8d4f69dc66f453ccf6d6f2ae6aaacc2067"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078818213,
+          "AskAt": 1795078818213,
+          "EvidenceSha256": "e396322b339e0870f756ba5a21ac207bb9f14414eda6e87dda3079c90e93a634"
+        }
+      ]
+    },
+    {
+      "At": 1795127115000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795127111417,
+          "AskAt": 1795127060624,
+          "EvidenceSha256": "ee1b16adfe2fed29ae3878eb918fffb72350ded273a95d85934a1ba7ac507cad"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795127078855,
+          "AskAt": 1795127103958,
+          "EvidenceSha256": "8070b4a956426724fefdf92cb03446a500001be77da248a48ad16c666aae563b"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795127108025,
+          "AskAt": 1795127108922,
+          "EvidenceSha256": "9d82b56c447afed6b7de00a4fc0cae1bf77ed18b985c0f026e247a5f71b23fdb"
+        }
+      ]
+    },
+    {
+      "At": 1795169667962,
+      "Marks": [
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169667265,
+          "AskAt": 1795169667265,
+          "EvidenceSha256": "50f31319700fdbc837416ed4c88dfeeec38bf8dee90e31d724b8513e95924a5a"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169667932,
+          "AskAt": 1795169667932,
+          "EvidenceSha256": "a7c36757d2820f651cf1a11f75f1a3269a70f1e4c51f6c98d1823453fb33f8a8"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169667811,
+          "AskAt": 1795169667811,
+          "EvidenceSha256": "6407359a1e588136662a5148f63d0af5ef329a32194dbdcc8131ef237a50bd6a"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795169630047,
+          "AskAt": 1795169667962,
+          "EvidenceSha256": "a90a4d09adfdcdb5aa22bd734fb088d0ab5144aded6a2f1bfc270dda7500902d"
+        }
+      ]
+    },
+    {
+      "At": 1795386015000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795386000774,
+          "AskAt": 1795386005808,
+          "EvidenceSha256": "f71c12a7c5b158aebfb539bc630c30f7be0c68e518a7752dc17ce80bdb34b08d"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795385910597,
+          "AskAt": 1795385910597,
+          "EvidenceSha256": "e4c543044d1403d54125b543f0616fb14641e8fd3182459995826ed97a1c42ce"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "cc141312d10d7a40aedc43e1622ce2c233695f70165f2de9d7cc507989e29b9c"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "47d6dffbecd2e702b72994e4e1365e1b1fb8f1ac28e30db5d0da04638aaa2cbb"
+        }
+      ]
+    },
+    {
+      "At": 1795386615000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795386608076,
+          "AskAt": 1795386608076,
+          "EvidenceSha256": "a935dc936d95580c082d8c7c6a2524e98e4bf5a461520bcf4560a9460a931061"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795386612427,
+          "AskAt": 1795386612427,
+          "EvidenceSha256": "9e809d51a2a2a6a6096341d551fd344c099e77965d8128d5092af9184eaa39e6"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "d981b1033c46c087f90100bf1baf69d362cc36903130f99087f5b8d5bbb6e839"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "52ccf29e5329711e18a05bb0b031d15d9037fd359fcd21e27e813671b78e9e94"
+        }
+      ]
+    },
+    {
+      "At": 1795387515000,
+      "Marks": [
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795387510420,
+          "AskAt": 1795387510420,
+          "EvidenceSha256": "eaca124c50907e4c1874d4e59407980f675802dc4005d75aa02094cb5e1e4f40"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795387473485,
+          "AskAt": 1795387473485,
+          "EvidenceSha256": "6cd2dabce3a6769d6353f03fd58457c586c682fabf1b9633fed7d90d0d2e515f"
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "e2f102d958126508aa44922aba70bb916e754062c9fd383976a8aced584b6743"
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+          "BidAt": 1795211699284,
+          "AskAt": 1795211699284,
+          "EvidenceSha256": "3451d4cb48d7e9c405bd53b4b39bc899976aa15728db4687aec1753e1f930005"
+        }
+      ]
+    },
+    {
+      "At": 1795472415000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795472414871,
+          "AskAt": 1795472414871,
+          "EvidenceSha256": "9d09b3ba3a8dc7c203028a7ffdfc45881fa9491b03814dcafe7e5fe06972e630"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795472376779,
+          "AskAt": 1795472376779,
+          "EvidenceSha256": "8fde744b8cc398ad0bb61dc4d2cead39079c4d97de8df29c7f90f4d7b08112e1"
+        }
+      ]
+    },
+    {
+      "At": 1795558815000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795558775576,
+          "AskAt": 1795558781158,
+          "EvidenceSha256": "cba8cc28c8e42671afc9555ad2dd887bc53261874fcbe622c5c75d9c579e98fd"
+        }
+      ]
+    },
+    {
+      "At": 1795559715000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795559682634,
+          "AskAt": 1795559682634,
+          "EvidenceSha256": "d87eb7b5308989e88f80eded2d1a4a3aa2b0b969cd317c98da259e41da7e402b"
+        }
+      ]
+    }
+  ]
+}

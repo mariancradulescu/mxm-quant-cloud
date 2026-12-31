@@ -1,0 +1,31 @@
+{
+  "artifact_id": 15592798741,
+  "name": "estate-incremental-context-public",
+  "digest": "sha256:358212f75a8478ee59d46d9d34a7c7f89989c054f8fc6441b3bab027f40fb0f1",
+  "size_in_bytes": 796600,
+  "workflow_run_id": 46860792018,
+  "workflow_path": ".github/workflows/owner-estate-incremental-context.yml",
+  "head_sha": "e2ac3e2265a56ec56db674002d9dfd1eabdb5b19",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T10:24:12Z",
+  "downloaded_at": "2026-12-31T13:34:35Z",
+  "files": [
+    {
+      "sha256": "83514bf3237dab5c042d70786128f73d5e485daf213968bca0f0c42e7a9e259d",
+      "path": "derived-series-receipt.json"
+    },
+    {
+      "sha256": "2018b824a81e48c7a4b1006c802ca0558d24ccc914cc207ac2ef208c48e0ba12",
+      "path": "information-priority.json"
+    },
+    {
+      "sha256": "f004c8773eaf2c8fc6f1c3ee85e2bf6e5de92fc96b83e4cce3a4f284a887390e",
+      "path": "information.json"
+    },
+    {
+      "sha256": "12c4999852bd59939ae62185c6406f60bcf9239bc6a4226f42fa2de159c5f930",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

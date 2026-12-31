@@ -1,0 +1,35 @@
+{
+  "artifact_id": 15582706694,
+  "name": "stage-specific-information-S2",
+  "digest": "sha256:2495556ec17095eccc03d3792a8d335943aa6ab41fc276f1f18120e88a09f8e8",
+  "size_in_bytes": 3758412,
+  "workflow_run_id": 46836076784,
+  "workflow_path": ".github/workflows/owner-stage-specific-information.yml",
+  "head_sha": "9d21bab500fb7a3e8a7c3cfcbea55d4e711d5462",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T07:51:10Z",
+  "downloaded_at": "2026-12-31T13:34:32Z",
+  "files": [
+    {
+      "sha256": "7221a224274b8e0ac3148bcde5210f0f0b776ea672d7860d4525d1dce3366ada",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "91c605d520088abb122786403629409f4866ed4c39d330898bf83f081f56aa21",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "69ef7463c8117c4269b5e9b4a7b6a3b6f496925365db8b6243658860b0fd13ca",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "81968ffcaae13a1be8d3741a8d40640a20a3466f913bb75f4dfd07bd29ed92bb",
+      "path": "result.json"
+    },
+    {
+      "sha256": "a87204825814100346d3335516fb9e41c41a02681d1985dfe934796bf34c5080",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

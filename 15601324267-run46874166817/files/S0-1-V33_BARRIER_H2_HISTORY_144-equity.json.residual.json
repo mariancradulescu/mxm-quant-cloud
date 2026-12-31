@@ -1,0 +1,134 @@
+{
+  "Id": "V33_BARRIER_H2_HISTORY_144",
+  "stress": 0,
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "ConditionalBothLatestCoveredOnly": true,
+  "ExecutableLiquidityCertified": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "UnknownAfter": 1,
+  "Residual": [
+    {
+      "At": 1795471515000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": 1795471513939,
+          "AskAt": 1795471513939,
+          "EvidenceSha256": "9e2b7ef108d6c35de2c6e512ce0e2d788fe36cdec4ae48bfffb8ee2ec5484240",
+          "Components": null
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "EURJPY",
+            "at": 1795471515000,
+            "RequiredAssets": [
+              "JPY",
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURJPY",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471136857,
+                    "TickWallAgeMs": 378143,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 378143,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471138415,
+                    "TickWallAgeMs": 376585,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 376585,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795471513939,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795471513939,
+                    "TickWallAgeMs": 1061,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 1061,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "RecoveredMarkBases": []
+}

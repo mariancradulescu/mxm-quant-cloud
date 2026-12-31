@@ -1,0 +1,59 @@
+{
+  "artifact_id": 15589318635,
+  "name": "common-stage-frozen-equity-S2",
+  "digest": "sha256:3297e5aa1ea9cbf29d19d53e6237016eef2072b70e4eb557df40ddf1df021f51",
+  "size_in_bytes": 13222,
+  "workflow_run_id": 46849831519,
+  "workflow_path": ".github/workflows/owner-common-stage-frozen-equity.yml",
+  "head_sha": "708829eb8bda482bc52beb6e9f3dc165f877efc4",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T09:19:28Z",
+  "downloaded_at": "2026-12-31T13:34:34Z",
+  "files": [
+    {
+      "sha256": "67b72cfc7b5c5723428ea8512cd78689edf4ddab0c2fb3c87a5b4dcf94f9ea4d",
+      "path": "0-PAV1_RANGE-equity.json"
+    },
+    {
+      "sha256": "c8913a5852eeb54dfa5783ce4b838ba21391f9752296eece9286403b396dee57",
+      "path": "0-PAV1_RANGE_V33-equity.json"
+    },
+    {
+      "sha256": "72d19d44dc9b2596470bb65b8864e7447df67b742b0b469e69254bb8fcd3e4d6",
+      "path": "0-PAV1_RANGE_V33_PRIORITY-equity.json"
+    },
+    {
+      "sha256": "dcfe6b791dbeb5144af822f985eb021176a2068a85c423ff5ce7f45f3d8edb87",
+      "path": "0-PAV1_V33-equity.json"
+    },
+    {
+      "sha256": "09b7fe295df68976269df2860e4a216c94910014701d4eb07a3046415abddef4",
+      "path": "1-PAV1_NORM_MANAGEMENT_H1_25-equity.json"
+    },
+    {
+      "sha256": "96fab27bf5389c0edac49c8493c304ca08dd816df70cdd424b106879b6ca6dd5",
+      "path": "1-PAV1_NORM_MANAGEMENT_H1_61-equity.json"
+    },
+    {
+      "sha256": "83bdee3c6e9a9626e1554bc8edcd345836dc89ad57d87e0ed918cdf8691f81dc",
+      "path": "1-PAV1_NORM_MANAGEMENT_M15_25-equity.json"
+    },
+    {
+      "sha256": "afdb600ef66aa3f6fdde62265c423cc21196cc09f9bb1720453f908c5a420c09",
+      "path": "1-PAV1_NORM_MANAGEMENT_M15_61-equity.json"
+    },
+    {
+      "sha256": "f217a19b879778328a95ce463ac0886a24cce5276c7cb16089357b24ac62b217",
+      "path": "1-V33_BARRIER_H2_HISTORY_144-equity.json"
+    },
+    {
+      "sha256": "aad916523ae22d2ecb0b4415358b977a5f249b6f9c7ed7c33ede8e57e42c8a77",
+      "path": "raw-readback-receipt.json"
+    },
+    {
+      "sha256": "8eb306a8161e45b23b41dc4bf3d3090c230a8578377f6923c33d926d0fc70b57",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,292 @@
+{
+  "Study": "OWNER_HELD_EQUITY_RECOVERY_1",
+  "Id": "PAV1_NORM_MANAGEMENT_H1_61",
+  "stress": 0.5,
+  "OriginalReportSha256": "cf506c9fb17596d12b1bfda67269afc976de6a43c76d15291a3b298c37fd723f",
+  "CheckpointSha256": "3ad257115e494e6ef04026207efc55396fef89327c3fd4c2aaf9c058706a9ed8",
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "OriginalEquityPoints": 14689,
+  "UnknownBefore": 46,
+  "UnknownAfter": 8,
+  "RecoveredEquityPoints": 38,
+  "NewlyMeasurableMarginPoints": 38,
+  "NewlyObservedMarginAbove70Percent": 0,
+  "MaximumMeasuredHeldPendingMarginFraction": 0.6440349248330698642312113452,
+  "SampledDrawdownWithRecoveredMarks": 0.0671534736353220332504214105,
+  "CashEur": 333.13179277167333908247159145,
+  "EventChainHash": "5a955699555623bfae507dcbb880f262c41170fd35c4aee8fea69dcdc3d54406",
+  "NewAdmissions": 0,
+  "AdmissionPolicyReevaluated": false,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "Changes": [
+    {
+      "At": 1793053515000,
+      "EquityEur": 300.40399616129553868328894442,
+      "UsedMarginEur": 39.855000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793053815000,
+      "EquityEur": 300.42189277216365830229380588,
+      "UsedMarginEur": 39.855000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793054115000,
+      "EquityEur": 300.38609254193888574178877431,
+      "UsedMarginEur": 39.855000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793312115000,
+      "EquityEur": 293.09237785231312354988725452,
+      "UsedMarginEur": 16.045,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793315715000,
+      "EquityEur": 293.18123322844637120568053003,
+      "UsedMarginEur": 16.045,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793318115000,
+      "EquityEur": 293.17314829941971125701960640,
+      "UsedMarginEur": 16.045,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793371215000,
+      "EquityEur": 290.66595243551085842945254677,
+      "UsedMarginEur": 63.065000,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793376615000,
+      "EquityEur": 287.45995631342756306750316773,
+      "UsedMarginEur": 29.7300,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793380215000,
+      "EquityEur": 286.92218471090789065948296149,
+      "UsedMarginEur": 29.7300,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793381415000,
+      "EquityEur": 286.56310534649045141270939103,
+      "UsedMarginEur": 29.7300,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793387715000,
+      "EquityEur": 289.29564182804314457844964040,
+      "UsedMarginEur": 62.3600,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793388915000,
+      "EquityEur": 289.05406057941432594265247088,
+      "UsedMarginEur": 62.3600,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793389215000,
+      "EquityEur": 288.93752536011834448088871245,
+      "UsedMarginEur": 62.3600,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793661315000,
+      "EquityEur": 286.18545719509272369161575988,
+      "UsedMarginEur": 40.395,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793665815000,
+      "EquityEur": 285.42264963220690549218715742,
+      "UsedMarginEur": 40.395,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1793758815000,
+      "EquityEur": 287.64858790934086874294814522,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793759415000,
+      "EquityEur": 287.72460755205134150499417163,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793762415000,
+      "EquityEur": 287.73489345309300231936151001,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793763615000,
+      "EquityEur": 287.76633555829717543185787384,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793764215000,
+      "EquityEur": 287.76410008562066631598570435,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793769915000,
+      "EquityEur": 287.54443180547249563078117378,
+      "UsedMarginEur": 4.99,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793830515000,
+      "EquityEur": 294.48891757909468246138452387,
+      "UsedMarginEur": 7.765,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793832015000,
+      "EquityEur": 294.48880206196791143020991235,
+      "UsedMarginEur": 7.765,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1794263115000,
+      "EquityEur": 315.88202912560622115162612414,
+      "UsedMarginEur": 32.63,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1794345015000,
+      "EquityEur": 319.83369817984061298687769885,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794526815000,
+      "EquityEur": 325.05631334048633755338565130,
+      "UsedMarginEur": 40.395,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1794527415000,
+      "EquityEur": 324.65341589274366608813961204,
+      "UsedMarginEur": 7.765,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1794867315000,
+      "EquityEur": 332.11709501370020409813462171,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794871215000,
+      "EquityEur": 331.41442180807167200912143304,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794871515000,
+      "EquityEur": 331.68768512921263263241084722,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794872115000,
+      "EquityEur": 332.28174400793918115076254593,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794889215000,
+      "EquityEur": 332.53078152632995388174733140,
+      "UsedMarginEur": 48.675,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1794958815000,
+      "EquityEur": 328.31557290975189363981029649,
+      "UsedMarginEur": 41.010000,
+      "Held": 2,
+      "Pending": 0
+    },
+    {
+      "At": 1795127115000,
+      "EquityEur": 328.45849590515897513003585288,
+      "UsedMarginEur": 103.450000,
+      "Held": 3,
+      "Pending": 0
+    },
+    {
+      "At": 1795386015000,
+      "EquityEur": 327.77895272394604213642388054,
+      "UsedMarginEur": 86.160000,
+      "Held": 4,
+      "Pending": 0
+    },
+    {
+      "At": 1795386615000,
+      "EquityEur": 328.84162151157572236208252616,
+      "UsedMarginEur": 86.160000,
+      "Held": 4,
+      "Pending": 0
+    },
+    {
+      "At": 1795387515000,
+      "EquityEur": 327.80685284516269330543051993,
+      "UsedMarginEur": 86.160000,
+      "Held": 4,
+      "Pending": 0
+    },
+    {
+      "At": 1795472415000,
+      "EquityEur": 323.60516774063740008528343734,
+      "UsedMarginEur": 63.715000,
+      "Held": 2,
+      "Pending": 0
+    }
+  ]
+}

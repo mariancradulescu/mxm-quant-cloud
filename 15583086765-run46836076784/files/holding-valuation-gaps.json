@@ -1,0 +1,154 @@
+[
+  {
+    "Symbol": "AUDUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795127115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "ETHUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794958815000
+    ]
+  },
+  {
+    "Symbol": "EURJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795471515000
+    ]
+  },
+  {
+    "Symbol": "EURUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794958815000
+    ]
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793053515000,
+      1793053815000,
+      1793054115000,
+      1795127115000,
+      1795385115000,
+      1795385415000,
+      1795386015000,
+      1795386615000,
+      1795387515000
+    ]
+  },
+  {
+    "Symbol": "GOOG.US-24",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793758815000,
+      1793759415000,
+      1793762415000,
+      1793763615000,
+      1793764215000,
+      1793769915000
+    ]
+  },
+  {
+    "Symbol": "NatGas",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793371215000,
+      1793376615000,
+      1793380215000,
+      1793381415000,
+      1793387715000,
+      1793388915000,
+      1793389215000
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_ASK_WITNESS",
+    "Clocks": [
+      1793926515207
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_BID_WITNESS",
+    "Clocks": [
+      1793926515207
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1794867315000,
+      1794872115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793830515000,
+      1793832015000,
+      1794521115000,
+      1794867315000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793312115000,
+      1793315715000,
+      1793318115000,
+      1793661315000,
+      1793665815000,
+      1794345015000,
+      1794526815000,
+      1794527415000,
+      1794871215000,
+      1794871515000,
+      1794872115000,
+      1794889215000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793570715000,
+      1793571015000,
+      1794263115000,
+      1794521115000,
+      1794867315000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794872115000
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795471515000,
+      1795471815000,
+      1795472115000,
+      1795472415000
+    ]
+  }
+]

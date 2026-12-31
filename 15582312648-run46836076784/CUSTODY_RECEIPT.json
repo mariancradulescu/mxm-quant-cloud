@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15582312648,
+  "name": "stage-specific-information-summary",
+  "digest": "sha256:c52441d32c75123e76877a79e44140c514c7674343adf15577dfd5cc9315e530",
+  "size_in_bytes": 21262,
+  "workflow_run_id": 46836076784,
+  "workflow_path": ".github/workflows/owner-stage-specific-information.yml",
+  "head_sha": "9d21bab500fb7a3e8a7c3cfcbea55d4e711d5462",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T07:51:10Z",
+  "downloaded_at": "2026-12-31T13:34:32Z",
+  "files": [
+    {
+      "sha256": "27f3e6014de46200e9d2f6ee1254f7493c6d96cd1b94af46160332ccebefa15d",
+      "path": "aggregate.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15582695425,
+  "name": "common-family-components-summary",
+  "digest": "sha256:23c21abf08b3c6727cad8213b3c9eba0c55fdaf488964bd3d224afe675cc3e59",
+  "size_in_bytes": 26909,
+  "workflow_run_id": 46834627362,
+  "workflow_path": ".github/workflows/owner-common-family-components.yml",
+  "head_sha": "63af9ce2cabf76215b6c261e5552386b54b7af48",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T07:40:46Z",
+  "downloaded_at": "2026-12-31T13:34:29Z",
+  "files": [
+    {
+      "sha256": "efe1e2f3c3b962c00d683396cb93523031b06760fd9829d4ae20540a76005059",
+      "path": "aggregate.json"
+    }
+  ],
+  "decrypted": false
+}

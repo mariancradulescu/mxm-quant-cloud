@@ -1,0 +1,3063 @@
+{
+  "Id": "RANGE_ORTHOGONAL_FILTER_61",
+  "stress": 0.5,
+  "RegistrySha256": "d1748d0861e86be5b41d6cdf3f0661f3d640fd7eb84bc5a28045242bbdd5880b",
+  "ConditionalBothLatestCoveredOnly": true,
+  "ExecutableLiquidityCertified": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "UnknownAfter": 0,
+  "Residual": [],
+  "RecoveredMarkBases": [
+    {
+      "At": 1793181015000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793180966393,
+          "AskAt": 1793180966393,
+          "EvidenceSha256": "821fe14179a9a126acfbea98ee595b6044f65b4b05b7394c4d0572863187542c"
+        }
+      ]
+    },
+    {
+      "At": 1793254515000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793254514667,
+          "AskAt": 1793254514667,
+          "EvidenceSha256": "6360aff18a92683515eb83113bef67b79b37b723bd5abb647dd902349196331a"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793254502863,
+          "AskAt": 1793254476682,
+          "EvidenceSha256": "c580d4610d50d03a1b83ea0225c920505c725e9e6d5cf95b2e76964a50452589"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793254509689,
+          "AskAt": 1793254509689,
+          "EvidenceSha256": "50b282dcbe367a2ab52800b241e6043d13c130a404a2513ed107b39eb33c8ce0"
+        }
+      ]
+    },
+    {
+      "At": 1793254515589,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793254515486,
+          "AskAt": 1793254514667,
+          "EvidenceSha256": "d65a2526491b5b72ef607689d7ead787e21155b1c49848e365d46164676140c6"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793254502863,
+          "AskAt": 1793254476682,
+          "EvidenceSha256": "ab5afc2d8673a5671d75da97437127c68343b5bb11af73a1f394fb4f41a6b1c2"
+        }
+      ]
+    },
+    {
+      "At": 1793256915000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793256913878,
+          "AskAt": 1793256913676,
+          "EvidenceSha256": "699dceb4adc03d408426719ad572d453d3fdd82e63d27c0eb07f136bfc96b54f"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793256909098,
+          "AskAt": 1793256881836,
+          "EvidenceSha256": "cdd2bdb0b2b84a86ca2a9a6b8ba65572b97b75e0f49719a55515be1961629ee4"
+        }
+      ]
+    },
+    {
+      "At": 1793259615000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793259614886,
+          "AskAt": 1793259614886,
+          "EvidenceSha256": "9a4312e1067a907e534249c73d88b7b4112d073a3915945c6b277af281a01fe6"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793259603245,
+          "AskAt": 1793259612135,
+          "EvidenceSha256": "4495ccd66ab60f89346369e720605219db6aaf2f47756a7759a5ec81979ecdb8"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793259580197,
+          "AskAt": 1793259580197,
+          "EvidenceSha256": "433b81e373fd1d97ae881300840339eee9014373dd2ca6e849624e5001dabe44"
+        }
+      ]
+    },
+    {
+      "At": 1793260815000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793260813616,
+          "AskAt": 1793260813616,
+          "EvidenceSha256": "4b62158cf63b5d5a4cd76f4f17818d9c7c49052d828e28990475609e14705f9a"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793260736240,
+          "AskAt": 1793260738658,
+          "EvidenceSha256": "c713cb9e22e6c68d08a24915136adfe7f68ab37379d09861df9a34580531a8a2"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793260807601,
+          "AskAt": 1793260807601,
+          "EvidenceSha256": "b9b686736806e999ae6d53258990c0f39a20dfa820035c0fb969d193698e7b95"
+        }
+      ]
+    },
+    {
+      "At": 1793320815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793320812167,
+          "AskAt": 1793320760583,
+          "EvidenceSha256": "9e770bdba5754f666f2b5009311423f3e054516692e548558199c874d11071b0"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793320814901,
+          "AskAt": 1793320814901,
+          "EvidenceSha256": "7091cf189807b657f66fb75ad50408cdf041326a8cad87a2908ea9a574673b6f"
+        }
+      ]
+    },
+    {
+      "At": 1793365515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793365514495,
+          "AskAt": 1793365479211,
+          "EvidenceSha256": "ddabb86fdb6a585d5e44cf04ce3a7fb8768f9dd5fb23f16b462859d19101579d"
+        }
+      ]
+    },
+    {
+      "At": 1793365815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793365782805,
+          "AskAt": 1793365785173,
+          "EvidenceSha256": "2be88d44347b3595dada71ea579b66f819ba21f70032d4e70813dbb023578f31"
+        }
+      ]
+    },
+    {
+      "At": 1793619015000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793618983605,
+          "AskAt": 1793618983605,
+          "EvidenceSha256": "58a4eaa62ba59fcfe46c3cd46bd9f7191b965033e3e695dc35ccf8c4faa36a84"
+        }
+      ]
+    },
+    {
+      "At": 1793697915000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793697914324,
+          "AskAt": 1793697913521,
+          "EvidenceSha256": "11a9e19d0bb9755d6c7bcf79c0fb301b1e448b82fbee15e994ee1000f4f92617"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793697873797,
+          "AskAt": 1793697905443,
+          "EvidenceSha256": "73f4d0bce2305ed7d7ec1c123a6f2d5359afb4e43b23d18f2c586ef1bb2eb983"
+        }
+      ]
+    },
+    {
+      "At": 1793698215000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793698214837,
+          "AskAt": 1793698213471,
+          "EvidenceSha256": "c316573a025e5106312cf012c963f16ce35cc2777ec94133461fe881e4462e8c"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793698202712,
+          "AskAt": 1793698182945,
+          "EvidenceSha256": "9400474f65e8e2582fc49422161e56f2fc6b922cfc95ddfb43f413a8e0a15154"
+        }
+      ]
+    },
+    {
+      "At": 1793698515000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793698514739,
+          "AskAt": 1793698514739,
+          "EvidenceSha256": "299262611df4d1010db628f9c0939b1d232a04699ec07b7adfbdda2441c0fd99"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793698509258,
+          "AskAt": 1793698383679,
+          "EvidenceSha256": "477f30bf169976877e7df2160cac4edfee2c503ff4e0f1064fd820cb91e7e54d"
+        }
+      ]
+    },
+    {
+      "At": 1793698815000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793698812055,
+          "AskAt": 1793698811572,
+          "EvidenceSha256": "18a501f5461665c7dcb1e6f38ee5c30be9ac3b187d23cd42833f2c21d337f9e8"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793698778433,
+          "AskAt": 1793698813018,
+          "EvidenceSha256": "292488b033f01052000bcd7bbff1d83054a655cbd60de1434e75b4ee5294f1f9"
+        }
+      ]
+    },
+    {
+      "At": 1793699115000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793699114868,
+          "AskAt": 1793699114266,
+          "EvidenceSha256": "d71fb8660515031db8844e083bc55b039b0f32d0be1c01243084f7d316ff24cb"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793699074561,
+          "AskAt": 1793699096219,
+          "EvidenceSha256": "c32ace0258332959a2a0fc772018081aa1f00844a9dab3d2dbc5dbb497a0783b"
+        }
+      ]
+    },
+    {
+      "At": 1793699115968,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793699074561,
+          "AskAt": 1793699096219,
+          "EvidenceSha256": "b4029efefd1644a2a2f3aa0601672a74dcb30e714cff5029a0a4bd535c6e0daf"
+        }
+      ]
+    },
+    {
+      "At": 1793699415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1793699331906,
+          "AskAt": 1793699370871,
+          "EvidenceSha256": "1ca0cf5693ad9e748e82a3d683602f42ef7651ec503cb2a5c851dc94bb0c2485"
+        }
+      ]
+    },
+    {
+      "At": 1793758815000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793758814882,
+          "AskAt": 1793758814882,
+          "EvidenceSha256": "90bad69f087af90efae086ba5b2ac668b23dbb4de3e9985588e530ec2c5172e4"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793758777022,
+          "AskAt": 1793758805122,
+          "EvidenceSha256": "0e0f078758c0efead93b39949e74e7f0f33cd32bc3091f1d5863ea803da26c7f"
+        }
+      ]
+    },
+    {
+      "At": 1793759415000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793759414846,
+          "AskAt": 1793759414846,
+          "EvidenceSha256": "39857fe8609c3b171efb912f6bc0af443aaa54c5d2ca0bdf95f47da8944a4078"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793759408267,
+          "AskAt": 1793759364346,
+          "EvidenceSha256": "311ad83fdaebbee2d73b65a2bcb22ea438aa92a4e39182157b325febd2a51a13"
+        }
+      ]
+    },
+    {
+      "At": 1793763615000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793763613598,
+          "AskAt": 1793763613598,
+          "EvidenceSha256": "5e3485b900cf7eb32b7fda916a653b974a917b69a7b4a6a0e83865c67d791a80"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793763591934,
+          "AskAt": 1793763575669,
+          "EvidenceSha256": "a1b4dd7465fe2d457a3a20b52876279766dd485b060db45ff928c2d5dfefb697"
+        }
+      ]
+    },
+    {
+      "At": 1793764215000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793764214979,
+          "AskAt": 1793764214979,
+          "EvidenceSha256": "45cd36c83401a2b6d389e0f4737c39cdb5985a5b27a788ee7220bc66cc758be5"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793764212287,
+          "AskAt": 1793764179570,
+          "EvidenceSha256": "14e94bbd9e69d6cb71acb268471a2f6a71f22a70efdc0c2164b69f2ef605c780"
+        }
+      ]
+    },
+    {
+      "At": 1793867415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793867404101,
+          "AskAt": 1793867384668,
+          "EvidenceSha256": "1e67f264c0c5020db02edf699c0d5c3ccb1ab0c6683c04269fbcc33bfe961947"
+        }
+      ]
+    },
+    {
+      "At": 1793881513529,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881513000,
+          "AskAt": 1793881513000,
+          "EvidenceSha256": "f3642ef35a7ccd6b1260fa072d984537f02ae4f17853b18a9f190e1775866b37"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881513183,
+          "AskAt": 1793881513183,
+          "EvidenceSha256": "a21c2270d0ea00a61512d9136666f91bfcf330996ef07b2393df63289e8c8030"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881513267,
+          "AskAt": 1793881513267,
+          "EvidenceSha256": "3fa28f869f4527ce348260bf00a951b22787b7c74568957acd0dcb84c3edce22"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793881513529,
+          "AskAt": 1793881479754,
+          "EvidenceSha256": "c6bc5836852b49834c3869f10a7c097b5d005dd4053d5d105043af1c34e04de1"
+        }
+      ]
+    },
+    {
+      "At": 1793881515000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881514380,
+          "AskAt": 1793881514380,
+          "EvidenceSha256": "a5422782bf306e06be9319c4771e4ff72f3837a207910d561234d3dcbc10eba9"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881513183,
+          "AskAt": 1793881513183,
+          "EvidenceSha256": "1f8c730be119999e13d959c6171bd7083bc6fbfdd43f239e33956058fb3e2fe4"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793881514216,
+          "AskAt": 1793881514216,
+          "EvidenceSha256": "7b7e4d39a38e0b8c64da271b31182cab6c93f3b7d3a31e631caaae940f3caff7"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793881513529,
+          "AskAt": 1793881479754,
+          "EvidenceSha256": "1850b2b93bd5eeaea084d8069dcc898e14cf9b8aa85634794903dcf9b45c9c9b"
+        }
+      ]
+    },
+    {
+      "At": 1794060015000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794059959906,
+          "AskAt": 1794059959906,
+          "EvidenceSha256": "3352730a552a84936d430fa9ec5243cac0501a4a34d4ea35be0081656d258c5b"
+        }
+      ]
+    },
+    {
+      "At": 1794061815000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794061754786,
+          "AskAt": 1794061754786,
+          "EvidenceSha256": "d38a799e82614e4d3acb6352b97fbab7e8e3d62727ad75105ed7edb254ae61d7"
+        }
+      ]
+    },
+    {
+      "At": 1794069615000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794069566753,
+          "AskAt": 1794069566753,
+          "EvidenceSha256": "143b70aaaf7ab7520177bb539794e873dcd289b6c383dab48e1cf02bed4cd313"
+        }
+      ]
+    },
+    {
+      "At": 1794320415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794320356907,
+          "AskAt": 1794320407844,
+          "EvidenceSha256": "e6a943834644c524e8536e2f39682af45e1c5f81839e772522e32e7938e701f6"
+        },
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794320414849,
+          "AskAt": 1794320414849,
+          "EvidenceSha256": "a8bb029048642faef5ca7851fefb20bc0226abddeffe0251209919c933f305ca"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794320414697,
+          "AskAt": 1794320414697,
+          "EvidenceSha256": "05fd4529fa564b7b5595c91144e66eb54b5e41dca452f034f66231a07b73de49"
+        }
+      ]
+    },
+    {
+      "At": 1794475215000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794475170441,
+          "AskAt": 1794475170441,
+          "EvidenceSha256": "aaad83e090371a90b2f25765cfad24a537abfcd12fe3106a90d46a2b72443244"
+        },
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794475214900,
+          "AskAt": 1794475214900,
+          "EvidenceSha256": "6f3594dbb12d55960774d517ad430149b579df826402bff82cea7d5db3ff618d"
+        }
+      ]
+    },
+    {
+      "At": 1794782115000,
+      "Marks": [
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794782114811,
+          "AskAt": 1794782114811,
+          "EvidenceSha256": "7d7e4646da201ad6bafc4bbfe80cd1f05024ca02bab33d2504765d7f2cbbd082"
+        }
+      ]
+    },
+    {
+      "At": 1794896715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794896693495,
+          "AskAt": 1794896601942,
+          "EvidenceSha256": "7c7e55ab9e66e8ca4cced1da4ae00f0db0cccb9e64c609684566212228ef3615"
+        }
+      ]
+    },
+    {
+      "At": 1794897315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794897285362,
+          "AskAt": 1794897274175,
+          "EvidenceSha256": "fc39879d4dc0bc53858c06cc547f845993c9a98e43b5b7d52f24feb979bac271"
+        }
+      ]
+    },
+    {
+      "At": 1794897615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794897552200,
+          "AskAt": 1794897604681,
+          "EvidenceSha256": "a47c487c02e845d817162c3c8a83b27ba713e4c877641811377c245529944f08"
+        }
+      ]
+    },
+    {
+      "At": 1794898215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794898210513,
+          "AskAt": 1794898094751,
+          "EvidenceSha256": "30c1c04eba16fe793889c12c173b3c7cf63e1995fcfc021f920605a62072ae81"
+        }
+      ]
+    },
+    {
+      "At": 1794898515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794898422832,
+          "AskAt": 1794898280918,
+          "EvidenceSha256": "2a0c0769ca323b2d233ba373b47cd8f662441e882fd820395afa4d760defb979"
+        }
+      ]
+    },
+    {
+      "At": 1794899415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794899277734,
+          "AskAt": 1794899408752,
+          "EvidenceSha256": "bfc9b0f019d4ee7037f6e1fe632687542c567377f38b7ca89d226447943a780d"
+        }
+      ]
+    },
+    {
+      "At": 1794900015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794899901363,
+          "AskAt": 1794899912973,
+          "EvidenceSha256": "bdd5e0b78652f0e1c59b9be59c6c502acd7068dfa3ba9e642cf3950dd8dce092"
+        }
+      ]
+    },
+    {
+      "At": 1794900315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794900309967,
+          "AskAt": 1794900264924,
+          "EvidenceSha256": "2c8de7b0d0c5bcf1ee9321ffa9efa08f58d2240a14f2c33f18ca132d66f664fd"
+        }
+      ]
+    },
+    {
+      "At": 1794900915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794900780198,
+          "AskAt": 1794900781000,
+          "EvidenceSha256": "4fd270cd5dbe2ea88db1d7356885aa49eb1e76f5e0e27b6cc1e39cb2e6a5873e"
+        }
+      ]
+    },
+    {
+      "At": 1794901215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794901197188,
+          "AskAt": 1794901177694,
+          "EvidenceSha256": "508299e3bdcbce1b70c03b5d238321ecd5563101637c01b487d6749c7849d774"
+        }
+      ]
+    },
+    {
+      "At": 1794901815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794901809067,
+          "AskAt": 1794901740593,
+          "EvidenceSha256": "821c327baed46bf731f49fb39c4719d2591d5e0e12e8e70d6ce159678b6c51ae"
+        }
+      ]
+    },
+    {
+      "At": 1794902115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1794902098582,
+          "AskAt": 1794902076446,
+          "EvidenceSha256": "2063a75119dffcb423a45a49c120606cb80ebce0db122c2b99491f6c9f7db28d"
+        }
+      ]
+    },
+    {
+      "At": 1795062015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795061972701,
+          "AskAt": 1795061981515,
+          "EvidenceSha256": "af14361f98ae7f890a450e00eb90d4f47329def44bc42f8688b1f2b2d22684ff"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795062013192,
+          "AskAt": 1795062013592,
+          "EvidenceSha256": "5e0f74592c13c37a9fcd23a9f3a33987bf561c5a74d62b684eac8c96c32f29cd"
+        }
+      ]
+    },
+    {
+      "At": 1795062315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795062173917,
+          "AskAt": 1795062176829,
+          "EvidenceSha256": "3c331ad9bbd8b01e0b5f1c62faf5f8266c0578711dda9762e71fc12b68d49d14"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795062310253,
+          "AskAt": 1795062312625,
+          "EvidenceSha256": "e830b891078f8717096b97b428c5912c6ffd10499121cbcb3ad4a208b487b8d9"
+        }
+      ]
+    },
+    {
+      "At": 1795062615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795062426818,
+          "AskAt": 1795062607586,
+          "EvidenceSha256": "3c1e04d53a118972d87a2f3f9b981b7ee11b0d668e58fd36bd371181e428de94"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795062614417,
+          "AskAt": 1795062614015,
+          "EvidenceSha256": "58873830c5def3fdfe5d4b14700fcec498f6add5788612a81691593f013562bd"
+        }
+      ]
+    },
+    {
+      "At": 1795062915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795062829924,
+          "AskAt": 1795062843282,
+          "EvidenceSha256": "f6d070cd08b82f0f0c05a7120d836868b66a18aa2fc6e5d4262df0309fc49c2c"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795062914041,
+          "AskAt": 1795062913000,
+          "EvidenceSha256": "975224b070fb9d2375c8e5a6beb0916488cd5cb8d3351e28d9d52b37f27abead"
+        }
+      ]
+    },
+    {
+      "At": 1795063215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795063160154,
+          "AskAt": 1795063150329,
+          "EvidenceSha256": "14ded9ee4f71e948d43be6a895aee60bbd1fbacc02ccc1b90bda78453454dbf0"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795063214950,
+          "AskAt": 1795063214950,
+          "EvidenceSha256": "bf21a7960a083d462d1cb4eebe2324de5458fc92609cee8fdd9be5301d2e088c"
+        }
+      ]
+    },
+    {
+      "At": 1795063515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795063386048,
+          "AskAt": 1795063506258,
+          "EvidenceSha256": "e26eb02dcf78ded2137865d1da9904f65b049b99307f21dc546bbfb574ffe7b5"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795063505846,
+          "AskAt": 1795063508971,
+          "EvidenceSha256": "f03dc8c093e70b4500a248978a9699f3e699f6338fcd0559ed399d73f8a20602"
+        }
+      ]
+    },
+    {
+      "At": 1795064115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795064071400,
+          "AskAt": 1795064069777,
+          "EvidenceSha256": "ef290f2a6b0e8e0ef0966934e73c7bd1a6940298dcbe4a845e0554dd43bb8717"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795064114327,
+          "AskAt": 1795064113926,
+          "EvidenceSha256": "c851ceffa0bc02973b5921ce598bc756605aee5b89d5edebb322039a516f1a49"
+        }
+      ]
+    },
+    {
+      "At": 1795071015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795071013554,
+          "AskAt": 1795070979303,
+          "EvidenceSha256": "17040346d6f5ef799017bda8f2d9b196a25c62560b406fdcb80edffc4eb5a439"
+        }
+      ]
+    },
+    {
+      "At": 1795072215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795072090501,
+          "AskAt": 1795072124543,
+          "EvidenceSha256": "b017ec197091f3a429582e9288d0e47db0e0abe17353b2c42dbb79c3bbe6a1e8"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795072214007,
+          "AskAt": 1795072214007,
+          "EvidenceSha256": "4bfaab7152f978608a12c8d6a6f0cf8691bf4c3c7524d9e3d9d23bc0c99ef6ec"
+        }
+      ]
+    },
+    {
+      "At": 1795073415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795073374750,
+          "AskAt": 1795073329259,
+          "EvidenceSha256": "52d9547998c94439d663d67e3c9486aee049a22b77ab1cd0a67ad4098ac06308"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795073414521,
+          "AskAt": 1795073414521,
+          "EvidenceSha256": "138ea5ed1d2bec7d4aef1b3c51b531e142c36009f02978027fa4344b64713c06"
+        }
+      ]
+    },
+    {
+      "At": 1795074315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795074306151,
+          "AskAt": 1795074265953,
+          "EvidenceSha256": "788026a0c37f46ac9b2b777a020f832b7b328afa58ca2d3819cea25a7d193630"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074314932,
+          "AskAt": 1795074313604,
+          "EvidenceSha256": "a49adfd3d751ed4aac2d18a628b21f59e14c40b103b382836dc60e19202ee91b"
+        }
+      ]
+    },
+    {
+      "At": 1795074615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795074611867,
+          "AskAt": 1795074548827,
+          "EvidenceSha256": "72d404aa84b717576eb53cce7f674002223488e07bcf22b16f4d1b6552b1ecf8"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795074614200,
+          "AskAt": 1795074614404,
+          "EvidenceSha256": "4c8456a289d908d044f3a26ada8f87737308b7dbba93466754ee3bc6d730b1f1"
+        }
+      ]
+    },
+    {
+      "At": 1795075690534,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795075690463,
+          "AskAt": 1795075689660,
+          "EvidenceSha256": "e5604f70488cbf477de7700d2f29d7c7afc0691cd28b7bf850ac9d3121ff393f"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795075679100,
+          "AskAt": 1795075657630,
+          "EvidenceSha256": "ca5d8cc4a7781267a1bf9d0c7988baa36e453e27403b8f2a997981efac82c470"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795075690534,
+          "AskAt": 1795075690534,
+          "EvidenceSha256": "ea008f50ccfd7cefb2dd4d92b589f4c3ec30af00380da35ed37503c972b8fb1b"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795075690213,
+          "AskAt": 1795075690213,
+          "EvidenceSha256": "af3661282c9eeb3e42d5789c1b07a0f32df1185bd8658cbd07f6e2132134accb"
+        }
+      ]
+    },
+    {
+      "At": 1795075691122,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795075690463,
+          "AskAt": 1795075689660,
+          "EvidenceSha256": "d4b2a85ab3da9d6e645cc217554d3116d1c29de32ce903fb72fcf44a4b244042"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795075679100,
+          "AskAt": 1795075657630,
+          "EvidenceSha256": "155447c76a09b92b0a4579d27625c039a8d995abfb6db3c940e52872cf40a8ae"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795075690213,
+          "AskAt": 1795075690213,
+          "EvidenceSha256": "a058763e8c0d4a6628f63b0cfbefb104d746ac30925c76bf645b1d6d93e92fee"
+        }
+      ]
+    },
+    {
+      "At": 1795077915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795077843414,
+          "AskAt": 1795077911755,
+          "EvidenceSha256": "8eaca0e6cf1e139c2ae9a741dce0191a5a946b36f464032bfc7b131b26b42693"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795077914241,
+          "AskAt": 1795077914241,
+          "EvidenceSha256": "44821de589b2ab2c57b71bf257fc62b1bd864562cbabfb64cc81bc82e5c8cd83"
+        }
+      ]
+    },
+    {
+      "At": 1795078215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795078127082,
+          "AskAt": 1795078197678,
+          "EvidenceSha256": "a5a74eae4a4b77327884f8e7896f12b7bd2bb1482b436284f98927a3759caab8"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078214584,
+          "AskAt": 1795078214584,
+          "EvidenceSha256": "b911386b653a37aa9babc73e730e1d9b48a10b277a9d55c380200df4ff337732"
+        }
+      ]
+    },
+    {
+      "At": 1795078515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078477146,
+          "AskAt": 1795078477146,
+          "EvidenceSha256": "336fa5c3c337fc21931963b69324178a5926beb3fb89f004b3f93599806aa3cc"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078514753,
+          "AskAt": 1795078513504,
+          "EvidenceSha256": "1fa667ff89fdc887f594f51ef7c7448eeb2787fee39e62f3d584841aa8e948f5"
+        }
+      ]
+    },
+    {
+      "At": 1795078815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795078722229,
+          "AskAt": 1795078721426,
+          "EvidenceSha256": "200e675a2e0afa29a67bc5be70be0655a88b4e0f1ef0e718a3a97b1dc3c17a5c"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795078814683,
+          "AskAt": 1795078814683,
+          "EvidenceSha256": "a5d109f002c13fc6077524f6e9635039cf1be79808b09562882f2840defc5ebb"
+        }
+      ]
+    },
+    {
+      "At": 1795085415000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085414073,
+          "AskAt": 1795085414877,
+          "EvidenceSha256": "6731fb6954dfd6c0df246ed5a3ed4a2a5b87ac2d575697a101f980fd9b217ba3"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085414297,
+          "AskAt": 1795085414297,
+          "EvidenceSha256": "202c923249d9e26b8d3378308e35e94a70defbd64f9c4824d2f02c62d64f3ecc"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085414635,
+          "AskAt": 1795085414432,
+          "EvidenceSha256": "e6677177cce76c39edf78558e20401d90e0450b0bbf9dadb79dbd0b7929baf46"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795085380325,
+          "AskAt": 1795085404814,
+          "EvidenceSha256": "3949eac5e798862b638c485b1d08e2e2971a040fe085d5e282ed0dd9ce2d2c96"
+        }
+      ]
+    },
+    {
+      "At": 1795085715000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085714772,
+          "AskAt": 1795085714772,
+          "EvidenceSha256": "11ad9d6bcbc453f9d911b1ea5cc4603fe59d62313fe3906cbc026cc0ca058597"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085714808,
+          "AskAt": 1795085714600,
+          "EvidenceSha256": "8ac51f31f2a6964d17dc450b53f2fff18dd5ca89cbc5f5508319d3e5819f04ae"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795085714757,
+          "AskAt": 1795085714757,
+          "EvidenceSha256": "18c9201e8f89a668b4fa48bdbafd1f40b2ba861710661872a64a524e933dfca6"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795085688308,
+          "AskAt": 1795085681881,
+          "EvidenceSha256": "e6c54ecd93c84f6e4d604abe11ea22d953310af2d0a9f61ba2c96dff28cfe11a"
+        }
+      ]
+    },
+    {
+      "At": 1795086015000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086014805,
+          "AskAt": 1795086014605,
+          "EvidenceSha256": "8a960166d4ec107e2a1cbcf062b25a8d2c6c2696936a5adcfd5760106d9c68f6"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086014802,
+          "AskAt": 1795086014802,
+          "EvidenceSha256": "0c5c901583c73eea19a07fe43ecadff45ffc904955fdab4d1bd9817004747110"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086012498,
+          "AskAt": 1795086012498,
+          "EvidenceSha256": "e2ded828bc3bb2471eadb49d9e789f17a31171038541a64c0bafba150028adfb"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795085984082,
+          "AskAt": 1795086006517,
+          "EvidenceSha256": "053d72ddcaff4173d5b3450d03ce1d228671447137ef70dd62aec94458071850"
+        }
+      ]
+    },
+    {
+      "At": 1795086615000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086612734,
+          "AskAt": 1795086614670,
+          "EvidenceSha256": "c09bdb8e991b6b2015c031dcec35023922ad7171e509c1806c6fcdd8474a26b0"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086614706,
+          "AskAt": 1795086614706,
+          "EvidenceSha256": "72ec2df6f22cae05eea1dc31eb182f718508e59770d60df685739eea9012640c"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086613936,
+          "AskAt": 1795086613936,
+          "EvidenceSha256": "c0a0c5307fb19bd5b722bdd16c36787ad53a2bd059ec10d7802ea8b6b8b9f060"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795086594753,
+          "AskAt": 1795086570943,
+          "EvidenceSha256": "cd238762850e49c1174154deb05052cb66c2a7833813c971a59e81121608a0a7"
+        }
+      ]
+    },
+    {
+      "At": 1795086915000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086913448,
+          "AskAt": 1795086913448,
+          "EvidenceSha256": "5628f6065b88599fd072e9efc1e71a0dc7fbf1050a0a11e96e6b3fa7f5e74cd6"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086914647,
+          "AskAt": 1795086914647,
+          "EvidenceSha256": "d1ec119e3ec4c6279993964b16cc9e8c46e1ff43aa8508d52e0e148c5b98bdfe"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086914799,
+          "AskAt": 1795086914799,
+          "EvidenceSha256": "0637ce992403faf56b180546ac52c37f24a305f3d00487319c5bb5596d4fbbb9"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795086882432,
+          "AskAt": 1795086882432,
+          "EvidenceSha256": "d9e1065ef3242005fb6c0eeefebdd14548674a79182d06e0dd1fbc1d0dcfe7db"
+        }
+      ]
+    },
+    {
+      "At": 1795086915496,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086915123,
+          "AskAt": 1795086913448,
+          "EvidenceSha256": "711284426762ba3938fbce854181f78bbb86c3a0a48781b7066471659762d4da"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795086915495,
+          "AskAt": 1795086915495,
+          "EvidenceSha256": "02e2d643b072a284933b762ab58d003980b420c7ee4d418d0cf3418c71fe5892"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795086882432,
+          "AskAt": 1795086882432,
+          "EvidenceSha256": "d7ddb9d13fba376e5842a625259f89b81bef6f97ab400becbe23f88fec09059e"
+        }
+      ]
+    },
+    {
+      "At": 1795087815000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795087805599,
+          "AskAt": 1795087805599,
+          "EvidenceSha256": "09d6e206920c79b3e57828d5c5550591d0dabbdea22c053ce724a9835ab16f95"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795087814657,
+          "AskAt": 1795087814657,
+          "EvidenceSha256": "aa7df85a5e463073c95bb0a552ceecd81ce0ad4e0cddbdb273a2a65536660573"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795087779434,
+          "AskAt": 1795087811006,
+          "EvidenceSha256": "0521efc8b6267edb68c16766bd522480f4ae3ac82b0cda3b3f71ebb26af249bb"
+        }
+      ]
+    },
+    {
+      "At": 1795088415000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795088413837,
+          "AskAt": 1795088413837,
+          "EvidenceSha256": "314d305fc698a2cd9a909db0baf197922c24ef66be70af724501b6c5bdfb8137"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795088365873,
+          "AskAt": 1795088414750,
+          "EvidenceSha256": "090608ee13b15e49e11e208d0e6022681d5fe21b98242f97910c09a92e587980"
+        }
+      ]
+    },
+    {
+      "At": 1795088715000,
+      "Marks": [
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795088714826,
+          "AskAt": 1795088714826,
+          "EvidenceSha256": "0dad99ae58e31376ee323019172f88819aacc07201b921522b9a69e5c55dd880"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795088705720,
+          "AskAt": 1795088672352,
+          "EvidenceSha256": "82d39395c7aec6c98ca2767923af588f08d3ff15ee53e273aa3d6172a5ff9629"
+        }
+      ]
+    },
+    {
+      "At": 1795089315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795089312106,
+          "AskAt": 1795089271674,
+          "EvidenceSha256": "4241198dbe780339b61b8cf9ca2beb20c67eb39528c4f1d529425b706d5ef48b"
+        }
+      ]
+    },
+    {
+      "At": 1795152615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795152582624,
+          "AskAt": 1795152606331,
+          "EvidenceSha256": "237d507fbc9eded125b265155a4ab3417a8c172edd9c3bc58633e09f8a640dd1"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795152614983,
+          "AskAt": 1795152614983,
+          "EvidenceSha256": "07b90735a802be0f7e0869dfb80dbd64cff407f59a4fa172e90f55af013c10ae"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795152608802,
+          "AskAt": 1795152608802,
+          "EvidenceSha256": "c84d7bc2bc80455d1a76ab68371a5135ac7c2606831f8044f57d26e039dc8de6"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795152614933,
+          "AskAt": 1795152614732,
+          "EvidenceSha256": "697d19db2efdd1a6601fdee4ad31f25ad91dcae6970ef044ed6c7e366d2eb32f"
+        }
+      ]
+    },
+    {
+      "At": 1795153815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795153741161,
+          "AskAt": 1795153813163,
+          "EvidenceSha256": "212ac683623ed30f9e12012cd5db8e8cd692c63b2673d1e4df09c7b634d9f76e"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795153810229,
+          "AskAt": 1795153810229,
+          "EvidenceSha256": "66f2d55f735da88be91b72589d0ff47758f36ae1f2b913c517877290e8b299ce"
+        }
+      ]
+    },
+    {
+      "At": 1795155915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795155880617,
+          "AskAt": 1795155870658,
+          "EvidenceSha256": "ba2ac7cdb57454cfce34e75622430ec92b0ab46a034e0d7c2c14dd8681cb9b1f"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795155914845,
+          "AskAt": 1795155914558,
+          "EvidenceSha256": "736db01872d71b857da53d6934a044b31d5c2757cb3208fc6b816bd86b6e133a"
+        }
+      ]
+    },
+    {
+      "At": 1795157115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795157050841,
+          "AskAt": 1795157093599,
+          "EvidenceSha256": "b9621bde0bd8de441e4eceb9621b7b7d5263f4ca7ad01d0aafb1eb47498fbc4f"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795157114583,
+          "AskAt": 1795157114583,
+          "EvidenceSha256": "ff6c6c95365eb84130cdbe62eab52d6054888f33223b12f81a96d5533976d604"
+        }
+      ]
+    },
+    {
+      "At": 1795157715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795157661518,
+          "AskAt": 1795157661518,
+          "EvidenceSha256": "557bb5b05611744b06041f1e7ba16037b4fe67c6f7adac70fa75a537e06488cb"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795157714331,
+          "AskAt": 1795157714610,
+          "EvidenceSha256": "227dfb629d048600d2d54763bc94c64c2189ec546a9bca54078d630f7cba1531"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795157714918,
+          "AskAt": 1795157714717,
+          "EvidenceSha256": "ebf0926206ccc837fd89954f1261218f0fb4784f2b58eb623a87e93b3e572177"
+        }
+      ]
+    },
+    {
+      "At": 1795158615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795158596684,
+          "AskAt": 1795158572187,
+          "EvidenceSha256": "28dce78992a6af0fd5c76bae35ff40b23c22ecb2b6d727c70b1ad75d90502d7a"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795158611040,
+          "AskAt": 1795158611040,
+          "EvidenceSha256": "86856e46575317285a03b200b783499dc0bad39d06e4523ddc6b3a3878d72c39"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795158612393,
+          "AskAt": 1795158612393,
+          "EvidenceSha256": "3c5b920f129c6de2fcbc03e5e52b0ec0f74a10ec049deca7e7caf3da457ffe1c"
+        }
+      ]
+    },
+    {
+      "At": 1795158915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795158760379,
+          "AskAt": 1795158864450,
+          "EvidenceSha256": "60ed79d60b250f0b13489a661eec6b72a4771bd74c9862abdabcd7dc04096c7a"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795158914847,
+          "AskAt": 1795158914847,
+          "EvidenceSha256": "5e2a9c9c4239380a89d18bc35dac86eb5d1b0b90c5385309634b1adc5713fd29"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795158914745,
+          "AskAt": 1795158914745,
+          "EvidenceSha256": "0ad466fd00938766f5a65ea6d393be94d040a9f710e78c70e71514725c037a2a"
+        }
+      ]
+    },
+    {
+      "At": 1795160415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795160383475,
+          "AskAt": 1795160401411,
+          "EvidenceSha256": "478b030447cdc0cf87fe37a2c26af82ffd34365990b69845b367f4b899490ef4"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795160414446,
+          "AskAt": 1795160413698,
+          "EvidenceSha256": "cde37ebdc03fec77d1aced673de89b3bc1783bea4b5a188688d39a7a04135ea8"
+        }
+      ]
+    },
+    {
+      "At": 1795169667962,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169666026,
+          "AskAt": 1795169666026,
+          "EvidenceSha256": "b2509c3432a8dc222b575ed3e0e9e873dbadf1c471e24f4b18966dd0457a3596"
+        },
+        {
+          "Symbol": "AUDUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169667932,
+          "AskAt": 1795169667932,
+          "EvidenceSha256": "a7c36757d2820f651cf1a11f75f1a3269a70f1e4c51f6c98d1823453fb33f8a8"
+        },
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795169630047,
+          "AskAt": 1795169667962,
+          "EvidenceSha256": "a90a4d09adfdcdb5aa22bd734fb088d0ab5144aded6a2f1bfc270dda7500902d"
+        },
+        {
+          "Symbol": "EURJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795169667811,
+          "AskAt": 1795169667811,
+          "EvidenceSha256": "6407359a1e588136662a5148f63d0af5ef329a32194dbdcc8131ef237a50bd6a"
+        }
+      ]
+    },
+    {
+      "At": 1795287315000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795287275468,
+          "AskAt": 1795287275468,
+          "EvidenceSha256": "fe6d7b1472f404b671d2344852e96e0f11bba2f652f8a761fa0edc03d3e54ce6"
+        }
+      ]
+    },
+    {
+      "At": 1795333215000,
+      "Marks": [
+        {
+          "Symbol": "LTCUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795333170378,
+          "AskAt": 1795333170378,
+          "EvidenceSha256": "f7a175bdf9a4c38c3571b1b817a4c0e86e76ce87e888f38f16b5c07c02eb0ee8"
+        }
+      ]
+    },
+    {
+      "At": 1795468515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795468476718,
+          "AskAt": 1795468430564,
+          "EvidenceSha256": "f4efe089cb71b9aa2bc01c65994b941f04b41cf207e5f2fb1c26b8b3cc010c3c"
+        }
+      ]
+    },
+    {
+      "At": 1795468815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795468717874,
+          "AskAt": 1795468799070,
+          "EvidenceSha256": "2f56b3932cfd23e59b520beb9da0e856e3ebde57f6336c0d37e0f818f5b00f55"
+        }
+      ]
+    },
+    {
+      "At": 1795469115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795469048180,
+          "AskAt": 1795469105646,
+          "EvidenceSha256": "7a45d4b0c760f38f084703e6759ca1728169989a1eb8013044cebb68fb9a9b5a"
+        }
+      ]
+    },
+    {
+      "At": 1795469415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795469363382,
+          "AskAt": 1795469390360,
+          "EvidenceSha256": "526bce5002fd29493f48d28c677da7533420e2a981e7a6dde68269c422bac654"
+        }
+      ]
+    },
+    {
+      "At": 1795469715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795469655203,
+          "AskAt": 1795469712716,
+          "EvidenceSha256": "b8171512f9ac7068662d82c61dd78e63a5d8d996237e65b9af16ba0b870b003f"
+        }
+      ]
+    },
+    {
+      "At": 1795470015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795469945326,
+          "AskAt": 1795469872835,
+          "EvidenceSha256": "d6f69d4142caa60a0f4cd19b85579cba5d82f365f2316909e63429a0e6196469"
+        }
+      ]
+    },
+    {
+      "At": 1795470615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795470562160,
+          "AskAt": 1795470570897,
+          "EvidenceSha256": "b303193dec7a8e4d9b9ad214282e5a32a5c8bf2b8122e6684cbd120162bb0c77"
+        }
+      ]
+    },
+    {
+      "At": 1795470915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795470906221,
+          "AskAt": 1795470823413,
+          "EvidenceSha256": "6c1e562984e7b9e8aacfd312c6707c393be2b552a1b83f36dcf162939e3f7581"
+        }
+      ]
+    },
+    {
+      "At": 1795471815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795471753725,
+          "AskAt": 1795471813997,
+          "EvidenceSha256": "51688eddc9caebe2c8ca8948c6da1869a47911359e25530cebafd3094ab5784d"
+        }
+      ]
+    },
+    {
+      "At": 1795472415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795472219932,
+          "AskAt": 1795472410788,
+          "EvidenceSha256": "e3f425e2e6201a7efff3ffca69e85bfb1c7caf1269e786e6fb9241fd5134e16a"
+        }
+      ]
+    },
+    {
+      "At": 1795473615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795473609561,
+          "AskAt": 1795473467809,
+          "EvidenceSha256": "88ae016c64ddb7f2cec4dd66151a1831bd259523720fbc20ff1ed83194efc7dc"
+        }
+      ]
+    },
+    {
+      "At": 1795474215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795474144082,
+          "AskAt": 1795474063265,
+          "EvidenceSha256": "8578daa299fbd8ae0a047627aed1ed1304b0aa43dbc42feb0a5b1f7b61f4900b"
+        }
+      ]
+    },
+    {
+      "At": 1795474515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795474491720,
+          "AskAt": 1795474425521,
+          "EvidenceSha256": "12b140522715b8edc19a8df7640fcc8d7b9929a9f13d1384de3892b5bb349a40"
+        }
+      ]
+    },
+    {
+      "At": 1795475115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795474924939,
+          "AskAt": 1795475057385,
+          "EvidenceSha256": "f23726291809aa99c4396c8bf9a7bafab271cbb247233da40f7caf467b809892"
+        }
+      ]
+    },
+    {
+      "At": 1795475715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795475680968,
+          "AskAt": 1795475685315,
+          "EvidenceSha256": "9d82701bf99f9231f72bc12766991d6a47477071fc815a0e3fd682531aa27166"
+        }
+      ]
+    },
+    {
+      "At": 1795476015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795475877757,
+          "AskAt": 1795475879382,
+          "EvidenceSha256": "e2eca16a21f7c36477859bf42c1d0fe2096281eb062dc3e14b34ef88ceb02380"
+        }
+      ]
+    },
+    {
+      "At": 1795476615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795476436712,
+          "AskAt": 1795476609336,
+          "EvidenceSha256": "83ccd8f6d5daaf093cad0d7d49fc82a52aab3f2f3093012f669315c9d190c4ee"
+        }
+      ]
+    },
+    {
+      "At": 1795476915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795476841403,
+          "AskAt": 1795476705942,
+          "EvidenceSha256": "98ea1877977a6da55bbc1a5976e1d8aecdd022e98659021ce3dd46d1aae5a6f4"
+        }
+      ]
+    },
+    {
+      "At": 1795477215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795477080785,
+          "AskAt": 1795477196357,
+          "EvidenceSha256": "b4ea865d8d24923b468681b94f5618aa31cbd49c57fd88008aaa63fb658ec5b3"
+        }
+      ]
+    },
+    {
+      "At": 1795477515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795477438962,
+          "AskAt": 1795477506113,
+          "EvidenceSha256": "50a7101c244c83ebdf3cf810c44468a786110007f5cf00a94a9bf65c183c3093"
+        }
+      ]
+    },
+    {
+      "At": 1795477815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795477760799,
+          "AskAt": 1795477740170,
+          "EvidenceSha256": "57626fadaa865bfaec8d2849331e4afac591019f671ead6f8348df37ff52390b"
+        }
+      ]
+    },
+    {
+      "At": 1795478115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795478062589,
+          "AskAt": 1795478113796,
+          "EvidenceSha256": "492ac2b7cf11586d5fe70a80f346404b90a507c306fc96581590110042fdd908"
+        }
+      ]
+    },
+    {
+      "At": 1795478415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795478380544,
+          "AskAt": 1795478404576,
+          "EvidenceSha256": "6ffac49009b35725e695ea823d84c8c5d63f3d07155fbef6ef9898de118d4747"
+        }
+      ]
+    },
+    {
+      "At": 1795479315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795479283547,
+          "AskAt": 1795479314606,
+          "EvidenceSha256": "0acf33a90f67b68ca04ad0ef79cb7cd8a9ef9399b92b8a31c30c857ee12bc757"
+        }
+      ]
+    },
+    {
+      "At": 1795479615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795479523147,
+          "AskAt": 1795479333581,
+          "EvidenceSha256": "f09ca41d4ee127d3a4a42469537935984b021820b5de7810ab01a1dcb7eadebe"
+        }
+      ]
+    },
+    {
+      "At": 1795480215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795480204976,
+          "AskAt": 1795480135833,
+          "EvidenceSha256": "bdd57166d8504ec6f1929a552123dec326d699ed72119954288f4e67cc7f88e7"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795480214055,
+          "AskAt": 1795480214055,
+          "EvidenceSha256": "ff8386ca7a0241aaf6c236ebdd5f12ff07d36eda3cff681a403ac38b15d39026"
+        }
+      ]
+    },
+    {
+      "At": 1795480515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795480496855,
+          "AskAt": 1795480430707,
+          "EvidenceSha256": "af295f0ac1ecbebb473a6e65dd7012831f8dfef17005b4bd337ee0e7afaf88a2"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795480512622,
+          "AskAt": 1795480514868,
+          "EvidenceSha256": "d9ea34f04576330d16f7b3318abd3f23ede84d8e6e22b3d816d88869b0424175"
+        }
+      ]
+    },
+    {
+      "At": 1795480815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795480748081,
+          "AskAt": 1795480676286,
+          "EvidenceSha256": "ef9cfc3c367be75263578ec1fa9b84fb8fec187755a9ebcfc57df4ffacee4342"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795480814232,
+          "AskAt": 1795480814232,
+          "EvidenceSha256": "1391ba6b28d79b2b5d38ffa88c76e916f23f268f04f1eafc6c531dd0923c8612"
+        }
+      ]
+    },
+    {
+      "At": 1795481115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795481074559,
+          "AskAt": 1795481105064,
+          "EvidenceSha256": "889bfd2aefcfe2a2b8a976b99775137ec2612785bdb61d1194d0224bbf9ac66d"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795481114955,
+          "AskAt": 1795481114955,
+          "EvidenceSha256": "965568ece2eab7b7beb0ab98db0702efaa803f38cdcd14932b7e7fd1987918f0"
+        }
+      ]
+    },
+    {
+      "At": 1795481415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795481141566,
+          "AskAt": 1795481339377,
+          "EvidenceSha256": "d562b25b69672c632bfe765fcef8cfb2a66f9eaa732975cc4d43340fcfbd3db5"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795481414804,
+          "AskAt": 1795481414804,
+          "EvidenceSha256": "fa91ddb56961283ac769ebb26c3234e7ca9b96e99632e49e2f4bc83500416d52"
+        }
+      ]
+    },
+    {
+      "At": 1795482015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795481850266,
+          "AskAt": 1795481816343,
+          "EvidenceSha256": "062e9745c9ff83eea1ec1837dc6aa3220fea08115941fd1f898c840bec28f2b7"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795482013968,
+          "AskAt": 1795482014845,
+          "EvidenceSha256": "5644a25bf628322e710a660cbf4340674ad4f37a47a35ad7643f4697bb78c026"
+        }
+      ]
+    },
+    {
+      "At": 1795482315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795482284360,
+          "AskAt": 1795482294989,
+          "EvidenceSha256": "1b133b9c04b8ce954590fd54c7c0826245637117161c8d0537ce36abcb7190da"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795482314829,
+          "AskAt": 1795482314829,
+          "EvidenceSha256": "bb55a0be7572b126e1f284318b10a2aaa7efade59acb93d41cfb8e82aee699f0"
+        }
+      ]
+    },
+    {
+      "At": 1795482915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795482881034,
+          "AskAt": 1795482881034,
+          "EvidenceSha256": "c84ce7a08faac8823b8e3a4a54b910bcac8e83263bf4d11abf515aa2c85c77c8"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795482914838,
+          "AskAt": 1795482913754,
+          "EvidenceSha256": "bde81da55b91ce25d947396f05fa545e3d13c4b9f5f3aaf38f64482305a13182"
+        }
+      ]
+    },
+    {
+      "At": 1795483215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795483105868,
+          "AskAt": 1795483112779,
+          "EvidenceSha256": "4296133fb0e0af08671e25a0f993ec1fcd78a643d2c68e76bfa418bcd3b1579e"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483214435,
+          "AskAt": 1795483214435,
+          "EvidenceSha256": "87de3ce2d69677efbb0dc6accecad8053d97e387b1965b25fe54178d2b81862e"
+        }
+      ]
+    },
+    {
+      "At": 1795483549463,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795483542764,
+          "AskAt": 1795483514605,
+          "EvidenceSha256": "7f06a14af3ad1d1731e977244791ba56f9bf6d276b85b92dcf97346c3cfee25a"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483549039,
+          "AskAt": 1795483549240,
+          "EvidenceSha256": "97b33ecaf80bfe060d6af4bb1f5b96966d16a048a2567a3d3ec6d3570692923f"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483549440,
+          "AskAt": 1795483549440,
+          "EvidenceSha256": "68dd52477c2c0d76f6a0af5b0e2dfed19edbfea220a59a3b3658cefdb7fe4345"
+        }
+      ]
+    },
+    {
+      "At": 1795483815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795483753589,
+          "AskAt": 1795483773563,
+          "EvidenceSha256": "c8933912a64fb50bb502fa87e9df667ff6be64048bd71f11b7697ba3f53127da"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483814049,
+          "AskAt": 1795483814251,
+          "EvidenceSha256": "6417574f8e6b78e3dd1eb3528093059a554a14c224c056ba085bff0f8a0332bb"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483814754,
+          "AskAt": 1795483814754,
+          "EvidenceSha256": "0b08a5687e3bb71aad87a51316fa871a5d7e41158e2aa8936399216fb816bce9"
+        }
+      ]
+    },
+    {
+      "At": 1795483816153,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795483753589,
+          "AskAt": 1795483773563,
+          "EvidenceSha256": "cc2ea7c68c4a459bb27b60dbb246ed943dbcad536447bce980fcdd68452586fe"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795483814754,
+          "AskAt": 1795483814754,
+          "EvidenceSha256": "8c38e944cc528e865da3aa6c81cd8bfaa61b4e377595cd34d3f010f8412a318c"
+        }
+      ]
+    },
+    {
+      "At": 1795484115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795484008403,
+          "AskAt": 1795484015156,
+          "EvidenceSha256": "2b9dc8b4108fdaa400bbf523e17729a36f9b77f5fe5c8f75bbfb3298686fbc99"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795484114169,
+          "AskAt": 1795484114169,
+          "EvidenceSha256": "a91ab2da3d78597c9c036e37c1377ae2a97aa6755e6c439ad8ea9fc3946b91bd"
+        }
+      ]
+    },
+    {
+      "At": 1795484715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795484651314,
+          "AskAt": 1795484700814,
+          "EvidenceSha256": "61d408bc51ef67abf7dcf64face9a6fc466eccefd816aa825e2b95fee80c3c13"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795484712314,
+          "AskAt": 1795484712314,
+          "EvidenceSha256": "75226cf8edfe2a92aed134dfadfb9e1c6f0cf4d9acbefea9c144fa143d4124a7"
+        }
+      ]
+    },
+    {
+      "At": 1795485315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795485235958,
+          "AskAt": 1795485242927,
+          "EvidenceSha256": "5d859b20b6cfa187b0eef525e5f6d738b741c9e60e21a3891390dc49fcbcc82b"
+        },
+        {
+          "Symbol": "AUS200",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795485314660,
+          "AskAt": 1795485314660,
+          "EvidenceSha256": "fe1a2cd807ad33065196dd3a6c2895c5f3f7daa34a90a97ee45a400e84cc06c4"
+        }
+      ]
+    },
+    {
+      "At": 1795496115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795495986136,
+          "AskAt": 1795496095539,
+          "EvidenceSha256": "b5b065d8ab7d8d749400c00a5c0809707f2ee85a04ab5897135f2c2f5ba580e1"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795496114625,
+          "AskAt": 1795496108116,
+          "EvidenceSha256": "30b8ad6f99dc3a3db34abdbe59ceaf8e63bae4677de88cd9e02ca602de010848"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795496113447,
+          "AskAt": 1795496108521,
+          "EvidenceSha256": "81d4ba2daf44b548eac87ae9c620193116f54d04333966d9665d56eb8dcbc0be"
+        }
+      ]
+    },
+    {
+      "At": 1795496715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795496684218,
+          "AskAt": 1795496683415,
+          "EvidenceSha256": "5a6b7de2ad72def3f7eb85836ff1b2a1a8dbd2aee8e83f66aa8853428152b7d3"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795496714874,
+          "AskAt": 1795496714874,
+          "EvidenceSha256": "ef99689346f91503d83562df21e7da10ded997632d1c7e4281115be0a4917af3"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795496713302,
+          "AskAt": 1795496713302,
+          "EvidenceSha256": "dad666fbb20d6da6c2fb907aadc4bac27d44bba5e66fc167c31bfdb3e2b7b418"
+        }
+      ]
+    },
+    {
+      "At": 1795497015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795496881837,
+          "AskAt": 1795497005028,
+          "EvidenceSha256": "c814de85698cbc32d6377630321645382f833c49e9649da57e5343ee4a5b3d62"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497013514,
+          "AskAt": 1795497013514,
+          "EvidenceSha256": "4d6490029b7ea147bfe95f0a7ee0ae0979f3b20f4848f1c28d545d71a3c75814"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497014896,
+          "AskAt": 1795497014896,
+          "EvidenceSha256": "55ac0a1d7460154e85c3c53600f5cbaa1130b2b1b2854d51e63c2eed4d3fe079"
+        }
+      ]
+    },
+    {
+      "At": 1795497915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795497841519,
+          "AskAt": 1795497882989,
+          "EvidenceSha256": "85b783da0da5debbbb27943d252dab1b1eeb6b65ea6138923ccc652fedf11dd7"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497909889,
+          "AskAt": 1795497909889,
+          "EvidenceSha256": "abbe6168c20c69a2592f6b5436506c998069a0a0c784220b8fde06c1fad9512e"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497914980,
+          "AskAt": 1795497914778,
+          "EvidenceSha256": "681a1313780a2ae47fa53c58e2f9b9f2629aac495f27a88c11b153cd0f4554f5"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497914433,
+          "AskAt": 1795497912954,
+          "EvidenceSha256": "6218dfa58759a2250b61e0bc1dfee874b6ba175ea6a110794ed0b4e32a4dd4ce"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795497908473,
+          "AskAt": 1795497908473,
+          "EvidenceSha256": "763dbe7cdafbf61fb53abd20555e0b5b99c50f8299128606d21401c919c7485a"
+        }
+      ]
+    },
+    {
+      "At": 1795498215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795498201529,
+          "AskAt": 1795498177099,
+          "EvidenceSha256": "4b2a2b95dac2f55a37984980eca3a8691befb105368b7e9eb482c892139ff7c5"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498213732,
+          "AskAt": 1795498213732,
+          "EvidenceSha256": "5e4ff4fe8dee70dee96fed195b0e2eabb08576138c96668e62ef6ef4d5dea973"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498210856,
+          "AskAt": 1795498211059,
+          "EvidenceSha256": "c6727daa39949e510c47b203736cc80f9be678200c6ef2a76fcf7af0433d28c0"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498214108,
+          "AskAt": 1795498210306,
+          "EvidenceSha256": "ad534fd9dd6eb4bc52a34dc60c4de31e8ac2e3096b6c4a38d132639ab233ac3b"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498212364,
+          "AskAt": 1795498212364,
+          "EvidenceSha256": "28a8fe33c65979e2affa1572b7d5a149868900a7e1468ebfab524991932b0174"
+        }
+      ]
+    },
+    {
+      "At": 1795498363288,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795498362116,
+          "AskAt": 1795498234938,
+          "EvidenceSha256": "85a52c2436872b7371f0fb040ccd7678f9f85fa3251c1e27dc909fa337f0b3f6"
+        },
+        {
+          "Symbol": "USDCAD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498363288,
+          "AskAt": 1795498363288,
+          "EvidenceSha256": "4ffa46adc62ed020bcee14fc330928e1da25fe375cee0d46969fef30e78cc800"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498363163,
+          "AskAt": 1795498363163,
+          "EvidenceSha256": "b090e5443d251056ccf266fa5aa7b4080735f2b88bbe6b9c9dc46bd8c5e8e812"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498363233,
+          "AskAt": 1795498363233,
+          "EvidenceSha256": "ab3090c57a0bca0ee9ba78d9d670dd16e1a959c29701dc541b6cc9e8005f1363"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498362338,
+          "AskAt": 1795498362338,
+          "EvidenceSha256": "5bda568ae18dda1dad674e44c5f10f3c4fa09386dd3052c75adca37d65633d9b"
+        }
+      ]
+    },
+    {
+      "At": 1795498363491,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795498362116,
+          "AskAt": 1795498234938,
+          "EvidenceSha256": "c6a1e50884ee2fdf77d5297cac1bf87f0d9c1caf01f17105b9511979fcd0d93c"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498363364,
+          "AskAt": 1795498363364,
+          "EvidenceSha256": "1aab2d396821186b8da672f59780d85e6324961d976fa09584c2f30d5e2c98f6"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498363435,
+          "AskAt": 1795498363233,
+          "EvidenceSha256": "80d6e66598506eaa8805ee293d28b493819f29d67976ab4714cc4b354709561d"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498362338,
+          "AskAt": 1795498362338,
+          "EvidenceSha256": "bfe574a330311397780626150757617ed4e2cbd6b53b44121e88a00e27b02b6d"
+        }
+      ]
+    },
+    {
+      "At": 1795498515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795498494401,
+          "AskAt": 1795498467026,
+          "EvidenceSha256": "9fdf1a18ce36e20da22270ba7d949237fa0481a1c2ab8040abf4d133827ee433"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498514635,
+          "AskAt": 1795498514635,
+          "EvidenceSha256": "0b0eb7d2d15c2d96371cce6ead5099c8c28df48c2ba77d24e1c75934d197ee99"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498503714,
+          "AskAt": 1795498513528,
+          "EvidenceSha256": "23d59ff80f666ce1c9ce23e3fa7534155ac1db1121749dcd46865e1611fc5085"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498514370,
+          "AskAt": 1795498514370,
+          "EvidenceSha256": "7f9ad5b618e6ab71b1e64ee6265a61877ac609e2d077798eacfda11e2dbb3795"
+        }
+      ]
+    },
+    {
+      "At": 1795498815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795498805300,
+          "AskAt": 1795498754314,
+          "EvidenceSha256": "4c5a4beff885bf013bddf5fe68ce9ef7599c1e8babccd3fb9edf8078fceb010a"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498814715,
+          "AskAt": 1795498814513,
+          "EvidenceSha256": "3e95392c864cc71f3c080ba7c678ba634dba70da0631abdc3de1bc791fdd2245"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498814659,
+          "AskAt": 1795498813842,
+          "EvidenceSha256": "68032f1d850942f781f8e2ab4d30d55df4899e5bf1e14a976fd14d4df67e4acd"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795498811103,
+          "AskAt": 1795498811103,
+          "EvidenceSha256": "813e1c0e18c067591588949147ebd4ac95cc34be410b8e14977123507f5264e6"
+        }
+      ]
+    },
+    {
+      "At": 1795499715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795499626338,
+          "AskAt": 1795499547310,
+          "EvidenceSha256": "0c117e823d22cb47ddea05d5e7815c501946c92d87c3124d1372c688d229aaa6"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795499710245,
+          "AskAt": 1795499710454,
+          "EvidenceSha256": "ae52f38cacf7af38c116e395b9b9cf25d92ac2e2669a8b5b27684b52a474691c"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795499714291,
+          "AskAt": 1795499714291,
+          "EvidenceSha256": "dc2c796b18d2661330f50a321eac6a4658f2fe772b42d8170a21d5f8b5fdd7a4"
+        }
+      ]
+    },
+    {
+      "At": 1795500015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795499961501,
+          "AskAt": 1795499917957,
+          "EvidenceSha256": "d7ee7920162a41576b1336fefa38d841394f444eaa953fcfc0865c2c96f194ee"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795500014414,
+          "AskAt": 1795500014414,
+          "EvidenceSha256": "23120e806265468de9c5279f84d3e0c9ea7b385006773a32a73eeb3d4f60f715"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795500014690,
+          "AskAt": 1795500014690,
+          "EvidenceSha256": "1f719cb51fe79433f09c27eaebd38c5ef34dc571a5751df80c63559d630ffdad"
+        }
+      ]
+    },
+    {
+      "At": 1795500015227,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795499961501,
+          "AskAt": 1795499917957,
+          "EvidenceSha256": "cfab0fa38ce904373955d817da1f450dea78cd748dad09007e7af406d7cf6dcf"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795500015018,
+          "AskAt": 1795500015018,
+          "EvidenceSha256": "fd0b33d473cf56b11c7a3a8df732abcaa0e8fd64c1b4d1072502dd6494d9d52b"
+        }
+      ]
+    },
+    {
+      "At": 1795501815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795501769462,
+          "AskAt": 1795501807957,
+          "EvidenceSha256": "4645fb8a056fef75108bfb99506107453826d505c02058c3d5df223d01a87f7f"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795501814912,
+          "AskAt": 1795501813614,
+          "EvidenceSha256": "0487ba857d0deca0d4ea1c841cfe115246a089e6f2c30ab7005de040065c0b09"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795501812508,
+          "AskAt": 1795501812508,
+          "EvidenceSha256": "b1fb71948c4a6c47c73973eb4860cc5b1612d7144d9a75d6caaaf99f4eae3943"
+        }
+      ]
+    },
+    {
+      "At": 1795502115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795502075396,
+          "AskAt": 1795502055183,
+          "EvidenceSha256": "a394c7c76d48a6f071bffef17fa0ba12ed65fdfdbbb4c63b32c588e858f10102"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502114829,
+          "AskAt": 1795502114829,
+          "EvidenceSha256": "f41a8114eb6719be1e65242165840354d9428d28b847784a01abfaf8a71ad460"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502114194,
+          "AskAt": 1795502114194,
+          "EvidenceSha256": "b97c847b62cde3c32ff0a0dbcf529cfc342557f23ac93d86a9283979567fbd9d"
+        }
+      ]
+    },
+    {
+      "At": 1795502415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795502383089,
+          "AskAt": 1795502383089,
+          "EvidenceSha256": "23e6699865cc80df99cb77e179ad725be9717c97221019b24d4552f1e921a24b"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502413494,
+          "AskAt": 1795502413494,
+          "EvidenceSha256": "423ac79a30e1be1d825052ec52b72c72b69431ec75860cc5cf4f917e6b9ea710"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502414970,
+          "AskAt": 1795502414970,
+          "EvidenceSha256": "5c474a30974a0ba60ac801192ab239927cfb348cdc709e9d13076f59b2fa73fe"
+        }
+      ]
+    },
+    {
+      "At": 1795502715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795502593302,
+          "AskAt": 1795502608412,
+          "EvidenceSha256": "0393f938cfd0b05b2aa009de80a3c29756751f795939de9328226f2ecf5afa25"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502714859,
+          "AskAt": 1795502714859,
+          "EvidenceSha256": "f8440a501933239feeed8c7e96db9d5d52153b79768489aeeb65a5baafc4e678"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502703992,
+          "AskAt": 1795502703992,
+          "EvidenceSha256": "85edc5751039cc318b841ef8858b67be1b8d0527003c3e47f4192f5fb6285408"
+        }
+      ]
+    },
+    {
+      "At": 1795502716607,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795502593302,
+          "AskAt": 1795502608412,
+          "EvidenceSha256": "a0f8917ed0c7a2cfab05827520a56a71eef32f67260a54888930006a6e60388f"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795502703992,
+          "AskAt": 1795502703992,
+          "EvidenceSha256": "1d9620dd75fbbb0d504a0941cff5ad3d0ae0f5516c4e1615c4ed259b91143312"
+        }
+      ]
+    },
+    {
+      "At": 1795503015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795502963122,
+          "AskAt": 1795502782102,
+          "EvidenceSha256": "2ed1bbac75660934246e7deae7619b4c960e7ee552ca672985ca43a7b9c599c2"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795503012474,
+          "AskAt": 1795503012474,
+          "EvidenceSha256": "2db3491b2a2282d41e64ac30f4e14e7f9171a43975537efa695409b95acd0a17"
+        }
+      ]
+    },
+    {
+      "At": 1795503315000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795503282881,
+          "AskAt": 1795503251410,
+          "EvidenceSha256": "17d8715fba6fb85603ee854fe0fec7ecf44b3c2a1b848ffcb0e38084b0e85b54"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795503314614,
+          "AskAt": 1795503314614,
+          "EvidenceSha256": "e25cb8f35d1d81a9ef47a38b81e76ed561c6fe38995ef1c2aa3c73a44b38fced"
+        }
+      ]
+    },
+    {
+      "At": 1795503915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795503875691,
+          "AskAt": 1795503874081,
+          "EvidenceSha256": "77f3f028a02007068fc10bb7fe63f779a29cb9f1f848c1bc9446df5b78d9fd51"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795503913428,
+          "AskAt": 1795503913428,
+          "EvidenceSha256": "799b10ebd247f6c305748167c7374f3e2eb3b8a953167914485c0cf4210eb099"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795503913804,
+          "AskAt": 1795503914037,
+          "EvidenceSha256": "79178cbb8818205606bab3d67208132742721c29153d6aa4fdbf8872bf8455f8"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795503914195,
+          "AskAt": 1795503914195,
+          "EvidenceSha256": "21f4003bb84cddee3b750c2cfdace09d9c89769ab42ab90faca15560b44d02c1"
+        }
+      ]
+    },
+    {
+      "At": 1795504381891,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795504351179,
+          "AskAt": 1795504374255,
+          "EvidenceSha256": "756156fc08c3ddf8d022078ac8773fd4dbf6c5961d907775c9b7d892548ab72e"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504381403,
+          "AskAt": 1795504381403,
+          "EvidenceSha256": "82006793ce90916cba460d37233f8c5814238321e973f88603457e3de732663d"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504381640,
+          "AskAt": 1795504381439,
+          "EvidenceSha256": "85411e6d36223de30904df4cff792c5de4afbff3b90fdf3426195e668633a9ee"
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504381891,
+          "AskAt": 1795504381891,
+          "EvidenceSha256": "e9a0a20570ddb90eb51fede9d1ee19b3e2d229a1e679a4bbd8f652a98f18985e"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504381822,
+          "AskAt": 1795504381822,
+          "EvidenceSha256": "2fe4d434648f8aedf2eb8fd84a4e4857bb0fd99075d1f5d5f1535e65b3fe202e"
+        }
+      ]
+    },
+    {
+      "At": 1795504383640,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795504351179,
+          "AskAt": 1795504374255,
+          "EvidenceSha256": "56c1683243c20054432772b649f003f8cf5cbeaef281b1f54ad52ec873576fc8"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504381403,
+          "AskAt": 1795504381403,
+          "EvidenceSha256": "2e110c63a204bfd541da5ec783e3a4633861e87e2ac74a6d7b24167119e3317f"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504382041,
+          "AskAt": 1795504382445,
+          "EvidenceSha256": "377a7e327860b76bb075fcf7af600b252788f990e084f05316bdb6526a217c31"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504382022,
+          "AskAt": 1795504382022,
+          "EvidenceSha256": "47249e51d42c764e55b846ef65419fbb5cfe2c4577c0fa091591ce99d3058c31"
+        }
+      ]
+    },
+    {
+      "At": 1795504515000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795504446866,
+          "AskAt": 1795504446866,
+          "EvidenceSha256": "4c5d7c38af6ae7eae6482bcecd8a62707d8d1dd7810464309c09ebd3604f8d95"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504511960,
+          "AskAt": 1795504514461,
+          "EvidenceSha256": "707d3452c1ec6075cc7e435df82e311e6d93c90b1db087f5af25aab474e6dc69"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504514836,
+          "AskAt": 1795504514836,
+          "EvidenceSha256": "05c0f73c25294084840b7f0646d6e75c63ecc1dcca2d4b34ab7ffe3aad2a41f3"
+        },
+        {
+          "Symbol": "LTCUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504514064,
+          "AskAt": 1795504514064,
+          "EvidenceSha256": "88fa4baee47b40f2fe533cf8924a2a245095b44df2d32b381b12982e1fcfad77"
+        }
+      ]
+    },
+    {
+      "At": 1795504517727,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795504446866,
+          "AskAt": 1795504446866,
+          "EvidenceSha256": "923f7be78bae2368c1826441b5e8b53f1c693a495cece68ec08bf036adf5add9"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504511960,
+          "AskAt": 1795504517400,
+          "EvidenceSha256": "82cde7d7a9f64bd481a49c232acf5802f0cc0f0198d89c9b27b44959c78ad70c"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504517650,
+          "AskAt": 1795504517650,
+          "EvidenceSha256": "66e2a188fedfde935175ac14660bb361baa3479088d5e86703acb5cc5443c63f"
+        }
+      ]
+    },
+    {
+      "At": 1795504815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795504774347,
+          "AskAt": 1795504775148,
+          "EvidenceSha256": "4e664c730e3d965251a38fa0aa08f9f4ac36fe5416793842a346bcb56eaf5e0d"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504811686,
+          "AskAt": 1795504811686,
+          "EvidenceSha256": "818c9885b69a7fa8fb8e466fdd65ad0323602f6e63d77eebd36d419757a56cfa"
+        },
+        {
+          "Symbol": "EURUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795504813498,
+          "AskAt": 1795504813498,
+          "EvidenceSha256": "45dcd7d4f03b895b52e6ab7e2f102de053b45e3804617622340be94f73510080"
+        }
+      ]
+    },
+    {
+      "At": 1795505115000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795505075588,
+          "AskAt": 1795504977542,
+          "EvidenceSha256": "c640a8f660542d74631f5b58f97ec5f8e79369511bd665548de37499aabd5d60"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795505114960,
+          "AskAt": 1795505114960,
+          "EvidenceSha256": "606f0bd4186e154b48eda8855606979dfbb3a0a6d0f72b75876e12a4b8a5f0e0"
+        }
+      ]
+    },
+    {
+      "At": 1795505415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795505332943,
+          "AskAt": 1795505332142,
+          "EvidenceSha256": "7b0e8b546093b6d6dde1260a3e4b2cce4b39b5504ab725191328d0d813e3f013"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795505413412,
+          "AskAt": 1795505411784,
+          "EvidenceSha256": "79480b25df4f8f637bad507484d5abf13e2979170f864af1a402c2a6ca184018"
+        }
+      ]
+    },
+    {
+      "At": 1795505418740,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795505332943,
+          "AskAt": 1795505332142,
+          "EvidenceSha256": "9d17ebc26141b68ebbb9bdd06d665451b5f63004970e9f6393f71cfe5c2fd0a2"
+        }
+      ]
+    },
+    {
+      "At": 1795505715000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795505622463,
+          "AskAt": 1795505643006,
+          "EvidenceSha256": "1c8d3c50fb05880f56c9de9e0623c311b44870828c7252192a8e64fe2bd93bb1"
+        }
+      ]
+    },
+    {
+      "At": 1795506015000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1795506005904,
+          "AskAt": 1795505978543,
+          "EvidenceSha256": "86d6a6875326c5deffa11e6f0e56f768cf06941f197b5de5e0af91a475d0fe45"
+        }
+      ]
+    },
+    {
+      "At": 1795506615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795506582580,
+          "AskAt": 1795506510069,
+          "EvidenceSha256": "0c662e948a0dbd4d5db10d73fe8adb065adbe826d6a402b1dac0c4ae182ae473"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795506614745,
+          "AskAt": 1795506614745,
+          "EvidenceSha256": "985c5b0ef107d31922d7f9def54c9fd8d456fa5029b6f39f1073514cd5163ffd"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795506614619,
+          "AskAt": 1795506614619,
+          "EvidenceSha256": "647af53ec0cbea6374790cf97932ff8bccb9be5de0ccaf65f229702276ace9f2"
+        }
+      ]
+    },
+    {
+      "At": 1795506915000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795506771298,
+          "AskAt": 1795506771298,
+          "EvidenceSha256": "bf4b0d5e290858b30ec09f6935e40eafa5b69d7237011167a0b5f23c4bbe4202"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795506914089,
+          "AskAt": 1795506912674,
+          "EvidenceSha256": "f8775aa82c9695536632002fe034b9f4a1b4e541651b8ceeeaa4429dd844d7f8"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795506914820,
+          "AskAt": 1795506914820,
+          "EvidenceSha256": "42465d0cefa72647d603d2f6a4f8e2d38a46876fe23135bee43de7f55dbce909"
+        }
+      ]
+    },
+    {
+      "At": 1795507077467,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795507042647,
+          "AskAt": 1795507040241,
+          "EvidenceSha256": "1d28aaba4d43dfe999ca556ad0e19baf76a45bb25184ae25c0d723d5132b5496"
+        },
+        {
+          "Symbol": "CADJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795507077467,
+          "AskAt": 1795507077467,
+          "EvidenceSha256": "0f078fdcffb55736522de545a9cde077f2e7772661a08a67719b221d2d59d825"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795507077286,
+          "AskAt": 1795507076886,
+          "EvidenceSha256": "50696e94238f571686f8f822851f3e2c93b8650e8fc7d8323fab7ab7d176e400"
+        }
+      ]
+    },
+    {
+      "At": 1795507078287,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795507042647,
+          "AskAt": 1795507040241,
+          "EvidenceSha256": "aa43f95a6c96b706f911e65694674a4a8cba78f44f0c8c93c205b22745c52630"
+        },
+        {
+          "Symbol": "USDJPY",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795507077286,
+          "AskAt": 1795507076886,
+          "EvidenceSha256": "e9d23a5b50c3837e58e65859e719401acb51fa721d5ea929b76753ffce9fefb8"
+        }
+      ]
+    }
+  ]
+}

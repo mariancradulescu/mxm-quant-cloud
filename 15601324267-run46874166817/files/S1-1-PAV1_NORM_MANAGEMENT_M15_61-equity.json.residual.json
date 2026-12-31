@@ -1,0 +1,385 @@
+{
+  "Id": "PAV1_NORM_MANAGEMENT_M15_61",
+  "stress": 0.5,
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "ConditionalBothLatestCoveredOnly": true,
+  "ExecutableLiquidityCertified": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "UnknownAfter": 2,
+  "Residual": [
+    {
+      "At": 1795385115000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "GBPUSD",
+            "at": 1795385115000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385111641,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385111641,
+                    "TickWallAgeMs": 3359,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 3359,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385111641,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385111641,
+                    "TickWallAgeMs": 3359,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 3359,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "GBPUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173414938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 600000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173414938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 600000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "At": 1795385415000,
+      "FundingCeilingKnown": true,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "NO_FRESH_PAIR_AT_OPEN_OR_AMBIGUOUS_CLOCK",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "Components": {
+            "symbol": "GBPUSD",
+            "at": 1795385415000,
+            "RequiredAssets": [
+              "USD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385414850,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385414850,
+                    "TickWallAgeMs": 150,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 150,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": true,
+                    "GridObservedAt": 1795385414850,
+                    "GridFresh": true,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795385414850,
+                    "TickWallAgeMs": 150,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 150,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "GBPUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173714938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 900000,
+                    "UsedVerifiedClosedSessions": true
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795211700062,
+                    "TickWallAgeMs": 173714938,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 900000,
+                    "UsedVerifiedClosedSessions": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "RecoveredMarkBases": [
+    {
+      "At": 1793053515000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793053513617,
+          "AskAt": 1793053513617,
+          "EvidenceSha256": "154d4350cade22ebb45cdaca2bd0a3f604e89a0915de815de106d62fa1394bd1"
+        }
+      ]
+    },
+    {
+      "At": 1793053815000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793053811901,
+          "AskAt": 1793053811901,
+          "EvidenceSha256": "f180937de63a84669dc5af6f3611f7ba7e47927e364dc62e5bc40c7410abdf51"
+        }
+      ]
+    },
+    {
+      "At": 1793054115000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1793054110705,
+          "AskAt": 1793054110705,
+          "EvidenceSha256": "18abe9493d400f72ef4ddc59926cceeb370b9e01c291e20ab7561b638b469431"
+        }
+      ]
+    },
+    {
+      "At": 1793758815000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793758777022,
+          "AskAt": 1793758805122,
+          "EvidenceSha256": "0e0f078758c0efead93b39949e74e7f0f33cd32bc3091f1d5863ea803da26c7f"
+        }
+      ]
+    },
+    {
+      "At": 1793759415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793759408267,
+          "AskAt": 1793759364346,
+          "EvidenceSha256": "311ad83fdaebbee2d73b65a2bcb22ea438aa92a4e39182157b325febd2a51a13"
+        }
+      ]
+    },
+    {
+      "At": 1793762415000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793762367241,
+          "AskAt": 1793762405714,
+          "EvidenceSha256": "6a88d8f96a794a3aade3e773f29e3c46eb93e1a7553afe7df1bb6497111c931b"
+        }
+      ]
+    },
+    {
+      "At": 1793763615000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793763591934,
+          "AskAt": 1793763575669,
+          "EvidenceSha256": "a1b4dd7465fe2d457a3a20b52876279766dd485b060db45ff928c2d5dfefb697"
+        }
+      ]
+    },
+    {
+      "At": 1793764215000,
+      "Marks": [
+        {
+          "Symbol": "GOOG.US-24",
+          "Status": "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE",
+          "BidAt": 1793764212287,
+          "AskAt": 1793764179570,
+          "EvidenceSha256": "14e94bbd9e69d6cb71acb268471a2f6a71f22a70efdc0c2164b69f2ef605c780"
+        }
+      ]
+    },
+    {
+      "At": 1794958815000,
+      "Marks": [
+        {
+          "Symbol": "EURUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1794958778111,
+          "AskAt": 1794958778111,
+          "EvidenceSha256": "e2fa77d8819cafa2875b2b723ae804291c0a2ae40e1e52d15a813ec96d0abd36"
+        },
+        {
+          "Symbol": "ETHUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1794958814933,
+          "AskAt": 1794958814933,
+          "EvidenceSha256": "9e1c148a961395b1d0847e6277cf16a24ef5159af3e8e202daab0e2ee6684012"
+        }
+      ]
+    },
+    {
+      "At": 1795386015000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795385910597,
+          "AskAt": 1795385910597,
+          "EvidenceSha256": "e4c543044d1403d54125b543f0616fb14641e8fd3182459995826ed97a1c42ce"
+        }
+      ]
+    },
+    {
+      "At": 1795386615000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795386612427,
+          "AskAt": 1795386612427,
+          "EvidenceSha256": "9e809d51a2a2a6a6096341d551fd344c099e77965d8128d5092af9184eaa39e6"
+        }
+      ]
+    },
+    {
+      "At": 1795387515000,
+      "Marks": [
+        {
+          "Symbol": "GBPUSD",
+          "Status": "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION",
+          "BidAt": 1795387473485,
+          "AskAt": 1795387473485,
+          "EvidenceSha256": "6cd2dabce3a6769d6353f03fd58457c586c682fabf1b9633fed7d90d0d2e515f"
+        }
+      ]
+    }
+  ]
+}

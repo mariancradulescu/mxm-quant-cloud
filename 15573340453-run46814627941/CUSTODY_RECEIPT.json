@@ -1,0 +1,19 @@
+{
+  "artifact_id": 15573340453,
+  "name": "estate-funding-recurrence-attribution-public",
+  "digest": "sha256:89e36ea8f814ecb0bd6733d0c5fd498e74a55bb0a145aad5943499f38035031a",
+  "size_in_bytes": 91159,
+  "workflow_run_id": 46814627941,
+  "workflow_path": ".github/workflows/owner-estate-funding-recurrence-attribution.yml",
+  "head_sha": "7211e277ada473d1e4b0c2ee47703fddf7e3ba9b",
+  "head_branch": "owner-estate-funding-recurrence-attribution",
+  "expires_at": "2027-03-02T05:06:12Z",
+  "downloaded_at": "2026-12-31T13:34:28Z",
+  "files": [
+    {
+      "sha256": "e0fdfb5f92b31097bc1ab2fb75ccf48a6a82dd3ae65577b25a8fef21c6a2a720",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

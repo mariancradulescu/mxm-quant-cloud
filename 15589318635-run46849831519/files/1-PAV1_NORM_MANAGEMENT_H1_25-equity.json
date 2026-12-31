@@ -1,0 +1,61 @@
+{
+  "Study": "OWNER_HELD_EQUITY_RECOVERY_1",
+  "Id": "PAV1_NORM_MANAGEMENT_H1_25",
+  "stress": 1,
+  "OriginalReportSha256": "81968ffcaae13a1be8d3741a8d40640a20a3466f913bb75f4dfd07bd29ed92bb",
+  "CheckpointSha256": "7b3bc0bf1fc56f399b27cc78bdda7753cf4bb900a25a54600eeabc4a59c5bbb8",
+  "RegistrySha256": "f90e5fca1dbc43dfdc859f8e0f18239c42f86e96ed4521db39321e47f653741a",
+  "OriginalEquityPoints": 13483,
+  "UnknownBefore": 31,
+  "UnknownAfter": 26,
+  "RecoveredEquityPoints": 5,
+  "NewlyMeasurableMarginPoints": 5,
+  "NewlyObservedMarginAbove70Percent": 0,
+  "MaximumMeasuredHeldPendingMarginFraction": 0.5057451330647515688028219857,
+  "SampledDrawdownWithRecoveredMarks": 0.0673999120969924305157049904,
+  "CashEur": 314.83770975487273003959220217,
+  "EventChainHash": "31eacf805f50574cf451d5cd6ba09ee6cc2e015c229947965e449e06462f90eb",
+  "NewAdmissions": 0,
+  "AdmissionPolicyReevaluated": false,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "Changes": [
+    {
+      "At": 1793053815000,
+      "EquityEur": 299.00028413074410061755928332,
+      "UsedMarginEur": 39.855000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793054115000,
+      "EquityEur": 298.96448362016889050352911537,
+      "UsedMarginEur": 39.855000,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793376615000,
+      "EquityEur": 283.22805433210420870698968538,
+      "UsedMarginEur": 29.7300,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1793380215000,
+      "EquityEur": 282.68999633393855067801546097,
+      "UsedMarginEur": 29.7300,
+      "Held": 1,
+      "Pending": 0
+    },
+    {
+      "At": 1795127115000,
+      "EquityEur": 305.81565651101983370076832954,
+      "UsedMarginEur": 73.190000,
+      "Held": 2,
+      "Pending": 0
+    }
+  ]
+}

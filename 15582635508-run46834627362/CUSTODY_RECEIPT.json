@@ -1,0 +1,35 @@
+{
+  "artifact_id": 15582635508,
+  "name": "common-family-components-S0",
+  "digest": "sha256:b08e956b6d8758423fc43d619c6cc99d786687a7f6c72f65c4a85acd94675775",
+  "size_in_bytes": 5196083,
+  "workflow_run_id": 46834627362,
+  "workflow_path": ".github/workflows/owner-common-family-components.yml",
+  "head_sha": "63af9ce2cabf76215b6c261e5552386b54b7af48",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T07:40:46Z",
+  "downloaded_at": "2026-12-31T13:34:31Z",
+  "files": [
+    {
+      "sha256": "572aadda80bf96eaa16100a2e461284c9f513baf7b63a67d91270523faaf7e4e",
+      "path": "holding-valuation-gaps.json"
+    },
+    {
+      "sha256": "6e51c79d6eb437f5df55e27b712652c334145ce671ae7c27a63eb43d34e6114b",
+      "path": "progress.log"
+    },
+    {
+      "sha256": "1be58e172aef99a08f9848adfaf64c04efdf6bae36ab66af12fc7afffccb9b24",
+      "path": "registered-plan.json"
+    },
+    {
+      "sha256": "cd73aeef6703f8101d7b0ba39beba50fd471287743e0496bfde189ba3435564a",
+      "path": "result.json"
+    },
+    {
+      "sha256": "7e31a6f7474d4dcd719940d21d292dfa6b5b580194d9bec7558b8bf3d72ab0f8",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

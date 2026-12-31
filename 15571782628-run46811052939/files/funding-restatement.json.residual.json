@@ -1,0 +1,301 @@
+{
+  "ConditionalPriorClosedSession": true,
+  "HistoricalTariffCertified": false,
+  "Orders": 0,
+  "Rows": [
+    {
+      "Symbol": "HK50",
+      "PositionId": "UCP1/EUR_GENERAL_SELECT/HK50/RECOVERED_SQP_RUN/1795535415000",
+      "Resolved": false,
+      "ChargeEvidence": [
+        {
+          "At": 1795557600000,
+          "HasBid": true,
+          "HasConversion": true,
+          "Components": {
+            "symbol": "HK50",
+            "at": 1795557600000,
+            "RequiredAssets": [
+              "HKD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557540040,
+                    "TickWallAgeMs": 59960,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 59960,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557540040,
+                    "TickWallAgeMs": 59960,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 59960,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "HK50",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557539219,
+                    "TickWallAgeMs": 60781,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 60781,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557539219,
+                    "TickWallAgeMs": 60781,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 60781,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDHKD",
+                "CalendarValid": false,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557540049,
+                    "TickWallAgeMs": 59951,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 59951,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795557540049,
+                    "TickWallAgeMs": 59951,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 59951,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "At": 1795644000000,
+          "HasBid": true,
+          "HasConversion": false,
+          "Components": {
+            "symbol": "HK50",
+            "at": 1795644000000,
+            "RequiredAssets": [
+              "HKD"
+            ],
+            "Symbols": [
+              {
+                "Symbol": "EURUSD",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795643939379,
+                    "TickWallAgeMs": 60621,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 60621,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": true,
+                    "TickObservedAt": 1795643939379,
+                    "TickWallAgeMs": 60621,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 60621,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "HK50",
+                "CalendarValid": true,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1795643938794,
+                    "RegistryWallAgeMs": 61206,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 61206,
+                    "UsedVerifiedClosedSessions": false
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": true,
+                    "RegistryObservedAt": 1795643938794,
+                    "RegistryWallAgeMs": 61206,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": true,
+                    "MarketOpenAgeMs": 61206,
+                    "UsedVerifiedClosedSessions": false
+                  }
+                ]
+              },
+              {
+                "Symbol": "USDHKD",
+                "CalendarValid": false,
+                "VerifiedClosed": false,
+                "Sides": [
+                  {
+                    "Side": "BID",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  },
+                  {
+                    "Side": "ASK",
+                    "GridPresent": false,
+                    "GridObservedAt": null,
+                    "GridFresh": false,
+                    "TickCoveredPrefix": false,
+                    "TickObservedAt": null,
+                    "TickWallAgeMs": null,
+                    "TapeConflict": false,
+                    "RegistryCoveredPrefix": false,
+                    "RegistryObservedAt": null,
+                    "RegistryWallAgeMs": null,
+                    "RegistryFresh": false,
+                    "RegistryConflict": false,
+                    "MarketTimeSupported": false,
+                    "MarketOpenAgeMs": null,
+                    "UsedVerifiedClosedSessions": null
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "PriorClocks": []
+    }
+  ]
+}

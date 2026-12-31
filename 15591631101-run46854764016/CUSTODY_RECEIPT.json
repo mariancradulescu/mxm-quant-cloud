@@ -1,0 +1,27 @@
+{
+  "artifact_id": 15591631101,
+  "name": "estate-persistence-breadth-public",
+  "digest": "sha256:0762c64bd46c6e5c65456b3e2c74a3d9ac669ac5c97473e49a1e5e4e178e9749",
+  "size_in_bytes": 342437,
+  "workflow_run_id": 46854764016,
+  "workflow_path": ".github/workflows/owner-estate-persistence-breadth.yml",
+  "head_sha": "9ce098550f857dfc4f5543453fb9d203bc74e9e3",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T09:48:46Z",
+  "downloaded_at": "2026-12-31T13:34:35Z",
+  "files": [
+    {
+      "sha256": "71f0c401f5114210afe39503601f30c50dea26198902b1daa35812ad6c94abf6",
+      "path": "information-priority.json"
+    },
+    {
+      "sha256": "2a0451ff1473bf9506ccba534a73e305186da63d76bea5911aad5edbab4f6fd0",
+      "path": "information.json"
+    },
+    {
+      "sha256": "7406a00117d6fae36e6b982324d0b49cdf3bd997f91b542bbe1a60d500429bf9",
+      "path": "source-receipt.json"
+    }
+  ],
+  "decrypted": false
+}

@@ -1,0 +1,32 @@
+{
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "RegistrySha256": "d1748d0861e86be5b41d6cdf3f0661f3d640fd7eb84bc5a28045242bbdd5880b",
+  "Windows": 1,
+  "ConditionallyResolved": 0,
+  "Rows": [
+    {
+      "Study": "MONETARY_RESOURCE_FRONTIER_1",
+      "Stress": 1,
+      "Id": "RESOURCE_FRONTIER_DISTRIBUTION",
+      "OriginalReportSha256": "3bdfc360c6faa40693e665bf50a56e22431d75e307c7abc4e4bf9c66a8b75164",
+      "Windows": [
+        {
+          "Symbol": "HK50",
+          "PositionId": "UCP1/EUR_GENERAL_SELECT/HK50/RECOVERED_SQP_RUN/1795535415000",
+          "FundingSignedEur": null,
+          "AdditionalFundingSignedEur": null,
+          "Closed": false
+        }
+      ],
+      "Resolved": 0,
+      "ConditionalRestatedCashEur": null,
+      "FlatConditionalCashPnlEur": null,
+      "OriginalNetNotOverwritten": true
+    }
+  ],
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginalPoliciesReplayed": 0,
+  "HistoricalTariffCertified": false,
+  "IndependentConfirmationCertified": false
+}

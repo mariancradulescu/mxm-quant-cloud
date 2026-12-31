@@ -1,0 +1,99 @@
+{
+  "artifact_id": 15571782628,
+  "name": "covered-pair-rollover-restatement-public",
+  "digest": "sha256:e86555d29ecf84021a9f4f01b1d543e7e058654e4161b16a77d4f0559ca450d0",
+  "size_in_bytes": 91826,
+  "workflow_run_id": 46811052939,
+  "workflow_path": ".github/workflows/owner-covered-pair-rollover-restatement.yml",
+  "head_sha": "3e6c0aa7e1d3a9a40bcaf7a9936fe5a689b04411",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T04:36:16Z",
+  "downloaded_at": "2026-12-31T13:34:28Z",
+  "files": [
+    {
+      "sha256": "5750b75d9a53fa045b489447c4cdd9233571a98679c0634f45e6fb27c89be1b4",
+      "path": "S0-RANGE_LOCAL_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "481d5aac2d20ba735c8fe55b289b294d6da17ca9b3f4052abded9dd46d2e3ec2",
+      "path": "S0-RANGE_LOCAL_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "65cc2dc5bda74c3d4a5ff9566e2865a5482955c08bab4bc8842e2c71069b32f7",
+      "path": "S0-RANGE_ORTHOGONAL_FILTER_61-equity.json"
+    },
+    {
+      "sha256": "5cba1cac46069084e1b488990a1c7c99412558127bdd0762dc65487b2589bff3",
+      "path": "S0-RANGE_ORTHOGONAL_FILTER_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "03ba9a6ab5069b59f2e1f3bd72fa792d5aa6fb9dc14eaea5bf16a6b96e9a1b9a",
+      "path": "S0-RANGE_PEER_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "a8c9dc7070483f35dc0f91161841951bf7b8a6196180c33e3242a1cfc2f7965f",
+      "path": "S0-RANGE_PEER_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "c5ebe1dec64924473435d08ab71f7c70960c3316808bc507ee9458742b2edba6",
+      "path": "S1-RANGE_LOCAL_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "7581f95cf08a73b2783150637c44708b604d788d90b334da490759446ffc1cb5",
+      "path": "S1-RANGE_LOCAL_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "b376fe89a3f7b3569d5dfa214c43003695923808015424edcc23d51917e43d7a",
+      "path": "S1-RANGE_ORTHOGONAL_FILTER_61-equity.json"
+    },
+    {
+      "sha256": "437d0f5c3f7963f95d90968e315297f9eee3885d25a34486cc421701be2c4fb5",
+      "path": "S1-RANGE_ORTHOGONAL_FILTER_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "7856e7e6e53e49d3976fabae5b30d454b759f5455b798b0e857152d04ab27f47",
+      "path": "S1-RANGE_PEER_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "e7215cd9c8947557a5299d734da9040464ade8a7aaf7e5840ba1d3ae7fea4425",
+      "path": "S1-RANGE_PEER_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "032fd20deda77fb16c2a771fd48e6de624a91cb87663b11c5fafd47b0ac988d3",
+      "path": "S2-RANGE_LOCAL_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "536cfec1637415292af31a77dca2401ce8fe4bfc9679a0afb94fcd82f1db57ad",
+      "path": "S2-RANGE_LOCAL_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "3fd468a2d3fc09aea5a4b83a1b097527fecbe4281b6a44082c05e720c14c4ec5",
+      "path": "S2-RANGE_ORTHOGONAL_FILTER_61-equity.json"
+    },
+    {
+      "sha256": "aec02b266bfca565c2ecaec69be2412723b46dbd6823c4ec367850066761fb56",
+      "path": "S2-RANGE_ORTHOGONAL_FILTER_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "5dd47105d82a855749b812f99a4a91939edcac744ef2a305f0e1e9e7501141aa",
+      "path": "S2-RANGE_PEER_AMPLITUDE_61-equity.json"
+    },
+    {
+      "sha256": "5a2b7d72bb69af6a1d68727a6ce8739a8bffbca4d65bd681433ddf7b92e1adbb",
+      "path": "S2-RANGE_PEER_AMPLITUDE_61-equity.json.residual.json"
+    },
+    {
+      "sha256": "06f4059e6172b476b61261751e5aeaac3c921f6b2f33b566b0e11bfff893fa88",
+      "path": "funding-restatement.json"
+    },
+    {
+      "sha256": "41003884b4ae88d881a3c8fec7f3b4c79b712227d39d89ddcd4cb603f224dfd9",
+      "path": "funding-restatement.json.residual.json"
+    },
+    {
+      "sha256": "64d1f48c11515e1489bc722f8d321f491c0f24274230e6ce473b811ba29f33df",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}

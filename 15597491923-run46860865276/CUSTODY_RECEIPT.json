@@ -1,0 +1,131 @@
+{
+  "artifact_id": 15597491923,
+  "name": "common-stage-residual-public",
+  "digest": "sha256:28d904f8b68550f4142f582e1c4975def823029330326a98c08d644397dec207",
+  "size_in_bytes": 41957,
+  "workflow_run_id": 46860865276,
+  "workflow_path": ".github/workflows/owner-common-stage-residual-targets.yml",
+  "head_sha": "2ae79e7b0a96763ffe370ccaa0d754697ad33527",
+  "head_branch": "main",
+  "expires_at": "2027-03-02T10:24:38Z",
+  "downloaded_at": "2026-12-31T13:34:35Z",
+  "files": [
+    {
+      "sha256": "05a7b56bc7032a49864b051397ff6410ff6abca6f3dbfe0058c456609fd49236",
+      "path": "S0-0-PAV1_RANGE-equity.json"
+    },
+    {
+      "sha256": "f3480740417d860f6ed72ba083c3a890661f1c957968cf09d84afc49561f15e5",
+      "path": "S0-0-PAV1_RANGE_V33-equity.json"
+    },
+    {
+      "sha256": "de63449ef817e4e374d91caeb0265e52c4fb511d54dbb4ff5dae78b22161adcb",
+      "path": "S0-0-PAV1_RANGE_V33_PRIORITY-equity.json"
+    },
+    {
+      "sha256": "cba653eb412615f3f3fa707e924ed8c79679accae23834a3de9dcfb2401733fe",
+      "path": "S0-0-PAV1_V33-equity.json"
+    },
+    {
+      "sha256": "1e8880423e3e37ccfc1d31431790519762d30f6e8a889229038dd082e383374b",
+      "path": "S0-1-PAV1_NORM_MANAGEMENT_H1_25-equity.json"
+    },
+    {
+      "sha256": "789a4241f7816ea86c73955d2c6622273665232e6654337900a72e0933188ad3",
+      "path": "S0-1-PAV1_NORM_MANAGEMENT_H1_61-equity.json"
+    },
+    {
+      "sha256": "610f578cc5f34f100b7a1bd25e6405bfcf8bc704d6a17869bde4d09de36c4abe",
+      "path": "S0-1-PAV1_NORM_MANAGEMENT_M15_25-equity.json"
+    },
+    {
+      "sha256": "d03c7b67014203937e9fcf3386a2f4b8501eef197e97d5241eba9cff77203cfd",
+      "path": "S0-1-PAV1_NORM_MANAGEMENT_M15_61-equity.json"
+    },
+    {
+      "sha256": "6ac0e5b0f2fed4b01d77c46ee7ec1b5ea40bf03791aac0a98deed1f3cae69d6d",
+      "path": "S0-1-V33_BARRIER_H2_HISTORY_144-equity.json"
+    },
+    {
+      "sha256": "32e18b357569341012f5cf22b9a1aedda90cdfe48bc20de4eb77e2f41824f8b1",
+      "path": "S1-0-PAV1_RANGE-equity.json"
+    },
+    {
+      "sha256": "13601e6913e92ee3df0169e70494ab77377311119506b1fdac47d09d49e8ec0f",
+      "path": "S1-0-PAV1_RANGE_V33-equity.json"
+    },
+    {
+      "sha256": "3ccea108488ec6ea21ad9f19852ac46d03f3f7d0bc3b70df2c9423f09ab8b7b5",
+      "path": "S1-0-PAV1_RANGE_V33_PRIORITY-equity.json"
+    },
+    {
+      "sha256": "cc462c3049d3ec16ace2091d75cae96e56a70a4f2368ed28346ed26a5889fb48",
+      "path": "S1-0-PAV1_V33-equity.json"
+    },
+    {
+      "sha256": "cc494a379063c4b00861da83d11d06c4332d2ac8e93fbb87283a7de649600562",
+      "path": "S1-1-PAV1_NORM_MANAGEMENT_H1_25-equity.json"
+    },
+    {
+      "sha256": "5ffa812a35a459a70674192fa71e2510fe3278e733223e05238aa9b008df8414",
+      "path": "S1-1-PAV1_NORM_MANAGEMENT_H1_61-equity.json"
+    },
+    {
+      "sha256": "ec0735ad41df763d9e6a19e799bfd231f9a5a926727936e0977023f8bbb1e950",
+      "path": "S1-1-PAV1_NORM_MANAGEMENT_M15_25-equity.json"
+    },
+    {
+      "sha256": "f87aa81044a6052d4c914aa38d42b04706a977ec9bd98b56bfc8056a9a6fdc51",
+      "path": "S1-1-PAV1_NORM_MANAGEMENT_M15_61-equity.json"
+    },
+    {
+      "sha256": "82a75fb6c0723be26bcbcd782181ba02e73a4c7afc71fca192d93ff1b8028fde",
+      "path": "S1-1-V33_BARRIER_H2_HISTORY_144-equity.json"
+    },
+    {
+      "sha256": "67b72cfc7b5c5723428ea8512cd78689edf4ddab0c2fb3c87a5b4dcf94f9ea4d",
+      "path": "S2-0-PAV1_RANGE-equity.json"
+    },
+    {
+      "sha256": "c8913a5852eeb54dfa5783ce4b838ba21391f9752296eece9286403b396dee57",
+      "path": "S2-0-PAV1_RANGE_V33-equity.json"
+    },
+    {
+      "sha256": "72d19d44dc9b2596470bb65b8864e7447df67b742b0b469e69254bb8fcd3e4d6",
+      "path": "S2-0-PAV1_RANGE_V33_PRIORITY-equity.json"
+    },
+    {
+      "sha256": "dcfe6b791dbeb5144af822f985eb021176a2068a85c423ff5ce7f45f3d8edb87",
+      "path": "S2-0-PAV1_V33-equity.json"
+    },
+    {
+      "sha256": "09b7fe295df68976269df2860e4a216c94910014701d4eb07a3046415abddef4",
+      "path": "S2-1-PAV1_NORM_MANAGEMENT_H1_25-equity.json"
+    },
+    {
+      "sha256": "96fab27bf5389c0edac49c8493c304ca08dd816df70cdd424b106879b6ca6dd5",
+      "path": "S2-1-PAV1_NORM_MANAGEMENT_H1_61-equity.json"
+    },
+    {
+      "sha256": "83bdee3c6e9a9626e1554bc8edcd345836dc89ad57d87e0ed918cdf8691f81dc",
+      "path": "S2-1-PAV1_NORM_MANAGEMENT_M15_25-equity.json"
+    },
+    {
+      "sha256": "afdb600ef66aa3f6fdde62265c423cc21196cc09f9bb1720453f908c5a420c09",
+      "path": "S2-1-PAV1_NORM_MANAGEMENT_M15_61-equity.json"
+    },
+    {
+      "sha256": "f217a19b879778328a95ce463ac0886a24cce5276c7cb16089357b24ac62b217",
+      "path": "S2-1-V33_BARRIER_H2_HISTORY_144-equity.json"
+    },
+    {
+      "sha256": "8815ace3874585dbb2dbb38d9a34257485ce0a590b434a38c25757f27bdb144a",
+      "path": "raw-readback-receipt.json"
+    },
+    {
+      "sha256": "6eeecc8c09eb29c95d4b975b6e2ec3da735ad0d21611aeae5b8485475868ec9b",
+      "path": "summary.json"
+    }
+  ],
+  "decrypted": false
+}
