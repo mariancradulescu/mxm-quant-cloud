@@ -97,9 +97,11 @@ internal static class Wave1aCrossAuthorityChecks
         {
             var held = Exp("H1", CleanSlateExposureKind.Held, 1000m, 1.1000m, 1.0950m, 0.05m, 0m, "FX_EUR_CROSS");
             var pend = Exp("P1", CleanSlateExposureKind.Pending, 1000m, 1.1000m, 1.0960m, 0.05m, 0.03m, "FX_EUR_CROSS");
-            var al = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "W1A_T2"));
+            // Val 1C: at E = P = 300 (room 84) this book leaves 300 - 48.01 - 216 = 35.99 < R + one min lot, so the candidate is now
+            // refused by the re-entry reserve; the WCL-accounting witness runs at E = P = 400 (room 112), where it is admitted.
+            var al = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(400m, "W1A_T2"));
             var c = Cand(1000m, 100_000m);
-            var d = al.Evaluate(300m, 0m, new[] { held, pend }, c);
+            var d = al.Evaluate(400m, 0m, new[] { held, pend }, c);
             var heldOracle = OracleWcl(1000m, 0.0050m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.05m, 0m) + OracleWcl(1000m, 0.0040m, 0.0001m, 1.1000m, 0.90m, 0.020m, 0.05m, 0.03m); // 24.44 + 23.57 (T3 literal)
             C(d.Admitted && d.HeldPendingWorstCaseEur == heldOracle && heldOracle == 48.01m,
                 $"WAVE1A-T2-05: allocator Held+Pending WCL == sum of Core EffectiveWorstCaseLossEur over the same book (APM / ranker budget source) (alloc={d.HeldPendingWorstCaseEur}, oracle={heldOracle}, reason={d.Reason})");

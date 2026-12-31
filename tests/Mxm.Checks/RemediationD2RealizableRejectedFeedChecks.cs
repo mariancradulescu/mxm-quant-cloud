@@ -158,7 +158,7 @@ public static class RemediationD2RealizableRejectedFeedChecks
         {
             ("FEASIBLE", 0.01m, 0.0333m, MinimumLotFeasibility.Feasible),
             ("MARGIN", 0.01m, 0.20m, "REJECT_MARGIN_CAP"),
-            ("FACTOR", 0.02m, 0.0333m, "REJECT_FACTOR_CAP"),
+            ("FACTOR_RETIRED", 0.02m, 0.0333m, MinimumLotFeasibility.Feasible), // Val 1C: 0.40 factor cap retired; this min lot (was REJECT_FACTOR_CAP) is feasible
             ("WCL", 0.08m, 0.0333m, "REJECT_GRANULARITY_WCL"),
         };
         foreach (var cs in cases)

@@ -188,7 +188,9 @@ public static class W6ActiveDynamicUniverseChecks
     {
         // Heavy XAUUSD contract: MinVol=1, Mid=2000, EurPerUnitPerPrice=0.90 -> Notional=1800 EUR,
         // Stop=50 (2.5%) -> MinLotWcl ≈ 45.5 EUR, Margin=90 EUR.
-        // At 300 EUR equity (6% cap = 18 EUR): REJECTED fail-closed by DynamicUniverseEligibilityEngine!
+        // Val 1C: the 6% per-position cap is retired; at 300 EUR the min-lot WCL (~45.5) fits the hard room (84) so the universe gate
+        // admits it, and the single Core allocator refuses it fail-closed: frontier volume < 1 min lot (REJECT_GRANULARITY_FRONTIER).
+        // (pre-Val 1C) At 300 EUR equity (6% cap = 18 EUR): REJECTED fail-closed by DynamicUniverseEligibilityEngine.
         // At 2,000 EUR equity (6% cap = 120 EUR): ADMITTED in BOTH Cloud and Replay!
         var t0 = new DateTimeOffset(2025, 2, 3, 10, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
 
@@ -201,7 +203,7 @@ public static class W6ActiveDynamicUniverseChecks
         var resC300 = cloud300.EvaluateClosedBarTimestamp(t0, new[] { heavyCloudBar }, ledger300,
             candidateOverride: (b, _) => MakeCandidateFromCloud(b, stopDist: 50m, expGrossPerUnit: 12m));
         check(resC300.Decisions.Count == 1 && !resC300.Decisions[0].Admitted &&
-              resC300.Decisions[0].Reason == "UNIVERSE_INELIGIBLE:REJECT_UNFEASIBLE_MIN_LOT_RISK" &&
+              resC300.Decisions[0].Reason == "REJECT_GRANULARITY_FRONTIER" &&
               resC300.AdvisoryOrderIntents.Count == 0,
             $"W6-W1: Cloud rejects heavy XAUUSD fail-closed at 300 EUR (reason={resC300.Decisions.FirstOrDefault()?.Reason})");
 
@@ -227,13 +229,13 @@ public static class W6ActiveDynamicUniverseChecks
             candidateOverride: (b, _) => MakeCandidateFromReplay(b, stopDist: 50m, expGrossPerUnit: 12m));
 
         check(resR300.Decisions.Count == 1 && !resR300.Decisions[0].Admitted &&
-              resR300.Decisions[0].Reason == "UNIVERSE_INELIGIBLE:REJECT_UNFEASIBLE_MIN_LOT_RISK" &&
+              resR300.Decisions[0].Reason == "REJECT_GRANULARITY_FRONTIER" &&
               resR300.OpenPositionsAtEnd == 0,
             $"W6-W1: Replay rejects heavy XAUUSD fail-closed at 300 EUR (reason={resR300.Decisions.FirstOrDefault()?.Reason})");
         check(resR2000.Decisions.Count == 1 && resR2000.Decisions[0].Admitted && resR2000.OpenPositionsAtEnd == 1,
             $"W6-W1: Replay admits heavy XAUUSD at 2,000 EUR dynamic capital (reason={resR2000.Decisions.FirstOrDefault()?.Reason})");
-        check(resR300.DynamicUniverseTelemetry is { Enabled: true, CumulativeRejectedCount: 1 } &&
-              resR300.DynamicUniverseTelemetry.RejectionReasonCounts.GetValueOrDefault("REJECT_UNFEASIBLE_MIN_LOT_RISK") == 1 &&
+        check(resR300.DynamicUniverseTelemetry is { Enabled: true, CumulativeRejectedCount: 0, CumulativeEligibleCount: 1, LastEquityEur: 300m } &&
+              resR300.DynamicUniverseTelemetry.RejectionReasonCounts.GetValueOrDefault("REJECT_UNFEASIBLE_MIN_LOT_RISK") == 0 &&
               resR2000.DynamicUniverseTelemetry is { Enabled: true, CumulativeEligibleCount: 1, LastEquityEur: 2_000m },
             "W6-W1: Replay DynamicUniverseTelemetry records exact dynamic equity and rejection reason counts");
     }
@@ -473,8 +475,12 @@ public static class W6ActiveDynamicUniverseChecks
             var repD = replayRes.Decisions.First(d => d.Symbol == sym);
             var cldD = cloudRes.Decisions.First(d => d.Symbol == sym);
 
-            check(coreA.Eligible == repD.Admitted && repD.Admitted == cldD.Admitted,
-                $"W6-W5: Core == Replay == Cloud eligibility parity for {sym} (core={coreA.Eligible}, replay={repD.Admitted}, cloud={cldD.Admitted})");
+            // Val 1C: universe eligibility (Core DUEE) and the final allocator admission are distinct layers: XAUUSD is now eligible
+            // (per-position cap retired) and refused by the single Core allocator, identically in Replay and Cloud.
+            var prefix = CleanSlateDynamicUniverseGate.RejectionReasonPrefix;
+            check(repD.Admitted == cldD.Admitted && repD.Reason == cldD.Reason &&
+                  (coreA.Eligible ? !repD.Reason.StartsWith(prefix, StringComparison.Ordinal) : !repD.Admitted),
+                $"W6-W5: Core == Replay == Cloud eligibility parity for {sym} (core={coreA.Eligible}, replay={repD.Admitted}:{repD.Reason}, cloud={cldD.Admitted}:{cldD.Reason})");
             if (!coreA.Eligible)
             {
                 var expectedReason = CleanSlateDynamicUniverseGate.RejectionReasonPrefix + coreA.RejectionReason;
@@ -485,8 +491,8 @@ public static class W6ActiveDynamicUniverseChecks
 
         var rDu = replayRes.DynamicUniverseTelemetry!;
         var cDu = cloudRes.DynamicUniverseTelemetry!;
-        check(rDu.CumulativeEligibleCount == 1 && cDu.CumulativeEligibleCount == 1 &&
-              rDu.CumulativeRejectedCount == 2 && cDu.CumulativeRejectedCount == 2 &&
+        check(rDu.CumulativeEligibleCount == 2 && cDu.CumulativeEligibleCount == 2 &&
+              rDu.CumulativeRejectedCount == 1 && cDu.CumulativeRejectedCount == 1 &&
               rDu.RejectionReasonCounts.SequenceEqual(cDu.RejectionReasonCounts),
             "W6-W5: Replay == Cloud DynamicUniverseTelemetry summary counts and rejection reason maps match bit-for-bit");
     }

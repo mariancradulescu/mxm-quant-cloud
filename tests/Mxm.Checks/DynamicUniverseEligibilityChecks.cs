@@ -161,14 +161,16 @@ internal static class DynamicUniverseEligibilityChecks
         var sel300 = res300.SelectedSymbols.Select(s => s.Symbol).ToHashSet(StringComparer.Ordinal);
         check(sel300.Contains("EURUSD") && sel300.Contains("USDCHF") && sel300.Contains("AUDUSD") && sel300.Contains("EURGBP"),
             "W4B-1b: 300 EUR dynamically admits feasible FX majors/minors beyond annual_2024_2025 (USDCHF, AUDUSD, EURGBP)");
-        check(!sel300.Contains("US500") && !sel300.Contains("XAUUSD") && !sel300.Contains("SpotCrude"),
-            "W4B-1c: 300 EUR rejects high-notional/high-WCL min-lot CFDs (US500, XAUUSD, SpotCrude)");
+        // Val 1C (R3 v3 §6B): the fixed per-position WCL fraction (0.035/0.06 of capital) is retired; the eligibility bound is the
+        // hard room E - 0.72 x peak (300 -> 84 EUR). US500/XAUUSD stay out on MARGIN; SpotCrude (min-lot WCL 13.36 <= 84) is eligible.
+        check(!sel300.Contains("US500") && !sel300.Contains("XAUUSD") && sel300.Contains("SpotCrude"),
+            "W4B-1c (Val 1C): 300 EUR rejects high-notional min-lot CFDs on margin (US500, XAUUSD); SpotCrude eligible under the hard room (fixed 3.5%/6% per-position cap retired)");
         var us500_300 = res300.AllAssessments.Single(a => a.Symbol == "US500");
         check(us500_300.RejectionReason == "REJECT_UNFEASIBLE_MIN_LOT_MARGIN",
             $"W4B-1d: US500 at 300 EUR rejected by margin cap (got {us500_300.RejectionReason})");
         var crude_300 = res300.AllAssessments.Single(a => a.Symbol == "SpotCrude");
-        check(crude_300.RejectionReason == "REJECT_UNFEASIBLE_MIN_LOT_RISK",
-            $"W4B-1e: SpotCrude at 300 EUR rejected by min-lot WCL risk cap (got {crude_300.RejectionReason})");
+        check(crude_300.Eligible && crude_300.RejectionReason is null && crude_300.MinLotWclEur > 0m && crude_300.MinLotWclEur <= 300m - 0.72m * 300m,
+            $"W4B-1e (Val 1C): SpotCrude at 300 EUR eligible, min-lot WCL {crude_300.MinLotWclEur:0.####} <= hard room 84 (got {crude_300.RejectionReason ?? "<eligible>"})");
         var btc_300 = res300.AllAssessments.Single(a => a.Symbol == "BTCUSD");
         check(btc_300.RejectionReason == "REJECT_UNSUPPORTED_SWAP_SCHEDULE",
             $"W4B-1f: BTCUSD rejected by non-canonical swap schedule without symbol hardcoding (got {btc_300.RejectionReason})");
@@ -179,8 +181,9 @@ internal static class DynamicUniverseEligibilityChecks
         var sel150 = res150.SelectedSymbols.Select(s => s.Symbol).ToHashSet(StringComparer.Ordinal);
         check(sel150.Contains("AUDUSD"),
             "W4B-1g: 150 EUR still admits ultra-low-notional AUDUSD");
-        check(!sel150.Contains("EURUSD"),
-            "W4B-1h: 150 EUR rejects EURUSD when min-lot WCL exceeds 3.5% risk budget");
+        var eur150 = res150.AllAssessments.Single(a => a.Symbol == "EURUSD");
+        check(sel150.Contains("EURUSD") && eur150.MinLotWclEur <= 150m - 0.72m * 150m,
+            $"W4B-1h (Val 1C): 150 EUR admits EURUSD - min-lot WCL {eur150.MinLotWclEur:0.####} <= hard room 42 (the retired 3.5% per-position budget no longer locks it out)");
 
         // 3) Larger 2000 EUR account (dynamic expansion across asset classes!):
         var res2000 = DynamicUniverseEligibilityEngine.Evaluate(

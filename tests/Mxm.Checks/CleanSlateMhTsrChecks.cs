@@ -214,7 +214,7 @@ internal static class CleanSlateMhTsrChecks
         var wclEnergy = NativeContinuousRiskAllocator.WorstCaseLoss(energy);
         var factorBook = new[] { energy };
         var fac = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m));
-        var otherFactor = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m, factor: "CRUDE_ALT"));
+        var otherFactor = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m, factor: "ENERGY_B"));
         check(wclEnergy > 0.40m * 84m - 4.3m && wclEnergy <= 0.40m * 84m && fac.Admitted && otherFactor.Admitted &&
               fac.VolumeUnits == otherFactor.VolumeUnits && fac.ReentryReserveEur > 0m && !fac.ReentryException &&
               300m - fac.HeldPendingWorstCaseEur - fac.WorstCaseNewEur >= fac.FloorEur + fac.ReentryReserveEur,

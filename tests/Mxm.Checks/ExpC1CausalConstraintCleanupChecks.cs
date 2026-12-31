@@ -432,11 +432,13 @@ internal static class ExpC1CausalConstraintCleanupChecks
             new Dictionary<string, ExpC1InstrumentInputs>(StringComparer.Ordinal) { ["EURUSD"] = inp }, e150, 0m);
         CausalRlsSignalCandidate Cand(double stop) => new("EURUSD", "TREND", "H4", 4, 1, 20d, 2d, 15d, 2d, stop, 0.004d, 1d, 50d, 50d, Array.Empty<double>());
         var okReal = ExpC1CausalConstraintCleanup.EvaluateCandidate(snap, Cand(0.004d), out var wclReal, out var rsReal);
-        var ok25 = ExpC1CausalConstraintCleanup.EvaluateCandidate(snap, Cand(0.025d), out var wcl25, out var rs25);
+        // Val 1C: the single cap is the hard room E - 0.72 x peak (150 -> 42, no 0.40 factor); 2.5% (WCL 26.34) now fits, so the
+        // over-cap witness uses a 6% stop (WCL > 42).
+        var ok25 = ExpC1CausalConstraintCleanup.EvaluateCandidate(snap, Cand(0.06d), out var wcl25, out var rs25);
         var cap150 = ExpC1CausalConstraintCleanup.UnifiedPositionWclCapEur(e150, e150);
         check(okReal && rsReal is null && wclReal == ExpC1CausalConstraintCleanup.CandidateMinLotWclEur(inp, 0.004d, MondayMs, 4) && wclReal <= cap150 &&
               !ok25 && rs25 == ExpC1CausalConstraintCleanup.RejectCandidateWclOverUnifiedCap && wcl25 > cap150,
-            $"EXPC1-S5: EvaluateCandidate uses the candidate's real stop: 0.40% -> WCL {decimal.Round(wclReal, 2)} <= cap {cap150} ADMIT; 2.5% -> {decimal.Round(wcl25, 2)} [{rs25 ?? "<none>"}]");
+            $"EXPC1-S5: EvaluateCandidate uses the candidate's real stop: 0.40% -> WCL {decimal.Round(wclReal, 2)} <= cap {cap150} ADMIT; 6% -> {decimal.Round(wcl25, 2)} [{rs25 ?? "<none>"}]");
         var okBad = ExpC1CausalConstraintCleanup.EvaluateCandidate(snap, Cand(1e300), out _, out var rsBad);
         var okMissing = ExpC1CausalConstraintCleanup.EvaluateCandidate(snap with { ExpC1Inputs = null }, Cand(0.004d), out _, out var rsMissing);
         check(!okBad && rsBad == ExpC1CausalConstraintCleanup.RejectInvalidCandidateStop && !okMissing && rsMissing == ExpC1CausalConstraintCleanup.RejectMissingInputs,
@@ -470,10 +472,10 @@ internal static class ExpC1CausalConstraintCleanupChecks
                   wcl <= 33.6m && econ[u.Symbol].MinLotWorstCaseLossEur > 0.045m * Equity && wclCross > wcl,
                 $"EXPC1-U1-{u.Symbol}: 300 EUR unlock: OFF {offReason} (min-lot WCL {decimal.Round(econ[u.Symbol].MinLotWorstCaseLossEur, 2)} EUR > 13.50); " +
                 $"ON executable, real stop 0.40% + causal Q99 0.15% => WCL {decimal.Round(wcl, 2)} EUR <= single cap 33.60 (crossing a close: {decimal.Round(wclCross, 2)} EUR, admitted={okCross})");
-            var wide = cand with { StopDistanceFraction = 0.025d };
+            var wide = cand with { StopDistanceFraction = 0.08d }; // Val 1C: cap = hard room 84 at 300 EUR; 2.5% (41-52 EUR) now fits
             var okWide = ExpC1CausalConstraintCleanup.EvaluateCandidate(snapCross, wide, out var wclWide, out var whyWide);
-            check(!okWide && whyWide == ExpC1CausalConstraintCleanup.RejectCandidateWclOverUnifiedCap && wclWide > 33.6m,
-                $"EXPC1-U2-{u.Symbol}: the single cap is still enforced (2.5% stop + 2.0% floor => {decimal.Round(wclWide, 2)} EUR rejected)");
+            check(!okWide && whyWide == ExpC1CausalConstraintCleanup.RejectCandidateWclOverUnifiedCap && wclWide > 84m,
+                $"EXPC1-U2-{u.Symbol}: the single cap (Val 1C: hard room E - 0.72P = 84) is still enforced (8% stop + 2.0% floor => {decimal.Round(wclWide, 2)} EUR rejected)");
         }
         var missing = ExpC1CausalConstraintCleanup.ComputePartition(snap with { ExpC1Inputs = null }, Fx4.Select(x => x.Symbol));
         check(missing.ExecutableUniverse.Count == 0 && missing.Exclusions.All(x => x.Reason == ExpC1CausalConstraintCleanup.RejectMissingInputs),

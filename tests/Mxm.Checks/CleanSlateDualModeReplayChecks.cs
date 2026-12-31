@@ -286,6 +286,12 @@ public static class CleanSlateDualModeReplayChecks
             reconstructedCurrentEquityEur: part1Res.FinalEquityEur,
             candidateOverride: FlatAtBar19CandidateSelector);
         restarted.WarmupMhTsrFromBarHistory(part1Bars);
+        // Val 1C: deals + current equity alone do not carry the INTRABAR equity peak reached while a position was open in bars 0..19
+        // (full run: P = 408.86 at E = 406.97; deals-only restart: P = 406.97). Under the retired 0.40 factor cap both runs happened to
+        // floor-step to the same volume; with the room-based re-entry reserve the lower peak sizes 4000 vs 3000. The cBot supplies that
+        // intrabar peak from bar history (IA-CP-I2 / IA1285 delivery); the restart here is fed the same evidence, then the current equity.
+        restarted.PeakEngine.ObserveEquity(part1Res.FinalPeakSnapshot.EffectivePeakEquityEur);
+        restarted.PeakEngine.ObserveEquity(part1Res.FinalEquityEur);
         for (var i = 20; i < bars.Count; i++)
         {
             var b = bars[i];
@@ -797,13 +803,15 @@ public static class CleanSlateDualModeReplayChecks
                 candidateOverride: PhantomCandidate);
             pwSession.StepTimestamp(1_000, new[]
             {
-                MakeR3Bar(1_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m),
-                MakeR3Bar(1_000, "SYM_B", "F2", 100.00m, 100.00m, 100.50m, 99.50m),
+                // Val 1C: factors INDEX_F1/INDEX_F2 (index 2.5% gap floor, was the unknown 3%) so that two 5-unit positions still fit
+                // above F + R (3 x 27.85 <= 84); the -12.60 EUR loss per position and the FloorGuard path are unchanged.
+                MakeR3Bar(1_000, "SYM_A", "INDEX_F1", 100.00m, 100.00m, 100.50m, 99.50m),
+                MakeR3Bar(1_000, "SYM_B", "INDEX_F2", 100.00m, 100.00m, 100.50m, 99.50m),
             });
             pwSession.StepTimestamp(2_000, new[]
             {
-                MakeR3Bar(2_000, "SYM_A", "F1", 97.50m, 97.50m, 99.00m, 97.20m),
-                MakeR3Bar(2_000, "SYM_B", "F2", 97.50m, 97.50m, 99.00m, 97.20m),
+                MakeR3Bar(2_000, "SYM_A", "INDEX_F1", 97.50m, 97.50m, 99.00m, 97.20m),
+                MakeR3Bar(2_000, "SYM_B", "INDEX_F2", 97.50m, 97.50m, 99.00m, 97.20m),
             }, new[] { pwWithdrawal });
 
             var pwRes = pwSession.BuildResult();
@@ -855,10 +863,13 @@ public static class CleanSlateDualModeReplayChecks
                 new[] { pwWithdrawal }, pwDealsBadBal, 24.80m, "MAI29_PHANTOM_BADBAL")),
                 "MC23 R3-B1: Reconstruct fails closed on BalanceAfterEur mismatch on individual deal inside simultaneous batch");
 
-            // MAI-29 R3-B1 Witness 2: C5D_PartialFG_HighMinComm (minComm = 4.00 EUR x 2, flat price, -250 EUR withdrawal).
-            // Wave 1A m3 re-baseline: the synthetic legacy config now applies the single Core per-side minimum (4.00 at entry AND
-            // 4.00 at exit per position) instead of one 4.00 round-trip minimum: 2 positions x 8.00 = 16.00 EUR (was 8.00).
-            // Entry sides (2 x 4.00) are realized at entry: realized balance 292.00 -> 42.00 after -250; pre-CF equity 292 - 8 = 284.
+            // MAI-29 R3-B1 Witness 2: C5D_PartialFG_HighMinComm (minComm = 4.00 EUR per side, flat price, -250 EUR withdrawal).
+            // Val 1C (R3 v3 §6B): the pre-Val 1C state (two 5-unit min lots, stop 3.00, unknown 3% gap floor, 4.00 + 4.00 min commission,
+            // partially FloorGuard-closed by 16 EUR of costs) is UNREACHABLE through admission: a FloorGuard trip on flat prices needs
+            // sum WCL > E_after_costs - F = 68, while admitting the second lot needs WCL_1 + WCL_2 <= 84 - R with R = WCL_min (= WCL_2).
+            // The second min lot is now refused by the re-entry reserve (min-commission post-check). The witness keeps its subject -
+            // Online == Reconstruct bit-exact with per-side minimum commission and a same-timestamp withdrawal - on the reachable
+            // one-position book; the withdrawal carries the broker balance/equity observed after the flat bar.
             CleanSlateCandidate? C5dCandidate(CleanSlateReplayBar b, MhTsrSignal? _) =>
                 b.TimestampUtcMs == 1_000
                     ? new CleanSlateCandidate(
@@ -872,9 +883,6 @@ public static class CleanSlateDualModeReplayChecks
                         ScoreLowerBound: 2.0d, ObservedMarketPrice: 100.00m)
                     : null;
 
-            var c5dWd = new BrokerCashFlowTransaction(
-                TransactionId: 9102, TimestampUtcMs: 2_000, Kind: BrokerCashFlowKind.Withdrawal,
-                AmountEur: 250m, BalanceAfterEur: 42.00m, PreCashFlowEquityEur: 284.00m);
             var c5dSession = new CleanSlateCoreSession(
                 CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5D_MINCOMM"),
                 candidateOverride: C5dCandidate);
@@ -883,10 +891,25 @@ public static class CleanSlateDualModeReplayChecks
                 MakeR3Bar(1_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
                 MakeR3Bar(1_000, "SYM_B", "F2", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
             });
+            var c5dDec = c5dSession.BuildResult().Decisions;
+            check(c5dDec.Count == 2 && c5dDec[0].Admitted && !c5dDec[1].Admitted &&
+                  (c5dDec[1].Reason == NativeContinuousRiskAllocator.RejectReentryReserve ||
+                   c5dDec[1].Reason == DualModeContinuousRiskAllocator.RejectMinCommissionBreachesReentryReserve),
+                $"MC23 R3-B1 (C5D, Val 1C): the second 5-unit min lot with 2 x 4.00 min commission is refused by the re-entry reserve ({string.Join(",", c5dDec.Select(d => d.Symbol + ":" + d.Reason))})");
             c5dSession.StepTimestamp(2_000, new[]
             {
                 MakeR3Bar(2_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
                 MakeR3Bar(2_000, "SYM_B", "F2", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
+            });
+            var c5dBal = c5dSession.PeakEngine.RealizedBalanceEur;
+            var c5dEq = c5dSession.PeakEngine.CurrentEquityEur;
+            var c5dWd = new BrokerCashFlowTransaction(
+                TransactionId: 9102, TimestampUtcMs: 3_000, Kind: BrokerCashFlowKind.Withdrawal,
+                AmountEur: 250m, BalanceAfterEur: c5dBal - 250m, PreCashFlowEquityEur: c5dEq);
+            c5dSession.StepTimestamp(3_000, new[]
+            {
+                MakeR3Bar(3_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
+                MakeR3Bar(3_000, "SYM_B", "F2", 100.00m, 100.00m, 100.50m, 99.50m, minCommEur: 4.00m),
             }, new[] { c5dWd });
 
             var c5dRes = c5dSession.BuildResult();
@@ -894,13 +917,13 @@ public static class CleanSlateDualModeReplayChecks
             var c5dRe = CashFlowAdjustedPeakEngine.Reconstruct(
                 OperationalCapitalMode.LiveOperational, 300m,
                 new[] { c5dWd }, c5dRes.BrokerRealizedDeals, c5dRes.FinalEquityEur, "MAI29_C5D_RECON").Snapshot();
-            check(c5dRes.ClosedCycles.Count == 2 && c5dRes.OpenPositionsAtEnd == 0 &&
+            check(c5dRes.ClosedCycles.Count == 1 && c5dRes.OpenPositionsAtEnd == 0 &&
                   c5dOn.PeakNavPerUnit == 1.0m && c5dRe.PeakNavPerUnit == 1.0m &&
                   c5dOn.DrawdownFraction == c5dRe.DrawdownFraction &&
                   c5dOn.FloorEur == c5dRe.FloorEur &&
                   c5dOn.Units == c5dRe.Units &&
-                  Math.Abs(c5dRe.DrawdownFraction - (16m / 300m)) < 0.0000001m,
-                $"MC23 R3-B1 (C5D_PartialFG_HighMinComm): Online == Reconstruct bit-exact (PeakNav == 1.0, DD == 5.3333% = 16/300 per-side minimum, zero inflation; dd={c5dRe.DrawdownFraction})");
+                  Math.Abs(c5dRe.DrawdownFraction - (8m / 300m)) < 0.0000001m,
+                $"MC23 R3-B1 (C5D_FG_HighMinComm, Val 1C one-position book): Online == Reconstruct bit-exact (PeakNav == 1.0, DD == 2.6667% = 8/300 per-side minimum, zero inflation; dd={c5dRe.DrawdownFraction}, cycles={c5dRes.ClosedCycles.Count})");
 
             // MAI-29 R3-B1 Witness 3: C5B_MultiSymbol_MissingBar_Step4c (minComm = 0, linear comm 0.12 EUR x 2,
             // SYM_B missing bar at T=2000, -270 EUR withdrawal, Step 4c closes both using _lastBarBySymbol for SYM_B).
@@ -925,13 +948,13 @@ public static class CleanSlateDualModeReplayChecks
                 candidateOverride: C5bCandidate);
             c5bSession.StepTimestamp(1_000, new[]
             {
-                MakeR3Bar(1_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
-                MakeR3Bar(1_000, "SYM_B", "F2", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
+                MakeR3Bar(1_000, "SYM_A", "INDEX_F1", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
+                MakeR3Bar(1_000, "SYM_B", "INDEX_F2", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
             });
             // Only SYM_A has a bar at T=2000; SYM_B is missing at T=2000.
             c5bSession.StepTimestamp(2_000, new[]
             {
-                MakeR3Bar(2_000, "SYM_A", "F1", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
+                MakeR3Bar(2_000, "SYM_A", "INDEX_F1", 100.00m, 100.00m, 100.50m, 99.50m, entryCostPerUnit: 0.012m, closeCostPerUnit: 0.012m),
             }, new[] { c5bWd });
 
             var c5bRes = c5bSession.BuildResult();

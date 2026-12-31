@@ -171,10 +171,13 @@ public static class W5CoreCloudParityChecks
         var dGbp = res.Decisions.FirstOrDefault(d => d.Symbol == "GBPUSD");
         var dXau = res.Decisions.FirstOrDefault(d => d.Symbol == "XAUUSD");
         check(dEur is { Admitted: true }, $"W5-SEM-M2: EURUSD admitted on FX_USD (reason={dEur?.Reason})");
-        check(dGbp is { Admitted: false, Reason: "REJECT_FACTOR_CAP" },
-            $"W5-SEM-M2: GBPUSD rejected by shared FX_USD FactorRiskCap (reason={dGbp?.Reason})");
-        check(dXau is { Admitted: true },
-            $"W5-SEM-M2: uncorrelated XAUUSD (METALS) still admitted (reason={dXau?.Reason})");
+        // Val 1C (R3 v3 §6B): the fixed FX_USD factor cap (0.40 x room) is retired. Risk is the common-scenario sum (co-monotone,
+        // no diversification credit) under E - sum WCL - WCL_new >= F + R: GBPUSD fits after EURUSD; the heavy XAUUSD min lot no
+        // longer fits above the re-entry reserve once the book is non-empty (it is not "uncorrelated" credit any more).
+        check(dGbp is { Admitted: true },
+            $"W5-SEM-M2 (Val 1C): GBPUSD admitted after EURUSD - factor cap retired, common-scenario sum within F + R (reason={dGbp?.Reason})");
+        check(dXau is { Admitted: false, Reason: NativeContinuousRiskAllocator.RejectReentryReserve },
+            $"W5-SEM-M2 (Val 1C): XAUUSD refused by the re-entry reserve on a non-empty book, no diversification credit (reason={dXau?.Reason})");
     }
 
     private static void TestSemM2CloudCausalSwapAndTripleWedParity(Action<bool, string> check)
@@ -267,10 +270,12 @@ public static class W5CoreCloudParityChecks
 
         var withoutMinComm = RunPair(0m);
         var withMinComm = RunPair(12m);
-        var xauNoMin = withoutMinComm.Decisions.FirstOrDefault(d => d.Symbol == "XAUUSD");
-        var xauWithMin = withMinComm.Decisions.FirstOrDefault(d => d.Symbol == "XAUUSD");
-        check(xauNoMin is { Admitted: true }, $"W5-SEM-M2: Without MinimumCommissionEur both symbols fit in DD room (xau={xauNoMin?.Reason})");
-        check(xauWithMin is { Admitted: false },
+        // Val 1C: with the re-entry reserve the heavy XAUUSD min lot (R = its own min-lot WCL) is the 4th symbol and no longer fits
+        // either way; the min-commission witness moves to US500, the last symbol that fits without the floor.
+        var xauNoMin = withoutMinComm.Decisions.FirstOrDefault(d => d.Symbol == "US500");
+        var xauWithMin = withMinComm.Decisions.FirstOrDefault(d => d.Symbol == "US500");
+        check(xauNoMin is { Admitted: true }, $"W5-SEM-M2 (Val 1C): Without MinimumCommissionEur US500 still fits in DD room above F + R (us500={xauNoMin?.Reason})");
+        check(xauWithMin is { Admitted: false, Reason: NativeContinuousRiskAllocator.RejectReentryReserve },
             $"W5-SEM-M2: Intrabar exposure carries MinimumCommissionEur floor, constraining 2nd symbol DD room (withMin=[{string.Join(",", withMinComm.Decisions.Select(d => $"{d.Symbol}:{d.Reason}"))}], noMin=[{string.Join(",", withoutMinComm.Decisions.Select(d => $"{d.Symbol}:{d.Reason}"))}])");
     }
 

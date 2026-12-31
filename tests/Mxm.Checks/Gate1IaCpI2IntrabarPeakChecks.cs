@@ -82,6 +82,10 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
     {
         int cloudAbove = 0, cloudBelow = 0; decimal cloudAboveMax = 0m; var sIdx = -1;
         stream ??= Fixture();
+        // Val 1C: the manager plans an active CLOSE on the LAST bar of the fixture; entries decided on that close are held by Replay
+        // (IA-CP-m2) and can never resolve (no next bar), while Cloud evaluates them. That end-of-stream residue (same as CPR9-16a) is
+        // excluded from the looser / decision-mismatch comparison; every other timestamp is compared exactly as before.
+        var lastStreamTs = stream[^1][0].TimestampUtcMs;
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var rcfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "IA_CP_I2",
             RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg, ObserveIntrabarFloatingPeak: replayIntrabar);
@@ -150,7 +154,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                 var rs = string.Join(";", rDecs.Select(d => Sig(d.Symbol, d.Horizon, d.Admitted, d.Reason, d.VolumeUnits)).OrderBy(x => x, StringComparer.Ordinal));
                 var cs = string.Join(";", res.Decisions.Select(d => Sig(d.Symbol, d.HorizonBars, d.Admitted, d.Reason, d.VolumeUnits)).OrderBy(x => x, StringComparer.Ordinal));
                 // Cloud looser than Replay: admits a (symbol, horizon) Replay rejects, or admits a larger volume.
-                foreach (var cd in res.Decisions.Where(x => x.Admitted))
+                foreach (var cd in res.Decisions.Where(x => x.Admitted && ts != lastStreamTs))
                 {
                     var rd = rDecs.FirstOrDefault(x => x.Symbol == cd.Symbol && x.Horizon == cd.HorizonBars);
                     if (rd is null || !rd.Admitted || cd.VolumeUnits > rd.VolumeUnits)
@@ -161,7 +165,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                             " C=ADMIT " + cd.VolumeUnits.ToString("0.########", CultureInfo.InvariantCulture);
                     }
                 }
-                if (rs != cs) { misTs.Add(ts); decMis++; if (firstDecMis.Length == 0) firstDecMis = ts.ToString(CultureInfo.InvariantCulture) + " R[" + rs + "] C[" + cs + "]"; }
+                if (rs != cs && ts != lastStreamTs) { misTs.Add(ts); decMis++; if (firstDecMis.Length == 0) firstDecMis = ts.ToString(CultureInfo.InvariantCulture) + " R[" + rs + "] C[" + cs + "]"; }
                 if (ts == FillTs)
                 {
                     rPeakF = rDecs[0].EffectivePeakEquityEur; cPeakF = res.Decisions[0].EffectivePeakEquityEur;
