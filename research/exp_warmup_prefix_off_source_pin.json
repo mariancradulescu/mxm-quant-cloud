@@ -1,7 +1,7 @@
 {
   "schema": "mxm.exp_warmup_prefix.off_source_pin.v1",
   "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
-  "reason": "#1300 merged (efcc1a0c) legitimately changes OFF outputs",
+  "reason": "extend OFF source pin to research/mxm_wave2_custody_eval.py (audit mutant M4: fail-closed RUN_IDS_WITHOUT_OPT_IN not exercised by OffIdentity); baseline stays efcc1a0c",
   "reanchorHistory": [
     {
       "baselineRef": "34261d40b3d9117d8685253b24943560949aef00",
@@ -10,6 +10,10 @@
     {
       "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
       "reason": "#1300 merged (efcc1a0c) legitimately changes OFF outputs"
+    },
+    {
+      "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+      "reason": "extend OFF source pin to research/mxm_wave2_custody_eval.py (audit mutant M4: fail-closed RUN_IDS_WITHOUT_OPT_IN not exercised by OffIdentity); baseline stays efcc1a0c"
     }
   ],
   "sources": {
@@ -17,5 +21,8 @@
     "src/Mxm.Core/CleanSlate/MhTsrEngine.cs": "e99864bbcc787b172e25c1c422f43577e31cbda6f66ed4e73788e14a30575447",
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
     "src/Mxm.Core/NativeBrokerContractCosts.cs": "ab103e6103bee054a4a681c453ce5a92e61c95a6c783423be3291f8c7668e3c1"
+  },
+  "diskOnlySources": {
+    "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d"
   }
 }

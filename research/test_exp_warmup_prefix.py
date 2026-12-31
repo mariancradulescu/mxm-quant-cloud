@@ -457,6 +457,11 @@ SOURCE_HASH_KEYS = (
 # comportamentală byte-cu-byte. Re-ancorarea cere un commit explicit care actualizează fișierul de pin ȘI motivul.
 OFF_SOURCE_PIN_PATH = ROOT / "research" / "exp_warmup_prefix_off_source_pin.json"
 OFF_SOURCE_PIN_CHANGED = "OFF_SOURCE_PIN_CHANGED"
+# M4 (audit intern PR #1305): research/mxm_wave2_custody_eval.py is not recorded in provenance.sources, so it is pinned
+# by its on-disk sha256 only (pin field "diskOnlySources"), on both the baseline tree and the head tree.
+DISK_ONLY_PIN_KEYS = (
+    "research/mxm_wave2_custody_eval.py",
+)
 # Toate ieșirile OFF produse de fixture (70 zile, --until-utc 2024-12-10, --exp-q1-attribution), fără cele două excluse
 # preexistent (out/wave2_custody_evaluation.md, out/SHA256SUMS). O ieșire lipsă sau nouă face testul să pice.
 OFF_EXPECTED_OUTPUT_KEYS = (
@@ -488,6 +493,12 @@ def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
     for k, v in srcs.items():
         if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
             raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    extra = pin.get("diskOnlySources")
+    if not isinstance(extra, dict) or sorted(extra) != sorted(DISK_ONLY_PIN_KEYS):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_DISK_ONLY_KEYS_NOT_EXACT:" + repr(sorted(extra) if isinstance(extra, dict) else extra))
+    for k, v in extra.items():
+        if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
     return pin
 
 
@@ -502,6 +513,15 @@ def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
                 problems.append("%s recorded %s MISSING" % (side, k))
             elif rec[k] != want:
                 problems.append("%s recorded %s %s != pin %s" % (side, k, rec[k][:12], want[:12]))
+            f = Path(tree_by_side[side]) / k
+            if not f.is_file():
+                problems.append("%s file %s MISSING" % (side, k))
+            else:
+                disk = hashlib.sha256(f.read_bytes()).hexdigest()
+                if disk != want:
+                    problems.append("%s file %s %s != pin %s" % (side, k, disk[:12], want[:12]))
+        for k in DISK_ONLY_PIN_KEYS:
+            want = pin["diskOnlySources"][k]
             f = Path(tree_by_side[side]) / k
             if not f.is_file():
                 problems.append("%s file %s MISSING" % (side, k))

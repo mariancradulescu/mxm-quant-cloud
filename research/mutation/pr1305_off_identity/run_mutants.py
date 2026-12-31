@@ -52,6 +52,10 @@ def basename(d):  # E568: collector keyed by basename again
     sub(d / TEST, 'if "out/wave2_custody_evaluation.json" not in files:', 'if "wave2_custody_evaluation.json" not in files:')
 
 
+def m4(d):  # custody_eval: delete fail-closed RUN_IDS_WITHOUT_OPT_IN (audit M4); file not in provenance.sources
+    sub(d / EVAL, '            _wp_fail("RUN_IDS_WITHOUT_OPT_IN")\n', "            pass  # M4\n")
+
+
 def m6_silent_repin(d):  # M6 plus silently rewriting the pin to the mutated hash (no reason change) -- still a source change
     m6(d)
     import hashlib, json
@@ -68,6 +72,7 @@ MUTANTS = [
     ("T1", "test: rep.pop(\"provenance\", None) dupa normalizare", [t1], [OFF, M1]),
     ("T1+M7", "T1 + M7", [t1, m7], [OFF, M1]),
     ("BASENAME", "E568: colector pe basename (key = q.name)", [basename], [E568, OFF]),
+    ("M4", "custody_eval: sters fail-closed RUN_IDS_WITHOUT_OPT_IN", [m4], [OFF, M1]),
     ("M6+REPIN", "M6 + pin rescris la hash-ul mutant (informativ: re-ancorare explicita, nedetectabila prin hash)", [m6_silent_repin], [OFF, M1]),
 ]
 
