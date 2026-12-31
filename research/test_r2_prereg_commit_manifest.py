@@ -1,8 +1,11 @@
 """Verifică integritatea preînregistrării R2 și a codului arhivat, fără să execute modelul."""
 import hashlib
 import json
+import shutil
+import sys
+import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "research" / "prereg" / "r2_prereg_commit_manifest.json"
@@ -72,6 +75,165 @@ class R2PreregCommitManifestTest(unittest.TestCase):
         self.assertEqual(archived, {p for p in PINNED if p.startswith("research/r2_risk/")})
         workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
         self.assertIn("run: python -m unittest research.test_r2_prereg_commit_manifest -v", workflow)
+
+
+# m-5 (audit intern #1315): inventarul exact al directorului research/prereg.
+REQUIRED_INVENTORY_MANIFESTS = {
+    "research/prereg/r0_r1_prereg_manifest.json",
+    "research/prereg/val1_ab_prereg_manifest.json",
+    "research/prereg/r2_prereg_commit_manifest.json",
+    "research/prereg/prereg_documentation_manifest.json",
+}
+# Manifestul original R2 descrie sursele locale inițiale; este el însuși un fișier
+# înregistrat în r2_prereg_commit_manifest.json, nu un inventar al directorului.
+ARCHIVED_SOURCE_MANIFESTS = {"research/prereg/r2_manifest.json"}
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise AssertionError("cheie JSON duplicată: %s" % key)
+        result[key] = value
+    return result
+
+
+def check_prereg_directory(root):
+    directory = root / "research" / "prereg"
+    if not directory.is_dir():
+        raise AssertionError("lipsește research/prereg/")
+    actual = set()
+    for p in directory.rglob("*"):
+        rel = p.relative_to(root).as_posix()
+        if p.is_symlink():
+            raise AssertionError("symlink nepermis: %s" % rel)
+        if not p.is_dir():
+            actual.add(rel)
+
+    loaded = {}
+    manifests = set(REQUIRED_INVENTORY_MANIFESTS)
+    for rel in sorted(actual):
+        name = PurePosixPath(rel).name.lower()
+        is_named_manifest = "manifest" in name and name.endswith(".json")
+        if not rel.lower().endswith(".json"):
+            continue
+        try:
+            data = json.loads((root / rel).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+        except (ValueError, UnicodeError) as exc:
+            if is_named_manifest or rel in manifests:
+                raise AssertionError("manifest invalid: %s (%s)" % (rel, exc))
+            continue
+        loaded[rel] = data
+        if rel in ARCHIVED_SOURCE_MANIFESTS:
+            continue
+        if is_named_manifest or (isinstance(data, dict) and "files" in data and (
+            data.get("schema") == "mxm.prereg.manifest.v1"
+            or (isinstance(data["files"], list) and any(
+                isinstance(e, dict) and isinstance(e.get("path"), str)
+                and e["path"].startswith("research/prereg/") for e in data["files"]))
+        )):
+            manifests.add(rel)
+
+    errors = []
+    declared = set()
+    for rel in sorted(manifests):
+        path = root / rel
+        if not path.is_file():
+            errors.append("manifest lipsă: %s" % rel)
+            continue
+        data = loaded.get(rel)
+        if not isinstance(data, dict) or not isinstance(data.get("files"), list) or not data["files"]:
+            errors.append("manifest fără lista files: %s" % rel)
+            continue
+        seen = set()
+        for entry in data["files"]:
+            target = entry.get("path") if isinstance(entry, dict) else None
+            if not isinstance(target, str) or not target:
+                errors.append("intrare invalidă în %s: %r" % (rel, entry))
+                continue
+            pure = PurePosixPath(target)
+            if pure.is_absolute() or ".." in pure.parts or pure.as_posix() != target or "\\" in target:
+                errors.append("cale invalidă în %s: %s" % (rel, target))
+                continue
+            if target in seen:
+                errors.append("intrare duplicată în %s: %s" % (rel, target))
+            seen.add(target)
+            if not (root / target).is_file():
+                errors.append("intrare de manifest fără fișier: %s (%s)" % (target, rel))
+            if target.startswith("research/prereg/"):
+                declared.add(target)
+
+    # Manifestele-rădăcină fac parte din inventar; nu își pot conține propriul hash.
+    expected = declared | manifests
+    unmanifested = sorted(actual - expected)
+    missing = sorted(expected - actual)
+    if unmanifested:
+        errors.append("fișiere nemanifestate: %s" % ", ".join(unmanifested))
+    if missing:
+        errors.append("fișiere așteptate lipsă: %s" % ", ".join(missing))
+    if errors:
+        raise AssertionError("; ".join(errors))
+    return actual
+
+
+class PreregDirectoryInventoryTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        shutil.copytree(ROOT / "research" / "prereg", self.root / "research" / "prereg")
+        # Intrările externe directorului (codul R2) sunt copiate pentru a verifica existența lor.
+        for manifest in (self.root / "research" / "prereg").glob("*manifest*.json"):
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            for entry in data.get("files", []) if isinstance(data, dict) else []:
+                target = entry["path"]
+                dest = self.root / target
+                if not dest.exists():
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(ROOT / target, dest)
+
+    def run_inventory_on_copy(self):
+        # Execută aceeași metodă de test pe copia temporară.
+        global ROOT
+        case = PreregDirectoryInventoryTest("test_repository_directory_matches_manifest_union")
+        result = unittest.TestResult()
+        case.setUp = lambda: None
+        original = ROOT
+        ROOT = self.root
+        try:
+            case.run(result)
+        finally:
+            ROOT = original
+        return result
+
+    def test_repository_directory_matches_manifest_union(self):
+        check_prereg_directory(ROOT)
+
+    def test_control_copy_passes(self):
+        result = self.run_inventory_on_copy()
+        self.assertTrue(result.wasSuccessful(), result.failures + result.errors)
+
+    def test_mutant_unmanifested_amendment_is_killed(self):
+        mutant = self.root / "research" / "prereg" / "quant-r2-minimal-risk-mechanism-prereg.A2.md"
+        mutant.write_text("# Amendament A2 nemanifestat\n", encoding="utf-8")
+        result = self.run_inventory_on_copy()
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), 1, "mutantul m-5 a supraviețuit")
+        self.assertIn("fișiere nemanifestate: research/prereg/" + mutant.name, result.failures[0][1])
+        print("m-5 mutant (amendament nemanifestat): KILLED", file=sys.stderr)
+
+    def test_mutant_manifest_entry_without_file_is_killed(self):
+        (self.root / "research" / "prereg" / "quant-r2-minimal-risk-mechanism-prereg.A1.md").unlink()
+        result = self.run_inventory_on_copy()
+        self.assertEqual(result.errors, [])
+        self.assertEqual(len(result.failures), 1)
+        self.assertIn("intrare de manifest fără fișier", result.failures[0][1])
+
+    def test_documentation_manifest_hashes(self):
+        data = json.loads((ROOT / "research/prereg/prereg_documentation_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual({e["path"] for e in data["files"]}, {"research/prereg/README_r0_r1.md"})
+        for entry in data["files"]:
+            self.assertEqual(sha256(ROOT / entry["path"]), entry["sha256"])
 
 
 if __name__ == "__main__":
