@@ -7,7 +7,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Mxm.Cloud;
 using Mxm.Core.CleanSlate;
+using Mxm.Replay.CleanSlate;
 
 internal static class CleanSlateCoreSessionPhases
 {
@@ -37,6 +39,98 @@ internal static class Wave1aCrossAuthorityChecks
     private static decimal PerUnit(CleanSlateCandidate c) => NativeContinuousRiskAllocator.EffectiveWorstCaseLossEur(
         ContinuousRiskConfig.Canonical, c.Factor, c.Symbol, 1m, c.StopDistancePrice, c.AdverseSlippagePrice, c.ReferencePrice,
         c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose, c.CloseCostPerUnitEur, c.EntryCostPerUnitEur);
+
+    private static bool SameBreaker(CleanSlateBreakerState a, CleanSlateBreakerState b) =>
+        a.Tripped == b.Tripped && a.Cycles == b.Cycles &&
+        (double.IsNaN(a.HacLowerBound) ? double.IsNaN(b.HacLowerBound) : a.HacLowerBound == b.HacLowerBound);
+
+    private sealed record BreakerParityResult(int Compared, int Mismatches, string FirstMismatch, int TrippedSteps, int NonTrippedStepsWithCycles,
+        int ReplayCycles, int PartialCycles, int SigmaChecked, int SigmaMismatches, int RestartCompared, int RestartMismatches,
+        bool ReplayIrIsNetOverSigma, bool NetOverEquityDiffers, bool FailClosedTripped, int FailClosedUnpriceable, bool NonMxmIgnored, int NonMxmCycles,
+        int ReplayTrippedSteps = 0, int CloudTrippedSteps = 0, int ReplayTripOnsets = 0, int CloudTripOnsets = 0);
+
+    /// <summary>
+    /// Wave 1A-2 T2 harness: Replay leads on the IA-CP-I2 fixture; Cloud receives only what a cBot reads (closed bars and the broker
+    /// History: ClosingTime = Replay stamp + 1 h, NetProfit, closed volume, Label) and rebuilds the breaker statelessly.
+    /// </summary>
+    private static BreakerParityResult RunBreakerParity()
+    {
+        const long hour = 3_600_000L;
+        var stream = Gate1IaCpI2IntrabarPeakChecks.Fixture();
+        var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
+        CleanSlateCloudConfig CloudCfg() => CleanSlateCloudConfig.CreateLiveOperational("WAVE1A2_T2", requireMatureSignal: false) with { ExecutiveSignalConfig = sigCfg };
+        var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 1000m, "WAVE1A2_T2",
+            RequireMatureSignal: false, ExecutiveSignalConfig: sigCfg));
+        var cloud = new CleanSlateCloudStatelessAdapter(CloudCfg());
+        List<CloudBrokerDealRaw> History(CleanSlateReplayResult res, long ts) => res.BrokerRealizedDeals.Where(d => d.TimestampUtcMs <= ts).Select(d =>
+        {
+            var c = res.ClosedCycles.First(x => x.DealId == d.DealId);
+            return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + hour, d.Symbol, d.NetProfitEur, EntryTimeUtcMs: c.EntryTimeUtcMs,
+                EntryPrice: c.EntryPrice, ClosingPrice: c.ExitPrice, Direction: c.Direction, VolumeUnits: c.VolumeUnits,
+                Label: CleanSlateOrderLabel.Format(c.HorizonBars, c.Symbol, c.Direction, c.EntryTimeUtcMs));
+        }).ToList();
+        CloudBrokerLedgerSnapshot Ledger(long ts, List<CloudBrokerDealRaw> deals) => new("acct", "EUR", ts, 1000m, 1000m, 0m, 1000m,
+            Array.Empty<CloudBrokerCashFlowRaw>(), deals, Array.Empty<CloudBrokerOpenPositionRaw>());
+        int compared = 0, mism = 0, tripped = 0, nonTripped = 0, restartCompared = 0, restartMism = 0; var first = "";
+        // Wave 1A-2 (DIRECTOR M0): per-surface trip counts, counted independently (steps tripped and non-tripped -> tripped onsets).
+        int rTrip = 0, cTrip = 0, rOnset = 0, cOnset = 0; bool rPrev = false, cPrev = false;
+        var steps = new List<(long, IReadOnlyList<CloudBarQuote>)>();
+        foreach (var row in stream)
+        {
+            var ts = row[0].TimestampUtcMs;
+            replay.StepTimestamp(ts, row);
+            var quotes = (IReadOnlyList<CloudBarQuote>)row.Select(Gate1IaCpI2IntrabarPeakChecks.ToCloud).ToList();
+            steps.Add((ts, quotes));
+            cloud.WarmupClosedBars(new[] { (ts, quotes) });
+            var res = replay.BuildResult();
+            var ledger = Ledger(ts, History(res, ts));
+            var r = CleanSlateFamilyCircuitBreaker.Evaluate(ts, replay.FamilyBreakerCycles);
+            var c = cloud.ReconstructFamilyBreaker(ts, ledger);
+            compared++;
+            var same = SameBreaker(r, c);
+            if (!same) { mism++; if (first.Length == 0) first = ts + " R=" + r + " C=" + c; }
+            if (r.Tripped && c.Tripped) tripped++;
+            if (r.Tripped) { rTrip++; if (!rPrev) rOnset++; }
+            if (c.Tripped) { cTrip++; if (!cPrev) cOnset++; }
+            rPrev = r.Tripped; cPrev = c.Tripped;
+            if (!r.Tripped && !c.Tripped && r.Cycles > 0) nonTripped++;
+            if (steps.Count % 150 == 0)
+            {
+                // Stateless restart: nothing survives but the broker History and the re-loaded closed bars.
+                var fresh = new CleanSlateCloudStatelessAdapter(CloudCfg());
+                fresh.WarmupClosedBars(steps);
+                restartCompared++;
+                if (!SameBreaker(fresh.ReconstructFamilyBreaker(ts, ledger), c)) restartMism++;
+            }
+        }
+        var final = replay.BuildResult();
+        var lastTs = stream[^1][0].TimestampUtcMs;
+        var finalDeals = History(final, lastTs);
+        int sigmaChecked = 0, sigmaMism = 0;
+        foreach (var cyc in final.ClosedCycles)
+        {
+            var spu = cloud.BreakerSigmaPerUnitForLabel(CleanSlateOrderLabel.Format(cyc.HorizonBars, cyc.Symbol, cyc.Direction, cyc.EntryTimeUtcMs));
+            sigmaChecked++;
+            if (spu is null || spu.Value * cyc.VolumeUnits != cyc.SigmaEurAtEntry) sigmaMism++;
+        }
+        var partial = final.ClosedCycles.Count(x => x.ExitReason == "PARTIAL_ACTIVE_REDUCE");
+        var series = replay.FamilyBreakerCycles;
+        var irSigma = series.Count == final.ClosedCycles.Count && series.Count > 0 &&
+            final.ClosedCycles.Select((x, i) => series[i].NetIr == CleanSlateFamilyCircuitBreaker.RealizedNetIr(x.NetPnlEur, x.SigmaEurAtEntry) &&
+                                                series[i].CloseUnixMs == x.ExitTimeUtcMs).All(b => b);
+        var equityDiffers = final.ClosedCycles.Select((x, i) => series[i].NetIr != (double)(x.NetPnlEur / 1000m)).Any(b => b);
+        // Fail-closed: bars retained only from after the first labelled signal; non-MXM deals ignored.
+        var firstSignal = final.ClosedCycles.Min(x => x.EntryTimeUtcMs);
+        var late = new CleanSlateCloudStatelessAdapter(CloudCfg());
+        late.WarmupClosedBars(steps.Where(s => s.Item1 > firstSignal).ToList());
+        var fcState = late.ReconstructFamilyBreaker(lastTs, Ledger(lastTs, finalDeals));
+        var noLabel = new CleanSlateCloudStatelessAdapter(CloudCfg());
+        noLabel.WarmupClosedBars(steps);
+        var nl = noLabel.ReconstructFamilyBreaker(lastTs, Ledger(lastTs, finalDeals.Select(d => d with { Label = null }).ToList()));
+        return new BreakerParityResult(compared, mism, first, tripped, nonTripped, final.ClosedCycles.Count, partial, sigmaChecked, sigmaMism,
+            restartCompared, restartMism, irSigma, equityDiffers, fcState.Tripped && double.IsNaN(fcState.HacLowerBound) && late.BreakerUnpriceableCycleCount > 0,
+            late.BreakerUnpriceableCycleCount, !nl.Tripped && nl.Cycles == 0, nl.Cycles, rTrip, cTrip, rOnset, cOnset);
+    }
 
     internal static void Run(Action<bool, string> check)
     {
@@ -212,7 +306,7 @@ internal static class Wave1aCrossAuthorityChecks
             C(CleanSlateFamilyCircuitBreaker.RealizedNetIr(-1.5m, 10m) == -0.15d && CleanSlateFamilyCircuitBreaker.RealizedNetIr(5m, 0m) == 0d &&
               CleanSlateFamilyCircuitBreaker.RealizedNetIr(1m, -1m) == 0d,
                 "WAVE1A-T2-21: Core RealizedNetIr = realized NET / sigma at entry; non-positive sigma contributes 0 (Wave2Eval behaviour preserved)");
-            // Witness of the units NOT being interchangeable (documents the open Replay NET / equity divergence, see PR report).
+            // Witness of the units NOT being interchangeable (Wave 1A-2 closed the former Replay NET / equity divergence; see (6)).
             const long week = 7L * 86_400_000L;
             var now = 8L * week;
             var sigmaCycles = Enumerable.Range(0, 8).Select(i => (now - i * week / 2, CleanSlateFamilyCircuitBreaker.RealizedNetIr(-0.60m, 10m))).ToList();
@@ -375,6 +469,56 @@ internal static class Wave1aCrossAuthorityChecks
                 $"WAVE1A-T2-35: Replay SESSION ranker minimum-lot candidate WCL = independent additive oracle at every ranked FX / metal candidate (kills M3c at the session wrapper) (ranked={rk}, pinned={rkFx} {rkBad})");
             C(basisOk && posts > 0 && postsNonZero > 0,
                 $"WAVE1A-T2-34: E488 Replay SESSION feeds the DynamicUniverse gate and the post-sizing tiered margin the SAME existing same-symbol notional (posts={posts}, nonZero={postsNonZero} {basisBad})");
+        }
+
+        // ---- (7) Wave 1A-2: Replay == Cloud breaker on NET / σ (stateless σ reconstruction from the broker History) -------
+        {
+            var a = CleanSlateFamilyCircuitBreaker.ClosedUnitsSigmaEur(0.0123m, 300m);
+            C(a == 3.69m && CleanSlateFamilyCircuitBreaker.ClosedUnitsSigmaEur(0.0123m, 0m) == 0m && CleanSlateFamilyCircuitBreaker.ClosedUnitsSigmaEur(0m, 300m) == 0m &&
+              CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(-1.845m, 0.0123m, 300m) == CleanSlateFamilyCircuitBreaker.RealizedNetIr(-1.845m, 0.0123m * 300m) &&
+              CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(-1.845m, 0.0123m, 300m) == -0.5d,
+                "WAVE1A2-T2-23: Core ClosedCycleNetIr = RealizedNetIr(NET, σ per unit at entry × CLOSED units): a partial close is priced on the closed units only");
+            var fc = CleanSlateFamilyCircuitBreaker.FailClosedUnpriceable(3);
+            C(fc.Tripped && double.IsNaN(fc.HacLowerBound) && fc.Cycles == 3,
+                "WAVE1A2-T2-24: an unpriceable in-window cycle fails CLOSED (tripped, lower bound unknown): never looser");
+            // MU1 (audit 6ba9564b m-1): the trip is STRICT, lower < TripLevel. With 8 identical cycles the HAC variance is exactly 0,
+            // so the lower bound IS the cycle value: exactly TripLevel must NOT trip, one ulp below must trip.
+            const long bNow = 4_000_000_000_000L;
+            const long bDay = 86_400_000L;
+            List<(long CloseUnixMs, double NetIr)> Flat(double v) => Enumerable.Range(1, 8).Select(i => (bNow - i * bDay, v)).ToList();
+            var atLevel = CleanSlateFamilyCircuitBreaker.Evaluate(bNow, Flat(CleanSlateFamilyCircuitBreaker.TripLevel));
+            var belowLevel = CleanSlateFamilyCircuitBreaker.Evaluate(bNow, Flat(Math.BitDecrement(CleanSlateFamilyCircuitBreaker.TripLevel)));
+            C(atLevel.Cycles == 8 && atLevel.HacLowerBound == CleanSlateFamilyCircuitBreaker.TripLevel && !atLevel.Tripped &&
+              belowLevel.Cycles == 8 && belowLevel.HacLowerBound < CleanSlateFamilyCircuitBreaker.TripLevel && belowLevel.Tripped,
+                $"WAVE1A2-T2-33: breaker boundary is strict: 8 identical cycles give lower == TripLevel exactly ({atLevel.HacLowerBound:R}) and do NOT trip; one ulp below ({belowLevel.HacLowerBound:R}) trips (kills '<' -> '<=')");
+
+            var run = RunBreakerParity();
+            Console.WriteLine($"WAVE1A2_BREAKER_PARITY compared={run.Compared} mismatches={run.Mismatches} tripped={run.TrippedSteps} nonTrippedWithCycles={run.NonTrippedStepsWithCycles} cycles={run.ReplayCycles} partial={run.PartialCycles} sigmaChecked={run.SigmaChecked} sigmaMismatches={run.SigmaMismatches} restarts={run.RestartCompared} restartMismatches={run.RestartMismatches} failClosedUnpriceable={run.FailClosedUnpriceable}");
+            C(run.Compared > 0 && run.Mismatches == 0,
+                $"WAVE1A2-T2-25: stateless Cloud breaker (broker History + causal bars) == Replay breaker at EVERY step: Tripped, HAC lower bound (exact double), cycle count (compared={run.Compared}, mismatches={run.Mismatches}, first={run.FirstMismatch})");
+            C(run.TrippedSteps > 0 && run.NonTrippedStepsWithCycles > 0,
+                $"WAVE1A2-T2-26: the parity covers effective trips AND non-tripped states with cycles in both Replay and Cloud (tripped={run.TrippedSteps}, nonTrippedWithCycles={run.NonTrippedStepsWithCycles})");
+            Console.WriteLine($"WAVE1A2_BREAKER_TRIPS replayTrippedSteps={run.ReplayTrippedSteps} cloudTrippedSteps={run.CloudTrippedSteps} replayTripOnsets={run.ReplayTripOnsets} cloudTripOnsets={run.CloudTripOnsets} compared={run.Compared}");
+            C(run.ReplayTrippedSteps > 0 && run.ReplayTrippedSteps == run.CloudTrippedSteps && run.ReplayTripOnsets > 0 && run.ReplayTripOnsets == run.CloudTripOnsets,
+                $"WAVE1A2-T2-26b: the NET / σ breaker EFFECTIVELY trips on both surfaces, counted independently: same tripped steps and same trip onsets (R steps={run.ReplayTrippedSteps}, C steps={run.CloudTrippedSteps}, R onsets={run.ReplayTripOnsets}, C onsets={run.CloudTripOnsets})");
+            C(run.PartialCycles > 0 && run.SigmaChecked == run.ReplayCycles && run.SigmaMismatches == 0,
+                $"WAVE1A2-T2-27: Cloud σ at entry per label × closed volume == Replay SigmaEurAtEntry of every cycle, incl. partial reductions (cycles={run.ReplayCycles}, partial={run.PartialCycles}, checked={run.SigmaChecked}, mismatches={run.SigmaMismatches})");
+            C(run.RestartCompared > 0 && run.RestartMismatches == 0,
+                $"WAVE1A2-T2-28: full stateless restart (fresh adapter + closed-bar warmup + broker History) rebuilds the identical breaker (restarts={run.RestartCompared}, mismatches={run.RestartMismatches})");
+            C(run.ReplayIrIsNetOverSigma && run.NetOverEquityDiffers,
+                $"WAVE1A2-T2-29: Replay breaker series == Core RealizedNetIr(NET, σ of the closed units) element-wise (the function Wave2Eval calls), and differs from NET / equity (sigmaSeries={run.ReplayIrIsNetOverSigma}, equityDiffers={run.NetOverEquityDiffers})");
+            C(run.FailClosedTripped && run.NonMxmIgnored,
+                $"WAVE1A2-T2-30: History older than the retained bars => fail-closed trip (unpriceable={run.FailClosedUnpriceable}); deals without an MXM label are not family cycles (cycles={run.NonMxmCycles})");
+            var prod = Gate1IaCpI2IntrabarPeakChecks.Run(true, Gate1IaCpI2IntrabarPeakChecks.ToCloud);
+            var rb = prod.Replay.LastFamilyBreaker; var cb = prod.Cloud.LastReconstructedBreaker;
+            var minVolR = prod.Replay.BuildResult().Decisions.Count(d => d.Admitted && d.Reason == "ADMIT_BREAKER_MIN_VOLUME");
+            Console.WriteLine($"WAVE1A2_BREAKER_DECISION_EFFECT replayAdmitBreakerMinVolume={minVolR} decisionMismatchTs={prod.DecisionMismatches} cloudLooser={prod.CloudLooserCount}");
+            C(minVolR > 0 && prod.DecisionMismatches == 0 && prod.CloudLooserCount == 0,
+                $"WAVE1A2-T2-32: the trip changes decisions on the production path (ADMIT_BREAKER_MIN_VOLUME admissions={minVolR}) and Cloud takes the SAME decisions at every step (reason and volume, decisionMismatchTs={prod.DecisionMismatches}, looser={prod.CloudLooserCount})");
+            // The FINAL state may be untripped (the breaker recovers); on main after #1314 it is (lower bound > TripLevel, identical R/C).
+            // The effective trip on this production path is witnessed by the min-volume admissions (T2-32), not by the final state.
+            C(rb is not null && cb is not null && SameBreaker(rb, cb) && (cb.Tripped || minVolR > 0) && prod.DecisionMismatches == 0 && prod.CloudLooserCount == 0 && prod.Halts == 0,
+                $"WAVE1A2-T2-31: production path (EvaluateClosedBarTimestamp without an explicit breaker, E452) feeds the reconstructed breaker: same final state as Replay and identical decisions (R={rb}, C={cb}, decisionMismatchTs={prod.DecisionMismatches}, looser={prod.CloudLooserCount})");
         }
 
         DistinctChecks = names.Count;
