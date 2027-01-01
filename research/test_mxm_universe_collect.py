@@ -1640,8 +1640,15 @@ class LeverageOrdinalM12Tests(unittest.TestCase):
             by_raw.setdefault(raw, set()).add(r["leverageId"])
         self.assertTrue(all(len(v) == 1 for v in by_raw.values()))
         self.assertEqual(len({next(iter(v)) for v in by_raw.values()}), len(by_raw))
-        order = [next(iter(by_raw[k])) for k in sorted(by_raw)]
-        self.assertEqual(order, sorted(order))  # ascending raw ID -> ascending ordinal
+        # DIRECTOR MC-97: ordinal order follows the minimum symbolId of each leverage group, not the raw ID order
+        min_sid = {}
+        for r in doc["symbols"]:
+            raw = raw_map[1 + r["symbolId"] % 3]
+            min_sid[raw] = min(min_sid.get(raw, r["symbolId"]), r["symbolId"])
+        order = [next(iter(by_raw[k])) for k in sorted(by_raw, key=lambda k: min_sid[k])]
+        self.assertEqual(order, list(range(1, len(by_raw) + 1)))  # min symbolId ascending -> ordinal ascending
+        by_raw_order = [next(iter(by_raw[k])) for k in sorted(by_raw)]
+        self.assertNotEqual(by_raw_order, sorted(by_raw_order))  # fixture: raw-ID order differs from min-symbolId order
 
     def _check_mode(self, absent):
         rel = u.PUBLIC_ROSTER_INCOMPLETE_FILE if absent else u.PUBLIC_TERMS_FILE
@@ -1700,9 +1707,69 @@ class LeverageOrdinalM12Tests(unittest.TestCase):
         sealed = json.loads((d / "full_universe_terms.json").read_text())
         raw = {v["leverageId"] for v in sealed["terms"].values() if v.get("leverageId") is not None}
         self.assertEqual(raw, set(RAW_LEV_A.values()))
-        self.assertEqual(u.leverage_ordinal_map(sealed["terms"]), {730001: 1, 730002: 2, 730003: 3})
-        self.assertEqual(u.leverage_ordinal_map({"1": {"leverageId": 9}, "2": {"leverageId": 4},
-                                                 "3": {"leverageId": None}, "4": {}}), {4: 1, 9: 2})
+        # DIRECTOR MC-97: ordered by min symbolId per group (group of 730002 has the smallest symbolId here)
+        self.assertEqual(u.leverage_ordinal_map(sealed["terms"]), {730002: 1, 730003: 2, 730001: 3})
+        self.assertEqual(u.leverage_ordinal_map({"1": {"symbolId": 1, "leverageId": 9},
+                                                 "2": {"symbolId": 2, "leverageId": 4},
+                                                 "3": {"symbolId": 3, "leverageId": None}, "4": {}}), {9: 1, 4: 2})
+        # deterministic: independent of dict insertion order
+        shuffled = dict(reversed(list(sealed["terms"].items())))
+        self.assertEqual(u.leverage_ordinal_map(shuffled), u.leverage_ordinal_map(sealed["terms"]))
+
+
+class LeverageOrdinalO2Tests(LeverageOrdinalM12Tests):
+    """O2 (AUDITOR delta #1317 f2ea3e70): small NON-CONTIGUOUS raw leverageIds {7, 11, 13}. A mutant that publishes
+    the raw ID directly is indistinguishable from an ordinal when raw IDs are large only if the check is weak; with
+    small raw IDs the public values {7, 11, 13} are not 1..k, so both the builder mapping and the validator are pinned."""
+    RAW_O2 = {1: 7, 2: 11, 3: 13}
+
+    def _run_o2(self, absent):
+        rel = u.PUBLIC_ROSTER_INCOMPLETE_FILE if absent else u.PUBLIC_TERMS_FILE
+        n = 5345 if absent else 5339
+        rc, out, log = self._collect_logged(RawLevBroker(n=n, lev_map=self.RAW_O2), absent)
+        self.assertEqual(rc, 1 if absent else 0)
+        doc = json.loads((out / rel).read_text())
+        self._assert_ordinals(doc, self.RAW_O2)
+        vals = sorted({r["leverageId"] for r in doc["symbols"] if r["leverageId"] is not None})
+        self.assertEqual(vals, [1, 2, 3])
+        self.assertEqual(len({r["leverageId"] for r in doc["symbols"] if r["leverageId"] is not None}),
+                         doc["referencedLeverageIdCount"])
+        # same grouping with large raw IDs -> identical public rows (differential)
+        rc_b, out_b, _ = self._collect_logged(RawLevBroker(n=n, lev_map=RAW_LEV_A), absent)
+        self.assertEqual(rc_b, rc)
+        doc_b = json.loads((out_b / rel).read_text())
+        self.assertEqual([r["leverageId"] for r in doc["symbols"]], [r["leverageId"] for r in doc_b["symbols"]])
+        # validator rejects the raw small IDs written back into the public document
+        forged = json.loads(json.dumps(doc))
+        for r in forged["symbols"]:
+            if r["leverageId"] is not None:
+                r["leverageId"] = self.RAW_O2[r["leverageId"]]
+        with self.assertRaises(u.UniverseLeak) as cm:
+            u.validate_public(rel, forged)
+        self.assertEqual(str(cm.exception), "LEVERAGE_ID_NOT_PER_RUN_ORDINAL")
+        # and a non-contiguous ordinal set {2, 3, 4} / gap {1, 2, 4}
+        for shift in (1,):
+            forged = json.loads(json.dumps(doc))
+            for r in forged["symbols"]:
+                if r["leverageId"] is not None:
+                    r["leverageId"] += shift
+            with self.assertRaises(u.UniverseLeak) as cm:
+                u.validate_public(rel, forged)
+            self.assertEqual(str(cm.exception), "LEVERAGE_ID_NOT_PER_RUN_ORDINAL")
+
+    def test_o2_complete_mode_small_noncontiguous_raw_ids(self):
+        self._run_o2(absent=False)
+
+    def test_o2_labelled_mode_small_noncontiguous_raw_ids(self):
+        self._run_o2(absent=True)
+
+    def test_o2_ordinal_map_small_noncontiguous(self):
+        # small non-contiguous raw IDs; ordinal by min symbolId: 11 (sid 1) -> 1, 13 (sid 2) -> 2, 7 (sid 3, 5) -> 3
+        self.assertEqual(u.leverage_ordinal_map({"x": {"symbolId": 2, "leverageId": 13},
+                                                 "y": {"symbolId": 5, "leverageId": 7},
+                                                 "z": {"symbolId": 1, "leverageId": 11},
+                                                 "w": {"symbolId": 3, "leverageId": 7}}),
+                         {11: 1, 13: 2, 7: 3})
 
 
 class SealedTiersLabelledM13Tests(unittest.TestCase):

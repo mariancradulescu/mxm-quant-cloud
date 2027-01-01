@@ -152,3 +152,16 @@ _FU = [
  ('M10-04 D3b per-symbol dynamicLeverageStatus re-published', '        row.pop("dynamicLeverageStatus", None)\n', '        row["dynamicLeverageStatus"] = st\n', TARGET),
 ]
 MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _FU]
+
+# m-14 (AUDITOR delta #1317 f2ea3e70): D3b public leverageId is a per-run ordinal 1..k; raw ID SEALED.
+# DIRECTOR MC-97: ordinal ordered by the minimum symbolId of each leverage group.
+_M14 = [
+ ('M14-01 D3b raw leverageId published (ordinal mapping removed)', '        if type(lid) is int:\n            row["leverageId"] = ordinals[lid]\n', '        if False:\n            row["leverageId"] = ordinals[lid]\n', TARGET),
+ ('M14-02 D3b validator ordinal check removed', '    _check_leverage_ordinals(doc)  # m-14\n', '    pass  # m-14\n', TARGET),
+ ('M14-03 D3b ordinals by first appearance instead of min symbolId of the group', '    order = sorted(mins, key=lambda lid: mins[lid])\n', '    order = list(mins)\n', TARGET),
+ ('M14-04 O2 D3b raw leverageId published only when small (<= 1000)', '            row["leverageId"] = ordinals[lid]\n', '            row["leverageId"] = lid if lid <= 1000 else ordinals[lid]\n', TARGET),
+ ('M14-05 D3b ordinal check accepts any contiguous ascending range (shifted)', '    if distinct != set(range(1, len(distinct) + 1)):\n        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")', '    if distinct and distinct != set(range(min(distinct), min(distinct) + len(distinct))):\n        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")', TARGET),
+ ('M14-06 D3b legacy failed_lids compared against ordinals instead of raw ids', '    failed_lids = {e.get("leverageId") for e in specs.get("dynamicLeverageCaptureErrors") or [] if isinstance(e, dict)}\n', '    failed_lids = {leverage_ordinal_map(specs.get("symbols") or []).get(e.get("leverageId"), e.get("leverageId")) for e in specs.get("dynamicLeverageCaptureErrors") or [] if isinstance(e, dict)}\n', TARGET),
+ ('M12-5 D3b ordinals ordered by ascending raw leverageId instead of min symbolId', '    order = sorted(mins, key=lambda lid: mins[lid])\n', '    order = sorted(mins)\n', TARGET),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _M14]
