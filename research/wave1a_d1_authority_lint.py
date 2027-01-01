@@ -106,7 +106,6 @@ FILL_BOOK_PINS = {
 }
 GATE_COMMON = [
     (r"CleanSlateDynamicUniverseGate\.EvaluateCandidateGate\s*\(", 1),
-    (r"CleanSlateGateAccountMargin\s*\.\s*(?:Compute|GateAccountState)\b", 0),
     (r"DynamicUniverseEligibilityEngine\s*\.\s*Evaluate\s*\(", 0),
     (r"new\s+DynamicUniverseAccountState\s*\(", 0),
     (r"\busedMarginEur\s*:", 0),
@@ -116,6 +115,7 @@ GATE_COMMON = [
 ]
 GATE_MARGIN_PINS = {
     "src/Mxm.Replay/CleanSlateReplayRunner.cs": GATE_COMMON + [
+        (r"CleanSlateGateAccountMargin\s*\.\s*(?:Compute|GateAccountState)\b", 0),
         (r"brokerMarginEur:\s*brokerMarginForGate\s*,", 1),
         (r"brokerFreeMarginEur:\s*null\s*,", 1),
         (r"committedMarginEur:\s*committedMarginForGate\s*,", 1),
@@ -123,6 +123,24 @@ GATE_MARGIN_PINS = {
         (r"\bfreeMarginEur\s*:", 0),
     ],
     "src/Mxm.Cloud/CleanSlateCloudStatelessAdapter.cs": GATE_COMMON + [
+        # #1314 m-1 / #1322 I-3 (blocant Dev/DEMO): outside the gate, the Cloud adapter consumes the free margin ONLY through the canonical
+        # authority CleanSlateGateAccountMargin.Compute, exactly twice (post-sizing after the gate, fill revalidation), each call with the
+        # broker ledger inputs and the canonical committed sum, and each result consumed unchanged (no second rounding / clamp).
+        # m-3: relaxed pin D1-GATE-MARGIN Compute=2 in the Cloud adapter, audited (APPROVE WITH RESERVATIONS): audit: team/internal-audit-pr1325-d64e7c25.md sha256:63ed7140ff218ade775127fc875062e8076561f23c65bd19a909756072fdf233
+        (r"CleanSlateGateAccountMargin\s*\.\s*Compute\b", 2),
+        (r"CleanSlateGateAccountMargin\s*\.\s*GateAccountState\b", 0),
+        (r"var postSizingCommittedMarginEur = CleanSlateGateAccountMargin\.CanonicalMarginSumEur\(\s*gateMargins\s*\)\s*;\s*"
+         r"var \(postSizingUsedMarginEur, postSizingFreeMarginEur\) = CleanSlateGateAccountMargin\.Compute\(\s*"
+         r"currentLedger\.EquityEur\s*,\s*currentLedger\.MarginEur\s*,\s*currentLedger\.FreeMarginEur\s*,\s*postSizingCommittedMarginEur\s*\)\s*;\s*"
+         r"var totalCommittedMargin = postSizingUsedMarginEur\s*;\s*var availableFreeMargin = postSizingFreeMarginEur\s*;", 1),
+        (r"var fillCommittedMarginEur = CleanSlateGateAccountMargin\.CanonicalMarginSumEur\(\s*gateMargins\s*\)\s*;\s*"
+         r"var \(fillUsedMarginEur, fillFreeMarginEur\) = CleanSlateGateAccountMargin\.Compute\(\s*"
+         r"currentLedger\.EquityEur\s*,\s*currentLedger\.MarginEur\s*,\s*currentLedger\.FreeMarginEur\s*,\s*fillCommittedMarginEur\s*\)\s*;\s*"
+         r"var totalCommittedMargin = fillUsedMarginEur\s*;\s*var availableFreeMargin = fillFreeMarginEur\s*;", 1),
+        (r"CleanSlateGateAccountMargin\.CanonicalMarginSumEur\s*\(", 3),
+        # the local formula max(0, F - max(0, C - M)) and any local free margin derived from the broker FreeMargin are forbidden
+        (r"currentLedger\.FreeMarginEur\s*-", 0),
+        (r"availableFreeMargin\s*=\s*Math\.", 0),
         (r"brokerMarginEur:\s*currentLedger\.MarginEur\s*,", 1),
         (r"brokerFreeMarginEur:\s*currentLedger\.FreeMarginEur\s*,", 1),
         (r"committedMarginEur:\s*CleanSlateGateAccountMargin\.CanonicalMarginSumEur\(\s*gateMargins\s*\)\s*,", 1),

@@ -420,6 +420,10 @@ public sealed class CleanSlateCloudStatelessAdapter
     // Free margin unică: the gate evaluations of the LAST evaluated closed bar only (bounded, reset every bar: stateless, no growth).
     private readonly List<CleanSlateGateAccountTrace> _lastBarGateAccountTrace = new();
     public IReadOnlyList<CleanSlateGateAccountTrace> LastBarGateAccountTrace => _lastBarGateAccountTrace;
+    // #1314 m-1 / #1322 I-3: the (Used, Free) pair CONSUMED by post-sizing and by the fill revalidation of the LAST evaluated closed bar
+    // (bounded, reset every bar: stateless); Phase is POST_SIZING or FILL_REVALIDATION.
+    private readonly List<CloudFreeMarginConsumptionTrace> _lastBarFreeMarginConsumptionTrace = new();
+    public IReadOnlyList<CloudFreeMarginConsumptionTrace> LastBarFreeMarginConsumptionTrace => _lastBarFreeMarginConsumptionTrace;
     /// <summary>Causal HOLD/REDUCE/CLOSE decisions produced by EvaluateClosedBarTimestamp, in evaluation order.</summary>
     public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
     private readonly List<(long TimestampUtcMs, ActiveManagementBudget Budget)> _activeManagementBudgets = new();
@@ -1906,8 +1910,8 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         var openSymbols = new HashSet<string>(StringComparer.Ordinal);
         decimal usedMargin = 0m;
-        decimal pendingMargin = 0m;
         _lastBarGateAccountTrace.Clear();
+        _lastBarFreeMarginConsumptionTrace.Clear();
         // Free margin unică: every committed margin (open, pending, admitted on this close) also goes to the ONE Core canonical sum.
         var gateMargins = new List<decimal>();
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
@@ -1921,7 +1925,6 @@ public sealed class CleanSlateCloudStatelessAdapter
             for (var i = 0; i < currentLedger.PendingOrders.Count; i++)
             {
                 openSymbols.Add(currentLedger.PendingOrders[i].Symbol);
-                pendingMargin += currentLedger.PendingOrders[i].MarginEur;
                 gateMargins.Add(currentLedger.PendingOrders[i].MarginEur);
             }
         }
@@ -2126,8 +2129,16 @@ public sealed class CleanSlateCloudStatelessAdapter
             if (decision.Admitted && decision.VolumeUnits > 0m &&
                 (postSizingMarginEstimator is not null || (bar.DynamicLeverageTiers is { Count: > 0 } && bar.AccountPreciseLeverage is > 0m)))
             {
-                var totalCommittedMargin = usedMargin + pendingMargin;
-                var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
+                // #1314 m-1 / #1322 I-3 (blocant Dev/DEMO): post-sizing consumes the ONE Core pair of the gate, CleanSlateGateAccountMargin.Compute
+                // over the canonical committed sum (open + pending + admitted earlier on this close); no local free-margin formula.
+                var postSizingCommittedMarginEur = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
+                var (postSizingUsedMarginEur, postSizingFreeMarginEur) = CleanSlateGateAccountMargin.Compute(
+                    currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, postSizingCommittedMarginEur);
+                var totalCommittedMargin = postSizingUsedMarginEur;
+                var availableFreeMargin = postSizingFreeMarginEur;
+                _lastBarFreeMarginConsumptionTrace.Add(new CloudFreeMarginConsumptionTrace(timestampUtcMs, sym, "POST_SIZING",
+                    currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur,
+                    postSizingCommittedMarginEur, totalCommittedMargin, availableFreeMargin));
                 var postExistingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
                 var postRefPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
                 var postCheck = CleanSlateSignalCandidateBuilder.VerifyPostSizingMargin(
@@ -2176,8 +2187,15 @@ public sealed class CleanSlateCloudStatelessAdapter
                 }
                 else
                 {
-                    var totalCommittedMargin = usedMargin + pendingMargin;
-                    var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
+                    // #1314 m-1 / #1322 I-3 (blocant Dev/DEMO): the fill revalidation consumes the ONE Core pair of the gate, as post-sizing.
+                    var fillCommittedMarginEur = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
+                    var (fillUsedMarginEur, fillFreeMarginEur) = CleanSlateGateAccountMargin.Compute(
+                        currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur, fillCommittedMarginEur);
+                    var totalCommittedMargin = fillUsedMarginEur;
+                    var availableFreeMargin = fillFreeMarginEur;
+                    _lastBarFreeMarginConsumptionTrace.Add(new CloudFreeMarginConsumptionTrace(timestampUtcMs, sym, "FILL_REVALIDATION",
+                        currentLedger.EquityEur, currentLedger.MarginEur, currentLedger.FreeMarginEur,
+                        fillCommittedMarginEur, totalCommittedMargin, availableFreeMargin));
                     var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillQuote.MarginPerUnitEur);
                     var fillEstSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
                         fillQuote.SwapPerDayPerUnitEur,

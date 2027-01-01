@@ -82,3 +82,19 @@ public readonly record struct CleanSlateGateAccountTrace(
     decimal CommittedMarginEur,
     decimal GateUsedMarginEur,
     decimal GateFreeMarginEur);
+
+/// <summary>
+/// #1314 m-1 / #1322 I-3: evidence of the (Used, Free) pair CONSUMED by the Cloud adapter outside the gate — post-sizing after the gate
+/// (Phase POST_SIZING) and the fill revalidation (Phase FILL_REVALIDATION) — with the broker-side inputs and the canonical committed sum
+/// handed to <see cref="CleanSlateGateAccountMargin.Compute"/>. Recorded so the checks can prove the consumed pair IS the Core pair.
+/// </summary>
+public readonly record struct CloudFreeMarginConsumptionTrace(
+    long TimestampUtcMs,
+    string Symbol,
+    string Phase,
+    decimal EquityEur,
+    decimal BrokerMarginEur,
+    decimal BrokerFreeMarginEur,
+    decimal CommittedMarginEur,
+    decimal UsedMarginEur,
+    decimal FreeMarginEur);
