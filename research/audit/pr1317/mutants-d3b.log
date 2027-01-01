@@ -38,3 +38,13 @@ N-21 KILLED N-21 public-upload allowlist opened
 N-22 KILLED N-22 LONG_RUN removed (MIN-6)
 N-23 SURVIVED N-23 NaN NUM check removed (INF-4)
 N-24 KILLED N-24 margin decimal finite removed
+N-25 KILLED N-25 RAW_BARS flag validator removed
+N-26 KILLED N-26 dev bars written in clear instead of sealed
+A-06 KILLED A-06 key read before provenance pin (decrypt_existing)
+A-06b KILLED A-06b key read before provenance pin (market_summary)
+A-22 KILLED A-22 public-upload SHA256SUMS check skipped
+DL-01 KILLED DL-01 status forced to OK (collector rows)
+DL-02 KILLED DL-02 status forced to OK (public build)
+DL-03 KILLED DL-03 FAILED mapped to OK (closed mapping)
+DL-04 KILLED DL-04 FAILED mapped to OK (capture exception)
+DL-05 KILLED DL-05 empty tiers accepted as OK

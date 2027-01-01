@@ -38,3 +38,13 @@
 {"id": "N-22", "mutant": "N-22 LONG_RUN removed (MIN-6)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-24", "mutant": "N-24 margin decimal finite removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-25", "mutant": "N-25 RAW_BARS flag validator removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-26", "mutant": "N-26 dev bars written in clear instead of sealed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-06", "mutant": "A-06 key read before provenance pin (decrypt_existing)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-06b", "mutant": "A-06b key read before provenance pin (market_summary)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-22", "mutant": "A-22 public-upload SHA256SUMS check skipped", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-01", "mutant": "DL-01 status forced to OK (collector rows)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-02", "mutant": "DL-02 status forced to OK (public build)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-03", "mutant": "DL-03 FAILED mapped to OK (closed mapping)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-04", "mutant": "DL-04 FAILED mapped to OK (capture exception)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-05", "mutant": "DL-05 empty tiers accepted as OK", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
