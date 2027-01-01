@@ -1402,13 +1402,16 @@ class RosterIncompleteLabelTests(CollectAndTreeTests):
         bad = dict(doc)
         del bad["rosterStatus"]
         p.write_text(json.dumps(bad))
+        _rewrite_sums(out)
         self.assertEqual(u.check_tree(out, self._hashes()), 1)
         rc, out = self._absent(FakeBroker(n=5345))
         p = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
         doc = json.loads(p.read_text())
         doc["incompleteReasons"] = ["ROSTER_DRIFT_UNEXPLAINED", "ACCOUNT_CAPTURE_FAILED"]
         p.write_text(json.dumps(doc))
+        _rewrite_sums(out)
         self.assertEqual(u.check_tree(out, self._hashes()), 1)
+        self.assertFalse((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).exists())
 
     def test_labelled_table_under_valid_file_name_is_rejected(self):
         rc, out = self._absent(FakeBroker(n=5345))
@@ -1512,6 +1515,71 @@ class ExclusionBoundComponentTests(unittest.TestCase):
         self.assertTrue(u.exclusions_above_threshold(5200, 10, 5339))
         self.assertFalse(u.exclusions_above_threshold(5286, 10, 5339))
         self.assertFalse(u.exclusions_above_threshold(5286, 53, 5339))
+
+
+def _rewrite_manifest_sha(out, rel):
+    mp = Path(out) / "manifest.json"
+    m = json.loads(mp.read_text())
+    m["summary"]["publicSha256"] = hashlib.sha256((Path(out) / rel).read_bytes()).hexdigest()
+    mp.write_text(json.dumps(m))
+
+
+def _rewrite_sums(out):
+    lines = []
+    for f in sorted(Path(out).rglob("*")):
+        if f.is_file() and f.name != "SHA256SUMS":
+            lines.append("%s  %s" % (hashlib.sha256(f.read_bytes()).hexdigest(), f.relative_to(out).as_posix()))
+    (Path(out) / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+
+
+class RosterIncompleteGuardTests(RosterIncompleteLabelTests):
+    def test_Q04_other_reason_rejected_even_with_valid_checksums(self):
+        rc, out = self._absent(FakeBroker(n=5345))
+        p = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
+        doc = json.loads(p.read_text())
+        doc["incompleteReasons"] = ["ROSTER_DRIFT_UNEXPLAINED", "ACCOUNT_CAPTURE_FAILED"]
+        p.write_text(json.dumps(doc))
+        _rewrite_manifest_sha(out, u.PUBLIC_ROSTER_INCOMPLETE_FILE)
+        _rewrite_sums(out)
+        self.assertEqual(u.check_tree(out, self._hashes()), 1)
+
+    def test_Q05_labelled_drift_above_53_rejected_by_check_tree(self):
+        rc, out = self._absent(FakeBroker(n=5345))
+        p = out / u.PUBLIC_ROSTER_INCOMPLETE_FILE
+        doc = json.loads(p.read_text())
+        # consistent forgery: 5393 rows so rosterCount/delta agree, only the drift bound can reject
+        extra = []
+        for k in range(5393 - len(doc["symbols"])):
+            row = dict(doc["symbols"][0])
+            row["symbolId"] = 900000 + k
+            row["symbolName"] = "EXTRA%d" % k
+            extra.append(row)
+        doc["symbols"] = doc["symbols"] + extra
+        counts = dict(doc["symbolStatusCounts"])
+        for row in extra:
+            counts[row["status"]] = counts.get(row["status"], 0) + 1
+        doc["symbolStatusCounts"] = counts
+        lv = dict(doc["dynamicLeverageStatusCounts"])
+        k0 = next(iter(lv))
+        lv[k0] += len(extra)
+        doc["dynamicLeverageStatusCounts"] = lv
+        doc["rosterCount"] = len(doc["symbols"])
+        doc["capturedCount"] = sum(1 for row in doc["symbols"] if row["status"] == "CAPTURED")
+        doc["rosterDeltaVsInventory"] = doc["rosterCount"] - u.INVENTORY_REFERENCE_COUNT
+        p.write_text(json.dumps(doc))
+        _rewrite_manifest_sha(out, u.PUBLIC_ROSTER_INCOMPLETE_FILE)
+        _rewrite_sums(out)
+        self.assertEqual(u.check_tree(out, self._hashes()), 1)
+
+    def test_Q01_account_failure_with_absent_reference_keeps_counts_only(self):
+        b = FakeBroker(n=5345)
+        b.trader_extended = lambda: (_ for _ in ()).throw(u.BatchFailure("CH_ACCESS_TOKEN_INVALID"))
+        rc, out = self._absent(b)
+        self.assertEqual(rc, 1)
+        self.assertFalse((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).exists())
+        inc = json.loads((out / u.PUBLIC_INCOMPLETE_FILE).read_text())
+        self.assertIn("ACCOUNT_CAPTURE_FAILED", inc["incompleteReasons"])
+        self.assertIn("ROSTER_DRIFT_UNEXPLAINED", inc["incompleteReasons"])
 
 
 if __name__ == "__main__":
