@@ -95,3 +95,8 @@
 {"id": "I9-02", "mutant": "I9-02 casefold removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "Y05", "mutant": "Y05 sealed-key refusal not recursive through dicts", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "Y05b", "mutant": "Y05b sealed-key refusal not recursive through lists", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-01", "mutant": "M10-01 D3b sealed-terms refusal removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-02", "mutant": "M10-02 D3b commission fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-03", "mutant": "M10-03 D3b swap fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-04", "mutant": "M10-04 D3b per-symbol dynamicLeverageStatus re-published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}

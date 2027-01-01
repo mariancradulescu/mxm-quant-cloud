@@ -95,3 +95,8 @@ I9-01 SURVIVED I9-01 normalization removed (casefold + separators)
 I9-02 SURVIVED I9-02 casefold removed
 I9-03 SURVIVED I9-03 substring patterns removed
 Y05 KILLED Y05 sealed-key refusal not recursive through dicts
+Y05b KILLED Y05b sealed-key refusal not recursive through lists
+M10-01 KILLED M10-01 D3b sealed-terms refusal removed
+M10-02 KILLED M10-02 D3b commission fields re-allowlisted and published
+M10-03 KILLED M10-03 D3b swap fields re-allowlisted and published
+M10-04 KILLED M10-04 D3b per-symbol dynamicLeverageStatus re-published
