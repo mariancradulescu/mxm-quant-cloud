@@ -68,3 +68,13 @@ AU-09 KILLED AU-09 STALE accepted with age <= threshold
 AU-09b KILLED AU-09b declared fxStatus trusted (not derived)
 AU-09c KILLED AU-09c declared fxRefAgeMs trusted
 AU-09d KILLED AU-09d negative age accepted
+AU-11 KILLED AU-11 FX reference symbol not checked
+AU-12 KILLED AU-12 counts enum keys not checked
+AU-m2 KILLED AU-m2 empty-symbols claim accepted
+AU-m4 KILLED AU-m4 legacy failure labelled NOT_REQUESTED
+AU-m1b SURVIVED AU-m1b builder keeps degenerate tiers as OK
+AU-m1c KILLED AU-m1c collector accepts degenerate tiers
+AU-m1d KILLED AU-m1d collector does not sort tiers
+AU-I6 KILLED AU-I6 counts values skip forbidden ints
+AU-I1 KILLED AU-I1 consumer gate ignores FX status
+AU-I2 KILLED AU-I2 consumer gate ignores contemporaneity

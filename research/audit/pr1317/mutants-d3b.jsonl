@@ -68,3 +68,13 @@
 {"id": "AU-09b", "mutant": "AU-09b declared fxStatus trusted (not derived)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-09c", "mutant": "AU-09c declared fxRefAgeMs trusted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-09d", "mutant": "AU-09d negative age accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-11", "mutant": "AU-11 FX reference symbol not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-12", "mutant": "AU-12 counts enum keys not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m2", "mutant": "AU-m2 empty-symbols claim accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m4", "mutant": "AU-m4 legacy failure labelled NOT_REQUESTED", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m1b", "mutant": "AU-m1b builder keeps degenerate tiers as OK", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m1c", "mutant": "AU-m1c collector accepts degenerate tiers", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "AU-m1d", "mutant": "AU-m1d collector does not sort tiers", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "AU-I6", "mutant": "AU-I6 counts values skip forbidden ints", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-I1", "mutant": "AU-I1 consumer gate ignores FX status", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-I2", "mutant": "AU-I2 consumer gate ignores contemporaneity", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
