@@ -19,6 +19,12 @@ re-derives the worst-case loss or the drawdown floor:
                  factor WCL are fillBook.HeldPendingWorstCaseEur / fillBook.ExistingFactorWorstCaseEur(intentClass.Factor), with one
                  CleanSlateFillBookRisk.FromBook(...) and NO WCL computation of its own (no call of any *WorstCaseLoss*(...)); its fill
                  margin is the single Core basis UnifiedOrderMarginEur(...) over fillBook.ExistingSymbolNotionalEur(intent.Symbol) (m-N2).
+  D1-GATE-MARGIN (file-level pins, free margin unică / ask DIRECTOR 23:18 FM1) Replay and the Cloud adapter hand the dynamic-universe
+                 gate broker-side inputs ONLY (one CleanSlateDynamicUniverseGate.EvaluateCandidateGate call each: Replay brokerMarginEur:
+                 brokerMarginForGate + brokerFreeMarginEur: null; Cloud brokerMarginEur: currentLedger.MarginEur + brokerFreeMarginEur:
+                 currentLedger.FreeMarginEur) and contain NO Free/Used computation of their own: no CleanSlateGateAccountMargin.*, no
+                 DynamicUniverseEligibilityEngine.Evaluate(, no new DynamicUniverseAccountState(, no usedMarginEur: argument (Replay: no
+                 freeMarginEur: either). The pair is computed only inside the Core gate. Pins, not an allowlist (m-3: nothing exempted).
 Scope: every tracked *.cs under src/ and research/ (tests/ are excluded on purpose: independent literal oracles are REQUIRED there, T3).
 Comments and string literals are stripped before matching. There is NO suppression marker and NO allowlist: a hit is a defect.
 Usage: python3 -m research.wave1a_d1_authority_lint [--selftest]
@@ -56,6 +62,30 @@ FILL_BOOK_PINS = {
         (r"\w*WorstCaseLoss\w*\s*\(", 0),
     ],
 }
+GATE_COMMON = [
+    (r"CleanSlateDynamicUniverseGate\.EvaluateCandidateGate\s*\(", 1),
+    (r"CleanSlateGateAccountMargin\s*\.\s*(?:Compute|GateAccountState)\b", 0),
+    (r"DynamicUniverseEligibilityEngine\s*\.\s*Evaluate\s*\(", 0),
+    (r"new\s+DynamicUniverseAccountState\s*\(", 0),
+    (r"\busedMarginEur\s*:", 0),
+    (r"\bcommittedMarginEur\s*:", 1),
+    (r"\bbrokerFreeMarginEur\s*:", 1),
+    (r"\bbrokerMarginEur\s*:", 1),
+]
+GATE_MARGIN_PINS = {
+    "src/Mxm.Replay/CleanSlateReplayRunner.cs": GATE_COMMON + [
+        (r"brokerMarginEur:\s*brokerMarginForGate\s*,", 1),
+        (r"brokerFreeMarginEur:\s*null\s*,", 1),
+        (r"committedMarginEur:\s*committedMarginForGate\s*,", 1),
+        (r"CleanSlateGateAccountMargin\.CanonicalMarginSumEur\s*\(\s*gateMargins\s*\)", 2),
+        (r"\bfreeMarginEur\s*:", 0),
+    ],
+    "src/Mxm.Cloud/CleanSlateCloudStatelessAdapter.cs": GATE_COMMON + [
+        (r"brokerMarginEur:\s*currentLedger\.MarginEur\s*,", 1),
+        (r"brokerFreeMarginEur:\s*currentLedger\.FreeMarginEur\s*,", 1),
+        (r"committedMarginEur:\s*CleanSlateGateAccountMargin\.CanonicalMarginSumEur\(\s*gateMargins\s*\)\s*,", 1),
+    ],
+}
 _STRING = re.compile(r'@"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'')
 
 
@@ -83,6 +113,17 @@ def lint_text(path, text):
         if len(hits) != want:
             n = joined.count("\n", 0, hits[want].start() if len(hits) > want else 0) + 1
             violations.append("%s:%d: D1-FILL-BOOK: %d match(es) of /%s/ (required %d)" % (path, n, len(hits), rx, want))
+    violations.extend(lint_gate_pins(path, joined))
+    return violations
+
+
+def lint_gate_pins(path, joined):
+    violations = []
+    for rx, want in GATE_MARGIN_PINS.get(path, []):
+        hits = list(re.finditer(rx, joined))
+        if len(hits) != want:
+            n = joined.count("\n", 0, hits[want].start() if len(hits) > want else 0) + 1
+            violations.append("%s:%d: D1-GATE-MARGIN: %d match(es) of /%s/ (required %d)" % (path, n, len(hits), rx, want))
     return violations
 
 
@@ -150,8 +191,31 @@ SELFTEST_FILL_BAD = [  # cBot fill reintroductions of a book WCL the lint cannot
 ]
 
 
+RR = "src/Mxm.Replay/CleanSlateReplayRunner.cs"
+SELFTEST_GATE_GOOD = (
+    "var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(\n"
+    "    currentEquityEur: currentEquity,\n"
+    "    brokerMarginEur: brokerMarginForGate,\n"
+    "    brokerFreeMarginEur: null,\n"
+    "    committedMarginEur: committedMarginForGate,\n"
+    "    asOfUtcMs: timestampUtcMs);\n"
+    "var b = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);\n"
+    "var c = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);\n")
+SELFTEST_GATE_BAD = [  # FM1 family: a Replay-made Free/Used pair or broker input
+    SELFTEST_GATE_GOOD.replace("brokerFreeMarginEur: null,", "brokerFreeMarginEur: Math.Max(0m, currentEquity - committedMarginForGate),"),
+    SELFTEST_GATE_GOOD.replace("brokerMarginEur: brokerMarginForGate,", "brokerMarginEur: committedMarginForGate,"),
+    SELFTEST_GATE_GOOD.replace("committedMarginEur: committedMarginForGate,", "committedMarginEur: usedMargin + pendingMarginForGate,"),
+    "var (u, f) = CleanSlateGateAccountMargin.Compute(e, m, e - m, c);\n" + SELFTEST_GATE_GOOD,
+    SELFTEST_GATE_GOOD + "var s = DynamicUniverseEligibilityEngine.Evaluate(new DynamicUniverseAccountState(e, p, c, e - c, t), specs);\n",
+    SELFTEST_GATE_GOOD.replace("    brokerMarginEur: brokerMarginForGate,\n    brokerFreeMarginEur: null,\n    committedMarginEur: committedMarginForGate,\n",
+                               "    usedMarginEur: committedMarginForGate,\n    freeMarginEur: freeMarginForGate,\n"),
+]
+
+
 def selftest():
     errors = [b for b in SELFTEST_BAD if not lint_text("bad.cs", b)]
+    errors += ["gate-margin false positive"] if lint_gate_pins(RR, SELFTEST_GATE_GOOD) else []
+    errors += ["gate-margin not flagged #%d" % i for i, b in enumerate(SELFTEST_GATE_BAD) if not lint_gate_pins(RR, b)]
     errors += ["false positive: " + g for g in SELFTEST_GOOD if lint_text("good.cs", g)]
     errors += ["fill-book false positive"] if lint_text(MCCS, SELFTEST_FILL_GOOD) else []
     errors += ["fill-book not flagged #%d" % i for i, b in enumerate(SELFTEST_FILL_BAD) if not lint_text(MCCS, b)]
@@ -161,7 +225,7 @@ def selftest():
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         e = selftest()
-        print("\n".join(e) if e else "WAVE1A_D1_LINT_SELFTEST_OK (%d bad flagged, %d good passed, %d fill-book bad flagged)" % (len(SELFTEST_BAD), len(SELFTEST_GOOD), len(SELFTEST_FILL_BAD)))
+        print("\n".join(e) if e else "WAVE1A_D1_LINT_SELFTEST_OK (%d bad flagged, %d good passed, %d fill-book bad flagged, %d gate-margin bad flagged)" % (len(SELFTEST_BAD), len(SELFTEST_GOOD), len(SELFTEST_FILL_BAD), len(SELFTEST_GATE_BAD)))
         sys.exit(1 if e else 0)
     v = lint_tree()
     print("\n".join(v) if v else "WAVE1A_D1_LINT_OK (%d files)" % len(tracked_files()))
