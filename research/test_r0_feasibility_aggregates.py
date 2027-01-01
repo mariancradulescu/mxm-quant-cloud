@@ -287,7 +287,7 @@ class EndToEnd(unittest.TestCase):
                                                     "accountPreciseLeverage", "leverage", "tieredMarginMinLotEur", "ddBlocajCore", "ddEffAtMinLot",
                                                     "wclMinEur", "passesMinLot", "crt50Bps", "fracAbsRetGtKxCostRt", "volumesAtMarginPctOf300",
                                                     "economics", "notionalEur", "feeEur", "acctType", "cost")] +                               [("value", v) for v in ("SWAP_FREE_ACCT", "swap-free", "Swap Free", "COMMISSION_PER_SIDE", "MARGIN_LINEAR",
-                                                      "LEVERAGE_1_30", "PASSES_MIN_LOT", "DD_BLOCAJ_CORE")]:
+                                                      "LEVERAGE_1_30", "PASSES_MIN_LOT", "DD_BLOCAJ_CORE", "ACCT_HEDGED")]:
                 for where in ("coverage", "record", "barDivergence"):
                     bad = copy.deepcopy(doc)
                     node = {"coverage": bad["symbols"][first]["coverage"], "record": bad["records"][0]["gaps"],
