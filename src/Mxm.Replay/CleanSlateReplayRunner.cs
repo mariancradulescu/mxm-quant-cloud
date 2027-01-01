@@ -225,7 +225,10 @@ public sealed record CleanSlateReplayClosedCycle(
     decimal TotalCostEur,
     decimal NetPnlEur,
     string ExitReason,
-    bool IsHard21Eligible);
+    bool IsHard21Eligible,
+    // Wave 1A-2: horizon of the order label (MXM/CS/H{h}/...) and σ EUR at entry of the CLOSED units (breaker NET/σ denominator).
+    int HorizonBars = 0,
+    decimal SigmaEurAtEntry = 0m);
 
 public sealed record CleanSlateReplayResult(
     OperationalCapitalMode Mode,
@@ -284,6 +287,8 @@ public sealed class CleanSlateCoreSession
         public decimal InitialExpectedEdgeEur { get; set; }
         public decimal BestUnrealizedNetEur { get; set; }
         public decimal RealizedSoFarEur { get; set; }
+        // Wave 1A-2: σ_cycle per unit at entry (CleanSlateCandidate.SigmaCyclePerUnitEur, the σ that sized the position).
+        public decimal SigmaCyclePerUnitEurAtEntry { get; init; }
     }
 
     private readonly CleanSlateReplayConfig _config;
@@ -319,6 +324,10 @@ public sealed class CleanSlateCoreSession
     private readonly List<CleanSlateReplayClosedCycle> _closedCycles = new();
     private readonly List<BrokerRealizedDeal> _realizedDeals = new();
     private readonly List<(long CloseUnixMs, double NetIr)> _cycleReturns = new();
+    /// <summary>Wave 1A-2: family breaker state of the last candidate evaluation (same Core breaker as Cloud).</summary>
+    public CleanSlateBreakerState? LastFamilyBreaker { get; private set; }
+    /// <summary>Wave 1A-2: the breaker cycle series (close time, realized NET / σ of the closed units), in close order.</summary>
+    public IReadOnlyList<(long CloseUnixMs, double NetIr)> FamilyBreakerCycles => _cycleReturns;
 
     private long _lastTimestampUtcMs = long.MinValue;
     private long _nextDealId;
@@ -832,6 +841,7 @@ public sealed class CleanSlateCoreSession
         sortedSymbols.Sort(StringComparer.Ordinal);
 
         var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(timestampUtcMs, _cycleReturns);
+        LastFamilyBreaker = breaker;
         if (_config.UsePortfolioCandidateRanking)
         {
             EvaluateCandidatesWithPortfolioRanking(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, signals, breaker);
@@ -842,7 +852,12 @@ public sealed class CleanSlateCoreSession
             // Open (symbol, horizon) pairs were already suppressed inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON).
             foreach (var es in execSet.ExecutableSignals)
             {
-                if (HasHeldEntryForSymbol(es.Symbol) || HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
+                // Wave 1A-2 (W1A2-F2): only a held entry of an EARLIER decision blocks the symbol. Entries decided on THIS close are
+                // deduplicated per (symbol, horizon) inside Decide (SKIP_ALREADY_OPEN_SYMBOL_HORIZON, held pairs included), exactly as
+                // Wave2Eval pendingFills and the Cloud adapter; a symbol-level skip dropped the second horizon of the same decision
+                // only when a full active CLOSE was planned (never in the legacy timing), so Replay held 1 entry where Wave2Eval /
+                // Cloud hold (and, on an unexecuted CLOSE, abort) every entry of the decision. Held entries stay in the Held+Pending book.
+                if (HasHeldEntryForSymbolFromEarlierDecision(es.Symbol, timestampUtcMs) || HasPendingOrderForSymbol(pendingOrders, es.Symbol) || !barBySymbol.TryGetValue(es.Symbol, out var ebar))
                     continue;
                 var ecand = BuildCandidateFromExecutive(ebar, es);
                 if (ecand is null)
@@ -981,6 +996,13 @@ public sealed class CleanSlateCoreSession
             _openPositions.RemoveAt(i);
             i--;
         }
+    }
+
+    private bool HasHeldEntryForSymbolFromEarlierDecision(string sym, long decisionTimeUtcMs)
+    {
+        foreach (var h in _heldEntryFills)
+            if (string.Equals(h.Symbol, sym, StringComparison.Ordinal) && h.DecisionOpenMs != decisionTimeUtcMs) return true;
+        return false;
     }
 
     private bool HasHeldEntryForSymbol(string sym)
@@ -1134,7 +1156,6 @@ public sealed class CleanSlateCoreSession
 
         var dealId = _nextDealId++;
         var deal = new BrokerRealizedDeal(dealId, exitTimeUtcMs, pos.Symbol, netPnl, AfterSameTimestampCashFlows: false);
-        var equityBefore = _peakEngine.CurrentEquityEur;
         pos.VolumeUnits -= closeUnits;
         pos.MarginEur *= (1m - ratio);
         pos.EntryCostEur *= (1m - ratio);
@@ -1142,15 +1163,12 @@ public sealed class CleanSlateCoreSession
         pos.InitialExpectedEdgeEur *= (1m - ratio);
         pos.BestUnrealizedNetEur *= (1m - ratio);
         pos.RealizedSoFarEur += netPnl;
-        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
-        _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
+        ApplyRealizedDealAtomicStep(deal);
         RecordMaxDrawdown();
         _realizedDeals.Add(deal);
-        // Wave 1A KNOWN DIVERGENCE (deliberately not switched in this PR, see report): NET / equity here, while Wave2Eval and the
-        // Core TripLevel use NET / σ (CleanSlateFamilyCircuitBreaker.RealizedNetIr). Switching activates the Replay breaker that
-        // Cloud does not have (E452) and invalidates witness fixtures built on the inert breaker: one atomic follow-up change.
-        if (equityBefore > 0m)
-            _cycleReturns.Add((exitTimeUtcMs, (double)(netPnl / equityBefore)));
+        // Wave 1A-2: breaker input = NET / σ of the CLOSED units (single Core authority, same function as Cloud; Wave2Eval RealizedNetIr).
+        var closedSigmaEur = CleanSlateFamilyCircuitBreaker.ClosedUnitsSigmaEur(pos.SigmaCyclePerUnitEurAtEntry, closeUnits);
+        _cycleReturns.Add((exitTimeUtcMs, CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(netPnl, pos.SigmaCyclePerUnitEurAtEntry, closeUnits)));
         _closedCycles.Add(new CleanSlateReplayClosedCycle(
             DealId: dealId,
             PositionId: pos.Id,
@@ -1165,7 +1183,9 @@ public sealed class CleanSlateCoreSession
             TotalCostEur: totalCost,
             NetPnlEur: netPnl,
             ExitReason: exitReason,
-            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true)));
+            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true),
+            HorizonBars: pos.HorizonBars,
+            SigmaEurAtEntry: closedSigmaEur));
     }
 
     private void EvaluateActivePositionManagement(
@@ -1827,6 +1847,7 @@ public sealed class CleanSlateCoreSession
             EntryVolatilityBps = CausalEntryVolatilityBps(sym),
             InitialExpectedEdgeEur = Math.Max(0m, (candidate.ExpectedGrossPerUnitEur - candidate.ExpectedCostPerUnitEur) * decision.VolumeUnits),
             BestUnrealizedNetEur = 0m,
+            SigmaCyclePerUnitEurAtEntry = candidate.SigmaCyclePerUnitEur,
         });
         if (_candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority &&
             !_config.UsePortfolioCandidateRanking && HasFullActiveCloseDecidedAt(timestampUtcMs))
@@ -1897,17 +1918,15 @@ public sealed class CleanSlateCoreSession
         var dealId = _nextDealId++;
         var deal = new BrokerRealizedDeal(
             dealId, exitTimeUtcMs, pos.Symbol, netPnl, AfterSameTimestampCashFlows: afterSameTimestampCashFlows);
-        var equityBefore = _peakEngine.CurrentEquityEur;
         // MAI-27 R1-B2: pass exact mark-to-market floating PnL of all remaining open positions so
         // ApplyRealizedDeal updates NAV/Peak/DD from true total equity (never realized-only balance).
-        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
-        _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
+        ApplyRealizedDealAtomicStep(deal);
         RecordMaxDrawdown();
 
         _realizedDeals.Add(deal);
-        // Wave 1A KNOWN DIVERGENCE (see ReducePositionPartial): NET / equity here vs NET / σ in Wave2Eval / Core; Cloud: none (E452).
-        if (equityBefore > 0m)
-            _cycleReturns.Add((exitTimeUtcMs, (double)(netPnl / equityBefore)));
+        // Wave 1A-2: breaker input = NET / σ of the closed units (single Core authority, same function as Cloud; Wave2Eval RealizedNetIr).
+        var closedSigmaEur = CleanSlateFamilyCircuitBreaker.ClosedUnitsSigmaEur(pos.SigmaCyclePerUnitEurAtEntry, pos.VolumeUnits);
+        _cycleReturns.Add((exitTimeUtcMs, CleanSlateFamilyCircuitBreaker.ClosedCycleNetIr(netPnl, pos.SigmaCyclePerUnitEurAtEntry, pos.VolumeUnits)));
 
         _closedCycles.Add(new CleanSlateReplayClosedCycle(
             DealId: dealId,
@@ -1923,7 +1942,9 @@ public sealed class CleanSlateCoreSession
             TotalCostEur: totalCost,
             NetPnlEur: netPnl,
             ExitReason: exitReason,
-            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true)));
+            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true),
+            HorizonBars: pos.HorizonBars,
+            SigmaEurAtEntry: closedSigmaEur));
     }
 
     private decimal ComputeRoundTripCommissionEur(OpenPositionState pos)
@@ -2001,6 +2022,22 @@ public sealed class CleanSlateCoreSession
             bounds.Add((Math.Max(v.AtHigh, v.AtLow), Math.Min(v.AtHigh, v.AtLow)));
         var lift = SimultaneousPortfolioPeak.Combine(bounds) is decimal c && c > 0m ? c : 0m;
         return _peakEngine.RealizedBalanceEur + closeFloating + lift;
+    }
+
+    /// <summary>
+    /// Wave 1A-2 (W1A2-F1): a realized deal settled while other exposure is still open in this step is PEAK-NEUTRAL; the peak
+    /// is observed once on the consistent end-of-phase equity (ObserveEquity after the stops / FloorGuard / horizon phases),
+    /// exactly the broker-ledger semantics of the Cloud adapter (MC-26 atomic batch / Gate 1 peak-neutral). Marking the
+    /// remaining units at the bar CLOSE right after a fill at the bar OPEN (or at a stop) mixed two instants and fabricated an
+    /// artificial peak/trough that never existed at the broker (contrary to the ApplyRealizedDeal contract, MAI-27 R1-B2).
+    /// With no other exposure open, the post-deal equity is the realized balance (no floating), observed immediately.
+    /// </summary>
+    private void ApplyRealizedDealAtomicStep(BrokerRealizedDeal deal)
+    {
+        if (_openPositions.Count > 0)
+            _peakEngine.ApplyRealizedDealPeakNeutral(deal);
+        else
+            _peakEngine.ApplyRealizedDeal(deal, 0m);
     }
 
     private decimal ComputeTotalFloatingPnlEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)

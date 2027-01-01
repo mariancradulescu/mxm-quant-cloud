@@ -110,6 +110,29 @@ public static class CleanSlateFamilyCircuitBreaker
         sigmaEurAtEntry > 0m ? (double)(realizedNetEur / sigmaEurAtEntry) : 0d;
 
     /// <summary>
+    /// Wave 1A-2: one-sigma EUR risk at entry of the CLOSED units of a cycle = σ_cycle per unit at entry (the allocator's own
+    /// CleanSlateCandidate.SigmaCyclePerUnitEur = entry price × σ_H × EUR/unit/price, the σ that sized the position) × closed units.
+    /// A partial reduction realizes the NET of the closed units only, so σ is scaled to the closed units (never the whole position).
+    /// Non-positive inputs give 0 (→ RealizedNetIr contributes 0, Wave2Eval behaviour).
+    /// </summary>
+    public static decimal ClosedUnitsSigmaEur(decimal sigmaCyclePerUnitEurAtEntry, decimal closedUnits) =>
+        sigmaCyclePerUnitEurAtEntry > 0m && closedUnits > 0m ? sigmaCyclePerUnitEurAtEntry * closedUnits : 0m;
+
+    /// <summary>
+    /// Wave 1A-2: the ONLY closed-cycle breaker input used by Replay and Cloud (and the unit Wave2Eval feeds through RealizedNetIr):
+    /// realized NET EUR of the closed units / σ EUR of the same closed units at entry.
+    /// </summary>
+    public static double ClosedCycleNetIr(decimal realizedNetEur, decimal sigmaCyclePerUnitEurAtEntry, decimal closedUnits) =>
+        RealizedNetIr(realizedNetEur, ClosedUnitsSigmaEur(sigmaCyclePerUnitEurAtEntry, closedUnits));
+
+    /// <summary>
+    /// Wave 1A-2 fail-closed state: a family cycle inside the trailing window could not be priced in σ units (its entry signal is
+    /// not reconstructable from the retained causal history). The breaker is treated as TRIPPED (only candidates with
+    /// ScoreLowerBound ≥ RequiredScoreWhenTripped stay admissible): stricter, never looser; no halt; no new parameter.
+    /// </summary>
+    public static CleanSlateBreakerState FailClosedUnpriceable(int cyclesInWindow) => new(true, double.NaN, cyclesInWindow);
+
+    /// <summary>
     /// Uses only cycles closed at or before nowUnixMs and inside the trailing
     /// 8-week window (no calendar reset: the window simply slides).
     /// Newey-West (Bartlett) long-run variance with the given lag.

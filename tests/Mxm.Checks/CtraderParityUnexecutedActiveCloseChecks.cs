@@ -12,9 +12,40 @@ using Mxm.Replay.CleanSlate;
 internal static class CtraderParityUnexecutedActiveCloseChecks
 {
     private const long HourMs = 3_600_000L;
-    private const long DecisionTs = 2_160_000_000L; // manager CLOSE on CS-6, entry CS-16 decided on the same close
+    private const long DecisionTs = 2_160_000_000L; // manager CLOSE on CS-6, EURUSD/h12 entry decided on the same close
     private const string CloseId = "CS-6";
-    private const string EntryId = "CS-16";
+    // Wave 1A-2: the same-close entry is identified by its decision (DecisionTs, EURUSD, h12, long), never by a hardcoded position counter.
+    // "CS-16" was the counter value under the former NET / equity breaker (9 entries in [ReduceTs, DecisionTs], sized 1500..3600 units);
+    // with the NET / σ breaker (Replay == Cloud) the breaker trips and admits at the minimum volume (ADMIT_BREAKER_MIN_VOLUME, 100 units),
+    // so 13 smaller entries fit and the SAME decision gets counter CS-20 (evidence: Mxm.Checks --w1a2-cpr9-ids).
+    internal static string? EntryIdOverride { get; set; }
+    private static string? _resolvedEntryId;
+    private static string EntryId => EntryIdOverride ?? (_resolvedEntryId ??= ResolveSameCloseEntryId());
+
+    // Wave 1A-2 (W1A2-F2): every entry decided on the planned-CLOSE close (DecisionTs). Under the NET / σ breaker the executive admits
+    // EURUSD h12 AND h24 there (Replay == Cloud == Wave2Eval pendingFills); IA-CP-m2 holds and, on an unexecuted CLOSE, aborts them all.
+    private static IReadOnlyList<string>? _sameCloseEntryIds;
+    private static IReadOnlyList<string> SameCloseEntryIds => _sameCloseEntryIds ??= ResolveSameCloseEntryIds();
+    private static int SameCloseEntries => SameCloseEntryIds.Count;
+
+    private static IReadOnlyList<string> ResolveSameCloseEntryIds()
+    {
+        var r = RunReplay(Fixture());
+        return r.BuildResult().ClosedCycles.Where(c => c.EntryTimeUtcMs == DecisionTs).Select(c => c.PositionId)
+            .Concat(r.OpenPositionViews.Where(p => p.EntryTimeUtcMs == DecisionTs).Select(p => p.Id))
+            .Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    }
+
+    private static string ResolveSameCloseEntryId()
+    {
+        var r = RunReplay(Fixture());
+        var ids = r.BuildResult().ClosedCycles.Where(c => c.EntryTimeUtcMs == DecisionTs && c.Symbol == "EURUSD" && c.Direction > 0 && c.HorizonBars == 12).Select(c => c.PositionId)
+            .Concat(r.OpenPositionViews.Where(p => p.EntryTimeUtcMs == DecisionTs && p.Symbol == "EURUSD" && p.Direction > 0 && p.HorizonBars == 12).Select(p => p.Id))
+            .Distinct(StringComparer.Ordinal).ToList();
+        if (ids.Count != 1)
+            throw new InvalidOperationException($"CPR9 fixture: expected exactly one EURUSD/h12 long entry decided at {DecisionTs}, found [{string.Join(",", ids)}]");
+        return ids[0];
+    }
     private const long ReduceTs = 2_026_800_000L;   // manager REDUCE on CS-7, entry CS-8 decided on the same close
     private const string ReduceId = "CS-7";
     private const string ReduceEntryId = "CS-8";
@@ -44,11 +75,38 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         return s2;
     }
 
-    private static CleanSlateCoreSession RunReplay(List<List<CleanSlateReplayBar>> stream)
+    /// <summary>F-08/F-09 fixture only (#1309 x #1311 interaction): the CPR9 stream trips the NET/sigma family breaker, which clamps
+    /// every later admission to the broker minimum volume; at 100u the existing + new EURUSD notional stays far below the 1500 EUR tier,
+    /// so the tiered marginal margin equals the zero-notional basis and the oracle loses its discriminating power (0 of 14). The margin
+    /// oracle is about the tier basis, not about the breaker, so THIS fixture runs with an explicitly NEUTRAL breaker: Replay's breaker
+    /// cycle series is emptied before every step (fewer than MinimumCycles = 8 cycles => not tripped), and the Cloud adapter receives the
+    /// explicit neutral breaker state (an explicit breaker wins over the stateless reconstruction; tests-only parameter). Production code
+    /// is untouched; every other CPR9 / breaker check keeps the real breaker.</summary>
+    private static bool NeutralBreakerFixture;
+
+    private static readonly CleanSlateBreakerState NeutralBreaker = new(false, double.NaN, 0);
+
+    /// <summary>Replay breaker state at the end of the last neutral-breaker tiered session (must stay not tripped).</summary>
+    internal static CleanSlateBreakerState? NeutralFixtureReplayBreaker { get; private set; }
+
+    /// <summary>Empties the Replay breaker cycle series before a step; false if the exposed series is not the mutable backing list.</summary>
+    private static bool ClearReplayBreakerCycles(CleanSlateCoreSession r)
+    {
+        if (r.FamilyBreakerCycles is not List<(long CloseUnixMs, double NetIr)> cycles) return false;
+        cycles.Clear();
+        return true;
+    }
+
+    private static CleanSlateCoreSession RunReplay(List<List<CleanSlateReplayBar>> stream, bool neutralBreaker = false)
     {
         var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
             RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()));
-        foreach (var row in stream) r.StepTimestamp(row[0].TimestampUtcMs, row);
+        foreach (var row in stream)
+        {
+            if (neutralBreaker && !ClearReplayBreakerCycles(r))
+                throw new InvalidOperationException("F-08 neutral-breaker fixture: Replay FamilyBreakerCycles is not the mutable backing list.");
+            r.StepTimestamp(row[0].TimestampUtcMs, row);
+        }
         return r;
     }
 
@@ -103,6 +161,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         {
             var ts = row[0].TimestampUtcMs;
             var pre = replay.OpenPositionViews.ToList();
+            if (NeutralBreakerFixture && !ClearReplayBreakerCycles(replay))
+                throw new InvalidOperationException("F-08 neutral-breaker fixture: Replay FamilyBreakerCycles is not the mutable backing list.");
             replay.StepTimestamp(ts, row);
             var eq = replay.ExecutiveDecisions[^1].Partition.EquityEur;
             var cycles = replay.BuildResult().ClosedCycles;
@@ -113,15 +173,21 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                     var closeT = d.TimestampUtcMs; // Replay exit timestamp of a next-open fill is the fill-bar open = broker ClosingTime
                     if (historyClosing && dropBeforeFillId is not null && cyc is not null && cyc.PositionId == dropBeforeFillId && cyc.ExitTimeUtcMs == dropAtTs && dropClosingTimeMs is long dct)
                         closeT = dct;
+                    // Wave 1A-2: the cBot reads Label and VolumeUnits of every History deal (MxmCloud.CleanSlate.cs); the stateless Cloud
+                    // breaker prices each MXM cycle in σ units from them. Without them Cloud saw zero family cycles while Replay's NET / σ
+                    // breaker tripped (fixture-only Replay != Cloud breaker divergence).
                     // brokerHistoryFields (#501 root-cause, class b): the broker History a cBot reads, mirrored exactly as the IA-CP-i2
                     // parity harness does (Gate1IaCpI2IntrabarPeakChecks): execution instant = bar close (Replay stamps the bar open) and
                     // side / volume / entry time / entry and closing price of the closed cycle. Without them a deal closed AT the bar close
                     // (e.g. HORIZON_EXIT at the close mark) cannot enter the Cloud simultaneous intrabar peak that Replay observes.
                     if (brokerHistoryFields)
                         return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + HourMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
-                            EntryTimeUtcMs: cyc?.EntryTimeUtcMs, EntryPrice: cyc?.EntryPrice, ClosingPrice: cyc?.ExitPrice, Direction: cyc?.Direction, VolumeUnits: cyc?.VolumeUnits);
+                            EntryTimeUtcMs: cyc?.EntryTimeUtcMs, EntryPrice: cyc?.EntryPrice, ClosingPrice: cyc?.ExitPrice, Direction: cyc?.Direction, VolumeUnits: cyc?.VolumeUnits,
+                            Label: cyc is null ? null : CleanSlateOrderLabel.Format(cyc.HorizonBars, cyc.Symbol, cyc.Direction, cyc.EntryTimeUtcMs));
                     return new CloudBrokerDealRaw(d.DealId + 1, closeT, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
-                        EntryTimeUtcMs: historyClosing && !omitClosingEvidence && cyc is not null ? cyc.EntryTimeUtcMs : null);
+                        EntryTimeUtcMs: historyClosing && !omitClosingEvidence && cyc is not null ? cyc.EntryTimeUtcMs : null,
+                        VolumeUnits: cyc?.VolumeUnits,
+                        Label: cyc is null ? null : CleanSlateOrderLabel.Format(cyc.HorizonBars, cyc.Symbol, cyc.Direction, cyc.EntryTimeUtcMs));
                 }).ToList();
             Dictionary<string, decimal?>? nextOpen = null;
             if (supplyNextOpen)
@@ -137,7 +203,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var source = fillObservation && !observeCloseOfFillBar && ledgerAt == LedgerAt.PreFillOpen ? pre : replay.OpenPositionViews;
             // Disappeared before the fill: absent from the book already at the decision close (= open of F) and at the close of F.
             var dropHere = dropBeforeFillId is not null && (ts == dropAtTs) && (observeCloseOfFillBar || ledgerAt == LedgerAt.PreFillOpen);
-            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropAtDecisionId is not null && ts == DecisionTs && p.Id == dropAtDecisionId)).Where(p => !(realisticLedgerAtFill && ts >= DecisionTs + HourMs && p.Id == EntryId)).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
+            var pos = source.Where(p => p.EntryTimeUtcMs < ts).Where(p => !(dropAtDecisionId is not null && ts == DecisionTs && p.Id == dropAtDecisionId)).Where(p => !(realisticLedgerAtFill && ts >= DecisionTs + HourMs && SameCloseEntryIds.Contains(p.Id))).Where(p => !(dropHere && p.Id == dropBeforeFillId)).Select(p =>
             {
                 var b = row.FirstOrDefault(x => x.Symbol == p.Symbol) ?? row[0];
                 return new CloudBrokerOpenPositionRaw(p.Id, p.Symbol, p.Factor, "TREND", p.Direction, p.VolumeUnits, p.EntryTimeUtcMs,
@@ -159,7 +225,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                     pb.AdverseSlippagePrice, pb.EurPerUnitPerPrice, pb.GapFractionQ99, pb.CanCrossClose, 0m, 0m, cloudPendingMarginEur) };
             var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, bm, eq - bm - brokerFreeShortfallEur, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos, pendingRaw);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
+            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen,
+                breaker: NeutralBreakerFixture ? NeutralBreaker : null);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
             {
                 // Real cBot order: the decision close D is evaluated at the open of F; the fill bar F is evaluated at the close of F.
@@ -250,21 +317,78 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
     {
         var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
-        var r = RunReplay(fx);
-        var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
-        var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
-        foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
-        // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
-        // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
-        // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
-        var cloud = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true);
-        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList(),
-            r.GateAccountTrace, cloud.GateAccountTrace);
+        // Neutral breaker ONLY in this F-08/F-09 fixture (see NeutralBreakerFixture); restored in finally.
+        NeutralBreakerFixture = true;
+        try
+        {
+            var r = RunReplay(fx, neutralBreaker: true);
+            NeutralFixtureReplayBreaker = r.LastFamilyBreaker;
+            var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
+            var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
+            foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
+            // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
+            // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
+            // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
+            var cloud = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true);
+            return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList(),
+                r.GateAccountTrace, cloud.GateAccountTrace);
+        }
+        finally
+        {
+            NeutralBreakerFixture = false;
+        }
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>
         r.BuildResult().ClosedCycles.Any(c => c.PositionId == id && c.EntryTimeUtcMs == ts) ||
         r.OpenPositionViews.Any(p => p.Id == id && p.EntryTimeUtcMs == ts);
+
+    /// <summary>Wave 1A-2 diagnostic (--w1a2-cpr9-ids): every Replay position whose entry was decided in [ReduceTs, DecisionTs] with its
+    /// sequence id, and every admitted decision in that window; reproduces the CS-16 -> CS-20 id shift of the same-close entry.</summary>
+    internal static int DescribeEntryIds()
+    {
+        var r = RunReplay(Fixture());
+        var res = r.BuildResult();
+        var rows = res.ClosedCycles.GroupBy(c => c.PositionId).Select(g => (Id: g.Key, g.First().Symbol, g.First().Direction, Units: g.Sum(c => c.VolumeUnits), g.First().EntryTimeUtcMs, Exit: g.Max(c => c.ExitTimeUtcMs), Reason: string.Join("+", g.Select(c => c.ExitReason))))
+            .Concat(r.OpenPositionViews.Select(p => (Id: p.Id, p.Symbol, p.Direction, Units: p.VolumeUnits, p.EntryTimeUtcMs, Exit: -1L, Reason: "OPEN")))
+            .Where(x => x.EntryTimeUtcMs >= ReduceTs && x.EntryTimeUtcMs <= DecisionTs).OrderBy(x => x.EntryTimeUtcMs).ThenBy(x => int.Parse(x.Id[3..], System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var x in rows)
+            Console.WriteLine(System.FormattableString.Invariant($"CPR9_ID {x.Id} entryTs={x.EntryTimeUtcMs} {x.Symbol} dir={x.Direction} units={x.Units} exitTs={x.Exit} exit={x.Reason}"));
+        foreach (var d in res.Decisions.Where(d => d.Admitted && d.TimestampUtcMs >= ReduceTs && d.TimestampUtcMs <= DecisionTs))
+            Console.WriteLine(System.FormattableString.Invariant($"CPR9_ADMIT ts={d.TimestampUtcMs} {d.Symbol}/h{d.Horizon} dir={d.Direction} units={d.VolumeUnits} reason={d.Reason}"));
+        Console.WriteLine(System.FormattableString.Invariant($"CPR9_ENTRY_ID_RESOLVED {EntryId} presentAtDecision={ReplayHasEntry(r, DecisionTs, EntryId)}"));
+        {
+            var fxu = WithoutOpen(Fixture(), DecisionTs + HourMs, "EURUSD");
+            var ru = RunReplay(fxu); var cu = RunCloud(fxu);
+            static string S(string s, int h, bool a, string reason, decimal v) => s + "/h" + h.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (a ? "ADMIT " + v.ToString("0.########", System.Globalization.CultureInfo.InvariantCulture) : reason);
+            var rByTs = ru.BuildResult().Decisions.GroupBy(d => d.TimestampUtcMs).ToDictionary(g => g.Key, g => string.Join(";", g.Select(d => S(d.Symbol, d.Horizon, d.Admitted, d.Reason, d.VolumeUnits)).OrderBy(x => x, StringComparer.Ordinal)));
+            var shown = 0; var mism = 0;
+            foreach (var kv in cu.DecisionsAt.OrderBy(k => k.Key))
+            {
+                var c = string.Join(";", kv.Value.Select(d => S(d.Symbol, d.HorizonBars, d.Admitted, d.Reason, d.VolumeUnits)).OrderBy(x => x, StringComparer.Ordinal));
+                var rs = rByTs.TryGetValue(kv.Key, out var rr) ? rr : "";
+                if (rs != c) { mism++; if (shown++ < 12) Console.WriteLine(System.FormattableString.Invariant($"CPR9_UNX_DEC_MISMATCH ts={kv.Key} R[{rs}] C[{c}]")); }
+            }
+            foreach (var (tag, sets) in new[] { ("R", ru.ExecutiveDecisions), ("C", cu.Cloud.ExecutiveDecisions) })
+                foreach (var es in sets.Where(e => e.DecisionTimeUtcMs == DecisionTs))
+                    Console.WriteLine($"CPR9_UNX_EXEC {tag} ts={es.DecisionTimeUtcMs} open=[{string.Join(",", es.OpenSymbolHorizons.Select(o => o.Symbol + "/h" + o.HorizonHours))}] executable=[{string.Join(",", es.ExecutableSignals.Select(s => s.Symbol + "/h" + s.HorizonHours + "/d" + s.Direction))}] decisions=[{string.Join(";", es.Decisions.Select(d => d.ToString()))}]");
+            var openAtD = ru.BuildResult().ClosedCycles.Where(c => c.EntryTimeUtcMs < DecisionTs && c.ExitTimeUtcMs >= DecisionTs).Select(c => c.PositionId + "/h" + c.HorizonBars + "@" + c.EntryTimeUtcMs + "->" + c.ExitTimeUtcMs + ":" + c.ExitReason);
+            Console.WriteLine($"CPR9_UNX_REPLAY_POS_SPANNING_D [{string.Join(";", openAtD)}]");
+            Console.WriteLine(System.FormattableString.Invariant($"CPR9_UNX_DEC_MISMATCHES {mism} replayBreaker={ru.LastFamilyBreaker} cloudBreaker={cu.Cloud.LastReconstructedBreaker} cloudUnpriceable={cu.Cloud.BreakerUnpriceableCycleCount}"));
+        }
+        var fails = 0;
+        foreach (var ov in new string?[] { "CS-16", null })
+        {
+            EntryIdOverride = ov;
+            var f = new List<string>();
+            Run((ok, name) => { if (!ok) f.Add(name.Length > 160 ? name[..160] : name); });
+            Console.WriteLine($"CPR9_RUN entryId={EntryId} failures={f.Count}");
+            foreach (var n in f) Console.WriteLine("  FAIL " + n);
+            if (ov is null) fails = f.Count;
+        }
+        EntryIdOverride = null;
+        return fails == 0 ? 0 : 1;
+    }
 
     internal static void Run(Action<bool, string> check)
     {
@@ -279,25 +403,30 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
               closeCycle.Count == 1 && closeCycle[0].ExitReason == CleanSlateActivePositionManager.ExitReasonEmergencyVolatilityClose,
             $"CPR9-0: fixture produces a planned active CLOSE from CleanSlateActivePositionManager itself (decision={(closeDec.Count == 1 ? closeDec[0].Decision.Action + ":" + closeDec[0].Decision.Decision.ReasonCode : "none")}, fill={(closeCycle.Count == 1 ? closeCycle[0].ExitReason : "none")})");
 
-        // Control A: executed active CLOSE -> the entry decided on the same close is kept.
-        var execEntry = ReplayHasEntry(exec, DecisionTs, EntryId);
-        check(execEntry && exec.HeldEntryFillsReleased == 1 && exec.HeldEntryFillsAbortedOnUnexecutedActiveClose == 0 &&
+        // Wave 1A-2 (W1A2-F2): the decision at DecisionTs admits EURUSD h12 and h24 (NET / σ breaker tripped: minimum volume).
+        var sameClose = string.Join(",", SameCloseEntryIds.Select(id => id + "/h" + (exec.OpenPositionViews.FirstOrDefault(p => p.Id == id)?.HorizonBars ?? exec.BuildResult().ClosedCycles.First(c => c.PositionId == id).HorizonBars)));
+        check(SameCloseEntries == 2 && SameCloseEntryIds.Contains(EntryId) &&
+              exec.BuildResult().Decisions.Count(d => d.TimestampUtcMs == DecisionTs && d.Admitted && d.Symbol == "EURUSD") == SameCloseEntries,
+            $"CPR9-0b: the planned-CLOSE close admits {SameCloseEntries} EURUSD entries (h12 = {EntryId}), every one held by IA-CP-m2 (entries=[{sameClose}])");
+
+        // Control A: executed active CLOSE -> the entries decided on the same close are kept.
+        var execEntry = SameCloseEntryIds.All(id => ReplayHasEntry(exec, DecisionTs, id));
+        check(execEntry && exec.HeldEntryFillsReleased == SameCloseEntries && exec.HeldEntryFillsAbortedOnUnexecutedActiveClose == 0 &&
               exec.AbortedEmittedCandidates.Count == 0,
             $"CPR9-1: control, executed active CLOSE does not abandon the same-close entry (entryPresent={execEntry}, released={exec.HeldEntryFillsReleased}, aborted={exec.HeldEntryFillsAbortedOnUnexecutedActiveClose})");
 
         // Unexecuted planned CLOSE: no observed open on the fill bar.
         var unx = RunReplay(WithoutOpen(fx, DecisionTs + HourMs, "EURUSD"));
         var unxDec = unx.ActiveManagementDecisions.Where(d => d.TimestampUtcMs == DecisionTs && d.Decision.PositionId == CloseId).ToList();
-        var unxEntry = ReplayHasEntry(unx, DecisionTs, EntryId);
+        var unxEntry = SameCloseEntryIds.Any(id => ReplayHasEntry(unx, DecisionTs, id));
         var unxCloseFilled = unx.BuildResult().ClosedCycles.Any(c => c.PositionId == CloseId && c.ExitTimeUtcMs == DecisionTs + HourMs &&
             c.ExitReason == CleanSlateActivePositionManager.ExitReasonEmergencyVolatilityClose);
         check(unxDec.Count == 1 && unxDec[0].Decision.Action == ActivePositionAction.Close && !unxCloseFilled &&
-              unx.ActiveManagementUnexecuted >= 1 && !unxEntry && unx.HeldEntryFillsAbortedOnUnexecutedActiveClose == 1,
+              unx.ActiveManagementUnexecuted >= 1 && !unxEntry && unx.HeldEntryFillsAbortedOnUnexecutedActiveClose == SameCloseEntries,
             $"CPR9-2: IA-CP-m2 Replay abandons the pending entry of the same decision when the planned active CLOSE is unexecuted (closeUnexecuted={!unxCloseFilled}, entryPresent={unxEntry}, aborted={unx.HeldEntryFillsAbortedOnUnexecutedActiveClose}, unexecuted={unx.ActiveManagementUnexecuted})");
-        var abortedOk = unx.AbortedEmittedCandidates.Count == 1 && unx.AbortedEmittedCandidates[0].DecisionTimeUtcMs == DecisionTs &&
-            unx.AbortedEmittedCandidates[0].Candidate.Symbol == "EURUSD" &&
-            !unx.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" &&
-                e.HorizonHours == unx.AbortedEmittedCandidates[0].HorizonHours);
+        var abortedOk = unx.AbortedEmittedCandidates.Count == SameCloseEntries &&
+            unx.AbortedEmittedCandidates.All(a => a.DecisionTimeUtcMs == DecisionTs && a.Candidate.Symbol == "EURUSD" &&
+                !unx.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == a.HorizonHours));
         check(abortedOk && exec.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD"),
             $"CPR9-3: IA-CP-m2 Replay emitted-candidate digest drops exactly the abandoned entry (abortedEmitted={unx.AbortedEmittedCandidates.Count}, emittedAtDecisionInExecutedRun={exec.ExecutiveEmittedCandidates.Count(e => e.DecisionTimeUtcMs == DecisionTs)})");
 
@@ -318,24 +447,24 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         check(cExec.Halts == 0 && cUnx.Halts == 0 && cRed.Halts == 0 && cClose.Count == 1 &&
               cClose[0].Intent.Action == ActivePositionAction.Close && cClose[0].Intent.ReasonCode == "CLOSE_EMERGENCY_VOLATILITY_NO_PARTIAL_HEADROOM",
             $"CPR9-5: Cloud manager emits the same planned active CLOSE (halts={cExec.Halts}/{cUnx.Halts}/{cRed.Halts}, intent={(cClose.Count == 1 ? cClose[0].Intent.Action + ":" + cClose[0].Intent.ReasonCode : "none")})");
-        bool CloudStillEmitted(CloudRun c) => c.Cloud.AbortedEmittedCandidates.Count == 1 && c.Cloud.ExecutiveEmittedCandidates.Any(e =>
-            e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == c.Cloud.AbortedEmittedCandidates[0].HorizonHours);
+        bool CloudStillEmitted(CloudRun c) => c.Cloud.AbortedEmittedCandidates.Any(a => c.Cloud.ExecutiveEmittedCandidates.Any(e =>
+            e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == a.HorizonHours));
         var cUnxEmittedAtDecision = CloudStillEmitted(cUnx);
         var cExecEmittedAtDecision = cExec.Cloud.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD");
-        check(cUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && cUnx.Cloud.AbortedEmittedCandidates.Count == 1 &&
-              cUnx.Cloud.AbortedEmittedCandidates[0].DecisionTimeUtcMs == DecisionTs && !cUnxEmittedAtDecision,
+        check(cUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries && cUnx.Cloud.AbortedEmittedCandidates.Count == SameCloseEntries &&
+              cUnx.Cloud.AbortedEmittedCandidates.All(a => a.DecisionTimeUtcMs == DecisionTs) && !cUnxEmittedAtDecision,
             $"CPR9-6: IA-CP-m2 Cloud abandons the pending entry and drops it from the emitted-candidate digest when the planned active CLOSE is unexecuted (aborted={cUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, abortedEmitted={cUnx.Cloud.AbortedEmittedCandidates.Count}, stillEmitted={cUnxEmittedAtDecision})");
         check(cExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 && cExecEmittedAtDecision &&
               cRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0,
             $"CPR9-7: Cloud controls, executed active CLOSE and unexecuted REDUCE do not abandon entries (executedCloseAborted={cExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, unexecutedReduceAborted={cRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, entryEmitted={cExecEmittedAtDecision})");
 
         // Replay/Cloud digest parity of the abandonment: same aborted candidate identity on both surfaces.
-        var sameAborted = unx.AbortedEmittedCandidates.Count == 1 && cUnx.Cloud.AbortedEmittedCandidates.Count == 1 &&
-            unx.AbortedEmittedCandidates[0].DecisionTimeUtcMs == cUnx.Cloud.AbortedEmittedCandidates[0].DecisionTimeUtcMs &&
-            unx.AbortedEmittedCandidates[0].HorizonHours == cUnx.Cloud.AbortedEmittedCandidates[0].HorizonHours &&
-            unx.AbortedEmittedCandidates[0].Candidate.Symbol == cUnx.Cloud.AbortedEmittedCandidates[0].Candidate.Symbol;
+        static string AbortedKey(ExecutiveEmittedCandidate a) => a.DecisionTimeUtcMs.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + a.Candidate.Symbol + "/h" + a.HorizonHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var sameAborted = unx.AbortedEmittedCandidates.Count == SameCloseEntries && cUnx.Cloud.AbortedEmittedCandidates.Count == SameCloseEntries &&
+            unx.AbortedEmittedCandidates.Select(AbortedKey).OrderBy(x => x, StringComparer.Ordinal)
+                .SequenceEqual(cUnx.Cloud.AbortedEmittedCandidates.Select(AbortedKey).OrderBy(x => x, StringComparer.Ordinal), StringComparer.Ordinal);
         check(sameAborted,
-            $"CPR9-8: the abandoned emitted candidate is the same (decision, symbol, horizon) in Replay and Cloud (same={sameAborted})");
+            $"CPR9-8: the abandoned emitted candidates are the same (decision, symbol, horizon) set in Replay and Cloud (same={sameAborted}, R=[{string.Join(",", unx.AbortedEmittedCandidates.Select(AbortedKey))}], C=[{string.Join(",", cUnx.Cloud.AbortedEmittedCandidates.Select(AbortedKey))}])");
 
         // IA-CP-m3: the real cBot observes the ledger of the fill bar F at the CLOSE of F (OnBar at the open of F+1 evaluates the
         // just-closed F). Ledger = Replay state after StepTimestamp(F) (post-close), broker-history ClosingTime semantics.
@@ -355,11 +484,11 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         check(oExec.Halts == 0 && execMissingAtClose && oExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
               lExec.Cloud.MissingPositionClosedAtOrAfterFillOpen >= 1 && oRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0,
             $"CPR9-9: IA-CP-m3 executed active CLOSE, ledger observed at the close of F (CS-6 already gone), ClosingTime >= open of F => executed (cs6MissingAtCloseOfF={execMissingAtClose}, aborted={oExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, closedAtOrAfterFillOpen={lExec.Cloud.MissingPositionClosedAtOrAfterFillOpen}, reduceAborted={oRed.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, lExecAborted={lExec.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, before={lExec.Cloud.MissingPositionClosedBeforeFillOpen}, unavail={lExec.Cloud.MissingPositionClosingTimeUnavailable}, ledgerF=[{string.Join(",", lExec.LedgerIdsAt[FillTs])}], cycles=[{string.Join(";", exec.BuildResult().ClosedCycles.Where(c => c.PositionId == CloseId).Select(c => c.DealId + "@" + c.ExitTimeUtcMs))}], deals=[{string.Join(";", exec.BuildResult().BrokerRealizedDeals.Where(d => d.TimestampUtcMs >= 2020000000L && d.TimestampUtcMs <= 2163600000L).Select(d => d.DealId + "@" + d.TimestampUtcMs))}])");
-        check(lGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 &&
-              lGone.Cloud.MissingPositionClosedBeforeFillOpen == 1 && lGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 &&
+        check(lGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries &&
+              lGone.Cloud.MissingPositionClosedBeforeFillOpen == 1 &&
               !lGone.Cloud.ExecutiveEmittedCandidates.Any(e => e.DecisionTimeUtcMs == DecisionTs && e.Candidate.Symbol == "EURUSD" && e.HorizonHours == 12),
             $"CPR9-10: IA-CP-m3 position closed before the open of F (ClosingTime < open of F), ledger observed at the close of F => unexecuted (lGoneAborted={lGone.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, closedBeforeFillOpen={lGone.Cloud.MissingPositionClosedBeforeFillOpen})");
-        check(lNoEvidence.Cloud.MissingPositionClosingTimeUnavailable >= 1 && lNoEvidence.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1,
+        check(lNoEvidence.Cloud.MissingPositionClosingTimeUnavailable >= 1 && lNoEvidence.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries,
             $"CPR9-11: IA-CP-m3 ClosingTime evidence unavailable for the missing position => conservative unexecuted, counted explicitly (unavailable={lNoEvidence.Cloud.MissingPositionClosingTimeUnavailable}, aborted={lNoEvidence.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose})");
 
         // IA-CP-M4: cBot supplies the open of the bar that opens at the decision close; the held intent is released or abandoned
@@ -367,7 +496,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var releasedAtDecision = oExec.IntentsAt[DecisionTs].Count(i => H12(i, DecisionTs)) == 1 &&
             oExec.IntentsAt.Where(kv => kv.Key != DecisionTs).All(kv => !kv.Value.Any(i => H12(i, DecisionTs)));
         var abortedNever = !oUnx.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))) && !lGone.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs)));
-        check(releasedAtDecision && abortedNever && oUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1,
+        check(releasedAtDecision && abortedNever && oUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries,
             $"CPR9-12: IA-CP-M4 released held intent is emitted at the decision evaluation (fill-bar open), exactly once; abandoned intent never emitted (releasedAtDecision={releasedAtDecision}, abortedNeverEmitted={abortedNever}, unxIntentD={oUnx.IntentsAt.Count(kv => kv.Value.Any(i => H12(i, DecisionTs)))}, goneIntentD={oGone.IntentsAt.Count(kv => kv.Value.Any(i => H12(i, DecisionTs)))}, unxAborted={oUnx.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, unxAll=[{string.Join(";", oUnx.IntentsAt.SelectMany(kv => kv.Value.Select(i => kv.Key + ":" + i.Symbol + "/h" + i.HorizonBars + "@" + i.TimestampUtcMs)))}])");
 
         // IA-CP-M3: decisions taken at the close of F are new decisions (entry at F+1) and follow Replay.
@@ -396,11 +525,11 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var raceStaleNeverEmitted = !mRace.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))) &&
             mRace.Cloud.ExpiredStaleEntryIntents.Count(i => H12(i, DecisionTs)) == 1 && mRace.Cloud.HeldEntryIntentsPending == 0;
         check(mRace.Halts == 0 && mRace.Cloud.NextOpenFormingBarMissingDeferred == 1 && mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
-              mRace.Cloud.DeferredHeldEntryIntentsExpiredStale == 1 && raceStaleNeverEmitted,
+              mRace.Cloud.DeferredHeldEntryIntentsExpiredStale == SameCloseEntries && raceStaleNeverEmitted,
             $"CPR9-16: IA-CP-m6 missing forming-bar open at D defers the planned CLOSE and does not abort it; IA-CP-M5/m7 the held D entry resolved at the close of F expires fail-closed and is never emitted late (deferred={mRace.Cloud.NextOpenFormingBarMissingDeferred}, aborted={mRace.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, expiredStale={mRace.Cloud.DeferredHeldEntryIntentsExpiredStale}, staleNeverEmitted={raceStaleNeverEmitted})");
         var explicitAbortedAtDecision = !mExplicitNull.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs)));
-        check(mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred == 0 && explicitAbortedAtDecision &&
-              mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 1 && mRaceNoOpen.Cloud.DeferredHeldEntryIntentsExpiredStale == 0 &&
+        check(mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries && mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred == 0 && explicitAbortedAtDecision &&
+              mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == SameCloseEntries && mRaceNoOpen.Cloud.DeferredHeldEntryIntentsExpiredStale == 0 &&
               !mRaceNoOpen.IntentsAt.Any(kv => kv.Value.Any(i => H12(i, DecisionTs))),
             $"CPR9-17: IA-CP-m6 an explicit unavailable fill open (Open=null) remains unexecuted; a deferred race with Open=null on F is unexecuted (aborted) at F (explicitAborted={mExplicitNull.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, explicitDeferred={mExplicitNull.Cloud.NextOpenFormingBarMissingDeferred}, raceNoOpenAborted={mRaceNoOpen.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, raceNoOpenExpired={mRaceNoOpen.Cloud.DeferredHeldEntryIntentsExpiredStale})");
 
@@ -427,10 +556,10 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var freshOnly = h12AtF.All(i => i.TimestampUtcMs == FillTs) && h12AtF.Sum(i => i.VolumeUnits) == h12DecF.Sum(d => d.VolumeUnits);
             var allFromLoop = fIntents.All(i => g.DecisionsAt[FillTs].Any(d => d.Admitted && d.Symbol == i.Symbol && d.HorizonBars == i.HorizonBars && i.TimestampUtcMs == FillTs));
             var expectedDeferred = race ? 1 : 0;
-            check(g.Halts == 0 && !g.LedgerIdsAt[FillTs].Contains(EntryId) && !g.LedgerIdsAt[FillTs].Contains(CloseId) &&
+            check(g.Halts == 0 && !SameCloseEntryIds.Any(id => g.LedgerIdsAt[FillTs].Contains(id)) && !g.LedgerIdsAt[FillTs].Contains(CloseId) &&
                   h12AtF.Count <= 1 && !staleAtF && freshOnly && allFromLoop &&
                   g.Cloud.NextOpenFormingBarMissingDeferred == expectedDeferred && g.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose == 0 &&
-                  g.Cloud.DeferredHeldEntryIntentsExpiredStale == 1 && !g.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)),
+                  g.Cloud.DeferredHeldEntryIntentsExpiredStale == SameCloseEntries && !g.IntentsAt[DecisionTs].Any(i => H12(i, DecisionTs)),
                 $"{caseName}: IA-CP-M5 realistic ledger at F ({(race ? "cBot deferred-race G5" : "legacy L4, no next opens")}): no doubled EURUSD h12, no stale D intent, F intents only from F's decision loop (ledgerF=[{string.Join(",", g.LedgerIdsAt[FillTs])}], h12IntentsAtF={h12AtF.Count}, h12VolAtF={h12AtF.Sum(i => i.VolumeUnits)}, h12AdmittedVolF={h12DecF.Sum(d => d.VolumeUnits)}, staleAtF={staleAtF}, allFromLoop={allFromLoop}, deferred={g.Cloud.NextOpenFormingBarMissingDeferred}, aborted={g.Cloud.PendingEntryIntentsAbortedOnUnexecutedActiveClose}, expiredStale={g.Cloud.DeferredHeldEntryIntentsExpiredStale}, intentsF=[{string.Join(";", fIntents.Select(i => i.Symbol + "/h" + i.HorizonBars + "@" + i.TimestampUtcMs + ":" + i.VolumeUnits))}])");
         }
     }
