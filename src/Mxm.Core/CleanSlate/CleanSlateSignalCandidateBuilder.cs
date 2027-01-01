@@ -321,6 +321,38 @@ public static class CleanSlateSignalCandidateBuilder
         }
     }
 
+    /// <summary>
+    /// Wave 1A follow-up m-N2 (E488 in Cloud): the ONE order-margin basis of post-sizing and of fill revalidation in Replay, in the Cloud
+    /// adapter and in the cBot fill path: the Core tiered marginal margin over the existing same-symbol notional
+    /// (ExistingSymbolNotionalEur, the same value the DynamicUniverse gate uses). The broker estimate (cTrader Symbol.GetEstimatedMargin)
+    /// is only a conservative floor: its official documentation does not state whether it accounts for the existing exposure on the
+    /// symbol live (it states that in backtesting / optimisation it does NOT), so it never replaces the Core basis.
+    /// Fail-closed (null): invalid inputs, a supplied broker estimate that is missing / non-positive, or no Core leverage terms while the
+    /// symbol already carries exposure (the existing notional cannot be priced). Without Core terms and without existing exposure the
+    /// broker estimate for the new volume alone is the margin (nothing else to account for).
+    /// </summary>
+    public static decimal? UnifiedOrderMarginEur(
+        decimal volumeUnits,
+        decimal referencePrice,
+        decimal eurPerUnitPerPrice,
+        IReadOnlyList<DynamicLeverageTierSpec>? tiers,
+        decimal? accountPreciseLeverage,
+        decimal existingSymbolNotionalEur,
+        decimal? brokerEstimatedMarginEur,
+        bool brokerEstimateSupplied)
+    {
+        if (volumeUnits <= 0m || existingSymbolNotionalEur < 0m)
+            return null;
+        if (brokerEstimateSupplied && brokerEstimatedMarginEur is not > 0m)
+            return null;
+        var core = accountPreciseLeverage is decimal lev && lev > 0m
+            ? ComputeTieredDynamicLeverageMarginEur(volumeUnits, referencePrice, eurPerUnitPerPrice, tiers, lev, existingSymbolNotionalEur)
+            : null;
+        if (core is not decimal c)
+            return brokerEstimateSupplied && existingSymbolNotionalEur == 0m ? brokerEstimatedMarginEur : null;
+        return brokerEstimateSupplied && brokerEstimatedMarginEur is decimal b && b > c ? b : c;
+    }
+
     private static decimal? ComputeCumulativeTieredMarginEur(
         decimal notionalEur,
         List<DynamicLeverageTierSpec> sortedTiers,

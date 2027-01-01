@@ -193,7 +193,10 @@ public sealed record CleanSlateReplayDecisionRecord(
     decimal FloorEur,
     decimal NavPerUnit,
     decimal PeakNavPerUnit,
-    decimal DrawdownFraction);
+    decimal DrawdownFraction,
+    // Wave 1A follow-up (m-N3 / A5): the margin this admitted decision RESERVES = the MarginEur of the position it opens (the same
+    // variable); null when not admitted. It is the consumed value, not a separate trace.
+    decimal? ReservedMarginEur = null);
 
 public sealed record CleanSlateReplayOpenPositionView(
     string Id,
@@ -407,6 +410,9 @@ public sealed class CleanSlateCoreSession
     private readonly List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> _existingSymbolNotionalTrace = new();
     /// <summary>Wave 1A (E488): the existing same-symbol notional actually fed to the DynamicUniverse gate and to the post-sizing tiered margin (session-level evidence; never read back).</summary>
     public IReadOnlyList<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> ExistingSymbolNotionalTrace => _existingSymbolNotionalTrace;
+    // Free margin unică: every dynamic-universe gate evaluation (Core inputs + the pair the gate received), same record as the Cloud adapter.
+    private readonly List<CleanSlateGateAccountTrace> _gateAccountTrace = new();
+    public IReadOnlyList<CleanSlateGateAccountTrace> GateAccountTrace => _gateAccountTrace;
     public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
     /// <summary>PendingClose orders cancelled because no executable bar opened within the Wave2Eval latency window, or no Open price.</summary>
     public int ActiveManagementUnexecuted => _activeManagementUnexecuted;
@@ -1529,26 +1535,32 @@ public sealed class CleanSlateCoreSession
     {
         var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
-        for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
+        // Free margin unică: the gate margins (open positions, then held / pending reservations) are summed by the ONE Core canonical sum.
+        var gateMargins = new List<decimal>(_openPositions.Count + _heldEntryFills.Count + 4);
+        for (var m = 0; m < _openPositions.Count; m++) { usedMargin += _openPositions[m].MarginEur; gateMargins.Add(_openPositions[m].MarginEur); }
+        // broker Account.Margin = margin of the OPEN positions only (held / pending entries are reservations beyond it, as the Cloud ledger
+        // reports them).
+        var brokerMarginForGate = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
         // IA-CP-m2: entries held on this same close lock margin exactly as if already open.
         foreach (var h in _heldEntryFills)
+        {
             usedMargin += h.MarginEur;
+            gateMargins.Add(h.MarginEur);
+        }
 
         // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
         // using real dynamic capital (currentEquity / EffectivePeak — ZERO hardcoded 300m).
         if (_config.EnforceDynamicUniverseGate)
         {
-            decimal pendingMarginForGate = 0m;
             if (pendingOrders is not null)
             {
                 for (var po = 0; po < pendingOrders.Count; po++)
-                    pendingMarginForGate += pendingOrders[po].MarginEur;
+                    gateMargins.Add(pendingOrders[po].MarginEur);
             }
+            var committedMarginForGate = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
             // Wave 1A (E488): same-symbol notional on the SINGLE Core basis (same book, same function as the post-sizing check).
             var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
             _existingSymbolNotionalTrace.Add((timestampUtcMs, sym, ExistingNotionalPhaseGate, existingSymNotionalEur));
-            var committedMarginForGate = usedMargin + pendingMarginForGate;
-            var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);
             var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
             var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                 symbol: sym,
@@ -1587,13 +1599,17 @@ public sealed class CleanSlateCoreSession
             var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
                 currentEquityEur: currentEquity,
                 peakEquityEur: _peakEngine.EffectivePeakEquityEur,
-                usedMarginEur: committedMarginForGate,
-                freeMarginEur: freeMarginForGate,
+                // Free margin unică: broker-side inputs only (Margin = open positions; no broker FreeMargin in Replay -> Core derives
+                // E − Margin; committed = open + held + pending). Replay computes NO Free/Used pair (pinned by lint D1-GATE-MARGIN, F-14).
+                brokerMarginEur: brokerMarginForGate,
+                brokerFreeMarginEur: null,
+                committedMarginEur: committedMarginForGate,
                 asOfUtcMs: timestampUtcMs,
                 spec: uniSpec,
                 config: _dynamicUniverseConfig,
                 crossMarket: _crossMarket);
             _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+            _gateAccountTrace.Add(gateOutcome.GateAccount);
 
             if (!gateOutcome.Eligible)
             {
@@ -1652,8 +1668,10 @@ public sealed class CleanSlateCoreSession
                 committedMargin,
                 freeMargin,
                 NativeContinuousRiskAllocator.MarginCapFraction,
-                vol => CleanSlateSignalCandidateBuilder.ComputeTieredDynamicLeverageMarginEur(
-                    vol, refPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage.Value, existingSymNotionalEur));
+                // Wave 1A follow-up m-N2: the ONE Core order-margin basis shared with the Cloud adapter (no broker estimate in Replay).
+                vol => CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(
+                    vol, refPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage, existingSymNotionalEur,
+                    brokerEstimatedMarginEur: null, brokerEstimateSupplied: false));
             if (!postCheck.Passed)
             {
                 decision = decision with
@@ -1701,12 +1719,6 @@ public sealed class CleanSlateCoreSession
                 var committedMargin = usedMargin + pendingMargin;
                 var freeMargin = Math.Max(0m, currentEquity - committedMargin);
                 var reqMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur);
-                decimal existingFactorWcl = 0m;
-                for (var ex = 0; ex < openExposures.Count; ex++)
-                {
-                    if (string.Equals(openExposures[ex].Factor, bar.Factor, StringComparison.Ordinal))
-                        existingFactorWcl += NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex]); // Wave 1A B1
-                }
                 var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, fillBar.QuoteAsset ?? bar.QuoteAsset);
                 var revalReq = new CleanSlateFillRevalidationRequest(
                     Symbol: sym,
@@ -1741,7 +1753,8 @@ public sealed class CleanSlateCoreSession
                     CurrentFreeMarginEur: freeMargin,
                     RequiredMarginForOrderEur: reqMargin,
                     HeldPendingWorstCaseEur: decision.HeldPendingWorstCaseEur,
-                    ExistingFactorWorstCaseEur: existingFactorWcl,
+                    // Wave 1A B1 + follow-up M-N1: the consumed factor WCL comes ONLY from the Core fill-book authority (effective WCL).
+                    ExistingFactorWorstCaseEur: CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(_config.RiskConfig, openExposures, bar.Factor),
                     RiskConfig: _config.RiskConfig);
                 var reval = CleanSlateFillRevalidator.Validate(revalReq);
                 if (!reval.Passed)
@@ -1760,6 +1773,9 @@ public sealed class CleanSlateCoreSession
             }
         }
 
+        decimal? reservedMarginEur = decision.Admitted && decision.VolumeUnits > 0m
+            ? verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur)
+            : null;
         _decisions.Add(new CleanSlateReplayDecisionRecord(
             TimestampUtcMs: timestampUtcMs,
             Symbol: sym,
@@ -1773,7 +1789,8 @@ public sealed class CleanSlateCoreSession
             FloorEur: decision.FloorEur,
             NavPerUnit: _peakEngine.NavPerUnit,
             PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
-            DrawdownFraction: _peakEngine.DrawdownFraction));
+            DrawdownFraction: _peakEngine.DrawdownFraction,
+            ReservedMarginEur: reservedMarginEur));
 
         EnqueueShadowEpisode(fillBar, sig, candidate, horizonBars, decision.Admitted, decision.Reason);
 
@@ -1802,7 +1819,7 @@ public sealed class CleanSlateCoreSession
             CloseCostEur = decision.VolumeUnits * fillBar.CloseCostPerUnitEur,
             MinimumCommissionEur = fillBar.MinimumCommissionEur,
             SwapPerDayPerUnitEur = fillBar.SwapPerDayPerUnitEur,
-            MarginEur = verifiedPostSizingMargin ?? (decision.VolumeUnits * fillBar.MarginPerUnitEur),
+            MarginEur = reservedMarginEur ?? 0m, // admitted here, so never null (single consumed value)
             RolloverUtcMinute = fillBar.RolloverUtcMinute,
             TripleSwapWeekday = fillBar.TripleSwapWeekday,
             ChargeSwapAtWeekends = fillBar.ChargeSwapAtWeekends,

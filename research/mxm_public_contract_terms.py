@@ -154,6 +154,22 @@ def _fail(code: str):
     raise PublicTermsLeak(code)
 
 
+def require_nonvacuous(count, code: str) -> int:
+    """Common non-vacuity rule (m-2 of #1306, M-1 of #1308): a completeness/validity claim over zero items is never
+    true. Used by the D3b check_tree and by the D0/D3c validators (research.mxm_universe_collect)."""
+    if type(count) is not int or count <= 0:
+        _fail(code)
+    return count
+
+
+def require_unique_symbols(rows, code: str = "DUPLICATE_SYMBOL") -> None:
+    """m-6 (#1308): a duplicate symbol (same symbolName or same symbolId in one document) is always a FAIL."""
+    names = [r.get("symbolName") for r in rows if isinstance(r, dict) and r.get("symbolName") is not None]
+    ids = [r.get("symbolId") for r in rows if isinstance(r, dict) and r.get("symbolId") is not None]
+    if len(set(names)) != len(names) or len(set(ids)) != len(ids):
+        _fail(code)
+
+
 def _check_scalar(kind, v, key, forbidden_ints, forbidden_strs):
     if v is None:
         return
@@ -256,6 +272,7 @@ def validate_public_terms(doc, forbidden_values=()) -> None:
                     _fail("FORBIDDEN_IDENTITY_VALUE:" + k)
         else:
             _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)
+    require_unique_symbols(doc.get("symbols") or [])  # m-6 #1308
     _check_dynamic_leverage_consistency(doc)
 
 
@@ -624,10 +641,12 @@ def check_tree(root: Path, profile: str = "collection", forbidden_hashes=None,
                     _fail("FORBIDDEN_VALUES_UNAVAILABLE")
                 d = json.loads(p.read_text(encoding="utf-8"))
                 validate_public_terms(d)
+                require_nonvacuous(len(d.get("symbols") or []), "PUBLIC_TERMS_VACUOUS")  # M-1 #1308
                 _scan_forbidden_hashes(d, hashes)
             elif p.name == "public_market_summary.json":
                 d = json.loads(p.read_text(encoding="utf-8"))
                 validate_market_summary(d)
+                require_nonvacuous(len(d.get("symbols") or []), "MARKET_SUMMARY_VACUOUS")  # M-1 #1308
                 _scan_forbidden_hashes(d, hashes)
             elif p.name.endswith(".sealed"):
                 _check_sealed_file(p, profile == "public-upload", expected_recipient)
@@ -865,7 +884,16 @@ def validate_market_summary(doc) -> None:
                 _check_scalar(kind, v, k, set(), set())
     if doc.get("rawBarsPublished") is not False:
         _fail("RAW_BARS_FLAG_MUST_BE_FALSE")  # clear outputs never contain raw bars (sealed instead)
+    rows = [r for r in doc.get("symbols") or [] if isinstance(r, dict)]
+    if sum(1 for r in rows if r.get("symbolName") == FX_REFERENCE_SYMBOL) > 1:
+        _fail("FX_DUPLICATE_ROW")  # m-6 #1308: a second EURUSD row could shadow the validated one
+    require_unique_symbols(rows, "DUPLICATE_SYMBOL_ROW")
     _check_fx_freshness(doc)
+
+
+def _iso_utc_ms(ms: int) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _check_fx_freshness(doc) -> None:
@@ -890,6 +918,11 @@ def _check_fx_freshness(doc) -> None:
         if true_age < 0:
             _fail("FX_REF_BAR_AFTER_REF_DATE")
         derived = "OK" if true_age <= FX_MAX_AGE_MS else "STALE"
+    # m-5: the two inputs of the recomputed age must agree with their sibling fields in the same document.
+    if type(ref_ms) is int and doc.get("refDateUtc") != _iso_utc_ms(ref_ms):
+        _fail("FX_REF_DATE_UTC_MISMATCH")
+    if type(bar_ms) is int and fx.get("sigma1h_24_lastBarOpenMs") != bar_ms:
+        _fail("FX_REF_BAR_SIGMA_MISMATCH")
     if age != true_age:
         _fail("FX_AGE_MISMATCH")
     if st != derived:

@@ -59,7 +59,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         AdverseSlippagePrice: b.AdverseSlippagePrice, GapFractionQ99: b.GapFractionQ99, CanCrossClose: b.CanCrossClose,
         MinVolumeUnits: b.MinVolumeUnits, VolumeStepUnits: b.VolumeStepUnits, MaxVolumeUnits: b.MaxVolumeUnits,
         CostBps: b.CostBps, ObservedMarketPrice: b.ObservedMarketPrice, MinimumCommissionEur: b.MinimumCommissionEur,
-        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open);
+        SwapPerDayPerUnitEur: b.SwapPerDayPerUnitEur, Open: b.Open,
+        DynamicLeverageTiers: b.DynamicLeverageTiers, AccountPreciseLeverage: b.AccountPreciseLeverage);
 
     // Ledger observation instant. PostFillClose: ledger built from Replay state AFTER StepTimestamp(ts) (positions closed at the
     // open of bar ts are already gone). PreFillOpen: ledger built from Replay state BEFORE StepTimestamp(ts), i.e. the broker book
@@ -68,7 +69,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
 
     private sealed record CloudRun(CleanSlateCloudStatelessAdapter Cloud, List<(long Ts, CloudActiveManagementIntent Intent)> Management,
         int Halts, Dictionary<long, List<string>> LedgerIdsAt,
-        Dictionary<long, List<CloudAdvisoryOrderIntent>> IntentsAt, Dictionary<long, List<CloudEvaluatedDecision>> DecisionsAt);
+        Dictionary<long, List<CloudAdvisoryOrderIntent>> IntentsAt, Dictionary<long, List<CloudEvaluatedDecision>> DecisionsAt,
+        List<CleanSlateGateAccountTrace> GateAccountTrace);
 
     /// <summary>Cloud fed with the broker ledger a stateless adapter would observe: positions decided before this close
     /// (entries decided at this close are still pending entries, filled at the next open).</summary>
@@ -81,7 +83,8 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         string? dropBeforeFillId = null, long dropAtTs = 0, bool historyClosing = false, bool observeCloseOfFillBar = false,
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
-        bool brokerCommissionsOnLedger = false)
+        bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false, bool brokerHistoryFields = false,
+        decimal brokerFreeShortfallEur = 0m, decimal brokerMarginFraction = 1m, string? cloudPendingSymbol = null, decimal cloudPendingMarginEur = 0m)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -95,6 +98,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var decisionsAt = new Dictionary<long, List<CloudEvaluatedDecision>>();
         var ledgerIds = new Dictionary<long, List<string>>();
         var halts = 0;
+        var gateTrace = new List<CleanSlateGateAccountTrace>();
         foreach (var row in stream)
         {
             var ts = row[0].TimestampUtcMs;
@@ -109,6 +113,13 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
                     var closeT = d.TimestampUtcMs; // Replay exit timestamp of a next-open fill is the fill-bar open = broker ClosingTime
                     if (historyClosing && dropBeforeFillId is not null && cyc is not null && cyc.PositionId == dropBeforeFillId && cyc.ExitTimeUtcMs == dropAtTs && dropClosingTimeMs is long dct)
                         closeT = dct;
+                    // brokerHistoryFields (#501 root-cause, class b): the broker History a cBot reads, mirrored exactly as the IA-CP-i2
+                    // parity harness does (Gate1IaCpI2IntrabarPeakChecks): execution instant = bar close (Replay stamps the bar open) and
+                    // side / volume / entry time / entry and closing price of the closed cycle. Without them a deal closed AT the bar close
+                    // (e.g. HORIZON_EXIT at the close mark) cannot enter the Cloud simultaneous intrabar peak that Replay observes.
+                    if (brokerHistoryFields)
+                        return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + HourMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
+                            EntryTimeUtcMs: cyc?.EntryTimeUtcMs, EntryPrice: cyc?.EntryPrice, ClosingPrice: cyc?.ExitPrice, Direction: cyc?.Direction, VolumeUnits: cyc?.VolumeUnits);
                     return new CloudBrokerDealRaw(d.DealId + 1, closeT, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
                         EntryTimeUtcMs: historyClosing && !omitClosingEvidence && cyc is not null ? cyc.EntryTimeUtcMs : null);
                 }).ToList();
@@ -137,9 +148,18 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             var bal = Equity + deals.Sum(d => d.NetProfitEur);
             if (pos.Count > 0) pos[0] = pos[0] with { FloatingNetProfitEur = eq - bal };
             var m = pos.Sum(p => p.MarginEur);
-            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, m, eq - m, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
+            // F-11c: a broker Account.Margin BELOW the margin the adapter commits for the book (brokerMarginFraction < 1, e.g. hedged-account
+            // netting: the difference is committed beyond the broker Margin) and a broker FreeMargin BELOW E − Margin (brokerFreeShortfallEur);
+            // defaults (1, 0) = the F-09 ledger. (A resting pending order was tried first: the executive emits no candidate then.)
+            var bm = m * brokerMarginFraction;
+            // F-11d (audit @94f19393 M-2): a broker pending entry order resting on the book, its margin reserved beyond the broker Margin.
+            List<CloudBrokerPendingOrderRaw>? pendingRaw = null;
+            if (cloudPendingSymbol is not null && row.FirstOrDefault(x => x.Symbol == cloudPendingSymbol) is { } pb)
+                pendingRaw = new List<CloudBrokerPendingOrderRaw> { new("PO-F11D", pb.Symbol, pb.Factor, pb.Family, 1, pb.MinVolumeUnits, pb.Ask, pb.Ask * 0.99m,
+                    pb.AdverseSlippagePrice, pb.EurPerUnitPerPrice, pb.GapFractionQ99, pb.CanCrossClose, 0m, 0m, cloudPendingMarginEur) };
+            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, bm, eq - bm - brokerFreeShortfallEur, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos, pendingRaw);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
-            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(ToCloud).ToList(), led, nextBarOpenBySymbol: nextOpen);
+            var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
             {
                 // Real cBot order: the decision close D is evaluated at the open of F; the fill bar F is evaluated at the close of F.
@@ -148,9 +168,52 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             foreach (var mi in res.ActiveManagementIntents ?? Array.Empty<CloudActiveManagementIntent>()) mgmt.Add((ts, mi));
             intentsAt[ts] = res.AdvisoryOrderIntents.ToList();
             decisionsAt[ts] = res.Decisions.ToList();
+            gateTrace.AddRange(cloud.LastBarGateAccountTrace);
 
         }
-        return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt);
+        return new CloudRun(cloud, mgmt, halts, ledgerIds, intentsAt, decisionsAt, gateTrace);
+    }
+
+    /// <summary>Free margin unică (F-11c): the Cloud adapter on the F-09 ledger with a broker FreeMargin below E − Margin and a broker
+    /// Margin below the committed book margin; returns its gate evaluations and the number of non-operational bars.</summary>
+    internal static (IReadOnlyList<CleanSlateGateAccountTrace> Trace, int Halts) Wave1aFollowupCloudBrokerFreeGateTrace(
+        IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal brokerFreeShortfallEur, decimal brokerMarginFraction)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var c = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true, brokerFreeShortfallEur: brokerFreeShortfallEur, brokerMarginFraction: brokerMarginFraction);
+        return (c.GateAccountTrace, c.Halts);
+    }
+
+    /// <summary>F-11d (audit @94f19393 M-2): the Cloud adapter on the F-09 ledger with a broker pending entry order (reserved margin
+    /// pendingMarginEur) resting on one symbol; the first symbol of the fixture whose session still evaluates candidates is used.</summary>
+    internal static (string Symbol, IReadOnlyList<CleanSlateGateAccountTrace> Trace, int Halts) Wave1aFollowupCloudPendingGateTrace(
+        IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal pendingMarginEur)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        foreach (var sym in fx.SelectMany(r => r.Select(b => b.Symbol)).Distinct().OrderBy(s => s, StringComparer.Ordinal))
+        {
+            var c = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true, cloudPendingSymbol: sym, cloudPendingMarginEur: pendingMarginEur);
+            if (c.GateAccountTrace.Count > 0) return (sym, c.GateAccountTrace, c.Halts);
+        }
+        return ("", Array.Empty<CleanSlateGateAccountTrace>(), 0);
+    }
+
+    /// <summary>Free margin unică (F-11b): Replay-only session on the same fixture with non-terminating tiered leverages (28-digit
+    /// position margins) and a broker pending entry order resting on the book with a 28-digit reserved margin (a reservation beyond
+    /// the broker Margin, as cTrader reports pending orders); returns its gate evaluations (Core inputs + received pair).</summary>
+    internal static IReadOnlyList<CleanSlateGateAccountTrace> Wave1aFollowupAdversarialMarginReplayGateTrace(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal pendingMarginEur)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var r = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
+            RequireMatureSignal: false, ExecutiveSignalConfig: TrackAPrA2ExecutiveParityChecks.ParitySignalConfig()));
+        foreach (var row in fx)
+        {
+            var b = row[^1];
+            var pending = new[] { new CleanSlateReplayPendingOrder("PO-F11B", b.Symbol, b.Factor, b.Family, 1, b.MinVolumeUnits, b.Ask,
+                b.Ask * 0.99m, b.AdverseSlippagePrice, b.EurPerUnitPerPrice, b.GapFractionQ99, b.CanCrossClose, 0m, 0m, pendingMarginEur, b.Ask) };
+            r.StepTimestamp(row[0].TimestampUtcMs, row, null, pending);
+        }
+        return r.GateAccountTrace;
     }
 
     /// <summary>Wave 1A (audit M2 / T2): the Core APM budgets actually fed to the manager by the Replay session and by the Cloud
@@ -174,6 +237,29 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         foreach (var row in Fixture())
             r.StepTimestamp(row[0].TimestampUtcMs, row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = 30m }).ToList());
         return r;
+    }
+
+    /// <summary>Wave 1A follow-up (m-N2 / A5): the CPR9 stream with broker tiered DynamicLeverage terms on every bar, run through the
+    /// Replay session and through the Cloud adapter fed with the Replay-derived broker ledger (same book). Returns the Replay decisions
+    /// (ReservedMarginEur = the margin each admitted decision consumed = its position MarginEur), the Replay post-sizing existing-notional
+    /// records (to pair in evaluation order), the bars by (timestamp, symbol), and every Cloud decision (ReservedMarginEur = consumed).</summary>
+    internal static (IReadOnlyList<CleanSlateReplayDecisionRecord> ReplayDecisions,
+        List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> PostSizing,
+        Dictionary<(long, string), CleanSlateReplayBar> Bars, List<CloudEvaluatedDecision> CloudDecisions,
+        IReadOnlyList<CleanSlateGateAccountTrace> ReplayGateTrace, IReadOnlyList<CleanSlateGateAccountTrace> CloudGateTrace)
+        Wave1aFollowupTieredSessions(IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        var r = RunReplay(fx);
+        var post = r.ExistingSymbolNotionalTrace.Where(t => t.Phase == CleanSlateCoreSession.ExistingNotionalPhasePostSizing).ToList();
+        var bars = new Dictionary<(long, string), CleanSlateReplayBar>();
+        foreach (var row in fx) foreach (var b in row) bars[(b.TimestampUtcMs, b.Symbol)] = b;
+        // F-09 root-cause (class b, test harness): the cBot passes the real closed-bar High/Low of every exposure symbol as
+        // intrabarRangeBars with IntrabarRangeObserved = true (MxmCloud.CleanSlate.cs BuildCleanSlateIntrabarRangeBars), exactly what
+        // Replay observes with ObserveIntrabarFloatingPeak (default true). Without it the adapter cannot certify the intrabar peak.
+        var cloud = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true);
+        return (r.BuildResult().Decisions, post, bars, cloud.DecisionsAt.OrderBy(k => k.Key).SelectMany(k => k.Value).ToList(),
+            r.GateAccountTrace, cloud.GateAccountTrace);
     }
 
     private static bool ReplayHasEntry(CleanSlateCoreSession r, long ts, string id) =>

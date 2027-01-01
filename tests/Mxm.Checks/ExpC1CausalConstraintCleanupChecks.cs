@@ -519,7 +519,7 @@ internal static class ExpC1CausalConstraintCleanupChecks
             swapPerDayPerUnitEur: 0m, rolloverUtcMinute: 0, tripleSwapWeekday: DayOfWeek.Wednesday, chargeSwapAtWeekends: true,
             canCrossClose: true, marketIsOpened: true, validHistoryBars: 500, timestampUtcMs: MondayMs, adverseSlippagePrice: px * 0.00002m,
             gapFractionQ99: gap, quoteAsset: "USD", candidate: cand, horizonHours: 4);
-        return CleanSlateDynamicUniverseGate.EvaluateCandidateGate(equity, peak, 0m, equity, MondayMs, spec, cfg);
+        return CleanSlateDynamicUniverseGate.EvaluateCandidateGate(equity, peak, 0m, equity, 0m, MondayMs, spec, cfg); // broker Margin 0, broker FreeMargin = E, committed 0
     }
 
     private static void CheckEligibilityUnifiedWclCap(Action<bool, string> check)

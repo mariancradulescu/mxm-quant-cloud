@@ -17,6 +17,8 @@ import hashlib
 import io
 import json
 import os
+import ast
+import re
 import shutil
 import subprocess
 import sys
@@ -36,7 +38,7 @@ from research import test_mxm_wave2_hooks as H  # noqa: E402
 from research import test_track_c_dev_exp_c3_native_trend_cadence as C3  # noqa: E402
 
 WF = ROOT / ".github" / "workflows" / "mxm-custody-evaluation-and-research.yml"
-BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "34261d40b3d9117d8685253b24943560949aef00")  # origin/main after PR #1295 + PR #1294
+BASE_REF = os.environ.get("MXM_EXP_WARMUP_PREFIX_BASELINE_REF", "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d")  # origin/main after PR #1300 (re-anchored: #1300 legitimately changes OFF outputs)
 DAY, HOUR, M5 = ev.DAY, ev.HOUR, ev.M5
 AF, AU = ev.ANNUAL_FROM, ev.ANNUAL_UNTIL
 PS = AF - 35 * DAY  # 2024-08-27T00:00:00Z
@@ -443,8 +445,384 @@ class EndToEndNative(unittest.TestCase):
         self.assertIn("WARMUP_PREFIX_MANIFEST_MISSING", txt)
 
 
+# E568: provenance.sources keys are FULL relative paths (mxm_wave2_custody_eval.source_provenance), never basenames.
+# Only these exact source-file hash fields are excluded from the OFF identity comparison.
+SOURCE_HASH_KEYS = (
+    "src/Mxm.Core/CleanSlate/MhTsrEngine.cs",
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs",
+    "src/Mxm.Core/NativeBrokerContractCosts.cs",
+    "research/wave2eval/Program.cs",
+)
+
+
+# m-1 (audit intern PR #1305, decizia DIRECTOR): pin-ul pe conținutul surselor rămâne verificat, SEPARAT de comparația
+# comportamentală byte-cu-byte. Re-ancorarea cere un commit explicit care actualizează fișierul de pin ȘI motivul.
+OFF_SOURCE_PIN_PATH = ROOT / "research" / "exp_warmup_prefix_off_source_pin.json"
+OFF_SOURCE_PIN_CHANGED = "OFF_SOURCE_PIN_CHANGED"
+# M4 (audit intern PR #1305): research/mxm_wave2_custody_eval.py is not recorded in provenance.sources, so it is pinned
+# by its on-disk sha256 only (pin field "diskOnlySources"), on both the baseline tree and the head tree.
+DISK_ONLY_PIN_KEYS = (
+    "research/mxm_wave2_custody_eval.py",
+)
+# Toate ieșirile OFF produse de fixture (70 zile, --until-utc 2024-12-10, --exp-q1-attribution), fără cele două excluse
+# preexistent (out/wave2_custody_evaluation.md, out/SHA256SUMS). O ieșire lipsă sau nouă face testul să pice.
+OFF_EXPECTED_OUTPUT_KEYS = (
+    "out/native_summary.json",
+    "out/status.json",
+    "out/wave2_custody_evaluation.json",
+    "private-ledgers/cycles.csv",
+    "private-ledgers/equity_daily.csv",
+    "private-ledgers/exp_q1_executed.csv",
+    "private-ledgers/exp_q1_manifest.json",
+    "private-ledgers/exp_q1_opportunities.csv",
+    "private-ledgers/terms.normalized.json",
+)
+
+
+def _load_off_source_pin(path=OFF_SOURCE_PIN_PATH):
+    """Load and validate the OFF source pin. Missing file, empty reason or wrong key set => OFF_SOURCE_PIN_CHANGED."""
+    if not Path(path).is_file():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_FILE_MISSING:" + str(path))
+    pin = json.loads(Path(path).read_text())
+    reason = pin.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":REASON_MISSING (re-anchoring requires a non-empty reason)")
+    if pin.get("baselineRef") != BASE_REF:
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":BASELINE_REF_MISMATCH pin=%r test=%r" % (pin.get("baselineRef"), BASE_REF))
+    srcs = pin.get("sources")
+    if not isinstance(srcs, dict) or sorted(srcs) != sorted(SOURCE_HASH_KEYS):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_KEYS_NOT_EXACT:" + repr(sorted(srcs) if isinstance(srcs, dict) else srcs))
+    for k, v in srcs.items():
+        if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    extra = pin.get("diskOnlySources")
+    if not isinstance(extra, dict) or sorted(extra) != sorted(DISK_ONLY_PIN_KEYS):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_DISK_ONLY_KEYS_NOT_EXACT:" + repr(sorted(extra) if isinstance(extra, dict) else extra))
+    for k, v in extra.items():
+        if not (isinstance(v, str) and len(v) == 64 and all(c in "0123456789abcdef" for c in v)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":PIN_HASH_INVALID:" + k)
+    # Two-sided pin (DIRECTOR option A, PR #1299): "sources" stays the BASELINE pin. A PR that legitimately changes a
+    # pinned source declares the head hash in "headSources" (path -> {"sha256", "reason"}); the baseline is never
+    # re-anchored by the PR itself. See research/README_exp_warmup_prefix_pin.md.
+    head = pin.get("headSources", {})
+    if not isinstance(head, dict):
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_NOT_OBJECT")
+    for k, v in head.items():
+        # Single mechanism (DIRECTOR, extension of #1318): headSources may declare any pinned path, from "sources"
+        # or from "diskOnlySources" (e.g. research/mxm_wave2_custody_eval.py, changed legitimately by #1301).
+        if k not in srcs and k not in extra:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_PATH_NOT_PINNED:" + k
+                                 + " (headSources may declare only paths pinned in sources or diskOnlySources)")
+        if not isinstance(v, dict) or sorted(v) != ["reason", "sha256"]:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_ENTRY_INVALID:" + k)
+        h = v["sha256"]
+        if not (isinstance(h, str) and len(h) == 64 and all(c in "0123456789abcdef" for c in h)):
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_HASH_INVALID:" + k)
+        if not isinstance(v["reason"], str) or not v["reason"].strip():
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_REASON_MISSING:" + k
+                                 + " (declaring a head source change requires a non-empty reason)")
+        # m-3 (audit intern PR #1299, 8545e29a): reason must cite a committed internal audit report.
+        # Binding (audit intern PR #1318, M-1): the cited report must contain the declared head sha and the path.
+        cite_problem = _audit_binding_problem(v["reason"], (v["sha256"], k))
+        if cite_problem:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":HEAD:HEAD_SOURCES_" + cite_problem + ":" + k)
+    for k, want in DISK_ONLY_BASELINE_SHA256.items():
+        if extra.get(k) != want:
+            raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":BASELINE:DISK_ONLY_BASELINE_REWRITTEN:" + k)
+    for problem in _allowlist_audit_problems():
+        raise AssertionError(OFF_SOURCE_PIN_CHANGED + ":LINT_ALLOWLIST_" + problem)
+    return pin
+
+
+# m-3: exact citation format inside reason: "audit: team/<raport>.md sha256:<64 hex>".
+# The team/ directory is not on the CI runner, so the cited report is committed byte-identically under
+# research/audit/<raport>.md and the citation is verified against that committed copy.
+AUDIT_CITATION_RE = re.compile(r"audit: team/([A-Za-z0-9][A-Za-z0-9._-]*\.md) sha256:([0-9a-f]{64})(?![0-9A-Za-z])")
+AUDIT_REPORT_DIR = ROOT / "research" / "audit"
+ALLOWLIST_AUDIT_PATH = ROOT / "research" / "expq1_diff_lint_allowlist_audit.json"
+# M-3a: the frozen allowlist manifest is itself pinned by sha256 (constant here).
+ALLOWLIST_AUDIT_SHA256 = "6a77667c6d389500143902994d0c8b548dd86eb0be3f2b6610d6d611d2567fe8"
+ALLOWLIST_BASELINE_REF = "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5"
+def _fixture_audit_dir(tmp, bindings):
+    """Test fixture (temporary, never committed): copy of research/audit plus one APPROVE report per binding
+    (path, sha) so that positive controls of declared changes can carry a citation bound to that change.
+    Returns (audit_dir, {binding: citation})."""
+    d = Path(tmp) / "fixture-audit"
+    if not d.exists():
+        shutil.copytree(AUDIT_REPORT_DIR, d)
+    out = {}
+    for i, (path, sha) in enumerate(bindings):
+        name = "fixture-binding-%d.md" % i
+        f = d / name
+        f.write_text("VERDICT: APPROVE WITH RESERVATIONS\nBIND: %s sha256:%s\n" % (path, sha))
+        out[(path, sha)] = "audit: team/%s sha256:%s" % (name, hashlib.sha256(f.read_bytes()).hexdigest())
+    return d, out
+
+
+# Baseline diskOnlySources values, pinned as constants (cannot be rewritten by a PR).
+DISK_ONLY_BASELINE_SHA256 = {
+    "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d",
+}
+
+
+def _audit_citation_problem(reason, audit_dir=None):
+    """None if reason cites exactly one committed audit report whose sha256 matches; else a problem code."""
+    if not isinstance(reason, str):
+        return "AUDIT_CITATION_MISSING"
+    found = AUDIT_CITATION_RE.findall(reason)
+    if not found:
+        return "AUDIT_CITATION_MISSING (reason must contain 'audit: team/<raport>.md sha256:<64 hex>')"
+    if len(set(found)) != 1:
+        return "AUDIT_CITATION_AMBIGUOUS"
+    name, want = found[0]
+    d = Path(audit_dir or AUDIT_REPORT_DIR)
+    f = d / name
+    # m-6: a committed report must be a regular file inside research/audit, never a symlink.
+    if f.is_symlink() or d.is_symlink():
+        return "AUDIT_REPORT_SYMLINK:research/audit/" + name
+    if not f.is_file():
+        return "AUDIT_REPORT_MISSING:research/audit/" + name
+    data = f.read_bytes()
+    got = hashlib.sha256(data).hexdigest()
+    if got != want:
+        return "AUDIT_REPORT_SHA_MISMATCH:research/audit/%s cited %s actual %s" % (name, want[:12], got[:12])
+    return _audit_report_content_problem(data.decode("utf-8", errors="replace"), name)
+
+
+def _audit_report_content_problem(text, name, must_contain=()):
+    """Verdict and binding checks on the cited report text.
+
+    The report must carry an approving verdict (APPROVE or APPROVE WITH RESERVATIONS, e.g. 'Clasificare: APPROVE ...')
+    and no REQUEST_CHANGES verdict. It must textually contain every string in must_contain (declared sha, path,
+    cited allowlist line or its sha256).
+    """
+    if re.search(r"REQUEST_CHANGES", text):
+        return "AUDIT_VERDICT_REQUEST_CHANGES:research/audit/" + name
+    if not re.search(r"\bAPPROVE(?:D)?\b(?:\s+WITH\s+RESERVATIONS\b)?", text):
+        return "AUDIT_VERDICT_NOT_APPROVE:research/audit/" + name
+    for needle in must_contain:
+        if needle not in text:
+            return "AUDIT_REPORT_NOT_BOUND:%s missing %r" % (name, needle[:80])
+    return None
+
+
+def _audit_binding_problem(reason, must_contain, audit_dir=None):
+    """Citation check plus binding: the cited report must contain each string in must_contain."""
+    cp = _audit_citation_problem(reason, audit_dir)
+    if cp:
+        return cp
+    name = AUDIT_CITATION_RE.findall(reason)[0][0]
+    text = (Path(audit_dir or AUDIT_REPORT_DIR) / name).read_text(encoding="utf-8", errors="replace")
+    return _audit_report_content_problem(text, name, must_contain)
+
+
+def _allowlist_audit_problems(lint_path=None, manifest_path=None, audit_dir=None):
+    """m-3: every expq1_diff_lint allowlist entry is either in the frozen baseline (main 032b95c0) or declared in
+    citedEntries with a verified audit citation. Returns a list of problems ([] == OK)."""
+    import ast
+    problems = []
+    lp = Path(lint_path or (ROOT / "research" / "expq1_diff_lint.py"))
+    mp = Path(manifest_path or ALLOWLIST_AUDIT_PATH)
+    if not mp.is_file():
+        return ["MANIFEST_MISSING:" + str(mp)]
+    if manifest_path is None and hashlib.sha256(mp.read_bytes()).hexdigest() != ALLOWLIST_AUDIT_SHA256:
+        problems.append("MANIFEST_SHA_CHANGED:" + hashlib.sha256(mp.read_bytes()).hexdigest()[:12])
+    try:
+        man = json.loads(mp.read_text())
+    except ValueError:
+        return ["MANIFEST_INVALID_JSON"]
+    base = {}
+    for key in ("baselineAdded", "baselineRemoved"):
+        v = man.get(key)
+        if not isinstance(v, list) or not all(isinstance(x, str) and len(x) == 64 for x in v):
+            return ["MANIFEST_INVALID:" + key]
+        base[key] = set(v)
+    cited = man.get("citedEntries")
+    if not isinstance(cited, list):
+        return ["MANIFEST_INVALID:citedEntries"]
+    if man.get("baselineRef") != ALLOWLIST_BASELINE_REF:
+        problems.append("MANIFEST_BASELINE_REF_MISMATCH:%r" % (man.get("baselineRef"),))
+    cited_ok = {"EXACT_ADDED": set(), "EXACT_REMOVED": set()}
+    for e in cited:
+        if not isinstance(e, dict) or sorted(e) != ["citation", "kind", "line"] or e["kind"] not in cited_ok \
+                or not isinstance(e["line"], str):
+            problems.append("CITED_ENTRY_INVALID:" + repr(e)[:120])
+            continue
+        lh = hashlib.sha256(e["line"].encode()).hexdigest()
+        cp = _audit_citation_problem(e["citation"], audit_dir)
+        if not cp:
+            name = AUDIT_CITATION_RE.findall(e["citation"])[0][0]
+            text = (Path(audit_dir or AUDIT_REPORT_DIR) / name).read_text(encoding="utf-8", errors="replace")
+            cp = _audit_report_content_problem(text, name)
+            if not cp and e["line"].strip() not in text and lh not in text:
+                cp = "AUDIT_REPORT_NOT_BOUND:%s missing cited line or its sha256" % name
+        if cp:
+            problems.append("CITED_ENTRY_" + cp + ":" + e["kind"] + ":" + e["line"][:80])
+            continue
+        cited_ok[e["kind"]].add(hashlib.sha256(e["line"].encode()).hexdigest())
+    # Read the allowlist statically (AST literal evaluation), without importing or executing the lint module.
+    try:
+        tree = ast.parse(lp.read_text())
+    except (OSError, SyntaxError) as ex:
+        return problems + ["LINT_SOURCE_UNREADABLE:" + str(ex)]
+    current = {"EXACT_ADDED": set(), "EXACT_REMOVED": set()}
+    seen = set()
+    for node in tree.body:
+        targets = []
+        if isinstance(node, ast.Assign):
+            targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
+            value = node.value
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and isinstance(node.op, ast.BitOr):
+            targets = [node.target.id]
+            value = node.value
+        else:
+            continue
+        for t in targets:
+            if t in current:
+                try:
+                    vals = ast.literal_eval(value)
+                except ValueError:
+                    problems.append("ALLOWLIST_NOT_LITERAL:" + t)
+                    continue
+                if not all(isinstance(x, str) for x in vals):
+                    problems.append("ALLOWLIST_NOT_LITERAL:" + t)
+                    continue
+                current[t].update(vals)
+                seen.add(t)
+    for t in current:
+        if t not in seen:
+            problems.append("ALLOWLIST_NOT_FOUND:" + t)
+    problems.extend(_allowlist_mutation_problems(tree))
+    for kind, bkey in (("EXACT_ADDED", "baselineAdded"), ("EXACT_REMOVED", "baselineRemoved")):
+        for line in sorted(current[kind]):
+            hh = hashlib.sha256(line.encode()).hexdigest()
+            if hh in base[bkey] or hh in cited_ok[kind]:
+                continue
+            problems.append("ENTRY_WITHOUT_AUDIT_CITATION:" + kind + ":" + line.strip()[:120])
+    return problems
+
+
+ALLOWLIST_NAMES = ("EXACT_ADDED", "EXACT_REMOVED")
+
+
+def _allowlist_mutation_problems(tree):
+    """M-3b: EXACT_ADDED / EXACT_REMOVED may only be bound by module-level literal assignments
+    (EXACT_X = {...}) or literal updates (EXACT_X |= {...}). Any other use (.add, .update, other augmented
+    assignment, rebinding through another name, setattr, del, aliasing) is rejected."""
+    problems = []
+    allowed = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)                 and node.targets[0].id in ALLOWLIST_NAMES and isinstance(node.value, (ast.Set, ast.Dict)):
+            allowed.add(id(node.targets[0]))
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in ALLOWLIST_NAMES                 and isinstance(node.op, ast.BitOr) and isinstance(node.value, (ast.Set, ast.Dict)):
+            allowed.add(id(node.target))
+    parents = {}
+    for par in ast.walk(tree):
+        for ch in ast.iter_child_nodes(par):
+            parents[id(ch)] = par
+
+    def read_only_membership(n):
+        par = parents.get(id(n))
+        return isinstance(par, ast.Compare) and n in par.comparators and all(isinstance(o, (ast.In, ast.NotIn)) for o in par.ops)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in ALLOWLIST_NAMES and id(node) not in allowed \
+                and not (isinstance(node.ctx, ast.Load) and read_only_membership(node)):
+            problems.append("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS:%s line %d" % (node.id, node.lineno))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in ALLOWLIST_NAMES:
+            problems.append("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS:%s.%s line %d" % (node.value.id, node.attr, node.lineno))
+        elif isinstance(node, ast.Constant) and node.value in ALLOWLIST_NAMES:
+            problems.append("ALLOWLIST_NAME_AS_STRING line %d" % node.lineno)
+    return problems
+
+
+def _pin_expected_for_side(pin, side, k):
+    """Expected sha256 of pinned source k on a side: baseline always the baseline pin (sources[k] or
+    diskOnlySources[k]); head headSources[k] if declared."""
+    if side != "baseline":
+        entry = (pin.get("headSources") or {}).get(k)
+        if entry is not None:
+            return entry["sha256"], "headSources"
+    if k in pin["sources"]:
+        return pin["sources"][k], "sources"
+    return pin["diskOnlySources"][k], "diskOnlySources"
+
+
+def _off_source_pin_problems(pin, recorded_by_side, tree_by_side):
+    """Compare recorded provenance.sources hashes and on-disk file hashes with the pin, per side."""
+    problems = []
+    for side in sorted(recorded_by_side):
+        label = "BASELINE" if side == "baseline" else ("HEAD" if side == "head" else "SIDE=" + side)
+        rec = recorded_by_side[side]
+        for k in SOURCE_HASH_KEYS:
+            want, field = _pin_expected_for_side(pin, side, k)
+            if k not in rec:
+                problems.append("%s recorded %s MISSING" % (label, k))
+            elif rec[k] != want:
+                problems.append("%s recorded %s %s != pin %s (%s)" % (label, k, rec[k][:12], want[:12], field))
+            f = Path(tree_by_side[side]) / k
+            if not f.is_file():
+                problems.append("%s file %s MISSING" % (label, k))
+            else:
+                disk = hashlib.sha256(f.read_bytes()).hexdigest()
+                if disk != want:
+                    problems.append("%s file %s %s != pin %s (%s)" % (label, k, disk[:12], want[:12], field))
+        for k in DISK_ONLY_PIN_KEYS:
+            want, field = _pin_expected_for_side(pin, side, k)
+            f = Path(tree_by_side[side]) / k
+            if not f.is_file():
+                problems.append("%s file %s MISSING" % (label, k))
+            else:
+                disk = hashlib.sha256(f.read_bytes()).hexdigest()
+                if disk != want:
+                    problems.append("%s file %s %s != pin %s (%s)" % (label, k, disk[:12], want[:12], field))
+    return problems
+
+
+def _normalize_off_report(rep):
+    """Behavioural normalization of the OFF report. Returns (report, recorded source hashes).
+
+    Only pre-existing metadata is removed: elapsedSeconds, provenance.plainRoot, provenance.sources.headCommit and
+    provenance.sources.workingTreeCleanForSources. The four provenance.sources file hashes (SOURCE_HASH_KEYS) are taken
+    out of the behavioural comparison and returned so they are verified separately against the pin file (m-1).
+    Everything else, including provenance.plan, stays in the byte-for-byte comparison.
+    """
+    rep.pop("elapsedSeconds", None)
+    if isinstance(rep.get("provenance"), dict):
+        rep["provenance"].pop("plainRoot", None)  # fixture directory name
+    src = (rep.get("provenance") or {}).get("sources") or {}
+    for k in ("headCommit", "workingTreeCleanForSources"):
+        src.pop(k, None)  # git metadata of the checkout, not evaluation behaviour
+    # m-1 (audit PR #1305): provenance.sources sha256 of the pinned source files are NOT dropped silently. They are
+    # removed from the BEHAVIOURAL byte comparison only and verified SEPARATELY against the re-anchorable pin file
+    # (research/exp_warmup_prefix_off_source_pin.json); a mismatch fails with OFF_SOURCE_PIN_CHANGED.
+    recorded = {k: src[k] for k in SOURCE_HASH_KEYS if k in src}
+    for k in SOURCE_HASH_KEYS:
+        src.pop(k, None)
+    return rep, recorded
+
+
+def _collect_outputs(out, ledgers, tmp_bytes):
+    """Collect evaluation outputs keyed by ROOT-QUALIFIED relative path ("out/..." / "private-ledgers/...").
+
+    Keying by basename would let two outputs with the same basename in different directories overwrite each other and
+    could mask a behavioural difference. A duplicate key fails explicitly.
+    """
+    files = {}
+    for root, label in ((out, "out"), (ledgers, "private-ledgers")):
+        for q in sorted(root.rglob("*")):
+            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
+                key = label + "/" + q.relative_to(root).as_posix()
+                if key in files:
+                    raise AssertionError("E568_DUPLICATE_OUTPUT_KEY:" + key)
+                files[key] = q.read_bytes().replace(tmp_bytes, b"<TMP>")
+    if "out/wave2_custody_evaluation.json" not in files:
+        raise AssertionError("E568_REPORT_MISSING")
+    return files
+
+
 class OffIdentityVsMain(unittest.TestCase):
-    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main 34261d40 (PR #1295 + PR #1294 merged)."""
+    """Flag OFF (absent): plan and native evaluation outputs byte-identical to main efcc1a0c (PR #1300 merged)."""
 
     @classmethod
     def setUpClass(cls):
@@ -475,30 +853,48 @@ class OffIdentityVsMain(unittest.TestCase):
                             "--out", str(out), "--until-utc", "2024-12-10T00:00:00Z", "--non-canonical", "--exp-q1-attribution"],
                            cwd=str(tree), env=env, capture_output=True, text=True)
         self.assertEqual(p.returncode, 0, p.stdout[-1500:] + p.stderr[-1500:])
-        files = {}
-        for q in list(out.rglob("*")) + list((work / "private-ledgers").rglob("*")):
-            if q.is_file() and q.name not in ("wave2_custody_evaluation.md", "SHA256SUMS"):
-                files[q.name] = q.read_bytes().replace(str(self.tmp).encode(), b"<TMP>")
-        rep = json.loads(files["wave2_custody_evaluation.json"])
-        rep.pop("elapsedSeconds", None)
-        if isinstance(rep.get("provenance"), dict):
-            rep["provenance"].pop("plainRoot", None)  # fixture directory name
-        src = (rep.get("provenance") or {}).get("sources") or {}
-        for k in ("headCommit", "workingTreeCleanForSources"):
-            src.pop(k, None)  # git metadata of the checkout, not evaluation behaviour
-        files["wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
-        return files
+        files = _collect_outputs(out, work / "private-ledgers", str(self.tmp).encode())
+        rep = json.loads(files["out/wave2_custody_evaluation.json"])
+        rep, recorded = _normalize_off_report(rep)
+        files["out/wave2_custody_evaluation.json"] = json.dumps(rep, sort_keys=True).encode()
+        return files, recorded
+
+    def _sides(self):
+        """Evaluate baseline and head once per class (the pin test and the behavioural test share the same runs)."""
+        cls = type(self)
+        if not hasattr(cls, "_sides_cache"):
+            cls._sides_cache = (self._eval(self.tmp, "base"), self._eval(ROOT, "head"))
+        return cls._sides_cache
+
+    def test_off_source_pin_unchanged(self):
+        """Separate source-content pin (m-1): recorded provenance.sources hashes and the files on disk must equal the pin."""
+        pin = _load_off_source_pin()
+        (_, base_src), (_, head_src) = self._sides()
+        problems = _off_source_pin_problems(pin, {"baseline": base_src, "head": head_src},
+                                            {"baseline": self.tmp, "head": ROOT})
+        if problems:
+            self.fail(OFF_SOURCE_PIN_CHANGED + ": " + "; ".join(problems)
+                      + " -- if this HEAD source change (sources or diskOnlySources path) is legitimate, declare it in"
+                      + " headSources of " + OFF_SOURCE_PIN_PATH.name + " (sha256 + reason citing a committed audit:"
+                      + " 'audit: team/<raport>.md sha256:<64 hex>') in an explicit commit; sources and diskOnlySources"
+                      + " stay the BASELINE pin (see research/README_exp_warmup_prefix_pin.md)")
 
     def test_off_evaluation_byte_identical_to_main(self):
-        a = self._eval(self.tmp, "base")
-        b = self._eval(ROOT, "head")
+        (a, _), (b, _) = self._sides()
         self.assertEqual(sorted(a), sorted(b))
+        self.assertEqual(sorted(a), sorted(OFF_EXPECTED_OUTPUT_KEYS), "OFF fixture output set changed")
         for k in a:
             if a[k] != b[k] and k.endswith(".json"):
                 import difflib
                 print("DIFF", k, "\n".join(list(difflib.unified_diff(json.dumps(json.loads(a[k]), indent=1, sort_keys=True).splitlines(), json.dumps(json.loads(b[k]), indent=1, sort_keys=True).splitlines(), lineterm=""))[:80]))
             self.assertEqual(a[k], b[k], k)
-        self.assertIn("exp_q1_opportunities.csv", a)
+        self.assertIn("private-ledgers/exp_q1_opportunities.csv", a)
+        # T1 guard, behavioural: the bytes actually compared must still carry provenance.plan, so widening the
+        # exclusion to the whole provenance block (T1) fails here even when every compared output is identical.
+        for side in (a, b):
+            cmp_prov = json.loads(side["out/wave2_custody_evaluation.json"]).get("provenance")
+            self.assertIsInstance(cmp_prov, dict, "OFF_PROVENANCE_EXCLUDED_FROM_COMPARISON")
+            self.assertIsInstance(cmp_prov.get("plan"), dict, "OFF_PROVENANCE_PLAN_EXCLUDED_FROM_COMPARISON")
 
     def test_plan_off_identical_to_main(self):
         base_wf = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":.github/workflows/mxm-custody-evaluation-and-research.yml"],
@@ -793,6 +1189,686 @@ class Ed60Exclusive(unittest.TestCase):
                 os.environ.pop("MXM_WAVE2_PLAN", None)
             else:
                 os.environ["MXM_WAVE2_PLAN"] = old
+
+
+class E568ProvenanceAndOutputKeys(unittest.TestCase):
+    """E568: provenance.sources keys are full relative paths; output collection must not collapse equal basenames."""
+
+    def test_source_provenance_keys_are_full_relative_paths(self):
+        src = ev.source_provenance(None)
+        file_keys = [k for k in src if k not in ("headCommit", "workingTreeCleanForSources")]
+        self.assertTrue(file_keys)
+        for k in file_keys:
+            self.assertIn("/", k, k)
+            self.assertTrue((ROOT / k).is_file(), k)
+        self.assertEqual(len({Path(k).name for k in file_keys}), len(file_keys))
+        self.assertTrue(set(file_keys) <= set(SOURCE_HASH_KEYS), file_keys)
+
+    def test_same_basename_in_two_directories_is_kept_apart(self):
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            (out / "sub").mkdir(parents=True)
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (out / "cycles.csv").write_text("base-out")
+            (out / "sub" / "status.json").write_text("nested")
+            (led / "cycles.csv").write_text("private-ledgers")
+            (led / "status.json").write_text("ledger-status")
+            files = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(files["out/cycles.csv"], b"base-out")
+            self.assertEqual(files["private-ledgers/cycles.csv"], b"private-ledgers")
+            self.assertEqual(files["out/sub/status.json"], b"nested")
+            self.assertEqual(files["private-ledgers/status.json"], b"ledger-status")
+            # a behavioural difference in one of the colliding basenames stays visible
+            (led / "cycles.csv").write_text("private-ledgers-CHANGED")
+            files2 = _collect_outputs(out, led, b"<none>")
+            self.assertNotEqual(files["private-ledgers/cycles.csv"], files2["private-ledgers/cycles.csv"])
+            self.assertEqual(files["out/cycles.csv"], files2["out/cycles.csv"])
+
+    def test_basename_mutant_would_mask_the_difference(self):
+        # Witness for the old collector: keying by basename lets the later file overwrite the earlier one.
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            out, led = t / "out", t / "ledgers"
+            out.mkdir()
+            led.mkdir()
+            (out / "wave2_custody_evaluation.json").write_text("{}")
+            (led / "wave2_custody_evaluation.json").write_text("{\"x\": 1}")
+            old = {}
+            for q in list(out.rglob("*")) + list(led.rglob("*")):
+                if q.is_file():
+                    old[q.name] = q.read_bytes()
+            self.assertEqual(len(old), 1)  # collision: one entry survives
+            new = _collect_outputs(out, led, b"<none>")
+            self.assertEqual(len([k for k in new if k.endswith("wave2_custody_evaluation.json")]), 2)
+
+    def test_exclusion_is_strict_to_source_hash_fields(self):
+        src = {"research/wave2eval/Program.cs": "a", "research/other/Behavioral.json": "b", "src/x/Behavioral.csv": "c",
+               "headCommit": "d"}
+        for k in SOURCE_HASH_KEYS:
+            src.pop(k, None)
+        self.assertIn("research/other/Behavioral.json", src)
+        self.assertIn("src/x/Behavioral.csv", src)
+
+
+class M1OffSourcePinSeparated(unittest.TestCase):
+    """m-1: source hashes are pinned separately; provenance (incl. provenance.plan) stays in the behavioural comparison."""
+
+    @staticmethod
+    def _report():
+        return {"elapsedSeconds": 1.0, "finalBalance": "300",
+                "provenance": {"plainRoot": "/tmp/x", "plan": {"engine": "clean_slate_mhtsr"},
+                               "sources": dict({k: "a" * 64 for k in SOURCE_HASH_KEYS},
+                                               headCommit="c" * 40, workingTreeCleanForSources=True)}}
+
+    def test_pin_file_valid_with_reason_and_matches_baseline_ref(self):
+        pin = _load_off_source_pin()
+        self.assertTrue(pin["reason"].strip())
+        self.assertEqual(pin["baselineRef"], BASE_REF)
+        self.assertEqual(sorted(pin["sources"]), sorted(SOURCE_HASH_KEYS))
+
+    def test_pin_without_reason_or_missing_fails_closed(self):
+        pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+        with tempfile.TemporaryDirectory() as td:
+            q = Path(td) / "pin.json"
+            for bad in (dict(pin, reason=""), dict(pin, reason="   "), {k: v for k, v in pin.items() if k != "reason"}):
+                q.write_text(json.dumps(bad))
+                with self.assertRaises(AssertionError) as cm:
+                    _load_off_source_pin(q)
+                self.assertIn("REASON_MISSING", str(cm.exception))
+            q.write_text(json.dumps(dict(pin, sources=dict(pin["sources"], **{"research/other.py": "b" * 64}))))
+            with self.assertRaises(AssertionError) as cm:
+                _load_off_source_pin(q)
+            self.assertIn(OFF_SOURCE_PIN_CHANGED, str(cm.exception))
+            with self.assertRaises(AssertionError) as cm:
+                _load_off_source_pin(Path(td) / "absent.json")
+            self.assertIn("PIN_FILE_MISSING", str(cm.exception))
+
+    def test_source_hash_change_is_reported_as_pin_change_not_silently_ignored(self):
+        pin = _load_off_source_pin()
+        rep = self._report()
+        rep["provenance"]["sources"].update(pin["sources"])
+        _, rec = _normalize_off_report(json.loads(json.dumps(rep)))
+        head_expected = {k: _pin_expected_for_side(pin, "head", k)[0] for k in SOURCE_HASH_KEYS}
+        probs = _off_source_pin_problems(pin, {"head": dict(head_expected)}, {"head": ROOT})
+        self.assertEqual(probs, [])
+        changed = dict(head_expected)
+        changed["research/wave2eval/Program.cs"] = "0" * 64
+        probs = _off_source_pin_problems(pin, {"head": changed}, {"head": ROOT})
+        self.assertTrue(any("recorded research/wave2eval/Program.cs" in x for x in probs), probs)
+        probs = _off_source_pin_problems(pin, {"head": {}}, {"head": ROOT})
+        self.assertTrue(any("MISSING" in x for x in probs), probs)
+
+    def test_source_hashes_separated_from_behavioural_comparison(self):
+        a = self._report()
+        b = self._report()
+        b["provenance"]["sources"]["research/wave2eval/Program.cs"] = "f" * 64
+        na, ra = _normalize_off_report(a)
+        nb, rb = _normalize_off_report(b)
+        self.assertEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+        self.assertNotEqual(ra, rb)  # still captured for the separate pin check
+
+    def test_provenance_plan_marker_m7_stays_in_behavioural_comparison(self):
+        # M7: provenance.plan gains auditMutantMarker. It must remain visible after normalization (kills T1+M7).
+        a = self._report()
+        b = self._report()
+        b["provenance"]["plan"]["auditMutantMarker"] = "M7"
+        na, _ = _normalize_off_report(a)
+        nb, _ = _normalize_off_report(b)
+        self.assertIn("provenance", na)
+        self.assertNotEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+
+    def test_behavioural_field_change_stays_visible(self):
+        a = self._report()
+        b = self._report()
+        b["finalBalance"] = "301"
+        na, _ = _normalize_off_report(a)
+        nb, _ = _normalize_off_report(b)
+        self.assertNotEqual(json.dumps(na, sort_keys=True), json.dumps(nb, sort_keys=True))
+
+    def test_eval_path_normalizes_only_through_normalize_off_report(self):
+        # T1 widens the exclusion with rep.pop("provenance", None). Wherever it is inserted in the OFF comparison path,
+        # provenance must not be removed: _eval delegates to _normalize_off_report and neither drops provenance.
+        import inspect
+        ev_src = inspect.getsource(OffIdentityVsMain._eval)
+        nm_src = inspect.getsource(_normalize_off_report)
+        self.assertIn("_normalize_off_report(rep)", ev_src)
+        for src in (ev_src, nm_src):
+            self.assertNotIn('pop("provenance"', src)
+            self.assertNotIn("pop('provenance'", src)
+            self.assertNotIn('del rep["provenance"]', src)
+
+
+class TwoSidedHeadSourcesPin(unittest.TestCase):
+    """Two-sided OFF source pin (DIRECTOR option A): sources = BASELINE pin, headSources = declared HEAD changes.
+
+    Mutants, each killed by the loader or by the side-aware comparison:
+      (i)   Program.cs changed on the head without a headSources entry;
+      (ii)  headSources entry with an empty / missing reason;
+      (iii) headSources sha256 different from the file on disk;
+      (iv)  headSources entry for a path that is not in sources (masking an unpinned path).
+    Also: the baseline side is always checked against sources, even when headSources declares the path.
+    """
+
+    PROG = "research/wave2eval/Program.cs"
+
+    def setUp(self):
+        self.pin = _load_off_source_pin()
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-twosided-"))
+        self.base = self.tmp / "baseline"
+        self.head = self.tmp / "head"
+        for tree in (self.base, self.head):
+            for k in tuple(SOURCE_HASH_KEYS) + tuple(DISK_ONLY_PIN_KEYS):
+                (tree / k).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / k, tree / k)
+        # baseline tree = the pinned baseline content: sources must match it exactly (checked below).
+        for k in SOURCE_HASH_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["sources"][k]:
+                blob = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                      capture_output=True, check=True).stdout
+                (self.base / k).write_bytes(blob)
+        for k in DISK_ONLY_PIN_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["diskOnlySources"][k]:
+                blob = subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                      capture_output=True, check=True).stdout
+                (self.base / k).write_bytes(blob)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    @staticmethod
+    def _disk(tree, keys):
+        return {k: hashlib.sha256((tree / k).read_bytes()).hexdigest() for k in keys}
+
+    def _problems(self, pin):
+        rec_b = self._disk(self.base, SOURCE_HASH_KEYS)
+        rec_h = self._disk(self.head, SOURCE_HASH_KEYS)
+        return _off_source_pin_problems(pin, {"baseline": rec_b, "head": rec_h},
+                                        {"baseline": self.base, "head": self.head})
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _without_head_entry(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {}).pop(self.PROG, None)
+        return pin
+
+    def test_control_two_sided_pin_passes_on_both_sides(self):
+        self.assertIn(self.PROG, self.pin.get("headSources", {}), "PR #1299 declares its Program.cs change in headSources")
+        self.assertEqual(self._problems(self.pin), [])
+
+    def test_baseline_is_always_checked_against_sources(self):
+        # headSources declares the head hash; the baseline must still equal sources (baseline pin), not headSources.
+        (self.base / self.PROG).write_bytes((self.base / self.PROG).read_bytes() + b"\n// baseline drift\n")
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("BASELINE file " + self.PROG) and "(sources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("HEAD") for x in probs), probs)
+
+    def test_mutant_i_head_source_changed_without_head_sources_entry(self):
+        pin = self._without_head_entry()
+        probs = self._problems(pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(sources)" in x for x in probs), probs)
+        self.assertTrue(any(x.startswith("HEAD recorded " + self.PROG) for x in probs), probs)
+
+    def test_mutant_i_b_declared_head_changed_again_without_updating_head_sources(self):
+        # REPIN-type: source changes after the headSources declaration, headSources not updated.
+        (self.head / self.PROG).write_bytes((self.head / self.PROG).read_bytes() + b"\n// REPIN mutant\n")
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(headSources)" in x for x in probs), probs)
+
+    def test_mutant_ii_head_sources_reason_empty_or_missing(self):
+        for bad_reason in ("", "   "):
+            pin = json.loads(json.dumps(self.pin))
+            pin["headSources"][self.PROG]["reason"] = bad_reason
+            with self.assertRaises(AssertionError) as cm:
+                self._load(pin)
+            self.assertIn("HEAD:HEAD_SOURCES_REASON_MISSING", str(cm.exception))
+        pin = json.loads(json.dumps(self.pin))
+        del pin["headSources"][self.PROG]["reason"]
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_ENTRY_INVALID", str(cm.exception))
+
+    def test_mutant_iii_head_sources_differs_from_disk(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = "0" * 64
+        import sys
+        mod = sys.modules[__name__]
+        fd, cites = _fixture_audit_dir(self.tmp, [(self.PROG, "0" * 64)])
+        pin["headSources"][self.PROG]["reason"] = "declared sha differs; " + cites[(self.PROG, "0" * 64)]
+        saved = mod.AUDIT_REPORT_DIR
+        mod.AUDIT_REPORT_DIR = fd
+        try:
+            probs = self._problems(self._load(pin))
+        finally:
+            mod.AUDIT_REPORT_DIR = saved
+        self.assertTrue(any(x.startswith("HEAD file " + self.PROG) and "(headSources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
+
+    def test_mutant_iv_head_sources_path_not_in_sources(self):
+        pin = json.loads(json.dumps(self.pin))
+        # Since the diskOnly extension, a diskOnlySources path IS declarable in headSources, but only with a valid
+        # audit citation: "mask" has none, so the entry is still rejected (see DiskOnlyHeadSources).
+        pin["headSources"]["research/mxm_wave2_custody_eval.py"] = {"sha256": "1" * 64, "reason": "mask"}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception))
+        self.assertIn("research/mxm_wave2_custody_eval.py", str(cm.exception))
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"]["research/not_pinned.py"] = {"sha256": "1" * 64, "reason": "mask"}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_PINNED", str(cm.exception))
+
+    def test_head_sources_entry_invalid_hash_fails_closed(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = "XYZ"
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_HASH_INVALID", str(cm.exception))
+
+
+class Val1AbPreregManifest(unittest.TestCase):
+    """Byte identity of the committed Val 1 A/B preregistrations (research/prereg/) against their manifest sha256."""
+
+    MANIFEST = ROOT / "research" / "prereg" / "val1_ab_prereg_manifest.json"
+    EXPECTED = {
+        "research/prereg/quant-val1-combined-ab-dev-prereg.v1-baddba10.md":
+            ("baddba1066b05a0bec610c089166ddd2c30020c6fcfa6dfe4ea8a6d93733890a", "v1"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md":
+            ("2d85b1c470a2d43f7aac23114cdd0db2f69f41fa93c00cdde4799a6ffe4ccb08", "v2"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.md":
+            ("055eced1eb9d8e9f23570f99749273d39ae058452cc63a17cc142b79be5a56c7", "A2"),
+        "research/prereg/quant-val1-combined-ab-dev-prereg.A3.md":
+            ("c66397c65f36645bf856a5626f277e398a60e0bed83c1fcec9b32d07f83c09de", "A3"),
+    }
+
+    def test_manifest_hashes_match_files_and_frozen_values(self):
+        m = json.loads(self.MANIFEST.read_text())
+        self.assertEqual(m["truthMode"], "commit date is later than creation; proof of anteriority is the sha256 "
+                                         "reported to MXM DIRECTOR at creation time (agent messages), not the git date")
+        got = {f["path"]: (f["sha256"], f["role"]) for f in m["files"]}
+        self.assertEqual(got, self.EXPECTED)
+        for path, (sha, _) in self.EXPECTED.items():
+            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), sha, path)
+
+    def test_chain_prefixes_are_unchanged(self):
+        a2 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.md").read_bytes()
+        v1 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.v1-baddba10.md").read_bytes()
+        v2 = (ROOT / "research/prereg/quant-val1-combined-ab-dev-prereg.v2-2d85b1c4.md").read_bytes()
+        self.assertEqual(a2[:len(v1)], v1)
+        self.assertEqual(a2[:len(v2)], v2)
+
+
+class M3AuditCitation(unittest.TestCase):
+    """m-3 (audit intern PR #1299, 8545e29a): headSources and lint allowlist entries must cite a committed audit report.
+
+    Citation format inside reason: "audit: team/<raport>.md sha256:<64 hex>". The report is committed byte-identically
+    under research/audit/<raport>.md because team/ is not present on the CI runner.
+    """
+
+    REPORT = "internal-audit-pr1299-8545e29a-binding.md"
+    REPORT_SHA = "666912699793d0622bd68d1ea5389f0bcea9ee2bc40aa5366db35434969855bd"
+    PROG = "research/wave2eval/Program.cs"
+    NAN_LINE = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-m3-"))
+        self.audit = self.tmp / "audit"
+        shutil.copytree(AUDIT_REPORT_DIR, self.audit)
+        self.pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _with_reason(self, reason):
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["reason"] = reason
+        return pin
+
+    def _citation_problem_with_local_audit(self, reason):
+        return _audit_citation_problem(reason, self.audit)
+
+    def test_control_committed_citation_passes(self):
+        pin = _load_off_source_pin()
+        reason = pin["headSources"][self.PROG]["reason"]
+        self.assertIn("audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA), reason)
+        self.assertEqual(hashlib.sha256((AUDIT_REPORT_DIR / self.REPORT).read_bytes()).hexdigest(), self.REPORT_SHA)
+        self.assertIsNone(_audit_citation_problem(reason))
+        self.assertEqual(_allowlist_audit_problems(), [])
+
+    def test_mutant_reason_without_citation(self):
+        for reason in ("x", "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)",
+                       "audit: team/internal-audit-pr1299-8545e29a.md sha256:222367d9"):
+            with self.assertRaises(AssertionError) as cm:
+                self._load(self._with_reason(reason))
+            self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception), reason)
+
+    def test_mutant_wrong_sha(self):
+        bad = "0" * 64
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/%s sha256:%s" % (self.REPORT, bad)))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+
+    def test_mutant_cited_report_missing(self):
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/internal-audit-pr1299-does-not-exist.md sha256:%s" % self.REPORT_SHA))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING:research/audit/internal-audit-pr1299-does-not-exist.md", str(cm.exception))
+
+    def test_mutant_valid_citation_of_another_file_than_committed(self):
+        # The citation is well formed and its sha256 is the real sha256 of another committed file (the prereg A2),
+        # but the report committed under the cited name is the audit report: sha mismatch => FAIL.
+        other = ROOT / "research" / "prereg" / "quant-val1-combined-ab-dev-prereg.md"
+        other_sha = hashlib.sha256(other.read_bytes()).hexdigest()
+        self.assertNotEqual(other_sha, self.REPORT_SHA)
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/%s sha256:%s" % (self.REPORT, other_sha)))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+        # Same sha, but the cited name is a different report that is not the committed one.
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._with_reason("wiring; audit: team/quant-val1-combined-ab-dev-prereg.md sha256:%s" % other_sha))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING", str(cm.exception))
+
+    def _lint_copy(self, extra_removed=None, extra_added=None):
+        lp = self.tmp / "expq1_diff_lint.py"
+        text = (ROOT / "research" / "expq1_diff_lint.py").read_text()
+        if extra_removed is not None:
+            anchor = "EXACT_REMOVED = {\n"
+            self.assertEqual(text.count(anchor), 1)
+            text = text.replace(anchor, anchor + "    " + repr(extra_removed) + ",\n", 1)
+        if extra_added is not None:
+            anchor = "EXACT_ADDED = {\n"
+            self.assertEqual(text.count(anchor), 1)
+            text = text.replace(anchor, anchor + "    " + repr(extra_added) + ",\n", 1)
+        lp.write_text(text)
+        return lp
+
+    def test_mutant_allowlist_entry_without_citation(self):
+        lp = self._lint_copy(extra_removed=self.NAN_LINE)
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_REMOVED") for x in probs), probs)
+        lp2 = self._lint_copy(extra_added="if (!double.IsFinite(rawGrossBps)) { Count(\"REJECT_NON_FINITE_GROSS_PREDICTION\"); }")
+        probs = _allowlist_audit_problems(lint_path=lp2)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_ADDED") for x in probs), probs)
+
+    def test_allowlist_cited_entry_passes_only_with_valid_citation(self):
+        new_line = "if (!double.IsFinite(rawGrossBps)) { Count(\"REJECT_NON_FINITE_GROSS_PREDICTION\"); }"
+        lp = self._lint_copy(extra_added=new_line)
+        man = json.loads(ALLOWLIST_AUDIT_PATH.read_text())
+        mp = self.tmp / "allow.json"
+        man["citedEntries"] = [{"kind": "EXACT_ADDED", "line": new_line, "citation": "x"}]
+        mp.write_text(json.dumps(man))
+        probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
+        self.assertTrue(any("CITED_ENTRY_AUDIT_CITATION_MISSING" in x for x in probs), probs)
+        # The #1299 reports do not mention this line, so a bound citation needs a report that contains it (fixture).
+        man["citedEntries"][0]["citation"] = "audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA)
+        mp.write_text(json.dumps(man))
+        probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
+        self.assertTrue(any("CITED_ENTRY_AUDIT_REPORT_NOT_BOUND" in x for x in probs), probs)
+        fd = self.tmp / "cited-audit"
+        shutil.copytree(AUDIT_REPORT_DIR, fd)
+        (fd / "fixture-cited.md").write_text("VERDICT: APPROVE WITH RESERVATIONS\n" + new_line + "\n")
+        man["citedEntries"][0]["citation"] = "audit: team/fixture-cited.md sha256:%s" % hashlib.sha256(
+            (fd / "fixture-cited.md").read_bytes()).hexdigest()
+        mp.write_text(json.dumps(man))
+        self.assertEqual(_allowlist_audit_problems(lint_path=lp, manifest_path=mp, audit_dir=fd), [])
+
+    def test_mutant_auditor_ma2_off_change_plus_repin_plus_allowlist(self):
+        # Auditor MA2: delete the NaN fail-closed continue (OFF path not exercised by the synthetic fixture),
+        # re-pin headSources to the mutated Program.cs hash with reason "x", and whitelist the removed line in the lint.
+        prog = self.tmp / "Program.cs"
+        src = (ROOT / self.PROG).read_text()
+        old = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+        self.assertEqual(src.count(old), 1)
+        prog.write_text(src.replace(old, 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }', 1))
+        mutated_sha = hashlib.sha256(prog.read_bytes()).hexdigest()
+        pin = json.loads(json.dumps(self.pin))
+        pin["headSources"][self.PROG]["sha256"] = mutated_sha  # REPIN
+        pin["headSources"][self.PROG]["reason"] = "x"
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception))
+        lp = self._lint_copy(extra_removed=old,
+                             extra_added='if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }')
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_REMOVED") for x in probs), probs)
+        self.assertTrue(any(x.startswith("ENTRY_WITHOUT_AUDIT_CITATION:EXACT_ADDED") for x in probs), probs)
+        # Even with the honest citation copied from #1299, the lint entries still need their own citedEntries declaration:
+        # copying the citation into reason alone does not whitelist new allowlist lines.
+        pin["headSources"][self.PROG]["reason"] = self.pin["headSources"][self.PROG]["reason"]
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_NOT_BOUND", str(cm.exception))
+        self.assertTrue(_allowlist_audit_problems(lint_path=lp))
+
+
+class DiskOnlyHeadSources(unittest.TestCase):
+    """Single mechanism: headSources may declare diskOnlySources paths (e.g. research/mxm_wave2_custody_eval.py).
+
+    Baseline diskOnly stays checked against diskOnlySources; head diskOnly is checked against headSources when declared.
+    The declaration requires the same verified audit citation as any headSources entry.
+    """
+
+    DISK = "research/mxm_wave2_custody_eval.py"
+    CITE = "audit: team/internal-audit-pr1299-8545e29a.md sha256:222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"
+
+    def setUp(self):
+        self.pin = _load_off_source_pin()
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-diskonly-"))
+        import sys
+        self.mod = sys.modules[__name__]
+        self.base = self.tmp / "baseline"
+        self.head = self.tmp / "head"
+        for tree in (self.base, self.head):
+            for k in tuple(SOURCE_HASH_KEYS) + tuple(DISK_ONLY_PIN_KEYS):
+                (tree / k).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / k, tree / k)
+        for k in tuple(SOURCE_HASH_KEYS):
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["sources"][k]:
+                (self.base / k).write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                                          capture_output=True, check=True).stdout)
+        for k in DISK_ONLY_PIN_KEYS:
+            if hashlib.sha256((self.base / k).read_bytes()).hexdigest() != self.pin["diskOnlySources"][k]:
+                (self.base / k).write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", BASE_REF + ":" + k],
+                                                          capture_output=True, check=True).stdout)
+        # Simulated legitimate head change of the diskOnly file (as #1301 will do), only inside this temp tree.
+        (self.head / self.DISK).write_bytes((self.head / self.DISK).read_bytes() + b"\n# simulated opt-in diskOnly change\n")
+        self.head_sha = hashlib.sha256((self.head / self.DISK).read_bytes()).hexdigest()
+        # The #1299 reports bind only Program.cs; a diskOnly declaration needs its own bound report (fixture here).
+        fd, cites = _fixture_audit_dir(self.tmp, [(self.DISK, self.head_sha), (self.DISK, "0" * 64)])
+        self.CITE = cites[(self.DISK, self.head_sha)]
+        self.CITE0 = cites[(self.DISK, "0" * 64)]
+        self.saved_audit = self.mod.AUDIT_REPORT_DIR
+        self.mod.AUDIT_REPORT_DIR = fd
+
+    def tearDown(self):
+        self.mod.AUDIT_REPORT_DIR = self.saved_audit
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _problems(self, pin):
+        rec = lambda tree: {k: hashlib.sha256((tree / k).read_bytes()).hexdigest() for k in SOURCE_HASH_KEYS}
+        return _off_source_pin_problems(pin, {"baseline": rec(self.base), "head": rec(self.head)},
+                                        {"baseline": self.base, "head": self.head})
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _declared(self, sha=None, reason=None):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {})[self.DISK] = {
+            "sha256": sha or self.head_sha,
+            "reason": reason if reason is not None else "simulated diskOnly opt-in change; " + self.CITE}
+        return pin
+
+    def test_control_declared_disk_only_change_with_citation_passes(self):
+        self.assertNotEqual(self.head_sha, self.pin["diskOnlySources"][self.DISK])
+        self.assertEqual(self._problems(self._load(self._declared())), [])
+
+    def test_control_undeclared_unchanged_disk_only_still_passes(self):
+        shutil.copyfile(self.base / self.DISK, self.head / self.DISK)
+        self.assertEqual(self._problems(self.pin), [])
+
+    def test_mutant_1_disk_only_changed_without_head_sources_entry(self):
+        probs = self._problems(self.pin)
+        self.assertTrue(any(x.startswith("HEAD file " + self.DISK) and "(diskOnlySources)" in x for x in probs), probs)
+
+    def test_mutant_2_disk_only_head_sources_without_or_invalid_citation(self):
+        for reason in ("x", "diskOnly change without citation"):
+            with self.assertRaises(AssertionError) as cm:
+                self._load(self._declared(reason=reason))
+            self.assertIn("HEAD_SOURCES_AUDIT_CITATION_MISSING", str(cm.exception), reason)
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._declared(reason="change; audit: team/internal-audit-pr1299-8545e29a.md sha256:" + "0" * 64))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_SHA_MISMATCH", str(cm.exception))
+        with self.assertRaises(AssertionError) as cm:
+            self._load(self._declared(reason="change; audit: team/no-such-audit.md sha256:"
+                                      + "222367d917bb44b7a30a2aa6c1ac967121c75de22b4ca9a1ad90d5f8d4dd2337"))
+        self.assertIn("HEAD_SOURCES_AUDIT_REPORT_MISSING", str(cm.exception))
+
+    def test_mutant_3_disk_only_head_sources_differs_from_disk(self):
+        probs = self._problems(self._load(self._declared(sha="0" * 64, reason="differs; " + self.CITE0)))
+        self.assertTrue(any(x.startswith("HEAD file " + self.DISK) and "(headSources)" in x for x in probs), probs)
+        self.assertFalse(any(x.startswith("BASELINE") for x in probs), probs)
+
+    def test_mutant_baseline_disk_only_modified_with_declared_entry(self):
+        (self.base / self.DISK).write_bytes((self.base / self.DISK).read_bytes() + b"\n# baseline drift\n")
+        probs = self._problems(self._load(self._declared()))
+        self.assertTrue(any(x.startswith("BASELINE file " + self.DISK) and "(diskOnlySources)" in x for x in probs), probs)
+
+    def test_unpinned_path_still_rejected(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin.setdefault("headSources", {})["research/not_pinned.py"] = {"sha256": "1" * 64, "reason": "x; " + self.CITE}
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("HEAD:HEAD_SOURCES_PATH_NOT_PINNED:research/not_pinned.py", str(cm.exception))
+
+
+class M3BindingAndFreeze(unittest.TestCase):
+    """Audit intern PR #1318 (REQUEST_CHANGES): citation bound to the declared change, verdict, frozen manifest,
+    AST allowlist mutations, symlink. Mutants are built on temporary copies (fixtures), not on the repo state."""
+
+    PROG = "research/wave2eval/Program.cs"
+    DISK = "research/mxm_wave2_custody_eval.py"
+    NAN_OLD = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }'
+    NAN_NEW = 'if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); }'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="wp-m3b-"))
+        self.audit = self.tmp / "audit"
+        self.audit.mkdir()
+        self.pin = json.loads(OFF_SOURCE_PIN_PATH.read_text())
+        self.sha = self.pin["headSources"][self.PROG]["sha256"]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _report(self, name, text):
+        f = self.audit / name
+        f.write_text(text)
+        return "audit: team/%s sha256:%s" % (name, hashlib.sha256(f.read_bytes()).hexdigest())
+
+    def _bound_report(self, name="audit-fixture.md", verdict="Clasificare: APPROVE WITH RESERVATIONS", extra=""):
+        return self._report(name, "# fixture\n%s\n%s\n%s\n%s\n%s\n" % (verdict, self.PROG, self.sha, self.NAN_OLD, self.NAN_NEW) + extra)
+
+    def _pin_with(self, citation, sha=None, path=None):
+        pin = json.loads(json.dumps(self.pin))
+        path = path or self.PROG
+        pin["headSources"][path] = {"sha256": sha or self.sha, "reason": "fixture; " + citation}
+        return pin
+
+    def _load(self, pin):
+        q = self.tmp / "pin.json"
+        q.write_text(json.dumps(pin, indent=2))
+        return _load_off_source_pin(q)
+
+    def _bind(self, citation, sha=None, path=None):
+        path = path or self.PROG
+        return _audit_binding_problem(citation, (sha or self.sha, path), self.audit)
+
+    def test_control_fixture_report_bound_and_approved_passes(self):
+        self.assertIsNone(self._bind(self._bound_report()))
+        self.assertEqual(_allowlist_audit_problems(), [])
+
+    def test_control_committed_pin_loads(self):
+        _load_off_source_pin()
+
+    def test_auditor_ma2_with_copied_1299_citation_killed(self):
+        src = (ROOT / self.PROG).read_text()
+        self.assertEqual(src.count(self.NAN_OLD), 1)
+        mut_sha = hashlib.sha256(src.replace(self.NAN_OLD, self.NAN_NEW, 1).encode()).hexdigest()
+        copied = self.pin["headSources"][self.PROG]["reason"]
+        problem = _audit_binding_problem(copied, (mut_sha, self.PROG))
+        self.assertIsNotNone(problem)
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", problem)
+
+    def test_auditor_fabricated_or_empty_report_killed(self):
+        empty = self._report("empty.md", "")
+        self.assertIn("AUDIT_VERDICT_NOT_APPROVE", self._bind(empty))
+        fabricated = self._report("fabricated.md", "# raport inventat\nVerdict: looks fine\n")
+        self.assertIn("AUDIT_VERDICT_NOT_APPROVE", self._bind(fabricated))
+
+    def test_auditor_request_changes_report_killed(self):
+        rc = self._report("rc.md", "Clasificare: APPROVE WITH RESERVATIONS\nVerdict final: REQUEST_CHANGES\n%s\n%s\n" % (self.PROG, self.sha))
+        self.assertIn("AUDIT_VERDICT_REQUEST_CHANGES", self._bind(rc))
+
+    def test_report_bound_to_other_sha_or_path_killed(self):
+        cit = self._bound_report()
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", self._bind(cit, sha="1" * 64))
+        self.assertIn("AUDIT_REPORT_NOT_BOUND", self._bind(cit, path=self.DISK))
+
+    def test_auditor_baseline_injection_killed(self):
+        man = json.loads(ALLOWLIST_AUDIT_PATH.read_text())
+        man["baselineAdded"].append(hashlib.sha256(self.NAN_NEW.encode()).hexdigest())
+        mp = self.tmp / "allow.json"
+        mp.write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
+        self.assertNotEqual(hashlib.sha256(mp.read_bytes()).hexdigest(), ALLOWLIST_AUDIT_SHA256)
+        # the committed manifest path is pinned; a copy is checked by pointing the constant check at the real path only,
+        # so verify the constant itself detects any change of the committed file content.
+        self.assertEqual(hashlib.sha256(ALLOWLIST_AUDIT_PATH.read_bytes()).hexdigest(), ALLOWLIST_AUDIT_SHA256)
+        import research.test_exp_warmup_prefix as mod
+        saved = mod.ALLOWLIST_AUDIT_PATH
+        try:
+            mod.ALLOWLIST_AUDIT_PATH = mp
+            probs = _allowlist_audit_problems()
+        finally:
+            mod.ALLOWLIST_AUDIT_PATH = saved
+        self.assertTrue(any(x.startswith("MANIFEST_SHA_CHANGED") for x in probs), probs)
+
+    def test_auditor_runtime_update_killed(self):
+        lp = self.tmp / "lint.py"
+        t = (ROOT / "research" / "expq1_diff_lint.py").read_text()
+        anchor = 'if __name__ == "__main__":'
+        self.assertEqual(t.count(anchor), 1)
+        t = t.replace(anchor, "EXACT_ADDED.update({%r})\nEXACT_REMOVED.update({%r})\n\n" % (self.NAN_NEW, self.NAN_OLD) + anchor, 1)
+        lp.write_text(t)
+        probs = _allowlist_audit_problems(lint_path=lp)
+        self.assertTrue(any(x.startswith("ALLOWLIST_MUTATION_OUTSIDE_DECLARED_BLOCKS") for x in probs), probs)
+
+    def test_auditor_symlink_report_killed(self):
+        real = self.tmp / "outside.md"
+        real.write_text("Clasificare: APPROVE\n%s\n%s\n" % (self.PROG, self.sha))
+        link = self.audit / "link.md"
+        link.symlink_to(real)
+        cit = "audit: team/link.md sha256:%s" % hashlib.sha256(real.read_bytes()).hexdigest()
+        self.assertIn("AUDIT_REPORT_SYMLINK", self._bind(cit))
+
+    def test_disk_only_baseline_rewrite_killed(self):
+        pin = json.loads(json.dumps(self.pin))
+        pin["diskOnlySources"][self.DISK] = "2" * 64
+        with self.assertRaises(AssertionError) as cm:
+            self._load(pin)
+        self.assertIn("DISK_ONLY_BASELINE_REWRITTEN", str(cm.exception))
 
 
 if __name__ == "__main__":

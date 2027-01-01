@@ -31,10 +31,24 @@ class Wave1aD1Lint(unittest.TestCase):
     def test_duplicate_injected_into_a_real_file_fails(self):
         path = "src/Mxm.Replay/CleanSlateReplayRunner.cs"
         text = (ROOT / path).read_text()
-        bad = text.replace("NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(_config.RiskConfig, openExposures[ex])",
-                           "NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[ex])", 1)
+        bad = text.replace("CleanSlateFillBookRisk.ExistingFactorWorstCaseEur(_config.RiskConfig, openExposures, bar.Factor)",
+                           "NativeContinuousRiskAllocator.WorstCaseLoss(openExposures[0])", 1)
         self.assertNotEqual(bad, text)
-        self.assertTrue(any("D1-WCL-BASE" in v for v in D1.lint_text(path, bad)))
+        found = {v.split(": ")[1] for v in D1.lint_text(path, bad)}
+        self.assertIn("D1-WCL-BASE", found)
+        self.assertIn("D1-FILL-BOOK", found)
+
+    def test_cbot_fill_book_raw_kernel_mutant_is_flagged(self):
+        # Follow-up M-N1 / A3: MxmCloud.CleanSlate.cs is not compiled by Mxm.Checks; a base-gap raw kernel at its fill site must fail.
+        path = "src/Mxm.Cloud/MxmCloud.CleanSlate.cs"
+        text = (ROOT / path).read_text()
+        bad = text.replace("ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),",
+                           "ExistingFactorWorstCaseEur: liveBookExposures.Sum(e => NativeContinuousRiskAllocator.WorstCaseLossEur(e.VolumeUnits, Math.Abs(e.ReferencePrice - e.StopPrice), e.AdverseSlippagePrice, e.ReferencePrice, e.EurPerUnitPerPrice, e.CanCrossClose ? e.GapFractionQ99 : 0m, e.CloseCostEur, 0m)),", 1)
+        self.assertNotEqual(bad, text)
+        found = {v.split(": ")[1] for v in D1.lint_text(path, bad)}
+        self.assertIn("D1-WCL-KERNEL", found)
+        self.assertIn("D1-FILL-BOOK", found)
+        self.assertEqual(D1.lint_text(path, text), [])
 
     def test_base_main_pre_remediation_sites_are_flagged(self):
         expected = {
@@ -57,6 +71,17 @@ class Wave1aD1Lint(unittest.TestCase):
                 self.skipTest("base ref %s not available in this clone" % BASE_REF)
             with self.subTest(path=path):
                 self.assertTrue(any(rule in v for v in D1.lint_text(path, text)), path)
+
+    def test_replay_gate_free_used_reintroduction_is_flagged(self):
+        """FM1 (ask DIRECTOR 23:18): a Free/Used computation injected into the REAL Replay file is flagged by D1-GATE-MARGIN."""
+        p = "src/Mxm.Replay/CleanSlateReplayRunner.cs"
+        real = (D1.ROOT / p).read_text(encoding="utf-8")
+        self.assertEqual(D1.lint_text(p, real), [])
+        bad = real.replace("brokerFreeMarginEur: null,", "brokerFreeMarginEur: Math.Max(0m, currentEquity - committedMarginForGate),", 1)
+        self.assertNotEqual(bad, real)
+        self.assertTrue(any("D1-GATE-MARGIN" in v for v in D1.lint_text(p, bad)))
+        bad2 = real.replace("_gateAccountTrace.Add(gateOutcome.GateAccount);", "_gateAccountTrace.Add(gateOutcome.GateAccount); var x = CleanSlateGateAccountMargin.Compute(1m, 0m, 1m, 0m);", 1)
+        self.assertTrue(any("D1-GATE-MARGIN" in v for v in D1.lint_text(p, bad2)))
 
 
 if __name__ == "__main__":
