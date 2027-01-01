@@ -177,7 +177,12 @@ internal static class Wave1aFollowupFillOracleChecks
                 if (Math.Abs(withE - zero) > 0.01m) { disc++; discKeys.Add((d.TimestampUtcMs, d.Symbol, d.Horizon, d.Direction)); }
                 if (d.ReservedMarginEur is not decimal rm || Math.Abs(rm - withE) > 0.0000001m) { bad++; if (badS.Length == 0) badS = $"{d.TimestampUtcMs} {d.Symbol} reserved={d.ReservedMarginEur} oracle={withE} zeroBasis={zero}"; }
             }
-            C(paired && nz > 0 && disc > 0 && bad == 0,
+            // Threshold guard: on main 032b95c0 (before #1309) this fixture had 19 discriminating entries of 20. The neutral-breaker
+            // fixture must keep at least that many, otherwise the oracle silently loses its power against mutant A5 again.
+            const int minDiscriminating = 19;
+            var neutral = CtraderParityUnexecutedActiveCloseChecks.NeutralFixtureReplayBreaker;
+            var breakerMinVol = reached.Count(d => d.Reason == "ADMIT_BREAKER_MIN_VOLUME");
+            C(paired && nz > 0 && disc >= minDiscriminating && bad == 0 && breakerMinVol == 0 && neutral is { Tripped: false },
                 $"WAVE1A-F-08: Replay SESSION: the margin every admitted decision RESERVES (= its position MarginEur) equals the literal tiered marginal oracle over the existing same-symbol notional; {disc} of {nz} entries discriminate it from the zero-notional basis (kills A5; replaces the trace-only T2-34) (paired={paired} {badS})");
 
             int matched = 0, mism = 0, discMatched = 0; var mS = "";
@@ -208,7 +213,7 @@ internal static class Wave1aFollowupFillOracleChecks
                     a.EffectivePeakEquityEur != c.EffectivePeakEquityEur || a.ReservedMarginEur != c.ReservedMarginEur)
                 { seqOk = false; seqEqual = false; firstDiv += $"first divergence #{i} {a.TimestampUtcMs} {a.Symbol}: replay(adm={a.Admitted} vol={a.VolumeUnits} peak={a.EffectivePeakEquityEur} margin={a.ReservedMarginEur}) cloud(adm={c.Admitted} vol={c.VolumeUnits} peak={c.EffectivePeakEquityEur} margin={c.ReservedMarginEur})"; }
             }
-            C(seqEqual && rejectReasonDiffs == 0 && matched > 0 && matched == cAdm && cAdm == rAdm && mism == 0 && discMatched > 0,
+            C(seqEqual && rejectReasonDiffs == 0 && matched > 0 && matched == cAdm && cAdm == rAdm && mism == 0 && discMatched >= minDiscriminating,
                 $"WAVE1A-F-09: Cloud adapter SESSION (Replay-derived broker book, same tiers, real intrabar range as the cBot supplies it): STRICT parity, every one of the {replayDecisions.Count} decisions identical in order (verdict, volume, effective peak, reserved margin) and every admitted Cloud decision paired 1:1 with Replay ({matched}/{cAdm}, Replay {rAdm}), incl. {discMatched} entries where the existing notional changes the margin (E488 in Cloud closed); reject-reason differences {rejectReasonDiffs} {rrS} ({firstDiv} {mS})");
             // ---- Free margin unică at SESSION level (F-11): every gate evaluation of BOTH sessions received EXACTLY the Core pair ----------
             // (CleanSlateGateAccountMargin.Compute of its own broker inputs), decimal-exact, no tolerance. The legacy caller formulas are equal
