@@ -33,11 +33,11 @@
   "headSources": {
     "research/wave2eval/Program.cs": {
       "sha256": "ad3571a8098849303a9b3f0ff6e73be89a8df858a1a8f3276a5c28816dd14d9b",
-      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): Program.cs transmite distanta initiala de stop; AUDIT_PENDING (nu exista inca raport AUDITOR independent cu path + sha256 pentru aceasta linie)"
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): Program.cs transmite distanta initiala de stop; audit: team/internal-audit-pr1323-2c0731c3.md sha256:fbdae67d5dd05d63d089d39f5fb461f7f189b84daa544fd5e016ff51bd4bf52f"
     },
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
       "sha256": "77505ddba1d04eb4cea24baa4a259787b47da8ec1d90478c903d334779266829",
-      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): NativeContinuousRiskAllocator foloseste distanta initiala de stop pentru rezerva FloorGuard, cu fallback pe distanta curenta; AUDIT_PENDING (nu exista inca raport AUDITOR independent cu path + sha256). Head include si #1309 (bad99455 pe main)."
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): NativeContinuousRiskAllocator foloseste distanta initiala de stop pentru rezerva FloorGuard, cu fallback pe distanta curenta; audit: team/internal-audit-pr1323-2c0731c3.md sha256:fbdae67d5dd05d63d089d39f5fb461f7f189b84daa544fd5e016ff51bd4bf52f. Head include si #1309 (bad99455 pe main)."
     },
     "research/mxm_wave2_custody_eval.py": {
       "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",

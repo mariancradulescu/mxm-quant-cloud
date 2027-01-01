@@ -278,7 +278,7 @@ EXACT_REMOVED |= {
     "var standaloneWclEur = (double)((Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU);",
 }
 
-# FloorGuard varianta A (DIRECTOR ask-w6svy7; AUDIT_PENDING: nu exista inca raport AUDITOR independent cu path + sha256 pentru aceasta linie): exact linia care transmite distanta initiala de stop in Exposure().
+# FloorGuard varianta A (DIRECTOR ask-w6svy7; audit: team/internal-audit-pr1323-2c0731c3.md sha256:fbdae67d5dd05d63d089d39f5fb461f7f189b84daa544fd5e016ff51bd4bf52f): exact linia care transmite distanta initiala de stop in Exposure().
 EXACT_ADDED |= {
     "Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx, p.StopDistance > 0m ? p.StopDistance : null); // FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop",
 }

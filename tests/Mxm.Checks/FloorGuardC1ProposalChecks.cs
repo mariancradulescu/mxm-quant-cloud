@@ -3,6 +3,7 @@ using System.IO;
 using System.Collections.Generic;
 using Mxm.Core.CleanSlate;
 using Mxm.Cloud;
+using Mxm.Replay.CleanSlate;
 
 /// <summary>
 /// FloorGuard C1 varianta A (DIRECTOR ask-w6svy7): podeaua rezervei de slippage relativa la stop (0.001 x stop, MAI-11 M-R6-1)
@@ -124,11 +125,51 @@ internal static class FloorGuardC1ProposalChecks
         var w2 = File.ReadAllText(Path.Combine(root, "research", "wave2eval", "Program.cs"));
         check(w2.Contains("p.StopDistance > 0m ? p.StopDistance : null", StringComparison.Ordinal),
             "FGA_WAVE2EVAL_PASSES_INITIAL_STOP_DISTANCE");
+        // m-1 (audit #1323 @2c0731c3): marimea podelei pe expunerile din carte. Podeaua efectiva = max(0.00002 x pret, 0.001 x distanta initiala).
+        // Cu distanta initiala 0.1000 si pret 1.1000: 0.001 x 0.1000 = 0.0001 > 0.00002 x 1.1000 = 0.000022, deci podeaua de stop domina.
+        // O podea de 10x mai slaba (0.00001) ar cadea sub podeaua de pret si ar lasa rezerva 0.00005 in carte (mutant F2).
+        var sizeBelow = Long("SZ1", entry, 1.0000m, 0.00005m, 100m, 0.1000m);
+        var sizeJustBelow = Long("SZ2", entry, 1.0000m, 0.0000999m, 100m, 0.1000m);
+        var sizeAt = Long("SZ3", entry, 1.0000m, 0.0001m, 100m, 0.1000m);
+        var sizeAbove = Long("SZ4", entry, 1.0000m, 0.00015m, 100m, 0.1000m);
+        check(Fresh(300m).FloorGuard(300m, new[] { sizeBelow }).Contains("SZ1") &&
+              Fresh(300m).FloorGuard(300m, new[] { sizeJustBelow }).Contains("SZ2") &&
+              !Fresh(300m).FloorGuard(300m, new[] { sizeAt }).Contains("SZ3") &&
+              !Fresh(300m).FloorGuard(300m, new[] { sizeAbove }).Contains("SZ4"),
+            "FGA_BOOK_FLOOR_SIZE_IS_0_001_OF_INITIAL_STOP_DISTANCE");
+        // Aceeasi marime pentru SHORT: intrare 1.1000, stop 1.2000 (distanta initiala 0.1000), pret favorabil 1.0500.
+        CleanSlateExposure ShortSize(string id, decimal slip) =>
+            new(id, "EURUSD", "FX", "MH-TSR", CleanSlateExposureKind.Held, 100m, 1.0500m, 1.2000m, slip, 1.0m, 0.02m, true, 0.07m, 0m, 40m, 1.0500m, 0.1000m);
+        check(Fresh(300m).FloorGuard(300m, new[] { ShortSize("SS1", 0.00005m) }).Contains("SS1") &&
+              !Fresh(300m).FloorGuard(300m, new[] { ShortSize("SS2", 0.0001m) }).Contains("SS2"),
+            "FGA_BOOK_FLOOR_SIZE_SHORT_IS_0_001_OF_INITIAL_STOP_DISTANCE");
+
         var replay = File.ReadAllText(Path.Combine(root, "src", "Mxm.Replay", "CleanSlateReplayRunner.cs"));
         check(replay.Contains("InitialStopDistance(pos.EntryPrice, pos.StopPrice)", StringComparison.Ordinal) &&
               replay.Contains("InitialStopDistance(hp.EntryPrice, hp.StopPrice)", StringComparison.Ordinal) &&
               replay.Contains("InitialStopDistance(p.TargetPrice, p.StopPrice)", StringComparison.Ordinal),
             "FGA_REPLAY_SUPPLIES_INITIAL_STOP_DISTANCE_FROM_ENTRY");
+    }
+
+    /// <summary>m-1 (audit #1323 @2c0731c3), mutant F3: martor SHORT pe helper-ul privat Replay CleanSlateCoreSession.InitialStopDistance.
+    /// Pentru SHORT intrarea &lt; stop, deci e - s este negativ; fara Math.Abs helper-ul intoarce null si varianta A cade tacit pe distanta curenta.</summary>
+    public static void RunReplayShortWitness(Action<bool, string> check)
+    {
+        var m = typeof(CleanSlateCoreSession).GetMethod("InitialStopDistance",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        check(m is not null && m.ReturnType == typeof(decimal?), "FGA_REPLAY_INITIAL_STOP_DISTANCE_HELPER_FOUND");
+        if (m is null) return;
+        decimal? Call(decimal e, decimal s) => (decimal?)m.Invoke(null, new object[] { e, s });
+        check(Call(1.1000m, 1.1100m) == 0.0100m, "FGA_REPLAY_SHORT_INITIAL_STOP_DISTANCE_ABS got=" + (Call(1.1000m, 1.1100m)?.ToString() ?? "null"));
+        check(Call(1.0450m, 1.1100m) == 0.0650m, "FGA_REPLAY_SHORT_FAVORABLE_MOVE_KEEPS_FILL_DISTANCE got=" + (Call(1.0450m, 1.1100m)?.ToString() ?? "null"));
+        check(Call(1.1000m, 1.0900m) == 0.0100m, "FGA_REPLAY_LONG_INITIAL_STOP_DISTANCE_ABS");
+        check(Call(0m, 1.1100m) is null && Call(1.1000m, 0m) is null && Call(1.1000m, 1.1000m) is null,
+            "FGA_REPLAY_MISSING_OR_ZERO_DISTANCE_YIELDS_NULL");
+        // Integrare: distanta SHORT reconstruita de Replay, transmisa cartii, pastreaza pozitia castigatoare la -5%.
+        var d = Call(1.1000m, 1.1100m);
+        var sh = new CleanSlateExposure("S1", "EURUSD", "FX", "MH-TSR", CleanSlateExposureKind.Held, 1000m, 1.0450m, 1.1100m, 0.000055m, 1.0m, 0.02m, true, 0.07m, 0m, 40m, 1.0450m, d);
+        check(d is not null && new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(355m, "floorguard-replay-short"), ContinuousRiskConfig.Canonical)
+              .FloorGuard(355m, new[] { sh }).Count == 0, "FGA_REPLAY_SHORT_DISTANCE_KEEPS_WINNER_MINUS_5_PCT");
     }
 
     private static string FindRepoRoot()
