@@ -25,6 +25,7 @@ from research.r1_signal import leak_guard as LG
 from research.r1_signal import pins as PN
 from research.r1_signal import pipeline as PL
 from research.r1_signal import stats as ST
+from research.r1_signal import h9 as H9M
 from research.r1_signal import prereg as PR
 from research.r1_signal.errors import R1Error
 from research.r1_signal.loader import Loader
@@ -89,6 +90,7 @@ EXPECTED_H9 = (
     ("H9.TS48.H4", "H3.L48.H4", "H3.01"), ("H9.TS48.H8", "H3.L48.H8", "H3.02"), ("H9.TS48.D1", "H3.L48.D1", "H3.03"),
     ("H9.DON24.H4", "H4.W24.H4", "H4.01"), ("H9.DON24.H8", "H4.W24.H8", "H4.02"), ("H9.DON24.D1", "H4.W24.D1", "H4.03"),
 )
+Z_BH_M104 = 3.101861833740096      # Phi^-1(1 - 0.10/104), A3 delta.bh.z_bh_single = 3.1019
 FAST = E.Params(B=40, perms=300)     # perms 300: C1 placebo |mean| < 0.005 holds on the synthetic panel (seed 20261231)
 META = {"preregSha256": SYN_PREREG_SHA, "configSha256": SYN_CONFIG_SHA, "gitHeadCommit": "c" * 40,
         "codeFilesDigest": "d" * 64, "inputsDigest": "e" * 64, "barParityStatus": "IDENTICAL",
@@ -888,7 +890,7 @@ class A1Tests(unittest.TestCase):
                 n_ok += 1
                 se = d["seBootstrap"]
                 self.assertGreater(se, 0)
-                thr = max(2.95 * se, 0.03 + 1.96 * se)
+                thr = max(Z_BH_M104 * se, 0.03 + 1.96 * se)   # R3: final bar m = 104
                 self.assertAlmostEqual(d["thresholdIc"], thr, delta=2e-6)        # se is published rounded to 1e-6
                 self.assertAlmostEqual(d["power"], 1 - statistics.NormalDist().cdf((thr - 0.05) / se), delta=1e-3)
         self.assertGreater(n_ok, 0)
@@ -991,6 +993,83 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual((tmp / "c" / "codes.txt").read_text().split(), ["MXM_R1_LEAK_TREE"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class ReservesA4Tests(unittest.TestCase):
+    """QUANT review reserves R2/R3 and Amendment A4 (catalog registered, separate layer, pins)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.root, self.shas = FX.real_prereg_tree(self.tmp)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a4_registered_catalog_separate(self):
+        try:
+            out = PR.check(self.root, **self.shas)
+        except R1Error as e:
+            self.fail(e.message)
+        self.assertEqual((PR.DEFAULT_SHAS["prereg_a4_sha"][:8], PR.DEFAULT_SHAS["config_a4_sha"][:8],
+                          PR.DEFAULT_SHAS["schema_sha"][:8], PR.DEFAULT_SHAS["manifest_sha"][:8]),
+                         ("aa661a91", "7fc8f2ae", "de01b30d", "711e9ad4"))
+        self.assertEqual(len(out["expansion"]), 104)
+        cat = [c["configId"] for c in out["catalog"]]
+        self.assertEqual(len(cat), 25)
+        self.assertFalse(set(cat) & set(K.FINAL_IDS))
+        self.assertEqual(tuple(cat), K.CATALOG_IDS)
+        waves = {}
+        for c in out["catalog"]:
+            waves[c["wave"]] = waves.get(c["wave"], 0) + 1
+        self.assertEqual(waves, {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 10})
+        self.assertEqual(K.WAVE_ORDER, ("W0", "A2-1", "A2-2", "A2-3", "A4-1", "A4-2", "A4-3", "A4-4"))
+        self.assertEqual(K.BH_M_FINAL, 104)
+        self.assertIn({"path": "r1_signal_discovery_config.A4.json", "sha256": PR.DEFAULT_SHAS["config_a4_sha"]},
+                      out["amendments"])
+        a4 = self.root / K.CONFIG_A4_PATH                     # A4 content changed -> exit 10
+        a4.write_bytes(a4.read_bytes() + b" ")
+        self.assertEqual(code_of(lambda: PR.check(self.root, **self.shas)), ("MXM_R1_CONFIG_SHA_MISMATCH", 10))
+
+    def test_unregistered_amendment_rejected(self):
+        extra = self.root / K.PREREG_DIR / "quant-r1-signal-discovery-prereg.A5.md"
+        extra.write_text("x")
+        self.assertEqual(code_of(lambda: PR.check(self.root, **self.shas)), ("MXM_R1_PREREG_UNREGISTERED_AMENDMENT", 10))
+        extra.unlink()
+        extra = self.root / K.PREREG_DIR / "r1_signal_discovery_config.A5.json"
+        extra.write_text("{}")
+        self.assertEqual(code_of(lambda: PR.check(self.root, **self.shas)), ("MXM_R1_PREREG_UNREGISTERED_AMENDMENT", 10))
+
+    def test_catalog_never_in_104(self):
+        configs = [E.placeholder_record(c) for c in K.FINAL_IDS]
+        pv = {c: 0.002 * (i + 1) for i, c in enumerate(K.FINAL_IDS)}
+        for r in configs:
+            r["status"], r["pOneSided"] = K.OK, pv[r["configId"]]
+        pv_all = dict(pv, **{c: 1e-9 for c in K.CATALOG_IDS})   # catalog p-values present must not change the 104 family
+        bh = E.bh_block(configs, pv_all, set(K.WAVES), 0.10)
+        self.assertEqual(bh["m"], 104)
+        want = ST.bh_qvalues([pv[c] for c in K.FINAL_IDS])
+        self.assertEqual([r["qBh"] for r in configs], [round(q, 6) for q in want])
+
+    def test_h9_power_uses_final_bar_m104(self):
+        self.assertAlmostEqual(K.POWER_Z_BH, Z_BH_M104, places=9)
+        self.assertEqual(K.POWER_BAR_M, 104)
+        a3 = json.loads((self.root / K.CONFIG_A3_PATH).read_text())
+        self.assertEqual(round(K.POWER_Z_BH, 4), a3["delta"]["bh"]["z_bh_single"])
+        for cid, v in a3["delta"]["modify_configurations"]["H14"]["power_disjoint"].items():   # QUANT's own table
+            power, thr = H9M.power_t3(v["se"])
+            self.assertAlmostEqual(thr, v["thr"], delta=2e-4, msg=cid)       # QUANT table: se rounded to 4 decimals
+            self.assertAlmostEqual(power, v["power"]["0.05"], delta=5e-3, msg=cid)
+
+    def test_a2_3_wave_h8_h15_pending_p1(self):
+        res = E.run(shared_panel(), FAST, wave="A2-3", with_core_equivalent=False, with_costs=False)
+        recs = {r["configId"]: r for r in res["configRecords"]}
+        self.assertEqual(len(recs), 104)
+        ev = sorted(c for c, r in recs.items() if r["status"] != K.NOT_EVALUATED)
+        self.assertEqual(ev, sorted(K.wave_ids("A2-3")))
+        for c in K.PENDING_A2_IDS + tuple(sorted(K.PENDING_CONFIG_IDS)):
+            self.assertEqual((recs[c]["status"], recs[c]["pOneSided"], recs[c]["qBh"]), (K.PENDING, 1.0, None), c)
+            self.assertEqual(recs[c]["monetizable"]["swapStatus"], K.PENDING)
+        self.assertEqual((res["bh"]["runKind"], res["bh"]["final"]), ("INTERIM", False))
 
 
 if __name__ == "__main__":

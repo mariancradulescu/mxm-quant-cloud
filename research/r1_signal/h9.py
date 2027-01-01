@@ -44,7 +44,8 @@ def window_rows(ctx, sigfn, H, w_from, w_to):
 
 
 def power_t3(se):
-    """A1 3: power = 1 - Phi((max(2.95*se, 0.03 + 1.96*se) - 0.05) / se); returns (power, threshold)."""
+    """A1 3 with the FINAL bar (A3 section 2, reserve R3): power = 1 - Phi((max(z*se, 0.03 + 1.96*se) - 0.05) / se),
+    z = Phi^-1(1 - 0.10/104) = 3.1019 (derived from the pinned m/q, never the A1 m = 63); returns (power, threshold)."""
     thr = max(K.POWER_Z_BH * se, K.POWER_T3 + K.POWER_Z95 * se)
     if se <= 0:
         return (1.0 if thr <= K.POWER_REFERENCE_IC else 0.0), thr

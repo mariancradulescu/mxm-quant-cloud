@@ -29,7 +29,7 @@ PREREG_A1_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A1.md"
 PREREG_A1_SHA256 = "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4"
 CONFIG_A1_PATH = "research/prereg/r1_signal_discovery_config.A1.json"
 CONFIG_SCHEMA_NOTE_PATH = "research/prereg/r1_signal_discovery_config.SCHEMA.md"   # QUANT schema note (#1315), pinned
-CONFIG_SCHEMA_NOTE_SHA256 = "2e88b5d9105ffa461cb3b996f807ecbdcfcd495b13ccd1bd99585aa7cb126352"
+CONFIG_SCHEMA_NOTE_SHA256 = "de01b30d70b98716dc6a2de4de1b80d5a31c7f1b1d95ad955140495f52b79cab"   # + section 8 (A4), #1320 @71ddd170
 PREREG_A2_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A2.md"
 PREREG_A2_SHA256 = "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055"
 CONFIG_A2_PATH = "research/prereg/r1_signal_discovery_config.A2.json"
@@ -39,7 +39,11 @@ PREREG_A3_SHA256 = "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f
 CONFIG_A3_PATH = "research/prereg/r1_signal_discovery_config.A3.json"
 CONFIG_A3_SHA256 = "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128"
 PREREG_MANIFEST_PATH = "research/prereg/r0_r1_prereg_manifest.json"
-PREREG_MANIFEST_SHA256 = "22f555b7dba67682b32568d8954b73f592a59b925510ac5fbc04a3e056083234"
+PREREG_MANIFEST_SHA256 = "711e9ad4e1dd912b26e2dcd58b303dc59e64e8b8a0d2bbb3374cd5d0bcc0e5f6"   # registers A4, #1320 @71ddd170
+PREREG_A4_PATH = "research/prereg/quant-r1-signal-discovery-prereg.A4.md"
+PREREG_A4_SHA256 = "aa661a91ebd012a29a2431e5845bcd0c400de295a5ae1e34c250bc7694fd5168"
+CONFIG_A4_PATH = "research/prereg/r1_signal_discovery_config.A4.json"
+CONFIG_A4_SHA256 = "7fc8f2ae5754df0049e551d424276abe005c8b57e17e1c98d30881074ee26543"
 CONFIG_A1_SHA256 = "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061"
 QUANT_CONFIG_SCHEMA = "mxm.r1.signal-discovery-config.v1"
 AMENDMENT_PREFIX = "quant-r1-"
@@ -192,10 +196,43 @@ WAVE_OF = {**{c: ("A2-3" if c in PENDING_CONFIG_IDS else "W0") for c in BASE_CON
 WAVE_INPUTS = WAVES + ("FINAL",)                 # FINAL = all waves in one run (the only run allowed to publish BH / verdicts)
 A1_DECLARED_BH_M = 63          # content of the A1 file (intermediate m); the job's family is BH_M_FINAL = 104
 A2_DECLARED_BH_M = 106         # content of the A2 file (before the A3 removals)
-IMPLEMENTED_WAVES = ("W0",)                      # A2 signal formulas are not implemented in this job version (fail closed, exit 20)
+PENDING_A2_IDS = ("H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1")   # R2: PENDING_BROKER_COLLECTION (D13), p = 1
+IMPLEMENTED_WAVES = ("W0", "A2-3")   # A2-3 = H8 + H15, both PENDING_BROKER_COLLECTION until D13 (p = 1); others: exit 20
 CONTAMINATED_HYPOTHESES = ("H9", "H11", "H12", "H14")   # A1 + A2 + A3 (H14 modified): verdict ONLY on the disjoint window
 VERDICT_DISJOINT, VERDICT_FULL = "DISJOINT_WINDOW_ONLY", "FULL_WALK_FORWARD"
 RUN_INTERIM, RUN_FINAL = "INTERIM", "FINAL"
+
+# ---------------------------------------------------------------- Amendment A4 (FINAL catalog): a SEPARATE layer, never in the 104
+CATALOG = (   # SCHEMA.md section 8: concatenation in the order H17..H26 (verified against the pinned A4 file, exit 10 otherwise)
+    ("H17", "F10", ("H17.VCOMP.DX", "H17.VEXP.DX", "H17.DON.DX", "H17.SES.DX")),
+    ("H18", "F11", ("H18.VCB.H4", "H18.VCB.H8")),
+    ("H19", "F12", ("H19.MR4.H4", "H19.MR12.H8")),
+    ("H20", "F13", ("H20.INSIDE.H4", "H20.NR4.H4", "H20.GAPFILL.D1")),
+    ("H21", "F14", ("H21.SPR.H4", "H21.SPR.H8")),
+    ("H22", "F15", ("H22.RIDGE.H4", "H22.RIDGE.H8")),
+    ("H23", "F16a", ("H23.RSI14ADX.H4", "H23.CCI20.H4")),
+    ("H24", "F16b", ("H24.MACD.H8", "H24.MA50200ATR.D1", "H24.SUPER10x3.H8", "H24.HATREND.H4")),
+    ("H25", "F16c", ("H25.FIB.H4", "H25.PIVD.H4", "H25.PIVW.D1")),
+    ("H26", "F16d", ("H26.ICHI.H8",)),
+)
+CATALOG_IDS = tuple(i for _, _, ids in CATALOG for i in ids)                      # 25
+CATALOG_FAMILY_OF = {i: h for h, _, ids in CATALOG for i in ids}
+_CAT_WAVE = {"H17": "A4-2", "H18": "A4-1", "H19": "A4-1", "H20": "A4-1", "H21": "A4-1", "H22": "A4-3",
+             "H23": "A4-4", "H24": "A4-4", "H25": "A4-4", "H26": "A4-4"}
+CATALOG_WAVE_OF = {i: _CAT_WAVE[h] for h, _, ids in CATALOG for i in ids}
+CATALOG_WAVES = ("A4-1", "A4-2", "A4-3", "A4-4")
+CATALOG_WAVE_COUNTS = {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 10}
+WAVE_ORDER = WAVES + CATALOG_WAVES                 # A4 waves strictly after the fixed waves (A4 delta.waves.order)
+CATALOG_N = 25
+CATALOG_Q = 0.10                                   # Simes -> BH between families -> BH within, all q = 0.10
+CATALOG_CONTAMINATED = ("H17", "H18", "H19", "H22", "H23", "H24", "H25", "H26")
+CATALOG_UNCONTAMINATED = ("H20", "H21")            # DISC -> CONF
+CATALOG_DESCRIPTIVE_ONLY = ("H17",)                # never a verdict (contaminated on the whole authentic Dev)
+WIN_DISC = (1_727_740_800_000, 1_743_465_600_000)  # [2024-10-01, 2025-04-01)
+WIN_CONF = (1_743_465_600_000, 1_759_276_800_000)  # [2025-04-01, 2025-10-01)
+WIN_DISJ = (1_727_740_800_000, 1_738_368_000_000)  # [2024-10-01, 2025-02-01)
+CATALOG_WINDOW_TEXT = {"DISC": "[2024-10-01, 2025-04-01)", "CONF": "[2025-04-01, 2025-10-01)", "DISJ": "[2024-10-01, 2025-02-01)"}
+CATALOG_EMBARGO_HOURS = 48
 
 
 def hypothesis_of(cid: str) -> str:
@@ -220,7 +257,16 @@ MONTH_LABELS = DISJOINT_MONTHS + OVERLAP_MONTHS
 H9_KELLY_TRAIN_TO_MS = 1_733_011_200_000             # train 2024-10-01..2024-11-30, test 2024-12-01..2025-01-31
 MIN_N_DISJOINT = {4: 400, 8: 190, 24: 55}
 MIN_MEDIAN_SYMBOLS_DISJOINT = 20
-POWER_Z_BH = 2.95                                    # single-discovery BH bar, 0.10/63 one-sided (A1 3)
+
+
+def bh_bar_z(m: int, q: float) -> float:
+    """Single-discovery BH bar, one-sided: z = Phi^-1(1 - q/m). m = 104, q = 0.10 -> 3.1019 (A3 delta.bh.z_bh_single)."""
+    from statistics import NormalDist
+    return NormalDist().inv_cdf(1.0 - q / m)
+
+
+POWER_BAR_M = BH_M_FINAL          # R3: power is computed on the bar of the FINAL family (m = 104), never the A1 m = 63
+POWER_Z_BH = bh_bar_z(POWER_BAR_M, BH_Q)             # 3.1019; cross-checked against the pinned A3 config (exit 10)
 POWER_T3 = 0.03
 POWER_Z95 = 1.96
 POWER_REFERENCE_IC = 0.05

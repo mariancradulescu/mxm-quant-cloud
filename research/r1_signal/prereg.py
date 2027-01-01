@@ -19,16 +19,20 @@ H_LAB = {4: "H4", 8: "H8", 24: "D1"}
 PINNED = (("prereg_sha", K.PREREG_PATH), ("prereg_a1_sha", K.PREREG_A1_PATH), ("prereg_a2_sha", K.PREREG_A2_PATH),
           ("prereg_a3_sha", K.PREREG_A3_PATH), ("config_sha", K.CONFIG_PATH), ("config_a1_sha", K.CONFIG_A1_PATH),
           ("config_a2_sha", K.CONFIG_A2_PATH), ("config_a3_sha", K.CONFIG_A3_PATH), ("schema_sha", K.CONFIG_SCHEMA_NOTE_PATH),
-          ("manifest_sha", K.PREREG_MANIFEST_PATH))
+          ("manifest_sha", K.PREREG_MANIFEST_PATH), ("prereg_a4_sha", K.PREREG_A4_PATH), ("config_a4_sha", K.CONFIG_A4_PATH))
 DEFAULT_SHAS = {"prereg_sha": K.PREREG_SHA256, "prereg_a1_sha": K.PREREG_A1_SHA256, "prereg_a2_sha": K.PREREG_A2_SHA256,
                 "prereg_a3_sha": K.PREREG_A3_SHA256, "config_sha": K.CONFIG_SHA256, "config_a1_sha": K.CONFIG_A1_SHA256,
                 "config_a2_sha": K.CONFIG_A2_SHA256, "config_a3_sha": K.CONFIG_A3_SHA256,
-                "schema_sha": K.CONFIG_SCHEMA_NOTE_SHA256, "manifest_sha": K.PREREG_MANIFEST_SHA256}
+                "schema_sha": K.CONFIG_SCHEMA_NOTE_SHA256, "manifest_sha": K.PREREG_MANIFEST_SHA256,
+                "prereg_a4_sha": K.PREREG_A4_SHA256, "config_a4_sha": K.CONFIG_A4_SHA256}
 REGISTERED = frozenset(Path(p).name for _, p in PINNED)
 A2_TOP_KEYS = ("schema", "role", "amendment_id", "amendment_doc", "target_repo_path", "base", "previous_amendment", "delta",
                "data_exposure_at_writing")
 A3_TOP_KEYS = ("schema", "role", "amendment_id", "amendment_doc", "target_repo_path", "decision", "base", "previous_amendments",
                "delta", "data_exposure_at_writing")
+A4_TOP_KEYS = A3_TOP_KEYS                          # SCHEMA.md section 8: same top-level keys as A3
+A4_DELTA_KEYS = ("expansion_rule", "catalog", "requested_families_without_additions", "n_catalog", "layering", "error_control",
+                 "waves", "hard21", "net_definition", "no_final_amendments_after_a4", "family11_cap")
 A2_HYPOTHESES = ("H10", "H11", "H12", "H13", "H14", "H15", "H16")
 # QUANT r1_signal_discovery_config.SCHEMA.md section 1: exact top-level keys (anything else => exit 10)
 BASE_TOP_KEYS = ("schema", "role", "prereg", "target_repo_path", "window", "bars", "grid_utc_hours", "horizons_hours", "target",
@@ -229,7 +233,73 @@ def a3_expectations(sh: dict) -> list:
             {"id": "A2", "sha256": sh["config_a2_sha"], "doc_sha256": sh["prereg_a2_sha"]}]
     return [("schema", K.QUANT_CONFIG_SCHEMA), ("amendment_id", "A3"), ("base.sha256", sh["config_sha"]),
             ("previous_amendments", prev), ("delta.remove_configurations.ids", list(K.A3_REMOVED_IDS)),
-            ("delta.waves.counts", dict(K.WAVE_COUNTS)), ("delta.bh.m", K.BH_M_FINAL), ("delta.bh.q", K.BH_Q)]
+            ("delta.waves.counts", dict(K.WAVE_COUNTS)), ("delta.bh.m", K.BH_M_FINAL), ("delta.bh.q", K.BH_Q),
+            ("delta.bh.z_bh_single", round(K.POWER_Z_BH, 4))]     # R3: the power bar is derived from the final m
+
+
+def a4_expectations(sh: dict) -> list:
+    prev = [{"id": "A1", "sha256": sh["config_a1_sha"], "doc_sha256": sh["prereg_a1_sha"]},
+            {"id": "A2", "sha256": sh["config_a2_sha"], "doc_sha256": sh["prereg_a2_sha"]},
+            {"id": "A3", "sha256": sh["config_a3_sha"], "doc_sha256": sh["prereg_a3_sha"]}]
+    w = K.CATALOG_WINDOW_TEXT
+    return [("schema", K.QUANT_CONFIG_SCHEMA), ("amendment_id", "A4"), ("amendment_doc", K.PREREG_A4_PATH),
+            ("target_repo_path", K.CONFIG_A4_PATH), ("base.repo_path", K.CONFIG_PATH), ("base.sha256", sh["config_sha"]),
+            ("base.prereg_sha256", sh["prereg_sha"]), ("previous_amendments", prev), ("delta.n_catalog", K.CATALOG_N),
+            ("delta.layering.r1_104.m", K.BH_M_FINAL), ("delta.layering.r1_104.q", K.BH_Q),
+            ("delta.layering.r1_104.waves", dict(K.WAVE_COUNTS)), ("delta.waves.order", list(K.WAVE_ORDER)),
+            ("delta.waves.counts", dict(K.CATALOG_WAVE_COUNTS)), ("delta.error_control.windows.DISC", w["DISC"]),
+            ("delta.error_control.windows.CONF", w["CONF"]), ("delta.error_control.windows.DISJ", w["DISJ"]),
+            ("delta.error_control.windows.embargo_hours_at_boundary", K.CATALOG_EMBARGO_HOURS),
+            ("delta.error_control.stage2.bh_q", K.CATALOG_Q), ("delta.no_final_amendments_after_a4", True)]
+
+
+def expand_catalog(a4: dict) -> list:
+    """SCHEMA.md section 8: catalog = ids of a4.delta.catalog concatenated in the order H17..H26; 25 ids, disjoint from the
+    104, wave counts A4-1 9 / A4-2 4 / A4-3 2 / A4-4 10. The catalog never enters the 104 family (BH m = 104 unchanged)."""
+    delta = _get(a4, "delta")
+    if not isinstance(delta, dict) or tuple(delta) != A4_DELTA_KEYS:
+        fail("MXM_R1_CONFIG_UNKNOWN_KEY", 10, "A4.delta")
+    cat = delta["catalog"]
+    if not isinstance(cat, dict) or tuple(cat) != tuple(h for h, _, _ in K.CATALOG):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "A4.catalog.order")
+    id_wave = _get(a4, "delta.waves.id_wave") or {}
+    out = []
+    for hyp, v in cat.items():
+        ids = v.get("ids") if isinstance(v, dict) else None
+        if not isinstance(ids, list) or v.get("n") != len(ids):
+            fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "A4." + hyp)
+        for cid in ids:
+            if not isinstance(cid, str) or not cid.startswith(hyp + ".") or id_wave.get(cid) != v.get("wave"):
+                fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "A4.id")
+            out.append({"configId": cid, "hypothesis": hyp, "family": str(v.get("family", "")).split("_")[0],
+                        "contaminated": v.get("contaminated") is True, "wave": v["wave"],
+                        "descriptiveOnly": str(v.get("verdict_window", "")).startswith("DESCRIPTIVE_ONLY")})
+    ids = [c["configId"] for c in out]
+    if len(ids) != K.CATALOG_N or len(set(ids)) != len(ids) or set(ids) != set(id_wave):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "n25")
+    if set(ids) & set(K.FINAL_IDS):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "catalog_in_104")
+    counts = {}
+    for c in out:
+        counts[c["wave"]] = counts.get(c["wave"], 0) + 1
+    if counts != K.CATALOG_WAVE_COUNTS:
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "A4.waves")
+    return out
+
+
+def verify_catalog(cat: list) -> None:
+    """The job's catalog constants are exactly the pinned A4 catalog (ids/order, family, waves, contamination, H17 only
+    descriptive)."""
+    if tuple(c["configId"] for c in cat) != K.CATALOG_IDS:
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "catalog_ids")
+    fams = {h: f for h, f, _ in K.CATALOG}
+    for c in cat:
+        if c["wave"] != K.CATALOG_WAVE_OF[c["configId"]] or c["family"] != fams[c["hypothesis"]]:
+            fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "catalog:" + c["configId"])
+    if sorted({c["hypothesis"] for c in cat if c["contaminated"]}) != sorted(K.CATALOG_CONTAMINATED):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "catalog_contaminated")
+    if sorted({c["hypothesis"] for c in cat if c["descriptiveOnly"]}) != sorted(K.CATALOG_DESCRIPTIVE_ONLY):
+        fail("MXM_R1_CONFIG_EXPANSION_MISMATCH", 10, "catalog_descriptive")
 
 
 def _a3_key(c: dict) -> str:
@@ -353,22 +423,28 @@ def check(root: Path, **pins) -> dict:
         else:
             raw[key] = _load(root, rel, sh[key], "MXM_R1_PREREG_MISSING", "MXM_R1_PREREG_SHA_MISMATCH",
                              "MXM_R1_PREREG_SHA_PIN_UNSET")
-    base, a1, a2, a3 = (_json(raw[k]) for k in ("config_sha", "config_a1_sha", "config_a2_sha", "config_a3_sha"))
+    base, a1, a2, a3, a4 = (_json(raw[k]) for k in ("config_sha", "config_a1_sha", "config_a2_sha", "config_a3_sha",
+                                                     "config_a4_sha"))
     _top_keys(base, BASE_TOP_KEYS, "base")
     _top_keys(a1, A1_TOP_KEYS, "A1")
     _top_keys(a2, A2_TOP_KEYS, "A2")
     _top_keys(a3, A3_TOP_KEYS, "A3")
+    _top_keys(a4, A4_TOP_KEYS, "A4")
     _coherent(base, base_expectations(sh["prereg_sha"]))
     _coherent(a1, a1_expectations(sh["config_sha"], sh["prereg_sha"]))
     verify_expansion(expand(base, a1))          # base/A1 schema (unknown nested keys) before the A2/A3 chain
     _coherent(a2, a2_expectations(sh))
     _coherent(a3, a3_expectations(sh))
+    _coherent(a4, a4_expectations(sh))
     _manifest_consistent(_json(raw["manifest_sha"]), sh)
     final = expand_final(base, a1, a2, a3)
     verify_final(final)
+    catalog = expand_catalog(a4)
+    verify_catalog(catalog)
     pdir = root / K.PREREG_DIR
     for f in sorted(pdir.iterdir()) if pdir.is_dir() else []:
         if (f.name.startswith(K.AMENDMENT_PREFIX) or f.name.startswith("r1_signal_discovery_config")) and f.name not in REGISTERED:
             fail("MXM_R1_PREREG_UNREGISTERED_AMENDMENT", 10, f.name)
     amend = [{"path": Path(rel).name, "sha256": sh[key]} for key, rel in PINNED if key not in ("prereg_sha", "config_sha")]
-    return {"preregSha256": sh["prereg_sha"], "configSha256": sh["config_sha"], "amendments": amend, "expansion": final}
+    return {"preregSha256": sh["prereg_sha"], "configSha256": sh["config_sha"], "amendments": amend, "expansion": final,
+            "catalog": catalog}

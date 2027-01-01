@@ -50,6 +50,12 @@ def _evaluated_waves(doc):
     return list(bh.get("wavesEvaluated") or [])
 
 
+def _only_pending(recs) -> bool:
+    """A2-3 run: every evaluated id is PENDING_BROKER_COLLECTION (H8 + H15, p = 1) -> no control to run, none claimed."""
+    ev = [r for r in recs.values() if r["status"] != K.NOT_EVALUATED]
+    return bool(ev) and all(r["status"] == K.PENDING and r["pOneSided"] == 1.0 for r in ev)
+
+
 def _configs_all(doc, recs) -> bool:
     """All 104 ids exactly once in SCHEMA order; evaluated ids == the ids of the evaluated waves; every other id is an
     interim placeholder with p = 1."""
@@ -120,10 +126,11 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         "s5LookbackOnly": cnt.get("s5_targets_evaluated") == 0,
         "oosRunAbsent": prov.get("oosRunAbsent") is True and K.OOS_RUN_ID not in (prov.get("inputRunIds") or []),
         "configsAll": _configs_all(doc, recs),
-        "folds10": (set(folds) == {c for c in K.BASE_CONFIG_IDS if c in recs and recs[c]["status"] != K.NOT_EVALUATED}
+        "folds10": (set(folds) == {c for c in K.BASE_CONFIG_IDS + K.PENDING_A2_IDS
+                                   if c in recs and recs[c]["status"] != K.NOT_EVALUATED}
                     and all(tuple(v) == K.FOLD_LABELS for v in folds.values())),
         "bhInterimNoVerdict": _bh_ok(doc),
-        "controlsPass": bool(active) and all(r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True
+        "controlsPass": (bool(active) or _only_pending(recs)) and all(r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True
                                              for r in active),
         "leakGuardPass": bool(leak_ok),
         "determinismPass": (doc["determinism"].get("pass") is True

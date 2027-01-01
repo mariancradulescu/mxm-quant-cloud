@@ -1007,6 +1007,14 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
         rec = next((r for r in configs if r["configId"] == mid), None)
         if rec is not None:                    # also in the determinism rerun (the split is part of the hashed subset)
             rec["windowSplit"] = H9.mirror_split(ctx, mid, H9.MIRROR_STREAM_OFFSET + j)
+    for cid in K.PENDING_A2_IDS:               # R2: H15 = PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1
+        if cid in ids:
+            hl = cid.rsplit(".", 1)[1]
+            r = _pending_records(ctx.panel, {"configId": cid, "family": K.A2_FAMILY[cid], "H": {"H8": 8, "D1": 24}[hl]})
+            configs.append(r["config"])
+            folds.extend(r["folds"])
+            cells.extend(r["cells"])
+            pvals[cid] = 1.0
     for rec in configs:
         rec["wave"], rec["verdictWindow"] = K.WAVE_OF[rec["configId"]], K.verdict_window(rec["configId"])
     if config_ids is None:

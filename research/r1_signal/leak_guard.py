@@ -64,7 +64,7 @@ PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status", "pOneSided", "q
 CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
 ALLOWED_AMENDMENT_PATHS = frozenset(Path(p).name for p in (K.PREREG_A1_PATH, K.PREREG_A2_PATH, K.PREREG_A3_PATH, K.CONFIG_A1_PATH,
                                                             K.CONFIG_A2_PATH, K.CONFIG_A3_PATH, K.CONFIG_SCHEMA_NOTE_PATH,
-                                                            K.PREREG_MANIFEST_PATH))
+                                                            K.PREREG_MANIFEST_PATH, K.PREREG_A4_PATH, K.CONFIG_A4_PATH))
 COUNTER_KEYS = ("oos_rows_seen", "oos_rows_dropped_at_load", "s5_lookback_rows_used", "s5_targets_evaluated",
                 "targets_missing_oos_boundary", "sections_skipped_lt8", "invalid_bars_excluded", "pre_window_rows_dropped")
 ACCEPTANCE_CHECKS = ("preregShaMatch", "configShaMatch", "inputPinsVerified", "oosZero", "s5LookbackOnly", "oosRunAbsent",
@@ -346,8 +346,9 @@ def guard_document(doc, forbidden_values=()) -> dict:
     if len(raw) > MAX_AGG_BYTES:
         leak("SIZE", "aggregate")
     counts = {k: len(doc[k]) for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}
-    folds_max = 10 * sum(1 for r in doc["configRecords"] if isinstance(r, dict) and r.get("configId") in K.BASE_CONFIG_IDS
-                         and r.get("status") not in (K.NOT_EVALUATED, K.PENDING))     # 10 monthly folds per evaluated base id
+    folds_max = 10 * sum(1 for r in doc["configRecords"] if isinstance(r, dict)
+                         and r.get("configId") in K.BASE_CONFIG_IDS + K.PENDING_A2_IDS
+                         and r.get("status") != K.NOT_EVALUATED)     # 10 monthly folds per evaluated / pending fold-level id
     if (counts["foldRecords"] > folds_max or counts["cellRecords"] > 2052 or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
             or counts["costCells"] > 114):
         leak("RECORD_COUNT", ",".join("%s=%d" % kv for kv in sorted(counts.items())))
