@@ -136,8 +136,7 @@ class EndToEndSyntheticTests(unittest.TestCase):
         self.assertEqual(r["tree"], set(LG.TREE_FILES))
         doc = r["doc"]
         checks = doc["acceptance"]["checks"]
-        print("
-E2E_ACCEPTANCE %s %s" % (wave, json.dumps(checks, sort_keys=True)), flush=True)
+        print("E2E_ACCEPTANCE %s %s" % (wave, json.dumps(checks, sort_keys=True)), flush=True)
         self.assertEqual(set(checks), set(LG.ACCEPTANCE_CHECKS))
         self.assertEqual({k: v for k, v in checks.items() if v is not True}, {})
         self.assertTrue(doc["acceptance"]["pass"])
