@@ -10,3 +10,4 @@ __pycache__/
 sealed-output/
 readback.public.json
 !research/custody_public.pem
+research/wave2a_prior_dev_runs_index.json

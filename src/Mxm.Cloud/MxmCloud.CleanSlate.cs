@@ -1004,127 +1004,27 @@ public partial class MxmCloud
 
             if (eligibility.IsEligible && eval.CanOpenNewRisk && eval.AdvisoryOrderIntents.Count > 0)
             {
-                // R1-M3: Compute REAL Held + Pending WCL & per-Factor WCL from the broker book (never 0m placeholders).
-                var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(
-                    ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);
-                // Wave 1A B1 + follow-up M-N1: the ONLY book WCL / notional source consumed at fill is the Core CleanSlateFillBookRisk
-                // (validated EFFECTIVE Core WCL with the asset-class / flash-gap floor, never the base WCL). This file needs the cTrader
-                // runtime and is not compiled by Mxm.Checks: lint D1-FILL-BOOK pins that the fill request below takes both WCL values
-                // from fillBook and that no WCL is computed here.
+                // Wave 1A follow-up M-N1 (cBot path, audit PR #1311 X1-X10, DIRECTOR ask-ybdutd): the COMPLETE fill loop body lives in the
+                // pure CleanSlateCbotFillLoop (compiled by Mxm.Checks). This file makes exactly ONE call to it (pinned by lint D1-FILL-BOOK);
+                // the only cTrader reads are the symbol Bid/Ask and the broker GetEstimatedMargin, passed as a callback.
                 var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;
-                var fillBook = CleanSlateFillBookRisk.FromBook(revalRiskConfig, bookOk ? liveBookExposures : null);
-                decimal runningUsedMargin = ledger.MarginEur;
-                decimal runningFreeMargin = ledger.FreeMarginEur;
-
-                for (var i = 0; i < eval.AdvisoryOrderIntents.Count; i++)
-                {
-                    var intent = eval.AdvisoryOrderIntents[i];
-                    var label = intent.IdempotentLabel
-                        ?? CleanSlateOrderLabel.Format(intent.HorizonBars, intent.Symbol, intent.Direction, intent.TimestampUtcMs);
-                    var preFlight = GetPreFlight(intent.Symbol);
-                    var intentSym = Symbols.Exists(intent.Symbol) ? Symbols.GetSymbol(intent.Symbol) : null;
-                    var intentQuote = currentBars.TryGetValue(intent.Symbol, out var iq) ? iq : symQuote;
-                    CleanSlateFillRevalidationRequest? revalReq = null;
-                    decimal fillNotionalPerUnitEur = 0m;
-                    if (bookOk &&
-                        intentSym is not null &&
-                        double.IsFinite(intentSym.Bid) && intentSym.Bid > 0d &&
-                        double.IsFinite(intentSym.Ask) && intentSym.Ask >= intentSym.Bid)
+                CleanSlateCbotFillLoop.Execute(
+                    _cleanSlateDryRunGateway,
+                    eval.AdvisoryOrderIntents,
+                    ledger,
+                    currentBars,
+                    symQuote,
+                    revalRiskConfig,
+                    eval.PeakSnapshot.EffectivePeakEquityEur,
+                    GetPreFlight,
+                    (symbol, direction, volumeUnits) =>
                     {
-                        var intentClass = PepperstoneSymbolTaxonomy.Classify(intent.Symbol, intentQuote.QuoteAsset);
-                        var estSwap = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
-                            intentQuote.SwapPerDayPerUnitEur,
-                            intent.TimestampUtcMs,
-                            Math.Max(1, intent.HorizonBars),
-                            intentQuote.RolloverUtcMinute,
-                            intentQuote.TripleSwapWeekday,
-                            intentQuote.ChargeSwapAtWeekends);
-                        // Wave 1A follow-up m-N2 (E488 in Cloud): the ONE Core order-margin basis (tiered marginal margin over the existing
-                        // same-symbol notional of the running book); GetEstimatedMargin is only a conservative floor. Unavailable -> fail-closed.
-                        var fillRefPrice = intent.Direction > 0 ? (decimal)intentSym.Ask : (decimal)intentSym.Bid;
-                        var reqMarginOrNull = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(
-                            intent.VolumeUnits, fillRefPrice, intentQuote.EurPerUnitPerPrice,
-                            intentQuote.DynamicLeverageTiers, intentQuote.AccountPreciseLeverage,
-                            fillBook.ExistingSymbolNotionalEur(intent.Symbol),
-                            CloudContractTermsResolver.TryEstimateMarginEur(intentSym, intent.Direction, intent.VolumeUnits),
-                            brokerEstimateSupplied: true);
-                        if (reqMarginOrNull is decimal reqMargin)
-                        {
-                            fillNotionalPerUnitEur = fillRefPrice * intentQuote.EurPerUnitPerPrice;
-                            revalReq = new CleanSlateFillRevalidationRequest(
-                                Symbol: intent.Symbol,
-                                Factor: intentClass.Factor,
-                                Direction: intent.Direction,
-                                VolumeUnits: intent.VolumeUnits,
-                                DecisionEntryPrice: intent.EntryPrice,
-                                StopPrice: intent.StopPrice,
-                                DecisionSpreadPrice: Math.Max(0m, intentQuote.Ask - intentQuote.Bid),
-                                CurrentBid: (decimal)intentSym.Bid,
-                                CurrentAsk: (decimal)intentSym.Ask,
-                                EurPerUnitPerPrice: intentQuote.EurPerUnitPerPrice,
-                                AdverseSlippagePrice: intentQuote.AdverseSlippagePrice,
-                                GapFractionQ99: intentQuote.GapFractionQ99,
-                                CanCrossClose: intentQuote.CanCrossClose,
-                                EntryCostPerUnitEur: intentQuote.EntryCostPerUnitEur,
-                                CloseCostPerUnitEur: intentQuote.CloseCostPerUnitEur,
-                                MinimumCommissionEur: intentQuote.MinimumCommissionEur,
-                                EstimatedSwapPerUnitEur: estSwap,
-                                PnlConversionFeeRate: intentQuote.PnlConversionFeeRate,
-                                IsEurQuoted: intentClass.IsEurQuoted,
-                                ExpectedGrossPerUnitEur: intent.ExpectedGrossPerUnitEur,
-                                CurrentEquityEur: ledger.EquityEur,
-                                EffectivePeakEquityEur: eval.PeakSnapshot.EffectivePeakEquityEur,
-                                CurrentUsedMarginEur: runningUsedMargin,
-                                CurrentFreeMarginEur: runningFreeMargin,
-                                RequiredMarginForOrderEur: reqMargin,
-                                HeldPendingWorstCaseEur: fillBook.HeldPendingWorstCaseEur,
-                                ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),
-                                RiskConfig: revalRiskConfig,
-                                EnforcePositiveNetEdge: true);
-                        }
-                    }
-
-                    if (revalReq is not null)
-                    {
-                        preFlight = preFlight with { FillRevalidation = revalReq };
-                        var receipt = _cleanSlateDryRunGateway.SubmitEntry(
-                            new CloudEntryExecutionRequest(
-                                TimestampUtcMs: intent.TimestampUtcMs,
-                                Symbol: intent.Symbol,
-                                Direction: intent.Direction,
-                                RequestedVolumeUnits: intent.VolumeUnits,
-                                EntryPrice: intent.EntryPrice,
-                                StopPrice: intent.StopPrice,
-                                HorizonBars: intent.HorizonBars,
-                                Label: label,
-                                Reason: intent.Reason),
-                            preFlight);
-                        if (receipt.PreFlightPassed)
-                        {
-                            var revalCheck = CleanSlateFillRevalidator.Validate(revalReq with { VolumeUnits = receipt.NormalizedVolumeUnits });
-                            fillBook.CommitFill(revalReq.Factor, intent.Symbol, revalCheck.UpdatedWorstCaseLossEur,
-                                receipt.NormalizedVolumeUnits * fillNotionalPerUnitEur);
-                            runningUsedMargin += revalReq.RequiredMarginForOrderEur;
-                            runningFreeMargin = Math.Max(0m, runningFreeMargin - revalReq.RequiredMarginForOrderEur);
-                        }
-                    }
-                    else
-                    {
-                        // Fail-closed: FillRevalidation remains null -> DryRunExecutionGateway rejects PREFLIGHT_MISSING_FILL_REVALIDATION.
-                        _cleanSlateDryRunGateway.SubmitEntry(
-                            new CloudEntryExecutionRequest(
-                                TimestampUtcMs: intent.TimestampUtcMs,
-                                Symbol: intent.Symbol,
-                                Direction: intent.Direction,
-                                RequestedVolumeUnits: intent.VolumeUnits,
-                                EntryPrice: intent.EntryPrice,
-                                StopPrice: intent.StopPrice,
-                                HorizonBars: intent.HorizonBars,
-                                Label: label,
-                                Reason: intent.Reason),
-                            preFlight);
-                    }
-                }
+                        var brokerSym = Symbols.Exists(symbol) ? Symbols.GetSymbol(symbol) : null;
+                        return brokerSym is null
+                            ? new CleanSlateCbotFillBrokerSymbol(false, 0d, 0d, static () => null)
+                            : new CleanSlateCbotFillBrokerSymbol(true, brokerSym.Bid, brokerSym.Ask,
+                                () => CloudContractTermsResolver.TryEstimateMarginEur(brokerSym, direction, volumeUnits));
+                    });
             }
 
             EmitCleanSlateStatus(

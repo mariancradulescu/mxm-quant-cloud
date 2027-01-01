@@ -1,0 +1,6 @@
+{
+ "schema": "mxm.wave2a.dev-attempt-ledger.v1",
+ "procedure": "After EVERY Wave 2A Dev run (valid or not) a reviewed PR appends one entry {attempt, runId, preregistrationSha256, outcomeCode in A|B|INCONCLUSIVE|D, invalidCode, documentedTechnicalCause}. wave2a_reading counts the entries under the pinned preregistration sha256: attempt 2 only after a D with a listed, documented technical cause; a second rerun or any run after a valid outcome fails closed. A change of preregistration needs an explicit AMENDMENT record.",
+ "attempts": [],
+ "amendments": []
+}

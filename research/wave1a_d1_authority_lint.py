@@ -45,21 +45,63 @@ RULES = [
     ("D1-FLOOR-SUM", re.compile(r"\(\s*(?:NativeContinuousRiskAllocator\.)?FloorFraction\s*\+\s*(?:NativeContinuousRiskAllocator\.)?SafetyBufferFraction\s*\)\s*\*")),
     ("D1-WCL-KERNEL", re.compile(r"(?<![\w])WorstCaseLossEur\s*\(")),
 ]
+CBOT_LOOP = "src/Mxm.Cloud/CleanSlateCbotFillLoop.cs"
+CBOT_CALL = (r"CleanSlateCbotFillLoop\.Execute\(\s*_cleanSlateDryRunGateway\s*,\s*eval\.AdvisoryOrderIntents\s*,\s*ledger\s*,\s*"
+             r"currentBars\s*,\s*symQuote\s*,\s*revalRiskConfig\s*,\s*eval\.PeakSnapshot\.EffectivePeakEquityEur\s*,\s*GetPreFlight\s*,")
+CBOT_BROKER_CALLBACK = (r"\(\s*symbol\s*,\s*direction\s*,\s*volumeUnits\s*\)\s*=>\s*\{\s*var brokerSym = Symbols\.Exists\(\s*symbol\s*\) \? "
+                        r"Symbols\.GetSymbol\(\s*symbol\s*\) : null;\s*return brokerSym is null\s*\? new CleanSlateCbotFillBrokerSymbol\(\s*false\s*,"
+                        r"\s*0d\s*,\s*0d\s*,\s*static \(\) => null\s*\)\s*: new CleanSlateCbotFillBrokerSymbol\(\s*true\s*,\s*brokerSym\.Bid\s*,\s*"
+                        r"brokerSym\.Ask\s*,\s*\(\) => CloudContractTermsResolver\.TryEstimateMarginEur\(\s*brokerSym\s*,\s*direction\s*,\s*"
+                        r"volumeUnits\s*\)\s*\);\s*\}\s*\)\s*;")
 FILL_BOOK_ARG = r"ExistingFactorWorstCaseEur:\s*CleanSlateFillBookRisk\.ExistingFactorWorstCaseEur\(\s*_config\.RiskConfig\s*,\s*openExposures\s*,\s*bar\.Factor\s*\)"
 # path -> [(regex over the stripped file, required number of matches)]
 FILL_BOOK_PINS = {
     "src/Mxm.Replay/CleanSlateReplayRunner.cs": [(FILL_BOOK_ARG, 1), (r"ExistingFactorWorstCaseEur\s*:", 1)],
     "src/Mxm.Cloud/CleanSlateCloudStatelessAdapter.cs": [(FILL_BOOK_ARG, 1), (r"ExistingFactorWorstCaseEur\s*:", 1)],
     "src/Mxm.Cloud/MxmCloud.CleanSlate.cs": [
+        # M-N1 cBot (audit PR #1311 @ e716043c, team/internal-audit-pr1311-e716043c.md sha256
+        # b004770126eccfcb6282d90f840fcd8a70f04d7fa219ecc5d3c98de9adb557c4, X1-X10; DIRECTOR ask-ybdutd): the fill loop body moved to the
+        # pure CleanSlateCbotFillLoop; MCCS makes exactly ONE call with exactly these arguments and keeps NO fill logic of its own.
+        (CBOT_CALL, 1),
+        (r"CleanSlateCbotFillLoop\.Execute\s*\(", 1),
+        (r"var revalRiskConfig = _cleanSlateAdapter\?\.Config\.RiskConfig \?\? ContinuousRiskConfig\.Canonical\s*;", 1),
+        (r"\brevalRiskConfig\b", 2),
+        (CBOT_BROKER_CALLBACK, 1),
+        (r"\bCleanSlateFillBookRisk\b", 0),
+        (r"\bCommitFill\b", 0),
+        (r"\bCleanSlateFillRevalidationRequest\b", 0),
+        (r"\bUnifiedOrderMarginEur\s*\(", 0),
+        (r"\bFillRevalidation\b", 0),
+        (r"\bSubmitEntry\s*\(", 0),
+        (r"\bTryBuildBookExposures\s*\(", 0),
+        (r"\w*WorstCaseLoss\w*\s*\(", 0),
+    ],
+    CBOT_LOOP: [
+        # The moved body: every consumed value pinned by its EXACT expression (arguments included), not only by name.
+        (r"CleanSlateBrokerLedgerBridge\.TryBuildBookExposures\(\s*ledger\.OpenPositions\s*,\s*ledger\.PendingOrders\s*,\s*currentBars\s*,\s*out var liveBookExposures\s*,\s*out _\s*\)", 1),
+        (r"CleanSlateFillBookRisk\.FromBook\(\s*revalRiskConfig\s*,\s*bookOk \? liveBookExposures : null\s*\)", 1),
+        (r"CleanSlateFillBookRisk\.FromBook\s*\(", 1),
+        (r"decimal runningUsedMargin = ledger\.MarginEur\s*;", 1),
+        (r"decimal runningFreeMargin = ledger\.FreeMarginEur\s*;", 1),
+        (r"fillBook\.ExistingSymbolNotionalEur\(\s*intent\.Symbol\s*\)\s*,\s*intentSym\.BrokerEstimatedMarginEur\(\)\s*,\s*brokerEstimateSupplied:\s*true\s*\)", 1),
+        (r"UnifiedOrderMarginEur\s*\(", 1),
+        (r"brokerEstimateSupplied:\s*true", 1),
+        (r"new\s+CleanSlateFillRevalidationRequest\s*\(", 1),
+        (r"CurrentUsedMarginEur:\s*runningUsedMargin\s*,", 1),
+        (r"CurrentFreeMarginEur:\s*runningFreeMargin\s*,", 1),
         (r"HeldPendingWorstCaseEur:\s*fillBook\.HeldPendingWorstCaseEur\s*,", 1),
-        (r"ExistingFactorWorstCaseEur:\s*fillBook\.ExistingFactorWorstCaseEur\(\s*intentClass\.Factor\s*\)", 1),
+        (r"ExistingFactorWorstCaseEur:\s*fillBook\.ExistingFactorWorstCaseEur\(\s*intentClass\.Factor\s*\)\s*,", 1),
         (r"HeldPendingWorstCaseEur\s*:", 1),
         (r"ExistingFactorWorstCaseEur\s*:", 1),
-        (r"new\s+CleanSlateFillRevalidationRequest\s*\(", 1),
-        (r"CleanSlateFillBookRisk\.FromBook\s*\(", 1),
-        (r"UnifiedOrderMarginEur\s*\(", 1),
-        (r"fillBook\.ExistingSymbolNotionalEur\(\s*intent\.Symbol\s*\)", 1),
+        (r"preFlight = preFlight with \{ FillRevalidation = revalReq \}\s*;", 1),
+        (r"\bwith\s*\{", 2),
+        (r"gateway\.SubmitEntry\s*\(", 2),
+        (r"fillBook\.CommitFill\(\s*revalReq\.Factor\s*,\s*intent\.Symbol\s*,\s*revalCheck\.UpdatedWorstCaseLossEur\s*,\s*receipt\.NormalizedVolumeUnits \* fillNotionalPerUnitEur\s*\)", 1),
+        (r"\bCommitFill\s*\(", 1),
+        (r"runningUsedMargin \+= revalReq\.RequiredMarginForOrderEur\s*;", 1),
+        (r"runningFreeMargin = Math\.Max\(\s*0m\s*,\s*runningFreeMargin - revalReq\.RequiredMarginForOrderEur\s*\)\s*;", 1),
         (r"\w*WorstCaseLoss\w*\s*\(", 0),
+        (r"CleanSlateFillRevalidator\.Validate\(\s*revalReq with \{ VolumeUnits = receipt\.NormalizedVolumeUnits \}\s*\)", 1),
     ],
 }
 GATE_COMMON = [
@@ -175,19 +217,76 @@ SELFTEST_GOOD = [  # canonical single-authority calls and unrelated 0.70 uses mu
 
 MCCS = "src/Mxm.Cloud/MxmCloud.CleanSlate.cs"
 SELFTEST_FILL_GOOD = (
-    "var fillBook = CleanSlateFillBookRisk.FromBook(cfg, book);\n"
-    "var m = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(v, px, cv, tiers, lev, fillBook.ExistingSymbolNotionalEur(intent.Symbol), est, true);\n"
-    "var q = new CleanSlateFillRevalidationRequest(\n"
+    "var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;\n"
+    "CleanSlateCbotFillLoop.Execute(\n"
+    "    _cleanSlateDryRunGateway,\n"
+    "    eval.AdvisoryOrderIntents,\n"
+    "    ledger,\n"
+    "    currentBars,\n"
+    "    symQuote,\n"
+    "    revalRiskConfig,\n"
+    "    eval.PeakSnapshot.EffectivePeakEquityEur,\n"
+    "    GetPreFlight,\n"
+    "    (symbol, direction, volumeUnits) =>\n"
+    "    {\n"
+    "        var brokerSym = Symbols.Exists(symbol) ? Symbols.GetSymbol(symbol) : null;\n"
+    "        return brokerSym is null\n"
+    "            ? new CleanSlateCbotFillBrokerSymbol(false, 0d, 0d, static () => null)\n"
+    "            : new CleanSlateCbotFillBrokerSymbol(true, brokerSym.Bid, brokerSym.Ask,\n"
+    "                () => CloudContractTermsResolver.TryEstimateMarginEur(brokerSym, direction, volumeUnits));\n"
+    "    });\n")
+SELFTEST_FILL_BAD = [  # cBot: any deviation of MCCS from the single pinned call, or fill logic reintroduced in MCCS
+    SELFTEST_FILL_GOOD.replace("eval.AdvisoryOrderIntents,\n", "eval.AdvisoryOrderIntents.Take(0).ToList(),\n"),
+    SELFTEST_FILL_GOOD.replace("    ledger,\n", "    ledger with { OpenPositions = Array.Empty<CloudBrokerOpenPositionRaw>() },\n"),
+    SELFTEST_FILL_GOOD.replace("    currentBars,\n", "    new Dictionary<string, CloudBarQuote>(),\n"),
+    SELFTEST_FILL_GOOD.replace("brokerSym.Bid, brokerSym.Ask", "brokerSym.Bid, brokerSym.Bid"),
+    SELFTEST_FILL_GOOD.replace("TryEstimateMarginEur(brokerSym, direction, volumeUnits)", "null"),
+    SELFTEST_FILL_GOOD + "CleanSlateCbotFillLoop.Execute(g, i, l, c, q, r, p, f, b);\n",
+    SELFTEST_FILL_GOOD.replace("CleanSlateCbotFillLoop.Execute(", "Other.Execute("),
+    SELFTEST_FILL_GOOD + "var fillBook = CleanSlateFillBookRisk.FromBook(cfg, book);\n",
+    SELFTEST_FILL_GOOD + "fillBook.CommitFill(f, s, w, n);\n",
+    SELFTEST_FILL_GOOD + "preFlight = preFlight with { FillRevalidation = revalReq };\n",
+    SELFTEST_FILL_GOOD + "_cleanSlateDryRunGateway.SubmitEntry(req, preFlight);\n",
+    SELFTEST_FILL_GOOD + "var w = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(cfg, e);\n",
+]
+SELFTEST_LOOP_GOOD = (
+    "var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(\n"
+    "    ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);\n"
+    "var fillBook = CleanSlateFillBookRisk.FromBook(revalRiskConfig, bookOk ? liveBookExposures : null);\n"
+    "decimal runningUsedMargin = ledger.MarginEur;\n"
+    "decimal runningFreeMargin = ledger.FreeMarginEur;\n"
+    "var reqMarginOrNull = CleanSlateSignalCandidateBuilder.UnifiedOrderMarginEur(\n"
+    "    intent.VolumeUnits, fillRefPrice, intentQuote.EurPerUnitPerPrice,\n"
+    "    intentQuote.DynamicLeverageTiers, intentQuote.AccountPreciseLeverage,\n"
+    "    fillBook.ExistingSymbolNotionalEur(intent.Symbol),\n"
+    "    intentSym.BrokerEstimatedMarginEur(),\n"
+    "    brokerEstimateSupplied: true);\n"
+    "revalReq = new CleanSlateFillRevalidationRequest(\n"
+    "    CurrentUsedMarginEur: runningUsedMargin,\n"
+    "    CurrentFreeMarginEur: runningFreeMargin,\n"
     "    HeldPendingWorstCaseEur: fillBook.HeldPendingWorstCaseEur,\n"
     "    ExistingFactorWorstCaseEur: fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),\n"
     "    RiskConfig: cfg);\n"
-    "fillBook.CommitFill(q.Factor, s, revalCheck.UpdatedWorstCaseLossEur, n);\n")
-SELFTEST_FILL_BAD = [  # cBot fill reintroductions of a book WCL the lint cannot see line by line (A3 family)
-    SELFTEST_FILL_GOOD.replace("fillBook.ExistingFactorWorstCaseEur(intentClass.Factor)", "existingFactorWcl"),
-    SELFTEST_FILL_GOOD.replace("fillBook.HeldPendingWorstCaseEur,", "runningHeldPendingWcl,"),
-    SELFTEST_FILL_GOOD + "var w = NativeContinuousRiskAllocator.ValidatedEffectiveWorstCaseLossEur(cfg, e);\n",
-    SELFTEST_FILL_GOOD.replace("var fillBook = CleanSlateFillBookRisk.FromBook(cfg, book);\n", ""),
-    SELFTEST_FILL_GOOD.replace("fillBook.ExistingSymbolNotionalEur(intent.Symbol)", "0m"),
+    "preFlight = preFlight with { FillRevalidation = revalReq };\n"
+    "var receipt = gateway.SubmitEntry(req, preFlight);\n"
+    "var receipt2 = gateway.SubmitEntry(req, preFlight);\n"
+    "var revalCheck = CleanSlateFillRevalidator.Validate(revalReq with { VolumeUnits = receipt.NormalizedVolumeUnits });\n"
+    "fillBook.CommitFill(revalReq.Factor, intent.Symbol, revalCheck.UpdatedWorstCaseLossEur,\n"
+    "    receipt.NormalizedVolumeUnits * fillNotionalPerUnitEur);\n"
+    "runningUsedMargin += revalReq.RequiredMarginForOrderEur;\n"
+    "runningFreeMargin = Math.Max(0m, runningFreeMargin - revalReq.RequiredMarginForOrderEur);\n")
+SELFTEST_LOOP_BAD = [  # the auditor's X1-X10 family, re-expressed inside the moved pure loop (syntactic guard; Mxm.Checks kills them semantically)
+    SELFTEST_LOOP_GOOD.replace("bookOk ? liveBookExposures : null", "null"),  # X1
+    SELFTEST_LOOP_GOOD.replace("bookOk ? liveBookExposures : null", "bookOk ? liveBookExposures.Take(0).ToList() : null"),  # X9
+    SELFTEST_LOOP_GOOD.replace("fillBook.CommitFill(revalReq.Factor, intent.Symbol, revalCheck.UpdatedWorstCaseLossEur,\n", "(\n"),  # X2
+    SELFTEST_LOOP_GOOD.replace("revalReq.Factor, intent.Symbol, revalCheck.UpdatedWorstCaseLossEur,", "revalReq.Factor, intent.Symbol, 0m,"),  # X3
+    SELFTEST_LOOP_GOOD.replace("CommitFill(revalReq.Factor, intent.Symbol,", "CommitFill(revalReq.Factor, revalReq.Factor,"),  # X8
+    SELFTEST_LOOP_GOOD.replace("fillBook.ExistingFactorWorstCaseEur(intentClass.Factor),", "fillBook.ExistingFactorWorstCaseEur(intentClass.Factor) * 0m,"),  # X4
+    SELFTEST_LOOP_GOOD.replace("fillBook.ExistingSymbolNotionalEur(intent.Symbol),", "fillBook.ExistingSymbolNotionalEur(intent.Symbol) * 0m,"),  # X5
+    SELFTEST_LOOP_GOOD.replace("FillRevalidation = revalReq }", "FillRevalidation = revalReq with { HeldPendingWorstCaseEur = 0m } }"),  # X6
+    SELFTEST_LOOP_GOOD.replace("brokerEstimateSupplied: true", "brokerEstimateSupplied: false"),  # X7
+    SELFTEST_LOOP_GOOD.replace("runningUsedMargin += revalReq.RequiredMarginForOrderEur;", "runningUsedMargin += 0m;"),  # X10
+    SELFTEST_LOOP_GOOD.replace("HeldPendingWorstCaseEur: fillBook.HeldPendingWorstCaseEur,", "HeldPendingWorstCaseEur: 0m,"),
 ]
 
 
@@ -219,13 +318,15 @@ def selftest():
     errors += ["false positive: " + g for g in SELFTEST_GOOD if lint_text("good.cs", g)]
     errors += ["fill-book false positive"] if lint_text(MCCS, SELFTEST_FILL_GOOD) else []
     errors += ["fill-book not flagged #%d" % i for i, b in enumerate(SELFTEST_FILL_BAD) if not lint_text(MCCS, b)]
+    errors += ["cbot-loop false positive"] if lint_text(CBOT_LOOP, SELFTEST_LOOP_GOOD) else []
+    errors += ["cbot-loop not flagged #%d" % i for i, b in enumerate(SELFTEST_LOOP_BAD) if not lint_text(CBOT_LOOP, b)]
     return errors
 
 
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         e = selftest()
-        print("\n".join(e) if e else "WAVE1A_D1_LINT_SELFTEST_OK (%d bad flagged, %d good passed, %d fill-book bad flagged, %d gate-margin bad flagged)" % (len(SELFTEST_BAD), len(SELFTEST_GOOD), len(SELFTEST_FILL_BAD), len(SELFTEST_GATE_BAD)))
+        print("\n".join(e) if e else "WAVE1A_D1_LINT_SELFTEST_OK (%d bad flagged, %d good passed, %d fill-book bad flagged, %d cbot-loop bad flagged, %d gate-margin bad flagged)" % (len(SELFTEST_BAD), len(SELFTEST_GOOD), len(SELFTEST_FILL_BAD), len(SELFTEST_LOOP_BAD), len(SELFTEST_GATE_BAD)))
         sys.exit(1 if e else 0)
     v = lint_tree()
     print("\n".join(v) if v else "WAVE1A_D1_LINT_OK (%d files)" % len(tracked_files()))
