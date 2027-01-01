@@ -79,7 +79,7 @@ MUTANTS = [(m[0].split(" ")[0], m[0], m[1], m[2]) for m in _M]
 _C = "research/mxm_wave2_readonly_collect.py"
 _DL = [
  ("DL-01 status forced to OK (collector rows)", 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid]', 'row["dynamicLeverageTiersWire"], row["dynamicLeverageStatus"] = lev_cache[lid][0], "OK"', _C),
- ("DL-02 status forced to OK (public build)", '        row["dynamicLeverageStatus"] = st\n', '        row["dynamicLeverageStatus"] = "OK"\n', TARGET),
+ ("DL-02 status forced to OK (public build)", '        row["_st"] = st\n', '        row["_st"] = "OK"\n', TARGET),
  ("DL-03 FAILED mapped to OK (closed mapping)", '    return "FAILED_" + (code if isinstance(code, str) and code in DYN_LEV_FAIL_CODES else "UNKNOWN")', '    return "OK"', TARGET),
  ("DL-04 FAILED mapped to OK (capture exception)", '        return None, dynamic_leverage_failure_status(exc)', '        return None, "OK"', _C),
  ("DL-05 empty tiers accepted as OK", '        if not tiers:\n            return None, dynamic_leverage_failed("EMPTY")\n', '', _C),
@@ -90,7 +90,7 @@ _DL = [
  ("DL-10 consistency check removed", '    require_unique_symbols(doc.get("symbols") or [])  # m-6 #1308\n    _check_dynamic_leverage_consistency(doc)', '    require_unique_symbols(doc.get("symbols") or [])  # m-6 #1308', TARGET),
  ("DL-11 status enum check removed", '             "dynamicLeverageStatus": DYN_LEV_STATUSES}', '}', TARGET),
  ("DL-12 binding check removed", '        if res.leverage.leverageId != int(leverage_id):\n            raise DynamicLeverageFailure("BINDING")\n', '', _C),
- ("DL-13 tiers kept on FAILED", '        if st != DYN_LEV_OK:\n            row.pop("dynamicLeverageTiers", None)\n', '', TARGET),
+ ("DL-13 tiers kept on FAILED", '        row.pop("dynamicLeverageTiers", None)\n', '        row["dynamicLeverageTiers"] = src_tiers if isinstance(src_tiers, list) else []\n', TARGET),
  ("DL-14 log marker dropped", '    print(dynamic_leverage_marker(doc), file=sys.stderr, flush=True)', '    pass', _C),
 ]
 MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _DL]
@@ -108,8 +108,8 @@ MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], TARGET) for m in _FX
 
 # AUDITOR #1306 (a96977a3) follow-up mutants: A-07/A-09/A-11/A-12 analogues + M-1, m-1, m-2, m-4, I-6, I-1 guards.
 _AU = [
- ("AU-07 validator OK<=>tiers check removed", '        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):\n            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")\n', '', TARGET),
- ("AU-07b validator tier-content check removed", '        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):\n            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")', '        pass', TARGET),
+ ("AU-07 validator OK<=>tiers check removed", '        if st == DYN_LEV_OK and not src_tiers:\n            st = dynamic_leverage_failed("EMPTY")\n', '', TARGET),
+ ("AU-07b validator tier-content check removed", '        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(src_tiers):\n            st = dynamic_leverage_failed("PARSE")  # m-1: degenerate tiers are never OK', '        pass', TARGET),
  ("AU-07c tier validity accepts <=0 values", 'v <= prev or lev <= 0:', 'v < prev or lev < -10**9:', TARGET),
  ("AU-09 STALE accepted with age <= threshold", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    if st != derived and st != "STALE":\n        _fail("FX_STATUS_NOT_DERIVED")', TARGET),
  ("AU-09b declared fxStatus trusted (not derived)", '    if st != derived:\n        _fail("FX_STATUS_NOT_DERIVED")', '    pass', TARGET),
@@ -119,7 +119,7 @@ _AU = [
  ("AU-12 counts enum keys not checked", '                if ck not in DYN_LEV_STATUSES:\n                    _fail("ENUM_VALUE:" + k)', '                pass', TARGET),
  ("AU-m2 empty-symbols claim accepted", '        if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:\n            _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")', '        pass', TARGET),
  ("AU-m4 legacy failure labelled NOT_REQUESTED", '                st = dynamic_leverage_failed(None)  # m-4', '                st = DYN_LEV_NOT_REQUESTED  # m-4', TARGET),
- ("AU-m1b builder keeps degenerate tiers as OK", '        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):\n            st = dynamic_leverage_failed("PARSE")', '        elif False:\n            pass', TARGET),
+ ("AU-m1b builder keeps degenerate tiers as OK", '        if st is None and src_tiers:\n            st = DYN_LEV_OK', '        if False:\n            st = DYN_LEV_OK', TARGET),
  ("AU-m1c collector accepts degenerate tiers", '        if not dynamic_leverage_tiers_valid(tiers, wire=True):', '        if False:', _C),
  ("AU-m1d collector does not sort tiers", '        tiers = sorted(tiers, key=lambda t: (type(t.get("volumeWire")) is not int, t.get("volumeWire") or 0))\n', '', _C),
  ("AU-I6 counts values skip forbidden ints", '                if cv in forbidden_ints:  # I-6', '                if False:  # I-6', TARGET),
@@ -140,3 +140,15 @@ _AU = [
  ("AU-M1d helper accepts bool", 'if type(count) is not int or count <= 0:', 'if not isinstance(count, int) or count <= 0:', TARGET),
 ]
 MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _AU]
+_FU = [
+ ('I9-01 normalization removed (casefold + separators)', '    return str(k).casefold().replace("_", "").replace("-", "").replace(" ", "")', '    return str(k)', TARGET),
+ ('I9-02 casefold removed', '    return str(k).casefold().replace', '    return str(k).replace', TARGET),
+ ('I9-03 substring patterns removed', '            or any(pat in n for pat in SEALED_KEY_SUBSTRINGS))', '            )', TARGET),
+ ('Y05 sealed-key refusal not recursive through dicts', '                _fail("ACCOUNT_FIELD_IN_PUBLIC")\n            refuse_sealed_keys(x, extra_exact)', '                _fail("ACCOUNT_FIELD_IN_PUBLIC")\n            pass', TARGET),
+ ('Y05b sealed-key refusal not recursive through lists', '    elif isinstance(v, list):\n        for x in v:\n            refuse_sealed_keys(x, extra_exact)', '    elif isinstance(v, list):\n        pass', TARGET),
+ ('M10-01 D3b sealed-terms refusal removed', '    refuse_sealed_keys(doc, D3B_SEALED_TERMS_FIELDS)  # I-9 + m-10 (DIRECTOR): sealed terms never clear', '    pass', TARGET),
+ ('M10-02 D3b commission fields re-allowlisted and published', '    "scheduleTimeZone": STR, "leverageId": INT,\n}', '    "scheduleTimeZone": STR, "leverageId": INT,\n    "commissionType": INT, "preciseTradingCommissionRate": INT,\n}', TARGET),
+ ('M10-03 D3b swap fields re-allowlisted and published', '    "guaranteedStopLoss": BOOL, "tradingMode": INT,', '    "swapLong": NUM, "swapShort": NUM, "chargeSwapAtWeekends": BOOL, "guaranteedStopLoss": BOOL, "tradingMode": INT,', TARGET),
+ ('M10-04 D3b per-symbol dynamicLeverageStatus re-published', '        row.pop("dynamicLeverageStatus", None)\n', '        row["dynamicLeverageStatus"] = st\n', TARGET),
+]
+MUTANTS = MUTANTS + [(m[0].split(" ")[0], m[0], m[1], m[2], m[3]) for m in _FU]

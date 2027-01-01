@@ -626,6 +626,8 @@ jobs:
           python -m unittest research.test_r0_feasibility_aggregates -v
           # run 53073496397 follow-up (DIRECTOR): end-to-end synthetic acceptance run through evaluate -> check-tree; all 14 checks must be true
           python -m unittest research.test_r0_e2e_synthetic_acceptance -v
+      - name: R1 custody signal aggregates + Amendment A1, synthetic only (prereg/config pins, OOS/S5 guards, Core ports, H9 negation, disjoint window, SE/power, leak guard, acceptance)
+        run: python -m unittest research.test_r1_signal_aggregates research.test_r1_signal_e2e.ListBoundTests research.test_r1_signal_hardening -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
         run: dotnet build src/Mxm.PathResearch -c Release
       - name: Build native dependencies for indirect funding, risk and restoration checks
@@ -644,6 +646,10 @@ jobs:
         run: python -m unittest research.test_mxm_public_contract_terms -v
       - name: D0/D3c expanded-universe read-only collector guard, batching, completeness, OOS dating and public allowlist (network-free)
         run: python -m unittest research.test_mxm_universe_collect -v
+      - name: Roster comparison job (reference 13375915680 vs D0 18353278704) allowlist, fail-closed guard and workflow wiring (network-free)
+        run: python -m unittest research.test_mxm_universe_roster_compare -v
+      - name: D3c complete + roster-incomplete and roster-compare E2E synthetic acceptance (same entrypoints, network-free)
+        run: python -m unittest research.test_mxm_universe_e2e_synthetic -v
       - name: Unified collection workflow + P05 gate suites (#1308, previously local-only)
         run: python -m unittest research.test_mxm_unified_workflows research.test_p05_live_source research.test_p05_readonly_wire research.test_p05_receipt_gate research.test_p05_source_economic_gate -v
       - name: Prereg manifest R0/R0-v2/R1 (byte-identical sha256 pinned, R1 base + A1-A3, final BH m = 104) (#1315)
@@ -792,6 +798,26 @@ jobs:
           path: sqp1-preserved-source/
           if-no-files-found: error
           retention-days: 90
+
+  r1_e2e_synthetic:
+    # Binding team rule: no real-data dispatch of the R1 job unless its acceptance passes END-TO-END on synthetic data
+    # through the same entrypoint (python -m research.r1_signal_aggregates evaluate), the workflow's own R1 check-tree
+    # block (extracted verbatim at test time) and the same public projection. Synthetic only; no secrets; no network use.
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [test_e2e_w0, test_e2e_final, test_e2e_rejects_broken_acceptance]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: R1 END-TO-END synthetic run (same entrypoint, acceptance, check-tree, public projection)
+        run: python -m unittest -v research.test_r1_signal_e2e.EndToEndSyntheticTests.${{ matrix.test }}
 
   depth_channel_capture:
     if: github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.event_name == 'push' && needs.verify.outputs.authorized_depth_channel == 'true'

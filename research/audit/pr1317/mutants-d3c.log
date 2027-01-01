@@ -1,0 +1,125 @@
+G01 KILLED guard: exact class identity check dropped
+G02 KILLED guard: payloadType check dropped
+G03 KILLED guard: a trading request added to the extra allowlist
+G04 KILLED guard: extra-request field-shape check dropped
+G05 KILLED guard: IsInitialized check dropped
+G06 KILLED guard: close-position request added to the union
+C01 KILLED batch cap 50 -> 51
+C02 KILLED batch slicing drops one id per batch
+C03 KILLED broker error no longer bisects
+C04 KILLED missing ids not re-asked singly
+C05 KILLED single-id empty answer counted as captured
+C06 KILLED transient error does not resume the failed batch
+C07 KILLED reconnect budget unbounded
+C08 KILLED guard violation downgraded to partial result
+C09 KILLED leverage tiers ignored for completeness
+C10 KILLED account failure ignored for completeness
+C11 KILLED a FAILED status accepted as complete
+C12 KILLED terms_failed echoes raw code
+C13 KILLED OOS dating boundary >= -> >
+C14 KILLED Dev window end moved to 2026-01-01
+C15 KILLED public row loses termsDating
+C16 KILLED expected margin ON by default
+C17 KILLED margin witness leaks into public row
+C18 KILLED price-like key check disabled
+C19 KILLED structural key check allows extra keys
+C20 KILLED closed enum check disabled
+C21 KILLED forbidden identity int check disabled
+C22 KILLED token/error words allowed in names
+C23 KILLED failed symbol published as complete
+C24 KILLED status counts not reconciled
+C25 KILLED leverage completeness not enforced in public doc
+C26 KILLED check-tree accepts stray files
+C27 KILLED check-tree accepts missing forbidden hashes
+C28 KILLED check-tree skips identity hash scan on public files
+C29 KILLED check-tree sealed check non-strict
+C30 KILLED check-tree skips manifest schema
+C31 KILLED incomplete run tries to publish full terms
+C32 KILLED incomplete run exits 0
+C33 KILLED fatal path keeps clear public files
+C34 KILLED leverage requested per symbol, not per distinct id
+C35 KILLED account leverage published (sealed-only field leaks into the public builder)
+C36 KILLED ESMA retail cap off by one
+C37 KILLED micro-contract rule <= -> <
+C38 KILLED unclassified symbols dropped from discovery counts
+C39 KILLED deadline-hit symbols counted as captured
+C40 KILLED leverage tiers labelled Dev regardless of date
+C41 KILLED CI no longer refuses --capture-expected-margin
+C42 KILLED non-empty --out accepted
+C43 KILLED unified plan orderExecutionAllowed not checked
+N01 KILLED M-1 empty roster not flagged
+N02 KILLED M-1 captured == 0 not flagged
+N03 KILLED M-1 0.99 tolerance reintroduced
+N04 KILLED M-1 exclusions counted as captured
+N05 KILLED M-1 no referenced leverageId not flagged
+N06 KILLED M-1 D3c roster drift ignored
+N07 KILLED M-1 D0 roster drift ignored
+N08 KILLED M-1 any roster count accepted as the inventory
+N09 KILLED M-1 D0 empty roster not flagged
+V02 KILLED validator: captured > 0 not required
+V03 KILLED validator: tiers not required for every referenced leverageId
+V04 KILLED validator: no referenced leverageId accepted
+V05 KILLED validator: exclusions not enumerated by id+code
+V06 KILLED validator: UNEXPLAINED roster basis accepted
+V07 KILLED validator: inventory arithmetic not checked
+V08 KILLED validator: removed id may still be in the roster
+V09 KILLED public surface: account keys not refused
+V10 KILLED public surface: isLive re-published by the builder
+X04 KILLED m-6 roster duplicate check removed
+V12 KILLED m-6 roster duplicate NAME not checked
+V13 KILLED m-6 duplicate public terms row accepted
+T01 KILLED m-7 invalid manifest/receipt not deleted
+T02 KILLED m-7 manifest/public mismatch accepted
+T03 KILLED m-7 no/both terminal records accepted
+T04 KILLED m-7 failure receipt with clear public file accepted
+T05 KILLED incomplete document without reason accepted
+T06 KILLED D0 incomplete published under the VALID name
+W05 KILLED m-7 VALID upload made always()
+W06 KILLED m-7 failure upload without accepted leak guard
+W07 KILLED m-7 legacy always() upload also covers universe lanes
+W01 KILLED workflow passes --capture-expected-margin
+W02 KILLED workflow plan accepts resume for universe lanes
+W03 KILLED universe leak guard no longer always()
+W04 KILLED workflow universe step keeps both tokens in env
+F01 KILLED M-2 exclusion bound removed (collector + validator)
+F02 KILLED M-2 off-by-one: absolute bound 53 -> 54
+F03 KILLED M-2 ratio check removed
+F04 KILLED M-2 captured >= roster - 53 removed
+F05 KILLED M-2 validator bound removed
+F06 KILLED M-2 collector bound removed
+F07 KILLED m-9 roster delta cap removed
+F08 KILLED m-9 off-by-one: delta bound 53 -> 54
+F09 KILLED m-9 validator delta cap removed
+X04b KILLED m-11 roster duplicate ID check removed (name check kept)
+F10 KILLED m-10 sealed tier-presence check on sealed payload removed
+F11 KILLED m-10 sealed tier check ignores missing tier list
+F12 KILLED m-10 public leverageTiersOkCount not checked
+L01 KILLED m-10 sealed field commissionType leaked into the public row
+L02 KILLED m-10 sealed field preciseTradingCommissionRate leaked into the public row
+L03 KILLED m-10 sealed field preciseMinCommission leaked into the public row
+L04 KILLED m-10 sealed field minCommissionType leaked into the public row
+L05 KILLED m-10 sealed field pnlConversionFeeRate leaked into the public row
+L06 KILLED m-10 sealed field minCommissionAsset leaked into the public row
+L07 KILLED m-10 sealed field swapLong leaked into the public row
+L08 KILLED m-10 sealed field swapShort leaked into the public row
+L09 KILLED m-10 sealed field swapCalculationType leaked into the public row
+L10 KILLED m-10 sealed field swapRollover3Days leaked into the public row
+L11 KILLED m-10 sealed field swapPeriod leaked into the public row
+L12 KILLED m-10 sealed field swapTime leaked into the public row
+L13 KILLED m-10 sealed field skipSWAPPeriods leaked into the public row
+L14 KILLED m-10 sealed field chargeSwapAtWeekends leaked into the public row
+L15 KILLED m-10 sealed field dynamicLeverageStatus leaked into the public row
+L16 KILLED m-10 sealed field tierCount leaked into the public row
+L17 KILLED m-10 sealed field firstTierLeverageWire leaked into the public row
+L20 KILLED m-10 sealed leverageTiers leaked into the public document
+Q01 SURVIVED roster-incomplete mode ignores a second incomplete reason
+Q02 SURVIVED roster-incomplete mode ignores absent reference
+Q03 KILLED roster-incomplete mode ignores drift <= 53
+Q04 SURVIVED check-tree accepts label with another reason
+Q05 SURVIVED check-tree accepts labelled drift > 53
+
+# rerun after f600219aa (tests for Q01/Q04/Q05)
+Q01 KILLED roster-incomplete mode ignores a second incomplete reason
+Q02 SURVIVED roster-incomplete mode ignores absent reference
+Q04 KILLED check-tree accepts label with another reason
+Q05 KILLED check-tree accepts labelled drift > 53
