@@ -481,6 +481,16 @@ internal static class Wave1aCrossAuthorityChecks
             var fc = CleanSlateFamilyCircuitBreaker.FailClosedUnpriceable(3);
             C(fc.Tripped && double.IsNaN(fc.HacLowerBound) && fc.Cycles == 3,
                 "WAVE1A2-T2-24: an unpriceable in-window cycle fails CLOSED (tripped, lower bound unknown): never looser");
+            // MU1 (audit 6ba9564b m-1): the trip is STRICT, lower < TripLevel. With 8 identical cycles the HAC variance is exactly 0,
+            // so the lower bound IS the cycle value: exactly TripLevel must NOT trip, one ulp below must trip.
+            const long bNow = 4_000_000_000_000L;
+            const long bDay = 86_400_000L;
+            List<(long CloseUnixMs, double NetIr)> Flat(double v) => Enumerable.Range(1, 8).Select(i => (bNow - i * bDay, v)).ToList();
+            var atLevel = CleanSlateFamilyCircuitBreaker.Evaluate(bNow, Flat(CleanSlateFamilyCircuitBreaker.TripLevel));
+            var belowLevel = CleanSlateFamilyCircuitBreaker.Evaluate(bNow, Flat(Math.BitDecrement(CleanSlateFamilyCircuitBreaker.TripLevel)));
+            C(atLevel.Cycles == 8 && atLevel.HacLowerBound == CleanSlateFamilyCircuitBreaker.TripLevel && !atLevel.Tripped &&
+              belowLevel.Cycles == 8 && belowLevel.HacLowerBound < CleanSlateFamilyCircuitBreaker.TripLevel && belowLevel.Tripped,
+                $"WAVE1A2-T2-33: breaker boundary is strict: 8 identical cycles give lower == TripLevel exactly ({atLevel.HacLowerBound:R}) and do NOT trip; one ulp below ({belowLevel.HacLowerBound:R}) trips (kills '<' -> '<=')");
 
             var run = RunBreakerParity();
             Console.WriteLine($"WAVE1A2_BREAKER_PARITY compared={run.Compared} mismatches={run.Mismatches} tripped={run.TrippedSteps} nonTrippedWithCycles={run.NonTrippedStepsWithCycles} cycles={run.ReplayCycles} partial={run.PartialCycles} sigmaChecked={run.SigmaChecked} sigmaMismatches={run.SigmaMismatches} restarts={run.RestartCompared} restartMismatches={run.RestartMismatches} failClosedUnpriceable={run.FailClosedUnpriceable}");
@@ -505,7 +515,9 @@ internal static class Wave1aCrossAuthorityChecks
             Console.WriteLine($"WAVE1A2_BREAKER_DECISION_EFFECT replayAdmitBreakerMinVolume={minVolR} decisionMismatchTs={prod.DecisionMismatches} cloudLooser={prod.CloudLooserCount}");
             C(minVolR > 0 && prod.DecisionMismatches == 0 && prod.CloudLooserCount == 0,
                 $"WAVE1A2-T2-32: the trip changes decisions on the production path (ADMIT_BREAKER_MIN_VOLUME admissions={minVolR}) and Cloud takes the SAME decisions at every step (reason and volume, decisionMismatchTs={prod.DecisionMismatches}, looser={prod.CloudLooserCount})");
-            C(rb is not null && cb is not null && SameBreaker(rb, cb) && cb.Tripped && prod.DecisionMismatches == 0 && prod.CloudLooserCount == 0 && prod.Halts == 0,
+            // The FINAL state may be untripped (the breaker recovers); on main after #1314 it is (lower bound > TripLevel, identical R/C).
+            // The effective trip on this production path is witnessed by the min-volume admissions (T2-32), not by the final state.
+            C(rb is not null && cb is not null && SameBreaker(rb, cb) && (cb.Tripped || minVolR > 0) && prod.DecisionMismatches == 0 && prod.CloudLooserCount == 0 && prod.Halts == 0,
                 $"WAVE1A2-T2-31: production path (EvaluateClosedBarTimestamp without an explicit breaker, E452) feeds the reconstructed breaker: same final state as Replay and identical decisions (R={rb}, C={cb}, decisionMismatchTs={prod.DecisionMismatches}, looser={prod.CloudLooserCount})");
         }
 
