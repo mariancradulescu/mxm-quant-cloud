@@ -611,12 +611,24 @@ def _units(v):
 
 def leverage_ordinal_map(rows: dict) -> dict:
     """m-12 (AUDITOR #1317, DIRECTOR decision): the raw broker leverageId is an account-group fingerprint
-    (retail/pro profiles differ at Pepperstone EU). Public rows carry a PER-RUN ordinal instead: the distinct raw
-    leverageIds referenced by the captured rows, sorted ascending, are mapped to 1..k. The raw ID stays SEALED
+    (retail/pro profiles differ at Pepperstone EU). Public rows carry a PER-RUN ordinal 1..k. DIRECTOR decision
+    (MC-97, INFO-3): groups are ordered by the MINIMUM symbolId of each leverage group, NOT by ascending raw
+    leverageId, so the ordinal order does not reveal the relative order of the raw IDs. The raw ID stays SEALED
     (full_universe_terms.json). Deterministic for a given run content; not comparable across runs."""
-    raw = sorted({r["leverageId"] for r in rows.values()
-                  if isinstance(r, dict) and type(r.get("leverageId")) is int})
-    return {lid: i for i, lid in enumerate(raw, 1)}
+    mins = {}
+    for key, r in rows.items():
+        if not (isinstance(r, dict) and type(r.get("leverageId")) is int):
+            continue
+        sid = r.get("symbolId")
+        if type(sid) is not int:
+            try:
+                sid = int(key)
+            except (TypeError, ValueError):
+                sid = float("inf")
+        lid = r["leverageId"]
+        mins[lid] = min(mins.get(lid, sid), sid)
+    order = sorted(mins, key=lambda lid: mins[lid])
+    return {lid: i for i, lid in enumerate(order, 1)}
 
 
 def _public_row(u: dict, row, status: str, lev: dict, assets: dict, ordinals=None) -> dict:

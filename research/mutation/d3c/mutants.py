@@ -175,3 +175,11 @@ MUTANTS = [
     ('Q09', 'budget stop does not mark remaining MARGIN_NOT_CAPTURED', '                margin_status[sid] = "MARGIN_NOT_CAPTURED"', '                margin_status[sid] = "OK"', 'research/mxm_universe_collect.py'),
     ('Q10', 'client exception recorded as PROVIDER_NO_DETAILS', '            else:\n                statuses[batch[0]] = terms_failed("PARSE")  # our own failure', '            else:\n                statuses[batch[0]] = ST_NO_DETAILS  # our own failure', 'research/mxm_universe_collect.py'),
 ]
+
+# O2 (AUDITOR delta #1317 f2ea3e70): small non-contiguous raw leverageIds {7, 11, 13}; M12-5 inverted (DIRECTOR MC-97).
+MUTANTS = MUTANTS + [
+    ('O2-1', 'm-12 D3c raw leverageId published instead of the per-run ordinal', '    out["leverageId"] = None if lid is None or ordinals is None else ordinals.get(lid)', '    out["leverageId"] = lid', C),
+    ('O2-2', 'O2 D3c raw leverageId published only when small (<= 1000)', '    out["leverageId"] = None if lid is None or ordinals is None else ordinals.get(lid)', '    out["leverageId"] = None if lid is None or ordinals is None else (lid if lid <= 1000 else ordinals.get(lid))', C),
+    ('O2-3', 'm-12 D3c validator ordinal check removed', '    if referenced != set(range(1, len(referenced) + 1)):\n        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")', '    if False:\n        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")', C),
+    ('M12-5', 'D3c ordinals ordered by ascending raw leverageId instead of min symbolId', '    order = sorted(mins, key=lambda lid: mins[lid])\n', '    order = sorted(mins)\n', C),
+]

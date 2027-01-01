@@ -1272,3 +1272,218 @@ class D3bSurvivorTests(unittest.TestCase):
         with self.assertRaises(pct.PublicTermsLeak) as cm:
             pct.validate_market_summary(bad)
         self.assertIn("NON_FINITE", str(cm.exception))
+
+
+class LevBrokerIds(LevBroker):
+    """m-14 fixture: raw leverageId = base + shift (account-group fingerprint stand-in)."""
+    base = 7
+    shift = 0
+
+    def symbol_details(self, ids):
+        out = super().symbol_details(ids)
+        for d in out:
+            d.leverageId = self.base + self.shift
+        return out
+
+    def dynamic_leverage(self, lid):
+        return {"leverageId": lid, "tiers": [{"volumeWire": 1_000_000, "leverageWire": 3000}]}
+
+
+class D3bLeverageOrdinalTest(unittest.TestCase):
+    """m-14 (AUDITOR delta #1317 f2ea3e70): D3b public leverageId is a per-run ordinal 1..k, raw ID sealed."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="d3b-m14-"))
+        self.fh = self.tmp / pct.FORBIDDEN_HASHES_FILE
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    @staticmethod
+    def _specs(lids, failed=()):
+        names = ["EURUSD", "XAUUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD"]
+        syms = []
+        for i, lid in enumerate(lids):
+            r = {"symbol": names[i], "symbolId": 100 + i, "minVolume": 100000}
+            if lid is not None:
+                r["leverageId"] = lid
+            if lid is not None and lid not in failed:
+                r.update(dynamicLeverageStatus="OK",
+                         dynamicLeverageTiersWire=[{"volumeWire": 1_000_000, "leverageWire": 3000}])
+            syms.append(r)
+        return {"account": {"depositAsset": "EUR"}, "termsStatus": "TERMS_CAPTURED",
+                "dynamicLeverageCaptureErrors": [{"leverageId": f, "code": "TIMEOUT"} for f in failed],
+                "symbols": syms}
+
+    @staticmethod
+    def _dump(doc):
+        return (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
+
+    def _collect(self, name, shift=0, base=7):
+        """Same code path as the D3b_public_contract_terms lane: collector main -> write_public_terms -> check-tree."""
+        from research.custody_new import emit_public
+        broker = type("B_" + name, (LevBrokerIds,), {"shift": shift, "base": base})
+        rec = self.tmp / ("rec-" + name)
+        emit_public(test_key(), rec, "987654321")
+        out = self.tmp / name
+        plan = {"mode": "public_contract_terms", "symbols": ["EURUSD", "XAUUSD"], "startMs": START,
+                "endMs": START + DAY, "readOnly": True}
+        env = {"MXM_WAVE2_PLAN": json.dumps(plan), "GITHUB_RUN_ID": "987654321", "GITHUB_ACTIONS": "true",
+               "RUNNER_TEMP": str(self.tmp)}
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, env), mock.patch.object(col, "ReadOnlyBroker", broker), redirect_stderr(err):
+            rc = col.main(["--recipient", str(rec), "--out", str(out)])
+        with redirect_stderr(io.StringIO()):
+            guard = pct.check_tree(out, "collection", self.fh)
+        return rc, out, err.getvalue(), guard
+
+    @staticmethod
+    def _unseal_specs(out):
+        from research.custody import unseal_new
+        return json.loads(unseal_new((out / "sealed" / "contract_specs.json.sealed").read_bytes(),
+                                     test_key(), "987654321"))
+
+    @staticmethod
+    def _clear_files(out):
+        res = {}
+        for p in sorted(out.rglob("*")):
+            if p.is_file() and not p.name.endswith(".sealed"):
+                b = p.read_bytes()
+                if p.name == "manifest.json":
+                    m = json.loads(b)
+                    for f in (m.get("files") or {}).values():
+                        if isinstance(f, dict):
+                            f.pop("sealedSha256", None)
+                            f.pop("plainSha256", None)
+                            f.pop("plainBytes", None)  # sealed plaintext size grows with the raw ID digits
+                    b = json.dumps(m, sort_keys=True).encode()
+                res[p.relative_to(out).as_posix()] = b
+        return res
+
+    def test_builder_maps_raw_to_ordinals_by_min_symbol_id(self):
+        # symbolIds 100..104; groups: 53592 -> min 100, 53589 -> min 101, 61000 -> min 104
+        d = pct.build_public_terms(self._specs([53592, 53589, None, 53592, 61000]))
+        self.assertEqual([r.get("leverageId") for r in d["symbols"]], [1, 2, None, 1, 3])
+        pct.validate_public_terms(d)
+        # order follows min symbolId, NOT ascending raw ID: 13 (sid 100) -> 1, 7 (sid 101) -> 2, 11 (sid 102) -> 3
+        self.assertEqual(pct.leverage_ordinal_map(self._specs([13, 7, 11])["symbols"]), {13: 1, 7: 2, 11: 3})
+
+    def test_ordinal_order_independent_of_raw_id_order_and_deterministic(self):
+        # same grouping and symbolIds, raw IDs reversed in magnitude -> identical ordinals per symbol
+        a = pct.build_public_terms(self._specs([900, 500, 100, 900, 500]))
+        b = pct.build_public_terms(self._specs([100, 500, 900, 100, 500]))
+        self.assertEqual([r.get("leverageId") for r in a["symbols"]], [1, 2, 3, 1, 2])
+        self.assertEqual([r.get("leverageId") for r in a["symbols"]], [r.get("leverageId") for r in b["symbols"]])
+        syms = self._specs([900, 500, 100, 900, 500])["symbols"]
+        self.assertEqual(pct.leverage_ordinal_map(syms), pct.leverage_ordinal_map(list(reversed(syms))))
+        # group whose minimum symbolId is smallest gets ordinal 1 even if its raw ID is the largest
+        c = pct.build_public_terms(self._specs([None, 5, 3, 5, 3]))
+        self.assertEqual([r.get("leverageId") for r in c["symbols"]], [None, 1, 2, 1, 2])
+
+    def test_large_raw_ids_absent_from_public(self):
+        raw = [1535891, 1535892, 1535893]
+        text = self._dump(pct.build_public_terms(self._specs(raw))).decode()
+        for v in raw:
+            self.assertNotIn(str(v), text)
+        self.assertNotRegex(text, r'"leverageId": ?[0-9]{4,}')
+
+    def test_differential_shift_public_byte_identical(self):
+        base = [53589, 53591, 53589, None, 51757]
+        a = pct.build_public_terms(self._specs(base, failed=(53591,)))
+        b = pct.build_public_terms(self._specs([x + 1_000_000 if x is not None else None for x in base],
+                                               failed=(53591 + 1_000_000,)))
+        c = pct.build_public_terms(self._specs([x * 7 + 3 if x is not None else None for x in base],
+                                               failed=(53591 * 7 + 3,)))
+        self.assertEqual(self._dump(a), self._dump(b))
+        self.assertEqual(self._dump(a), self._dump(c))
+        self.assertIs(a["dynamicLeverageComplete"], False)
+
+    def test_failed_lids_mapped_on_raw_ids(self):
+        legacy = {"dynamicLeverageCaptureErrors": [{"leverageId": 2, "code": "TIMEOUT"}],
+                  "symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 2},
+                              {"symbol": "XAUUSD", "symbolId": 2, "leverageId": 7},
+                              {"symbol": "GBPUSD", "symbolId": 3, "leverageId": 11}]}
+        d = pct.build_public_terms(legacy)
+        self.assertEqual(d["dynamicLeverageStatusCounts"], {"FAILED_UNKNOWN": 1, "NOT_REQUESTED": 2})
+        self.assertEqual([r["leverageId"] for r in d["symbols"]], [1, 2, 3])
+        pct.validate_public_terms(d)
+
+    def test_o2_small_noncontiguous_raw_ids(self):
+        d = pct.build_public_terms(self._specs([7, 11, 13, 7]))
+        self.assertEqual([r["leverageId"] for r in d["symbols"]], [1, 2, 3, 1])
+        pct.validate_public_terms(d)
+        for bad in ([7, 11, 13, 7], [1, 2, 4, 1], [0, 1, 2, 0], [2, 3, 4, 2]):
+            forged = json.loads(json.dumps(d))
+            for r, v in zip(forged["symbols"], bad):
+                r["leverageId"] = v
+            with self.assertRaises(pct.PublicTermsLeak) as cm:
+                pct.validate_public_terms(forged)
+            self.assertEqual(_code(cm), "LEVERAGE_ID_NOT_PER_RUN_ORDINAL", bad)
+
+    def test_check_tree_rejects_raw_leverage_id(self):
+        root = self.tmp / "tree"
+        (root / "public").mkdir(parents=True)
+        d = pct.build_public_terms(self._specs([53589, 53591]))
+        (root / pct.PUBLIC_TERMS_FILE).write_bytes(self._dump(d))
+        self.fh.write_text("")
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(pct.check_tree(root, "collection", self.fh), 0)
+        for r, v in zip(d["symbols"], (53589, 53591)):
+            r["leverageId"] = v
+        (root / "public").mkdir(parents=True, exist_ok=True)
+        (root / pct.PUBLIC_TERMS_FILE).write_bytes(self._dump(d))
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(pct.check_tree(root, "collection", self.fh), 1)
+        self.assertIn("LEVERAGE_ID_NOT_PER_RUN_ORDINAL", err.getvalue())
+        self.assertFalse((root / pct.PUBLIC_TERMS_FILE).exists())
+
+    def test_e2e_collector_public_manifest_logs_without_raw_ids(self):
+        results = {}
+        for name, shift, base in (("e2e-large", 0, 53589), ("e2e-small", 0, 7), ("e2e-shift", 1_000_000, 53589)):
+            rc, out, log, guard = self._collect(name, shift=shift, base=base)
+            self.assertEqual((rc, guard), (0, 0), name)
+            specs = self._unseal_specs(out)
+            raw = sorted({r["leverageId"] for r in specs["symbols"] if r.get("leverageId") is not None})
+            self.assertEqual(raw, [base + shift], name)  # raw ID kept in the sealed payload
+            doc = json.loads((out / pct.PUBLIC_TERMS_FILE).read_text())
+            self.assertEqual({r["leverageId"] for r in doc["symbols"]}, {1}, name)
+            clear = self._clear_files(out)
+            blob = b"\n".join(clear.values()).decode() + log
+            self.assertNotRegex(blob, r'"leverageId": ?[0-9]{4,}')
+            if base + shift != 1:
+                self.assertNotRegex(blob, r'"leverageId": ?%d\b' % (base + shift), name)
+                self.assertNotRegex(log, r"leverageId[^0-9]{0,4}%d\b" % (base + shift), name)
+            results[name] = (clear, log)
+        # observedAtMs/Utc are wall-clock capture times (differ between runs); everything else must be byte-identical
+        def norm(files):
+            out = {}
+            for k, b in files.items():
+                if k.endswith(".json"):
+                    d = json.loads(b)
+                    if isinstance(d, dict):
+                        for f in ("observedAtMs", "observedAtUtc"):
+                            d.pop(f, None)
+                        if k == "manifest.json" and isinstance(d.get("status"), dict):
+                            st = d["status"]
+                            st.pop("startedUtc", None)
+                            st.pop("finishedUtc", None)
+                            if isinstance(st.get("publicTerms"), dict):
+                                # digest of the public file, which embeds the wall-clock capture time
+                                st["publicTerms"].pop("sha256", None)
+                    b = json.dumps(d, sort_keys=True).encode()
+                elif k == "SHA256SUMS":
+                    continue  # digests of files that embed the capture time / sealed ciphertext
+                out[k] = b
+            return out
+        a, b = norm(results["e2e-large"][0]), norm(results["e2e-shift"][0])
+        da = json.loads(results["e2e-large"][0][pct.PUBLIC_TERMS_FILE])
+        db = json.loads(results["e2e-shift"][0][pct.PUBLIC_TERMS_FILE])
+        for f in ("observedAtMs", "observedAtUtc"):
+            da.pop(f, None)
+            db.pop(f, None)
+        self.assertEqual(da, db)
+        self.assertEqual(sorted(a), sorted(b))
+        for k in a:
+            self.assertEqual(a[k], b[k], k)
+        self.assertEqual(results["e2e-large"][1], results["e2e-shift"][1])

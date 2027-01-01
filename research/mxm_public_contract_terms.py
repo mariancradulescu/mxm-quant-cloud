@@ -250,7 +250,9 @@ def _check_decimal(v, key):
 
 
 # m-10 (DIRECTOR): commission (all), swap (all fields, incl. rollover commission), the per-symbol leverage profile
-# (dynamicLeverageStatus) and the dynamic leverage tiers are SEALED; leverageId stays public (opaque identifier).
+# (dynamicLeverageStatus) and the dynamic leverage tiers are SEALED; m-14: the raw leverageId is SEALED too,
+# the public leverageId is a per-run ordinal 1..k ordered by the minimum symbolId of each
+# leverage group (DIRECTOR decision MC-97), as in D3c.
 D3B_SEALED_TERMS_FIELDS = frozenset({
     "commission", "commissionType", "preciseTradingCommissionRate", "minCommission", "minCommissionType",
     "preciseMinCommission", "minCommissionAsset", "pnlConversionFeeRate",
@@ -318,7 +320,18 @@ def validate_public_terms(doc, forbidden_values=()) -> None:
         else:
             _check_scalar(TOP_FIELDS[k], v, k, forbidden_ints, forbidden_strs)
     require_unique_symbols(doc.get("symbols") or [])  # m-6 #1308
+    _check_leverage_ordinals(doc)  # m-14
     _check_dynamic_leverage_consistency(doc)
+
+
+def _check_leverage_ordinals(doc) -> None:
+    """m-14: public leverageId values must be per-run ordinals: distinct non-null values exactly {1..k}."""
+    vals = [row.get("leverageId") for row in (doc.get("symbols") or []) if isinstance(row, dict)]
+    if any(v is not None and type(v) is not int for v in vals):
+        _fail("TYPE:leverageId")
+    distinct = {v for v in vals if v is not None}
+    if distinct != set(range(1, len(distinct) + 1)):
+        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")
 
 
 def _check_dynamic_leverage_consistency(doc) -> None:
@@ -342,6 +355,24 @@ def _check_dynamic_leverage_consistency(doc) -> None:
     # every counted status OK => complete must be True
     if set(counts) == {DYN_LEV_OK} and doc.get("dynamicLeverageComplete") is not True:
         _fail("DYNAMIC_LEVERAGE_COMPLETE_FLAG_MISMATCH")
+
+
+def leverage_ordinal_map(symbols) -> dict:
+    """m-14 (AUDITOR #1317 delta, DIRECTOR decision m-12): the raw broker leverageId is an account-group fingerprint
+    (retail/pro profiles differ at Pepperstone EU) and must stay SEALED (contract_specs.json). Public D3b rows carry
+    a PER-RUN ordinal 1..k. DIRECTOR decision (MC-97): groups are ordered by the MINIMUM symbolId of each leverage
+    group, NOT by the raw leverageId, so the ordinal order cannot be mapped back to the raw-ID order. The raw ID
+    stays sealed. Deterministic for a given capture; not comparable across runs."""
+    mins = {}
+    for r in symbols:
+        if not (isinstance(r, dict) and type(r.get("leverageId")) is int):
+            continue
+        sid = r.get("symbolId")
+        key = sid if type(sid) is int else float("inf")
+        lid = r["leverageId"]
+        mins[lid] = min(mins.get(lid, key), key)
+    order = sorted(mins, key=lambda lid: mins[lid])
+    return {lid: i for i, lid in enumerate(order, 1)}
 
 
 def build_public_terms(specs: dict) -> dict:
@@ -399,6 +430,12 @@ def build_public_terms(specs: dict) -> dict:
         counts[st] = counts.get(st, 0) + 1
         if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
             complete = False
+    # m-14: status mapping above used the RAW leverageId (failed_lids); only now replace it by the per-run ordinal.
+    ordinals = leverage_ordinal_map(specs.get("symbols", []) if isinstance(specs.get("symbols", []), list) else [])
+    for row in rows:
+        lid = row.get("leverageId")
+        if type(lid) is int:
+            row["leverageId"] = ordinals[lid]
     doc = {"schema": PUBLIC_TERMS_SCHEMA, "observedAtUtc": specs.get("observedAtUtc"),
            "observedAtMs": specs.get("observedAtMs"), "termsStatus": specs.get("termsStatus"),
            "marginAsset": acct.get("depositAsset"), "volumeUnits": VOLUME_UNITS,
