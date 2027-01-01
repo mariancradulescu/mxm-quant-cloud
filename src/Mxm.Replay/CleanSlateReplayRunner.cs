@@ -419,6 +419,9 @@ public sealed class CleanSlateCoreSession
     private readonly List<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> _existingSymbolNotionalTrace = new();
     /// <summary>Wave 1A (E488): the existing same-symbol notional actually fed to the DynamicUniverse gate and to the post-sizing tiered margin (session-level evidence; never read back).</summary>
     public IReadOnlyList<(long TimestampUtcMs, string Symbol, string Phase, decimal NotionalEur)> ExistingSymbolNotionalTrace => _existingSymbolNotionalTrace;
+    // Free margin unică: every dynamic-universe gate evaluation (Core inputs + the pair the gate received), same record as the Cloud adapter.
+    private readonly List<CleanSlateGateAccountTrace> _gateAccountTrace = new();
+    public IReadOnlyList<CleanSlateGateAccountTrace> GateAccountTrace => _gateAccountTrace;
     public int ActiveManagementPendingRegistered => _activeManagementPendingRegistered;
     /// <summary>PendingClose orders cancelled because no executable bar opened within the Wave2Eval latency window, or no Open price.</summary>
     public int ActiveManagementUnexecuted => _activeManagementUnexecuted;
@@ -1552,26 +1555,32 @@ public sealed class CleanSlateCoreSession
     {
         var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
-        for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
+        // Free margin unică: the gate margins (open positions, then held / pending reservations) are summed by the ONE Core canonical sum.
+        var gateMargins = new List<decimal>(_openPositions.Count + _heldEntryFills.Count + 4);
+        for (var m = 0; m < _openPositions.Count; m++) { usedMargin += _openPositions[m].MarginEur; gateMargins.Add(_openPositions[m].MarginEur); }
+        // broker Account.Margin = margin of the OPEN positions only (held / pending entries are reservations beyond it, as the Cloud ledger
+        // reports them).
+        var brokerMarginForGate = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
         // IA-CP-m2: entries held on this same close lock margin exactly as if already open.
         foreach (var h in _heldEntryFills)
+        {
             usedMargin += h.MarginEur;
+            gateMargins.Add(h.MarginEur);
+        }
 
         // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
         // using real dynamic capital (currentEquity / EffectivePeak — ZERO hardcoded 300m).
         if (_config.EnforceDynamicUniverseGate)
         {
-            decimal pendingMarginForGate = 0m;
             if (pendingOrders is not null)
             {
                 for (var po = 0; po < pendingOrders.Count; po++)
-                    pendingMarginForGate += pendingOrders[po].MarginEur;
+                    gateMargins.Add(pendingOrders[po].MarginEur);
             }
+            var committedMarginForGate = CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins);
             // Wave 1A (E488): same-symbol notional on the SINGLE Core basis (same book, same function as the post-sizing check).
             var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
             _existingSymbolNotionalTrace.Add((timestampUtcMs, sym, ExistingNotionalPhaseGate, existingSymNotionalEur));
-            var committedMarginForGate = usedMargin + pendingMarginForGate;
-            var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);
             var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
             var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                 symbol: sym,
@@ -1610,13 +1619,17 @@ public sealed class CleanSlateCoreSession
             var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
                 currentEquityEur: currentEquity,
                 peakEquityEur: _peakEngine.EffectivePeakEquityEur,
-                usedMarginEur: committedMarginForGate,
-                freeMarginEur: freeMarginForGate,
+                // Free margin unică: broker-side inputs only (Margin = open positions; no broker FreeMargin in Replay -> Core derives
+                // E − Margin; committed = open + held + pending). Replay computes NO Free/Used pair (pinned by lint D1-GATE-MARGIN, F-14).
+                brokerMarginEur: brokerMarginForGate,
+                brokerFreeMarginEur: null,
+                committedMarginEur: committedMarginForGate,
                 asOfUtcMs: timestampUtcMs,
                 spec: uniSpec,
                 config: _dynamicUniverseConfig,
                 crossMarket: _crossMarket);
             _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+            _gateAccountTrace.Add(gateOutcome.GateAccount);
 
             if (!gateOutcome.Eligible)
             {

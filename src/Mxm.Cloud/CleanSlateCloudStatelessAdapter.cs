@@ -417,6 +417,9 @@ public sealed class CleanSlateCloudStatelessAdapter
     public string ExecutiveDecisionDigest => NativeExecutiveAuthority.ComputeDecisionDigest(_executiveDecisions);
     /// <summary>Executable candidates actually emitted into the allocator / advisory-intent pipeline (native mode).</summary>
     public IReadOnlyList<ExecutiveEmittedCandidate> ExecutiveEmittedCandidates => _executiveEmitted;
+    // Free margin unică: the gate evaluations of the LAST evaluated closed bar only (bounded, reset every bar: stateless, no growth).
+    private readonly List<CleanSlateGateAccountTrace> _lastBarGateAccountTrace = new();
+    public IReadOnlyList<CleanSlateGateAccountTrace> LastBarGateAccountTrace => _lastBarGateAccountTrace;
     /// <summary>Causal HOLD/REDUCE/CLOSE decisions produced by EvaluateClosedBarTimestamp, in evaluation order.</summary>
     public IReadOnlyList<(long TimestampUtcMs, CausalActiveManagementDecision Decision)> ActiveManagementDecisions => _activeManagementDecisions;
     private readonly List<(long TimestampUtcMs, ActiveManagementBudget Budget)> _activeManagementBudgets = new();
@@ -438,6 +441,13 @@ public sealed class CleanSlateCloudStatelessAdapter
     // AdvisoryOrderIntents (the cBot submits advisory intents immediately to the dry-run gateway) until the CLOSE outcome
     // at the next open is known. Released intents are emitted then; aborted intents are never emitted.
     private readonly List<(long DecisionOpenMs, CloudAdvisoryOrderIntent Intent)> _cloudHeldEntryIntents = new();
+
+    private bool HasHeldEntryIntentForSymbol(string sym)
+    {
+        foreach (var (_, held) in _cloudHeldEntryIntents)
+            if (string.Equals(held.Symbol, sym, StringComparison.Ordinal)) return true;
+        return false;
+    }
     private readonly List<CloudAdvisoryOrderIntent> _cloudAbortedEntryIntents = new();
     private readonly List<CloudAdvisoryOrderIntent> _cloudReleasedEntryIntents = new();
     private readonly List<CloudAdvisoryOrderIntent> _cloudReleaseThisBar = new();
@@ -1894,10 +1904,14 @@ public sealed class CleanSlateCloudStatelessAdapter
         var openSymbols = new HashSet<string>(StringComparer.Ordinal);
         decimal usedMargin = 0m;
         decimal pendingMargin = 0m;
+        _lastBarGateAccountTrace.Clear();
+        // Free margin unică: every committed margin (open, pending, admitted on this close) also goes to the ONE Core canonical sum.
+        var gateMargins = new List<decimal>();
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
         {
             openSymbols.Add(currentLedger.OpenPositions[i].Symbol);
             usedMargin += currentLedger.OpenPositions[i].MarginEur;
+            gateMargins.Add(currentLedger.OpenPositions[i].MarginEur);
         }
         if (currentLedger.PendingOrders is not null)
         {
@@ -1905,6 +1919,7 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 openSymbols.Add(currentLedger.PendingOrders[i].Symbol);
                 pendingMargin += currentLedger.PendingOrders[i].MarginEur;
+                gateMargins.Add(currentLedger.PendingOrders[i].MarginEur);
             }
         }
 
@@ -1945,7 +1960,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 var ecand = CleanSlateBrokerLedgerBridge.BuildCandidateFromExecutive(ebar, es);
                 if (ecand is null)
                     continue;
-                _executiveEmitted.Add(new ExecutiveEmittedCandidate(timestampUtcMs, es.HorizonHours, ecand));
+                // Emitted in the evaluation loop below, after the held-entry symbol skip (exact Replay order: skip, emit, evaluate).
                 work.Add((es.Symbol, ebar, null, ecand, es.HorizonHours));
             }
         }
@@ -1981,8 +1996,18 @@ public sealed class CleanSlateCloudStatelessAdapter
             }
         }
 
+        var nativeWork = candidateOverride is null && _config.SignalMode == ExecutiveSignalMode.NativeExecutiveAuthority;
         foreach (var (sym, bar, sig, candidate, horizonBars) in work)
         {
+            if (nativeWork)
+            {
+                // #501 root-cause (parity with Replay CleanSlateReplayRunner.cs HasHeldEntryForSymbol): an entry withheld on this close
+                // because a planned active CLOSE is pending (IA-CP-m2) is a pending entry of its symbol; like a broker pending order it
+                // blocks any further candidate of that symbol on this close (no decision, no emitted candidate), exactly as Replay.
+                if (HasHeldEntryIntentForSymbol(sym))
+                    continue;
+                _executiveEmitted.Add(new ExecutiveEmittedCandidate(timestampUtcMs, horizonBars, candidate));
+            }
 
             // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
             // using real dynamic capital (Account.Equity / EffectivePeak / FreeMargin — ZERO hardcoded 300m).
@@ -1990,8 +2015,6 @@ public sealed class CleanSlateCloudStatelessAdapter
             {
                 // Wave 1A (E488): single Core basis of the existing same-symbol notional (identical function in Replay).
                 var existingSymNotionalEur = CleanSlateSignalCandidateBuilder.ExistingSymbolNotionalEur(openExposures, sym);
-                var totalCommittedMarginForGate = usedMargin + pendingMargin;
-                var availFreeMarginForGate = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMarginForGate - currentLedger.MarginEur));
                 var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
                 var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
                     symbol: sym,
@@ -2031,13 +2054,17 @@ public sealed class CleanSlateCloudStatelessAdapter
                 var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
                     currentEquityEur: currentLedger.EquityEur,
                     peakEquityEur: peakSnapForGate.EffectivePeakEquityEur,
-                    usedMarginEur: totalCommittedMarginForGate,
-                    freeMarginEur: availFreeMarginForGate,
+                    // Free margin unică: broker Account.Margin / Account.FreeMargin from the ledger + committed (open + pending); the
+                    // (Used, Free) pair is computed only inside the Core gate (pinned by lint D1-GATE-MARGIN, F-14).
+                    brokerMarginEur: currentLedger.MarginEur,
+                    brokerFreeMarginEur: currentLedger.FreeMarginEur,
+                    committedMarginEur: CleanSlateGateAccountMargin.CanonicalMarginSumEur(gateMargins),
                     asOfUtcMs: timestampUtcMs,
                     spec: uniSpec,
                     config: _dynamicUniverseConfig,
                     crossMarket: _crossMarket);
                 _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+                _lastBarGateAccountTrace.Add(gateOutcome.GateAccount);
 
                 if (!gateOutcome.Eligible)
                 {
@@ -2277,6 +2304,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 // and margin immediately using R1-M4 updated effectiveBar (fillQuote when revalidated).
                 var addedMargin = reservedMarginEur ?? 0m; // admitted here, so never null (single consumed value)
                 usedMargin += addedMargin;
+                gateMargins.Add(addedMargin);
                 openSymbols.Add(sym);
                 openExposures.Add(new CleanSlateExposure(
                     Id: $"CS-INTENT-{intents.Count}",
