@@ -5,9 +5,12 @@ A4 section 4 / SCHEMA.md section 8, all at q = 0.10:
            family. Window: DISJ [2024-10-01, 2025-02-01) for contaminated families, DISC [2024-10-01, 2025-04-01) otherwise.
   stage 2  only survivors of UNcontaminated families, on CONF [2025-04-01, 2025-10-01): BH over the m_c survivors, plus
            same sign as in DISC, LB95 > 0 and LB95 of monetizable NET > 0.
-  H17 is descriptive on every window: it never receives a stage outcome. Nothing >= 2025-10-01 is ever used.
+  H17 is descriptive on every window: it never receives a stage outcome and its family enters the family gate with
+  p_F = 1 (a descriptive-only family never influences the admission of another family). Nothing >= 2025-10-01 is used.
 The job publishes stage outcomes only; CONFIRMED / UNCONFIRMED / INCONCLUSIVE verdicts (power rule) stay with QUANT, and no
-outcome is ever published by an INTERIM run (catalog waves A4-1..A4-4 all present is required)."""
+outcome is ever published by an INTERIM run (catalog waves A4-1..A4-4 all present is required). Interim q (A3 line 22,
+AUDITOR m-6): no interim q-value is published at all, which is stricter than 'q with p = 1 for the ids not evaluated' and
+favours no hypothesis."""
 from __future__ import annotations
 
 from research.r1_signal import constants as K
@@ -48,8 +51,7 @@ def in_window(t_entry: int, t_exit: int, win: tuple, embargo_h: int = K.CATALOG_
 
 
 def is_final(waves_present) -> bool:
-    """QUANT decision: the catalog final is computed on the implemented families (A4-1 + A4-4 present); H17 / H22 enter as
-    NOT_IMPLEMENTED with p = 1 (A4-2 / A4-3 are never required)."""
+    """The catalog final needs every implemented catalog wave (A4-1..A4-4 since M-1, i.e. the FINAL run)."""
     return set(K.CATALOG_IMPLEMENTED_WAVES) <= set(waves_present)
 
 
@@ -61,7 +63,8 @@ def catalog_block(stage1: dict, stage2: dict, waves_present, q: float = K.CATALO
         return {"final": False, "q": q, "familyP": {}, "familyQ": {}, "admitted": [], "outcome": {}, "conf": [],
                 "stage2": {}}
     fams = [(h, ids) for h, _, ids in K.CATALOG]
-    fam_p = {h: simes([stage1.get(c, 1.0) for c in ids]) for h, ids in fams}          # step 1: Simes per family
+    fam_p = {h: (1.0 if h in K.CATALOG_DESCRIPTIVE_ONLY else simes([stage1.get(c, 1.0) for c in ids]))
+             for h, ids in fams}                                                        # step 1: Simes per family
     fq = dict(zip([h for h, _ in fams], ST.bh_qvalues([fam_p[h] for h, _ in fams])))  # step 2: BH between the 10
     admitted = [h for h, _ in fams if fq[h] <= q and h not in K.CATALOG_DESCRIPTIVE_ONLY]
     outcome, survivors = {}, []

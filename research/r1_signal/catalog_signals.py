@@ -8,8 +8,8 @@ Stage-1 window: DISJ [2024-10-01, 2025-02-01) for contaminated families (H18, H1
 CONF [2025-04-01, 2025-10-01) is computed ONLY for survivors of uncontaminated families, i.e. only by the catalog-final
 step (stage2_for_survivors); a per-wave INTERIM run never publishes a CONF number. Nothing >= 2025-10-01 is read.
 Metrics: cross-sectional Spearman IC as the base (H18, H19, H21, H23..H26); pooled IC with 5-day block bootstrap for the
-rare-event patterns of H20 (A4 section 3.4). A4-2 (H17: Core asymmetric exit policy, MFE/MAE, NET) and A4-3 (H22: nested
-ridge on 18 Core factors) are NOT implemented here: those waves exit 20 (job capability, never a data statement)."""
+rare-event patterns of H20 (A4 section 3.4). A4-2 (H17: Core asymmetric exit policy, MFE/MAE, NET, descriptive only) is in
+h17.py and A4-3 (H22: nested ridge on the 18 Core factors) in h22.py (M-1, DIRECTOR 2027-01-01)."""
 from __future__ import annotations
 
 import math
@@ -462,7 +462,7 @@ STREAM_OFFSET = 10_000                               # catalog generator streams
 
 
 def not_implemented(cid):
-    """QUANT decision: H17 / H22 are NOT_IMPLEMENTED with an explicit stage-1 p = 1 (declared; never stops the job)."""
+    """A family declared NOT_IMPLEMENTED gets an explicit stage-1 p = 1 (declared deviation; never stops the job)."""
     label = stage1_label(cid)
     blk = _null_block(label)
     blk["status"], blk["pOneSided"] = K.NOT_IMPLEMENTED, 1.0
@@ -492,20 +492,29 @@ def stage2_record(s2, detail):
 
 
 def run_catalog(ctx, ids, final_allowed=True):
-    """Catalog records (all 25: evaluated / NOT_IMPLEMENTED (H17, H22) / placeholders) + the INTERIM/FINAL layer block.
-    Final (A4-1 + A4-4 in one run, i.e. the FINAL run): Simes/BH on the PUBLISHED stage-1 p-values, then stage 2 on CONF
+    """Catalog records (all 25: evaluated / placeholders; NOT_IMPLEMENTED only for a family declared in
+    K.CATALOG_NOT_IMPLEMENTED) + the INTERIM/FINAL layer block. Final (A4-1..A4-4 in one run, i.e. the FINAL run): Simes/BH on the PUBLISHED stage-1 p-values, then stage 2 on CONF
     for the uncontaminated survivors. final_allowed=False for the determinism rerun of a subset."""
-    recs = []
-    for j, cid in enumerate(K.CATALOG_IDS):
-        if K.CATALOG_FAMILY_OF[cid] in K.CATALOG_NOT_IMPLEMENTED:
-            recs.append(not_implemented(cid))
-        else:
-            recs.append(evaluate(ctx, cid, STREAM_OFFSET + j) if cid in ids else placeholder(cid))
+    from research.r1_signal import h17 as H17, h22 as H22
     waves = sorted({K.CATALOG_WAVE_OF[c] for c in ids if K.CATALOG_WAVE_OF.get(c) in K.CATALOG_IMPLEMENTED_WAVES},
                    key=K.CATALOG_WAVES.index)
+    final_run = bool(final_allowed and CAT.is_final(waves))
+    recs = []
+    for j, cid in enumerate(K.CATALOG_IDS):
+        fam = K.CATALOG_FAMILY_OF[cid]
+        if fam in K.CATALOG_NOT_IMPLEMENTED:
+            recs.append(not_implemented(cid))
+        elif cid not in ids:
+            recs.append(placeholder(cid))
+        elif fam == "H17":
+            recs.append(H17.evaluate(ctx, cid, STREAM_OFFSET + j, final_run))
+        elif fam == "H22":
+            recs.append(H22.evaluate(ctx, cid, STREAM_OFFSET + j))
+        else:
+            recs.append(evaluate(ctx, cid, STREAM_OFFSET + j))
     out = {"layer": "A4_CATALOG_SEPARATE", "n": K.CATALOG_N, "q": K.CATALOG_Q, "wavesEvaluated": waves, "final": False,
            "familyP": {}, "familyQ": {}, "admitted": [], "records": recs}
-    if not (final_allowed and CAT.is_final(waves)):
+    if not final_run:
         return out
     p1 = stage1_pvalues(recs)
     lay1 = CAT.catalog_block(p1, {}, waves, K.CATALOG_Q)

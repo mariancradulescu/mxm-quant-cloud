@@ -708,8 +708,16 @@ class FullPipelineTests(unittest.TestCase):
             self.assertFalse(bad_doc["acceptance"]["pass"])
             bad = tmp / "bad"
             self._write_tree(bad_doc, bad)
-            self.assertEqual(code_of(lambda: CLI.check_tree(bad, SYN_PREREG_SHA, SYN_CONFIG_SHA)), ("MXM_R1_ACCEPTANCE_FAILED", 5))
+            # AUDITOR m-7: the empty provenance commit no longer matches revision.txt -> caught first (exit 15)
+            self.assertEqual(code_of(lambda: CLI.check_tree(bad, SYN_PREREG_SHA, SYN_CONFIG_SHA)), ("MXM_R1_VALIDATION_REVISION", 15))
             self.assertFalse(bad.exists())                  # tree deleted
+            bad2_doc = copy.deepcopy(doc)                   # acceptance false with an intact revision binding -> exit 5
+            bad2_doc["acceptance"] = dict(doc["acceptance"], **{"pass": False})
+            bad2 = tmp / "bad2"
+            self._write_tree(bad2_doc, bad2)
+            with mock.patch.object(AC, "compute", lambda *a, **k: bad2_doc["acceptance"]):
+                self.assertEqual(code_of(lambda: CLI.check_tree(bad2, SYN_PREREG_SHA, SYN_CONFIG_SHA)), ("MXM_R1_ACCEPTANCE_FAILED", 5))
+            self.assertFalse(bad2.exists())
             extra = tmp / "extra"
             self._write_tree(doc, extra)
             (extra / "public" / "bars.csv").write_text("x")
@@ -771,7 +779,7 @@ class A1Tests(unittest.TestCase):
         r["pOneSided"] = 0.01
         self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["configsAll"])
         self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_PLACEHOLDER", 15))
-        for w in ("A4-2", "A4-3"):                                   # not implemented: internal status, never a data claim
+        for w in ("A4-9",):                                          # unknown wave: internal status, never a data claim
             self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
 
     def test_final_bh_requires_all_waves(self):
@@ -1098,7 +1106,7 @@ class CatalogTests(unittest.TestCase):
         s = {c: 0.9 for c in K.CATALOG_IDS}
         s.update({"H18.VCB.H4": 0.001, "H18.VCB.H8": 0.002,                       # Simes 0.002 -> between q 0.02
                   "H20.INSIDE.H4": 0.004,                                          # Simes 0.012 -> between q 0.06
-                  "H21.SPR.H4": 0.05, "H21.SPR.H8": 0.05,                          # Simes 0.05 -> between q 0.125: NOT admitted
+                  "H21.SPR.H4": 0.05, "H21.SPR.H8": 0.05,                          # Simes 0.05 -> between q 0.1667: NOT admitted
                   "H17.VCOMP.DX": 1e-9, "H17.VEXP.DX": 1e-9})                      # H17: tiny p, still descriptive only
         return s
 
@@ -1111,7 +1119,8 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(out["familyP"]["H18"], 0.002)
         self.assertEqual(out["familyP"]["H20"], 0.012)
         self.assertEqual(out["familyP"]["H21"], 0.05)
-        self.assertEqual(out["familyQ"]["H21"], 0.125)
+        self.assertEqual(out["familyP"]["H17"], 1.0)                 # descriptive-only family: p_F = 1 in the gate
+        self.assertEqual(out["familyQ"]["H21"], 0.166667)            # rank 3 of 10 (H17's tiny p no longer ranks first)
         self.assertEqual(out["admitted"], ["H18", "H20"])
         o = out["outcome"]
         self.assertEqual(set(o), set(K.CATALOG_IDS))
@@ -1127,7 +1136,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(CAT.simes([0.01, 0.04, 0.5]), 0.03)
         interim = CAT.catalog_block(self.stage1(), s2, {"A4-1", "A4-2", "A4-3"})
         self.assertEqual((interim["final"], interim["outcome"], interim["admitted"]), (False, {}, []))
-        self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave="A4-3")), ("MXM_R1_INTERNAL_ERROR", 20))
+        self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave="A4-9")), ("MXM_R1_INTERNAL_ERROR", 20))
 
     def test_catalog_windows(self):
         self.assertEqual(K.WIN_DISC, (_ms("2024-10-01"), _ms("2025-04-01")))
@@ -1433,9 +1442,34 @@ class CatalogWaveTests(unittest.TestCase):
         doc, cat = self.check_wave("A4-4")
         self.assertEqual(sum(r["status"] == K.OK for r in cat.values()), 10)
 
-    def test_a4_2_a4_3_not_implemented_internal(self):
-        for w in ("A4-2", "A4-3"):
-            self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
+    def test_a4_2_pipeline(self):
+        """M-1: H17 implemented, descriptive only (no placebo claim, no stage 2, no DISC / CONF block in an interim run)."""
+        doc, cat = self.check_wave("A4-2")
+        self.assertEqual(sorted(cat), sorted(K.wave_ids("A4-2")))
+        for c, r in cat.items():
+            self.assertIn(r["status"], (K.OK, K.SUPPRESSED), c)
+            self.assertIsNone(r["descriptive"], c)
+            self.assertEqual((r["controls"]["c1Pass"], r["controls"]["c1PlaceboMean"]), (None, None), c)
+            self.assertEqual((r["stage1"]["commissionStatus"], r["stage1"]["swapStatus"], r["stage1"]["netScope"]),
+                             (K.PENDING, K.PENDING, K.NET_SCOPE), c)
+        self.assertGreaterEqual(sum(r["status"] == K.OK for r in cat.values()), 2)
+        self.assertTrue(all(r["controls"]["c2LookaheadPass"] is True for r in cat.values() if r["status"] == K.OK))
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in d1["catalog"]["records"] if x["configId"] in cat and x["status"] == K.OK)
+        r["controls"]["c1Pass"] = True                                    # a placebo claim on theta is not allowed
+        self.assertFalse(AC.catalog_separate(d1))
+
+    def test_a4_3_pipeline(self):
+        """M-1: H22 implemented (nested walk-forward on DISJ), IC stage-1 block + nested report."""
+        doc, cat = self.check_wave("A4-3")
+        self.assertEqual(sorted(cat), ["H22.RIDGE.H4", "H22.RIDGE.H8"])
+        for c, r in cat.items():
+            self.assertEqual((r["status"], r["stage1Window"]), (K.OK, "DISJ"), c)
+            self.assertEqual(len(r["nested"]["lambdaMultByFold"]), 3, c)
+            self.assertTrue(set(r["nested"]["lambdaMultByFold"]) <= {0.01, 0.1, 1.0, 10.0}, c)
+        d1 = copy.deepcopy(doc)
+        next(x for x in d1["catalog"]["records"] if x["configId"] == "H22.RIDGE.H4").pop("nested")
+        self.assertFalse(AC.catalog_separate(d1))
 
     def test_catalog_signal_definitions(self):
         p = shared_panel()
@@ -1482,7 +1516,7 @@ class CatalogWaveTests(unittest.TestCase):
         t = next(t for t in E.grid_times(4) if t >= K.WIN_DISJ[0] + 30 * K.DAY_MS)
         q = p.perturbed_after(t)
         for cid in K.CATALOG_IDS:
-            if K.CATALOG_WAVE_OF[cid] in CS.CAT_IMPLEMENTED_WAVES:
+            if K.CATALOG_WAVE_OF[cid] in CS.CAT_IMPLEMENTED_WAVES and K.CATALOG_FAMILY_OF[cid] not in ("H17", "H22"):
                 H = CS.h_of(cid)
                 tt = next(x for x in E.grid_times(H) if x >= t)
                 self.assertEqual(CS.signals(p, cid, tt), CS.signals(p.perturbed_after(tt), cid, tt), cid)
