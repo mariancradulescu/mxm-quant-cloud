@@ -28,8 +28,12 @@
   },
   "headSources": {
     "research/wave2eval/Program.cs": {
-      "sha256": "5e8e67dc5a8f25c23cb5fd632fb35ca8834c381d15875b728d8e886cf2bceb65",
-      "reason": "PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb); audit: team/internal-audit-pr1299-8545e29a-binding.md sha256:666912699793d0622bd68d1ea5389f0bcea9ee2bc40aa5366db35434969855bd"
+      "sha256": "bbe0e48294d08477714af5f86d1f8ba832404107593d7980fee2e73e041d8090",
+      "reason": "PR #1301 Val 2A passive observer in Program.cs; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    "research/mxm_wave2_custody_eval.py": {
+      "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",
+      "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
     },
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
       "sha256": "bad99455536c140020a5cbf56d2218be17021484026d271e9195def83a6eef59",
