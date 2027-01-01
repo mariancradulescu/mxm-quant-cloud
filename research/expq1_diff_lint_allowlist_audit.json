@@ -187,6 +187,16 @@
       "kind": "EXACT_ADDED",
       "line": "if (w2aObs.Enabled) summary[\"expWave2aPassiveObserver\"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end",
       "citation": "audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    {
+      "kind": "EXACT_ADDED",
+      "line": "Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx, p.StopDistance > 0m ? p.StopDistance : null); // FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop",
+      "citation": "audit: team/internal-audit-pr1323-a718b859-binding.md sha256:c3df66c71de2c530a7b9c7a00d571e25fffb2693920935f963d628fc00aa204a"
+    },
+    {
+      "kind": "EXACT_REMOVED",
+      "line": "Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx);",
+      "citation": "audit: team/internal-audit-pr1323-a718b859-binding.md sha256:c3df66c71de2c530a7b9c7a00d571e25fffb2693920935f963d628fc00aa204a"
     }
   ]
 }
