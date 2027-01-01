@@ -546,7 +546,8 @@
         "research.test_reusable_valuation_evidence",
         "research.test_ridge_resume_provenance",
         "research.test_standalone_estate_controls",
-        "research.test_witnessed_risk_geometry"
+        "research.test_witnessed_risk_geometry",
+        "research.test_owner_primary_token_refresh"
       ]
     ]
   },
