@@ -1,0 +1,119 @@
+{"id": "G01", "mutant": "guard: exact class identity check dropped", "result": "KILLED"}
+{"id": "G02", "mutant": "guard: payloadType check dropped", "result": "KILLED"}
+{"id": "G03", "mutant": "guard: a trading request added to the extra allowlist", "result": "KILLED"}
+{"id": "G04", "mutant": "guard: extra-request field-shape check dropped", "result": "KILLED"}
+{"id": "G05", "mutant": "guard: IsInitialized check dropped", "result": "KILLED"}
+{"id": "G06", "mutant": "guard: close-position request added to the union", "result": "KILLED"}
+{"id": "C01", "mutant": "batch cap 50 -> 51", "result": "KILLED"}
+{"id": "C02", "mutant": "batch slicing drops one id per batch", "result": "KILLED"}
+{"id": "C03", "mutant": "broker error no longer bisects", "result": "KILLED"}
+{"id": "C04", "mutant": "missing ids not re-asked singly", "result": "KILLED"}
+{"id": "C05", "mutant": "single-id empty answer counted as captured", "result": "KILLED"}
+{"id": "C06", "mutant": "transient error does not resume the failed batch", "result": "KILLED"}
+{"id": "C07", "mutant": "reconnect budget unbounded", "result": "KILLED"}
+{"id": "C08", "mutant": "guard violation downgraded to partial result", "result": "KILLED"}
+{"id": "C09", "mutant": "leverage tiers ignored for completeness", "result": "KILLED"}
+{"id": "C10", "mutant": "account failure ignored for completeness", "result": "KILLED"}
+{"id": "C11", "mutant": "a FAILED status accepted as complete", "result": "KILLED"}
+{"id": "C12", "mutant": "terms_failed echoes raw code", "result": "KILLED"}
+{"id": "C13", "mutant": "OOS dating boundary >= -> >", "result": "KILLED"}
+{"id": "C14", "mutant": "Dev window end moved to 2026-01-01", "result": "KILLED"}
+{"id": "C15", "mutant": "public row loses termsDating", "result": "KILLED"}
+{"id": "C16", "mutant": "expected margin ON by default", "result": "KILLED"}
+{"id": "C17", "mutant": "margin witness leaks into public row", "result": "KILLED"}
+{"id": "C18", "mutant": "price-like key check disabled", "result": "KILLED"}
+{"id": "C19", "mutant": "structural key check allows extra keys", "result": "KILLED"}
+{"id": "C20", "mutant": "closed enum check disabled", "result": "KILLED"}
+{"id": "C21", "mutant": "forbidden identity int check disabled", "result": "KILLED"}
+{"id": "C22", "mutant": "token/error words allowed in names", "result": "KILLED"}
+{"id": "C23", "mutant": "failed symbol published as complete", "result": "KILLED"}
+{"id": "C24", "mutant": "status counts not reconciled", "result": "KILLED"}
+{"id": "C25", "mutant": "leverage completeness not enforced in public doc", "result": "KILLED"}
+{"id": "C26", "mutant": "check-tree accepts stray files", "result": "KILLED"}
+{"id": "C27", "mutant": "check-tree accepts missing forbidden hashes", "result": "KILLED"}
+{"id": "C28", "mutant": "check-tree skips identity hash scan on public files", "result": "KILLED"}
+{"id": "C29", "mutant": "check-tree sealed check non-strict", "result": "KILLED"}
+{"id": "C30", "mutant": "check-tree skips manifest schema", "result": "KILLED"}
+{"id": "C31", "mutant": "incomplete run tries to publish full terms", "result": "KILLED"}
+{"id": "C32", "mutant": "incomplete run exits 0", "result": "KILLED"}
+{"id": "C33", "mutant": "fatal path keeps clear public files", "result": "KILLED"}
+{"id": "C34", "mutant": "leverage requested per symbol, not per distinct id", "result": "KILLED"}
+{"id": "C35", "mutant": "account leverage published (sealed-only field leaks into the public builder)", "result": "KILLED"}
+{"id": "C36", "mutant": "ESMA retail cap off by one", "result": "KILLED"}
+{"id": "C37", "mutant": "micro-contract rule <= -> <", "result": "KILLED"}
+{"id": "C38", "mutant": "unclassified symbols dropped from discovery counts", "result": "KILLED"}
+{"id": "C39", "mutant": "deadline-hit symbols counted as captured", "result": "KILLED"}
+{"id": "C40", "mutant": "leverage tiers labelled Dev regardless of date", "result": "KILLED"}
+{"id": "C41", "mutant": "CI no longer refuses --capture-expected-margin", "result": "KILLED"}
+{"id": "C42", "mutant": "non-empty --out accepted", "result": "KILLED"}
+{"id": "C43", "mutant": "unified plan orderExecutionAllowed not checked", "result": "KILLED"}
+{"id": "N01", "mutant": "M-1 empty roster not flagged", "result": "KILLED"}
+{"id": "N02", "mutant": "M-1 captured == 0 not flagged", "result": "KILLED"}
+{"id": "N03", "mutant": "M-1 0.99 tolerance reintroduced", "result": "KILLED"}
+{"id": "N04", "mutant": "M-1 exclusions counted as captured", "result": "KILLED"}
+{"id": "N05", "mutant": "M-1 no referenced leverageId not flagged", "result": "KILLED"}
+{"id": "N06", "mutant": "M-1 D3c roster drift ignored", "result": "KILLED"}
+{"id": "N07", "mutant": "M-1 D0 roster drift ignored", "result": "KILLED"}
+{"id": "N08", "mutant": "M-1 any roster count accepted as the inventory", "result": "KILLED"}
+{"id": "N09", "mutant": "M-1 D0 empty roster not flagged", "result": "KILLED"}
+{"id": "V02", "mutant": "validator: captured > 0 not required", "result": "KILLED"}
+{"id": "V03", "mutant": "validator: tiers not required for every referenced leverageId", "result": "KILLED"}
+{"id": "V04", "mutant": "validator: no referenced leverageId accepted", "result": "KILLED"}
+{"id": "V05", "mutant": "validator: exclusions not enumerated by id+code", "result": "KILLED"}
+{"id": "V06", "mutant": "validator: UNEXPLAINED roster basis accepted", "result": "KILLED"}
+{"id": "V07", "mutant": "validator: inventory arithmetic not checked", "result": "KILLED"}
+{"id": "V08", "mutant": "validator: removed id may still be in the roster", "result": "KILLED"}
+{"id": "V09", "mutant": "public surface: account keys not refused", "result": "KILLED"}
+{"id": "V10", "mutant": "public surface: isLive re-published by the builder", "result": "KILLED"}
+{"id": "X04", "mutant": "m-6 roster duplicate check removed", "result": "KILLED"}
+{"id": "V12", "mutant": "m-6 roster duplicate NAME not checked", "result": "KILLED"}
+{"id": "V13", "mutant": "m-6 duplicate public terms row accepted", "result": "KILLED"}
+{"id": "T01", "mutant": "m-7 invalid manifest/receipt not deleted", "result": "KILLED"}
+{"id": "T02", "mutant": "m-7 manifest/public mismatch accepted", "result": "KILLED"}
+{"id": "T03", "mutant": "m-7 no/both terminal records accepted", "result": "KILLED"}
+{"id": "T04", "mutant": "m-7 failure receipt with clear public file accepted", "result": "KILLED"}
+{"id": "T05", "mutant": "incomplete document without reason accepted", "result": "KILLED"}
+{"id": "T06", "mutant": "D0 incomplete published under the VALID name", "result": "KILLED"}
+{"id": "W05", "mutant": "m-7 VALID upload made always()", "result": "KILLED"}
+{"id": "W06", "mutant": "m-7 failure upload without accepted leak guard", "result": "KILLED"}
+{"id": "W07", "mutant": "m-7 legacy always() upload also covers universe lanes", "result": "KILLED"}
+{"id": "W01", "mutant": "workflow passes --capture-expected-margin", "result": "KILLED"}
+{"id": "W02", "mutant": "workflow plan accepts resume for universe lanes", "result": "KILLED"}
+{"id": "W03", "mutant": "universe leak guard no longer always()", "result": "KILLED"}
+{"id": "W04", "mutant": "workflow universe step keeps both tokens in env", "result": "KILLED"}
+{"id": "F01", "mutant": "M-2 exclusion bound removed (collector + validator)", "result": "KILLED"}
+{"id": "F02", "mutant": "M-2 off-by-one: absolute bound 53 -> 54", "result": "KILLED"}
+{"id": "F03", "mutant": "M-2 ratio check removed", "result": "KILLED"}
+{"id": "F04", "mutant": "M-2 captured >= roster - 53 removed", "result": "KILLED"}
+{"id": "F05", "mutant": "M-2 validator bound removed", "result": "KILLED"}
+{"id": "F06", "mutant": "M-2 collector bound removed", "result": "KILLED"}
+{"id": "F07", "mutant": "m-9 roster delta cap removed", "result": "KILLED"}
+{"id": "F08", "mutant": "m-9 off-by-one: delta bound 53 -> 54", "result": "KILLED"}
+{"id": "F09", "mutant": "m-9 validator delta cap removed", "result": "KILLED"}
+{"id": "X04b", "mutant": "m-11 roster duplicate ID check removed (name check kept)", "result": "KILLED"}
+{"id": "F10", "mutant": "m-10 sealed tier-presence check on sealed payload removed", "result": "KILLED"}
+{"id": "F11", "mutant": "m-10 sealed tier check ignores missing tier list", "result": "KILLED"}
+{"id": "F12", "mutant": "m-10 public leverageTiersOkCount not checked", "result": "KILLED"}
+{"id": "L01", "mutant": "m-10 sealed field commissionType leaked into the public row", "result": "KILLED"}
+{"id": "L02", "mutant": "m-10 sealed field preciseTradingCommissionRate leaked into the public row", "result": "KILLED"}
+{"id": "L03", "mutant": "m-10 sealed field preciseMinCommission leaked into the public row", "result": "KILLED"}
+{"id": "L04", "mutant": "m-10 sealed field minCommissionType leaked into the public row", "result": "KILLED"}
+{"id": "L05", "mutant": "m-10 sealed field pnlConversionFeeRate leaked into the public row", "result": "KILLED"}
+{"id": "L06", "mutant": "m-10 sealed field minCommissionAsset leaked into the public row", "result": "KILLED"}
+{"id": "L07", "mutant": "m-10 sealed field swapLong leaked into the public row", "result": "KILLED"}
+{"id": "L08", "mutant": "m-10 sealed field swapShort leaked into the public row", "result": "KILLED"}
+{"id": "L09", "mutant": "m-10 sealed field swapCalculationType leaked into the public row", "result": "KILLED"}
+{"id": "L10", "mutant": "m-10 sealed field swapRollover3Days leaked into the public row", "result": "KILLED"}
+{"id": "L11", "mutant": "m-10 sealed field swapPeriod leaked into the public row", "result": "KILLED"}
+{"id": "L12", "mutant": "m-10 sealed field swapTime leaked into the public row", "result": "KILLED"}
+{"id": "L13", "mutant": "m-10 sealed field skipSWAPPeriods leaked into the public row", "result": "KILLED"}
+{"id": "L14", "mutant": "m-10 sealed field chargeSwapAtWeekends leaked into the public row", "result": "KILLED"}
+{"id": "L15", "mutant": "m-10 sealed field dynamicLeverageStatus leaked into the public row", "result": "KILLED"}
+{"id": "L16", "mutant": "m-10 sealed field tierCount leaked into the public row", "result": "KILLED"}
+{"id": "L17", "mutant": "m-10 sealed field firstTierLeverageWire leaked into the public row", "result": "KILLED"}
+{"id": "L20", "mutant": "m-10 sealed leverageTiers leaked into the public document", "result": "KILLED"}
+{"id": "Q01", "mutant": "roster-incomplete mode ignores a second incomplete reason", "result": "SURVIVED"}
+{"id": "Q02", "mutant": "roster-incomplete mode ignores absent reference", "result": "SURVIVED"}
+{"id": "Q03", "mutant": "roster-incomplete mode ignores drift <= 53", "result": "KILLED"}
+{"id": "Q04", "mutant": "check-tree accepts label with another reason", "result": "SURVIVED"}
+{"id": "Q05", "mutant": "check-tree accepts labelled drift > 53", "result": "SURVIVED"}
