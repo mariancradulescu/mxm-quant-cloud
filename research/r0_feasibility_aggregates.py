@@ -242,6 +242,28 @@ def bar_parity(tick_file: Path, symbols: list, scratch: Path, tool: Path = TOOL_
     return res
 
 
+# Run 53073496397 root cause (DEMONSTRAT on the synthetic E2E run): the shared Wave 2 name map (infer_asset_class/infer_factor)
+# does not know 13 of the 25 preregistered supplemental symbols, so they reached the aggregate as assetClass "unknown" and
+# termsPendingNeverUnknown was false (exit 5). R0-local labels for exactly those symbols of the preregistered universe; every
+# label agrees with the Core classifier AssetClassGapFloor (FX 2% by ISO pair, index 2.5% by index token, crypto 5% by token),
+# checked by research/test_r0_e2e_synthetic_acceptance.py. Any other unknown symbol still fails the guard.
+R0_UNIVERSE_CLASSES = {
+    "AUDUSD": ("fx", "USD"), "NZDUSD": ("fx", "USD"), "NZDJPY": ("fx", "JPY"), "USDCAD": ("fx", "CAD"),
+    "AUS200": ("index_asia", "INDEX_ASIA"), "GER40": ("index_eu_us", "INDEX_EU_US"), "NAS100": ("index_eu_us", "INDEX_EU_US"),
+    "UK100": ("index_eu_us", "INDEX_EU_US"), "US30": ("index_eu_us", "INDEX_EU_US"),
+    "SOLUSD": ("crypto", "CRYPTO"), "XRPUSD": ("crypto", "CRYPTO"), "ADAUSD": ("crypto", "CRYPTO"), "DOGEUSD": ("crypto", "CRYPTO"),
+}
+R0_UNIVERSE_CLASSES_KEYS = tuple(sorted(R0_UNIVERSE_CLASSES))
+
+
+def _r0_class(row: dict) -> dict:
+    """Only an 'unknown' Wave 2 label is replaced, and only for a symbol of the R0 universe map."""
+    lab = R0_UNIVERSE_CLASSES.get(row["symbol"])
+    if lab is not None and row.get("assetClass") == "unknown":
+        return dict(row, assetClass=lab[0], factor=lab[1])
+    return row
+
+
 def build_terms(plain: Path, sm: dict | None, out: Path) -> str:
     from research.mxm_wave2_custody_eval import ANNUAL_SYMBOLS, normalize_terms, safe_rel
     tp = next((c for c in (plain / "shared" / "terms.json", plain / "terms.json") if c.exists()), None)
@@ -256,7 +278,7 @@ def build_terms(plain: Path, sm: dict | None, out: Path) -> str:
             if r["symbol"] in by:
                 raise SystemExit("MXM_R0_TERMS_SYMBOL_OVERLAP")
             by[r["symbol"]] = r
-    write_json(out, {"schema": "mxm.wave2.terms.normalized.v2", "symbols": [by[k] for k in sorted(by)]})
+    write_json(out, {"schema": "mxm.wave2.terms.normalized.v2", "symbols": [_r0_class(by[k]) for k in sorted(by)]})
     return sha256_file(tp)
 
 
@@ -753,6 +775,19 @@ def validate_file(path: Path) -> dict:
     return doc
 
 
+ACCEPTANCE_CHECK_NAMES = ("parityIdentical13", "usableForR0", "oosPrefixZero", "symbols38", "records228", "sourceCoherent",
+                          "equitiesEnergyPresent", "pinNegativeControlPassed", "referenceSha", "runtimeWithin180Min",
+                          "sizeWithin40MiB", "termsPendingNeverUnknown", "zeroSealedFields", "gitHeadCommitRecorded")
+
+
+def acceptance_false_suffix(doc: dict) -> str:
+    """Run 53073496397 follow-up: the FAILED-DIAGNOSTIC names the false section 7 checks. Names only (booleans), taken from the
+    recomputed acceptance and filtered through the fixed name list, so no value or sealed datum can ever reach the diagnostic."""
+    checks = acceptance(doc)["checks"]
+    false = [k for k in ACCEPTANCE_CHECK_NAMES if checks.get(k) is not True]
+    return ":FALSE=" + ",".join(false) if false else ""
+
+
 def check_tree(tree: Path) -> int:
     """Whole-tree allowlist; on ANY violation the whole tree is deleted (nothing can be uploaded) and we fail."""
     try:
@@ -787,7 +822,7 @@ def check_tree(tree: Path) -> int:
         if doc.get("usableForR0") is not True:
             raise SystemExit("MXM_R0_TREE_NOT_USABLE_FOR_R0")
         if (doc.get("acceptance") or {}).get("pass") is not True or rc.get("acceptancePass") is not True:
-            raise SystemExit("MXM_R0_TREE_ACCEPTANCE_NOT_PASSED")
+            raise SystemExit("MXM_R0_TREE_ACCEPTANCE_NOT_PASSED" + acceptance_false_suffix(doc))
         return 0
     except BaseException:
         shutil.rmtree(tree, ignore_errors=True)

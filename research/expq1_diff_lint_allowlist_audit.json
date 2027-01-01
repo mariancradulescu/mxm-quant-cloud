@@ -167,5 +167,26 @@
     "fb0ba46436fef3a19f03d048db3e45f27a95c2712c1b14d06325f781c1150d63",
     "fc66ce5a15cbd3beae1bb8b55c6832e11ca81dfb4bacd8bfd2d4304fe886d558"
   ],
-  "citedEntries": []
+  "citedEntries": [
+    {
+      "kind": "EXACT_ADDED",
+      "line": "Wave2APassiveObserverFlags.SelfTest(Check); // Wave 2A: decision-neutral observer witnesses (default-OFF identity, known-signal IC, no lookahead, n_eff overlap)",
+      "citation": "audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    {
+      "kind": "EXACT_ADDED",
+      "line": "var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs); // Wave 2A (RC-2 A): opt-in passive multi-engine / multi-horizon observer, exact identity when absent",
+      "citation": "audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    {
+      "kind": "EXACT_ADDED",
+      "line": "w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms); // Wave 2A: passive private-engine IC observer; identity when off; never read by any decision",
+      "citation": "audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    {
+      "kind": "EXACT_ADDED",
+      "line": "if (w2aObs.Enabled) summary[\"expWave2aPassiveObserver\"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end",
+      "citation": "audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    }
+  ]
 }
