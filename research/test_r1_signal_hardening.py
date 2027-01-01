@@ -143,7 +143,10 @@ class CatalogFinalTests(unittest.TestCase):
         self.assertFalse(AC.catalog_separate(cat_doc(d)))
 
     def test_b_final_uses_published_stage1_p(self):
-        cat, _ = run_final_catalog()
+        try:
+            cat, _ = run_final_catalog()
+        except Exception as e:                                   # noqa: BLE001 - a job exception fails the requirement
+            self.fail("catalog final raised %r" % e)
         self.assertLess(cat["familyP"]["H20"], K.CATALOG_Q)
         self.assertIn("H20", cat["admitted"])
         self.assertIn("H18", cat["admitted"])
