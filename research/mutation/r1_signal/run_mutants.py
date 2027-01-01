@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from mutants import MUTANTS, TEST_MODULE  # noqa: E402
 
-TEST_MODULES = (TEST_MODULE, "research.test_r1_signal_e2e")   # e2e module: only its fast unit classes are named by mutants
+TEST_MODULES = (TEST_MODULE, "research.test_r1_signal_e2e", "research.test_r1_signal_hardening")   # e2e module: only its fast unit classes are named by mutants
 
 
 def _test_ids(root: Path) -> dict:
