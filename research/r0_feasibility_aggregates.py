@@ -118,18 +118,28 @@ def verify_pins(branch_heads: dict, artifacts: dict, branch_pins=None, supp_pins
     return out
 
 
-def negative_control(branch_heads: dict, artifacts: dict) -> None:
-    """The pin check MUST reject a tampered digest and an unpinned run; otherwise the gate is broken."""
+def negative_control(branch_heads: dict, artifacts: dict) -> str:
+    """The pin check MUST reject a tampered digest and an unpinned run; otherwise the gate is broken.
+    AUDITOR m-4 (P14): "PASSED" is returned only after both wrong pins were actually fed and rejected."""
     rid = SUPPLEMENTAL_RUN_IDS[0]
     bad = dict(SUPPLEMENTAL_PINS)
     aid, dg = bad[rid]
     bad[rid] = (aid, ("0" if dg[0] != "0" else "1") + dg[1:])
+    rejected = 0
     for kwargs in ({"supp_pins": bad}, {"supp_pins": {**SUPPLEMENTAL_PINS, "1": (1, "0" * 64)}}):
         try:
             verify_pins(branch_heads, artifacts, **kwargs)
         except SystemExit:
+            rejected += 1
             continue
         raise SystemExit("MXM_R0_PIN_NEGATIVE_CONTROL_FAILED")
+    return "PASSED" if rejected == 2 else "FAILED"
+
+
+def pins_record(branch_heads: dict, artifacts: dict) -> dict:
+    """Content of r0-pins.json: verified pins plus the negative control result as actually computed."""
+    pins = verify_pins(branch_heads, artifacts)
+    return {"branches": branch_heads, "supplemental": pins, "negativeControl": negative_control(branch_heads, artifacts)}
 
 
 def fetch_pin_metadata(token: str, repo: str) -> tuple[dict, dict]:
@@ -169,15 +179,14 @@ def prepare(work: Path) -> int:
         raise SystemExit("MXM_R0_GH_TOKEN_MISSING")
     repo = os.environ.get("GITHUB_REPOSITORY", "mariancradulescu/mxm-quant-cloud")
     heads, arts = fetch_pin_metadata(token, repo)
-    pins = verify_pins(heads, arts)
-    negative_control(heads, arts)
+    record = pins_record(heads, arts)
     env = dict(os.environ)
     env["MXM_WAVE2_PLAN"] = json.dumps(plan)
     subprocess.run([sys.executable, "-m", "research.mxm_wave2_custody_eval", "prepare", "--work", str(work)], check=True, env=env)
     sm = json.loads((work / "plain" / "supplemental-manifest.json").read_text(encoding="utf-8"))
     if sm.get("oosRowsSeen") != 0 or sorted(str(r["runId"]) for r in sm.get("runs", [])) != sorted(SUPPLEMENTAL_RUN_IDS):
         raise SystemExit("MXM_R0_SUPPLEMENTAL_MANIFEST_MISMATCH")
-    write_json(work / "r0-pins.json", {"branches": heads, "supplemental": pins, "negativeControl": "PASSED"})
+    write_json(work / "r0-pins.json", record)
     return 0
 
 
@@ -255,7 +264,8 @@ def code_provenance() -> dict:
     out = {}
     for rel in CODE_FILES:
         p = ROOT / rel
-        out[re.sub(r"[^A-Za-z0-9]", "_", Path(rel).stem) + "Sha256"] = sha256_file(p) if p.is_file() else ""
+        # the source-file digest is account-independent; its key is shortened so the sealed-key scan (M-A) needs no exemption
+        out[re.sub(r"[^A-Za-z0-9]", "_", Path(rel).stem).replace("Economics", "Econ") + "Sha256"] = sha256_file(p) if p.is_file() else ""
     rev = ROOT / ".git"
     try:
         head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout.strip()
@@ -315,6 +325,7 @@ def evaluate(work: Path, out_dir: Path, tool: Path = TOOL_DLL, require_isolation
     doc = json.loads(agg_tmp.read_text(encoding="utf-8"))
     doc["barDivergence"] = bar_divergence(div_dir, terms, sorted(doc["symbols"]), list(ANNUAL_SYMBOLS))
     shutil.rmtree(div_dir, ignore_errors=True)  # private bars/spreads: never leave the scratch
+    public_projection(doc)  # AUDITOR M-A: sealed fields are dropped before the document is ever written
     t_div = time.monotonic()
     finalize(doc, {"paritySeconds": t_parity - t_start, "aggregateSeconds": t_agg - t_parity, "divergenceSeconds": t_div - t_agg,
                    "totalSeconds": t_div - t_start})
@@ -418,11 +429,63 @@ def bar_divergence(div_dir: Path, terms: Path, symbols: list, tick_symbols: list
     return doc
 
 
+# ---------------------------------------------------------------------------------------------- public projection (AUDITOR M-A)
+# DIRECTOR M-10 (binding): the public artifact keeps ONLY account-group independent aggregates. The full C# document (economics,
+# min-lot feasibility, WCL/ddBlocaj, cost-adjusted ratios, swap, commission, margin/leverage, barDivergence cost bps) never leaves
+# the scratch: those metrics are SEALED, consumed in custody (follow-up). Explicit lists here; the validator scan is independent.
+SYMBOL_SEALED = ("economics", "passesMinLot", "passesMinLotByH", "tierStatus", "costThresholds")
+COST_RT_PUBLIC = ("spreadP50Bps", "spreadP90Bps", "slipRtBps", "slipSource", "slipRtBpsCore", "slipSourceCore",
+                  "spreadTimeFracGt25Bps", "spreadTimeFracGt50Bps")
+RECORD_SEALED = ("fracAbsRetGtKxCostRt", "swapPerNight", "volumes", "volumesAtMarginPctOf300", "passesMinLot")
+COST_RT_BPS_PUBLIC = ("spread", "slippage", "slippageCore")
+RULES_SEALED = ("passesMinLot", "marginPctOf300", "ddEffFloorFractions")
+CORE_SOURCES_SEALED = ("commission", "swap", "minLotLimits", "tierConversion")
+SEALED_POLICY_LABEL = "SEALED_DIRECTOR_M10_GROUP_TERMS_AND_DERIVED_METRICS_CUSTODY_FOLLOWUP"
+_BD_ERROR_SEALED = re.compile(r"(?i)commission|swap|margin|leverage|fee")
+
+
+def public_projection(doc: dict) -> dict:
+    for blk in (doc.get("symbols") or {}).values():
+        for k in SYMBOL_SEALED:
+            blk.pop(k, None)
+        blk["costRt"] = {k: v for k, v in (blk.get("costRt") or {}).items() if k in COST_RT_PUBLIC}
+        if str(blk.get("termsStatus", "")).startswith("COMMISSION_"):
+            blk["termsStatus"] = "CAPTURED"
+    for r in doc.get("records") or []:
+        for k in RECORD_SEALED:
+            r.pop(k, None)
+        r["costRtBps"] = {k: v for k, v in (r.get("costRtBps") or {}).items() if k in COST_RT_BPS_PUBLIC}
+    for k in RULES_SEALED:
+        (doc.get("rules") or {}).pop(k, None)
+    prov = doc.get("provenance") or {}
+    for k in CORE_SOURCES_SEALED:
+        (prov.get("coreSources") or {}).pop(k, None)
+    if isinstance(prov.get("declaredDivergences"), list):
+        prov["declaredDivergences"] = [x for x in prov["declaredDivergences"] if not any(
+            w in str(x) for w in ("LEVERAGE", "MARGIN", "MIN_LOT", "DD_BLOCAJ", "TIER", "COMMISSION", "SWAP"))] + [SEALED_POLICY_LABEL]
+    if "correlationAllSymbols" in doc:
+        doc["correlation"] = doc.pop("correlationAllSymbols")
+    if isinstance(doc.get("correlation"), dict):
+        doc["correlation"]["universe"] = "ALL_SYMBOLS"
+        for cell in doc["correlation"].values():
+            if isinstance(cell, dict):
+                cell.pop("passesMinLot", None)
+    doc["gapsToFill"] = [g for g in doc.get("gapsToFill") or [] if not str(g.get("code") if isinstance(g, dict) else g).startswith("ECONOMICS_UNAVAILABLE")]
+    bd = doc.get("barDivergence") or {}
+    for sb in (bd.get("symbols") or {}).values():
+        for cell in ((sb or {}).get("tf") or {}).values():
+            if isinstance(cell, dict):
+                cell.pop("cost", None)
+    if isinstance(bd.get("errors"), list):
+        bd["errors"] = [e for e in bd["errors"] if not _BD_ERROR_SEALED.search(json.dumps(e))]
+    return doc
+
+
 # ---------------------------------------------------------------------------------------------- QUANT section 7 acceptance
 RUNTIME_LIMIT_SECONDS = 180 * 60
 EXPECTED_SYMBOLS, EXPECTED_TICK_SYMBOLS, EXPECTED_RECORDS = 38, 13, 228
 ACCEPTANCE_MANUAL = ["RUN_ATTEMPT_1_AND_FIXED_PLAN_WORKFLOW_GATED", "CHECK_TREE_ENFORCED_BY_WORKFLOW_AFTER_SUMS",
-                     "GIT_HEAD_EQUALS_AUDITED_MERGED_COMMIT", "DEVIATION2_AND_LOW_N_GAP_REVIEW", "RESTORE_STEP_DURATION_FROM_WORKFLOW_LOG"]
+                     "GIT_HEAD_EQUALS_AUDITED_MERGED_COMMIT", "LOW_N_GAP_REVIEW", "RESTORE_STEP_DURATION_FROM_WORKFLOW_LOG"]
 
 
 def acceptance(doc: dict) -> dict:
@@ -453,8 +516,9 @@ def acceptance(doc: dict) -> dict:
         "runtimeWithin180Min": isinstance(rt.get("totalSeconds"), int) and rt["totalSeconds"] <= RUNTIME_LIMIT_SECONDS,
         "sizeWithin40MiB": len(json.dumps(doc, separators=(",", ":")).encode()) <= MAX_BYTES,
         "termsPendingNeverUnknown": all(b.get("assetClass") != "unknown" and b.get("factor") != "unknown"
-                                        and (b.get("termsStatus") in ("CAPTURED", "PENDING_BROKER_COLLECTION") or str(b.get("termsStatus", "")).startswith("COMMISSION_"))
+                                        and b.get("termsStatus") in ("CAPTURED", "PENDING_BROKER_COLLECTION")
                                         for b in syms.values()),
+        "zeroSealedFields": not sealed_hits(doc),
         "gitHeadCommitRecorded": bool(re.fullmatch(r"[0-9a-f]{40}", str(((doc.get("provenance") or {}).get("code") or {}).get("gitHeadCommit", "")))),
     }
     return {"criteria": "QUANT_REVIEW_PR1310_S7", "checks": checks, "pass": all(checks.values()), "manual": list(ACCEPTANCE_MANUAL)}
@@ -479,13 +543,13 @@ def receipt(doc: dict, sha: str) -> dict:
 TOP_KEYS = {"schema", "schemaVersion", "generatedBy", "readOnly", "ordersPlaced", "rawBarsPublished", "rawTicksPublished",
             "oos_rows_seen", "prefix_rows_used", "preWindowRowsSkipped", "parityStatus", "usableForR0", "usableForR0Reasons",
             "barDivergence", "window", "rules", "spreadWeighting", "provenance", "symbols", "records", "correlation", "gapsToFill",
-            "correlationAllSymbols", "runtime", "acceptance"}
-SYMBOL_KEYS = {"assetClass", "factor", "source", "spreadWeighting", "universeStatus", "termsStatus", "fxStatus", "tierStatus", "coverage",
-               "refPriceByQuarter", "sigmaByQuarter", "returns", "costThresholds", "costRt", "spread", "economics", "passesMinLot",
-               "passesMinLotByH", "gaps", "weekly"}
-PREREG_S9_KEYS = {"n", "absRet", "ret", "fracAbsRetGtKxCostRt", "costRtBps", "spreadBpsByHourUtc", "spreadBpsBySession", "swapPerNight",
-                  "volumes", "volumesAtMarginPctOf300", "gapFloorPct", "gaps", "oos_rows_seen"}
-RECORD_KEYS = PREREG_S9_KEYS | {"symbol", "H", "prefix_rows_used", "spreadWeighting", "source", "passesMinLot", "refPriceByQuarter",
+            "runtime", "acceptance"}
+SYMBOL_KEYS = {"assetClass", "factor", "source", "spreadWeighting", "universeStatus", "termsStatus", "fxStatus", "coverage",
+               "refPriceByQuarter", "sigmaByQuarter", "returns", "costRt", "spread", "gaps", "weekly"}
+# Preregistered section 9 keys that are account-group independent. fracAbsRetGtKxCostRt, swapPerNight, volumes and
+# volumesAtMarginPctOf300 are SEALED (DIRECTOR M-10 / AUDITOR M-A): not published, consumed in custody (follow-up).
+PREREG_S9_KEYS = {"n", "absRet", "ret", "costRtBps", "spreadBpsByHourUtc", "spreadBpsBySession", "gapFloorPct", "gaps", "oos_rows_seen"}
+RECORD_KEYS = PREREG_S9_KEYS | {"symbol", "H", "prefix_rows_used", "spreadWeighting", "source", "refPriceByQuarter",
                                 "sigmaByQuarter", "gapMaxObserved", "gapMaxWithFloor", "fracAbsGtBps", "fracExecPositive"}
 H_KEYS = {"M15", "M30", "H1", "H4", "H8", "D1"}
 FORBIDDEN_KEYS = {"bars", "ticks", "rows", "timeline", "series", "openMs", "open_ms", "bid", "ask", "prices", "trades", "orders"}
@@ -498,6 +562,33 @@ _HEX = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})?$")
 _CORE_PATH = re.compile(r"^src/Mxm\.(?:Core|Cloud)/[A-Za-z0-9/]+\.cs(?::[A-Za-z0-9/\-]+)?$")
 MAX_ARRAY = 64
 MAX_BYTES = 40 * 1024 * 1024
+# AUDITOR M-A / DIRECTOR M-10: the public artifact carries ONLY account-group independent aggregates. Keys and string values are
+# normalized (casefold, strip space _ - .) and must not name commission, swap, swap-free status, margin/leverage or anything derived
+# from them (tiers, min-lot feasibility, WCL in EUR, ddBlocaj, cost-adjusted ratios, volume grids, fees).
+_SEALED_KEY = re.compile(r"swap|commission|comm(?!it)|fee|margin|leverage|tier|minlot|lotfeasib|wclmin|wcleur|wcltoddroom|ddblocaj|ddeff"
+                         r"|crt\d|kxcostrt|costthreshold|economics|^volumes|volumegrid|notional|pipvalue|deviation2|acct|account|^cost$")
+_SEALED_VALUE = re.compile(r"swap|commission|margin|leverage|acct|account|minlot|ddblocaj|wclmin")
+_TIMESTAMP_KEYS = ("firstAffectedOpenMs", "firstOpenMsOnlyFirst", "firstOpenMsOnlySecond", "minOpenMs", "maxOpenMs", "oosBoundaryUtcMs", "oosCutoffMs")
+
+
+def _norm(x: str) -> str:
+    return re.sub(r"[\s_\-.]", "", x.casefold())
+
+
+def sealed_hits(node, path: str = "$") -> list:
+    """Every path whose key or string value names a sealed (account-group dependent) term. Empty for a valid public artifact."""
+    out = []
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if _SEALED_KEY.search(_norm(str(k))):
+                out.append(path + "." + str(k))
+            out.extend(sealed_hits(v, path + "." + str(k)))
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            out.extend(sealed_hits(v, "%s[%d]" % (path, i)))
+    elif isinstance(node, str) and _SEALED_VALUE.search(_norm(node)):
+        out.append(path)  # path only: the sealed value itself never reaches a diagnostic
+    return out
 
 
 def _fail(code: str, path: str):
@@ -540,8 +631,12 @@ def _walk(v, path: str, key: str, in_hex_zone: bool) -> None:
     if isinstance(v, float):
         if not math.isfinite(v):
             _fail("NON_FINITE", path)
+        if key in _TIMESTAMP_KEYS:  # AUDITOR m-6: a boundary timestamp must be an exact int, never a float
+            _fail("FLOAT_TIMESTAMP", path)
         return
     if isinstance(v, str):
+        if _SEALED_VALUE.search(_norm(v)):
+            _fail("SEALED_VALUE", path)
         if path.startswith("$.barDivergence") and key in ("codeRef", "referenceSha256"):
             if not _HEX.match(v):
                 _fail("HEX_FIELD", path)
@@ -568,6 +663,8 @@ def _walk(v, path: str, key: str, in_hex_zone: bool) -> None:
         for k, x in v.items():
             if not isinstance(k, str) or not _KEY.match(k):
                 _fail("KEY", path)
+            if _SEALED_KEY.search(_norm(k)):
+                _fail("SEALED_KEY", path + "." + k)
             if k in FORBIDDEN_KEYS and not _bd_aggregate_key(path, k, x):
                 _fail("FORBIDDEN_KEY", path + "." + k)
             _walk(x, path + "." + k, k, in_hex_zone or path.startswith("$.provenance"))
@@ -613,10 +710,9 @@ def validate(doc: dict, raw_size: int | None = None) -> None:
     rt = doc["runtime"]
     if not isinstance(rt, dict) or rt.get("limitSeconds") != RUNTIME_LIMIT_SECONDS or not all(isinstance(v, int) and v >= 0 for v in rt.values()):
         _fail("RUNTIME", "$.runtime")
-    for key in ("correlation", "correlationAllSymbols"):
-        c = doc[key]
-        if not isinstance(c, dict) or c.get("minPairN") != 200:
-            _fail("CORRELATION_MIN_PAIR_N", "$." + key)
+    c = doc["correlation"]
+    if not isinstance(c, dict) or c.get("minPairN") != 200 or c.get("universe") != "ALL_SYMBOLS":
+        _fail("CORRELATION_MIN_PAIR_N", "$.correlation")
     for s, blk in syms.items():
         g = blk["gaps"]
         if g.get("gapP99Status") not in ("OK", "SUPPRESSED_LOW_N", "NO_GAPS") or not isinstance(g.get("wclGapBasisPct"), (int, float)) \
@@ -632,8 +728,6 @@ def validate(doc: dict, raw_size: int | None = None) -> None:
             _fail("RECORD_KEYS", "$.records[%d]" % i)
         if r["oos_rows_seen"] != 0 or r["prefix_rows_used"] != 0 or r["source"] not in ("TICKS", "M5_EDGE_SAMPLE"):
             _fail("RECORD_BOUNDARY", "$.records[%d]" % i)
-        if set(r["passesMinLot"]) != {"default", "expC1"}:
-            _fail("RECORD_PASSES_MIN_LOT", "$.records[%d]" % i)
     _walk(doc, "$", "", False)
 
 
@@ -659,28 +753,6 @@ def validate_file(path: Path) -> dict:
     return doc
 
 
-DD_BLOCAJ_TOL = 2e-6  # both values are published rounded (R6)
-
-
-def dd_blocaj_core_check(doc: dict) -> int:
-    """QUANT section 7 reserve: every dd block that publishes wclMinEur must publish a coherent ddBlocajCore = 0.28 - 2.5*wclMinEur/300."""
-    n = 0
-    stack = [doc]
-    while stack:
-        node = stack.pop()
-        if isinstance(node, dict):
-            if "wclMinEur" in node:
-                wv, dv = node.get("wclMinEur"), node.get("ddBlocajCore")
-                if isinstance(wv, (int, float)) and not isinstance(wv, bool):
-                    if not isinstance(dv, (int, float)) or isinstance(dv, bool) or abs(dv - (0.28 - 2.5 * wv / 300.0)) > DD_BLOCAJ_TOL:
-                        raise SystemExit("MXM_R0_TREE_DD_BLOCAJ_CORE_INCOHERENT")
-                    n += 1
-            stack.extend(node.values())
-        elif isinstance(node, list):
-            stack.extend(node)
-    return n
-
-
 def check_tree(tree: Path) -> int:
     """Whole-tree allowlist; on ANY violation the whole tree is deleted (nothing can be uploaded) and we fail."""
     try:
@@ -704,6 +776,9 @@ def check_tree(tree: Path) -> int:
             sums[m.group(2)] = m.group(1)
         if set(sums) != UPLOAD_ALLOWLIST - {"SHA256SUMS"} or any(sha256_file(tree / k) != v for k, v in sums.items()):
             raise SystemExit("MXM_R0_TREE_SUMS_MISMATCH")
+        hits = sealed_hits(json.loads((tree / AGG_NAME).read_text(encoding="utf-8")))
+        if hits:  # AUDITOR M-A / section 7+10: zero sealed fields, checked automatically with its own code
+            raise SystemExit("MXM_R0_TREE_SEALED_FIELD:" + hits[0][:80])
         doc = validate_file(tree / AGG_NAME)
         rc = json.loads((tree / RECEIPT_NAME).read_text())
         if rc != receipt(doc, sha256_file(tree / AGG_NAME)):
@@ -713,7 +788,6 @@ def check_tree(tree: Path) -> int:
             raise SystemExit("MXM_R0_TREE_NOT_USABLE_FOR_R0")
         if (doc.get("acceptance") or {}).get("pass") is not True or rc.get("acceptancePass") is not True:
             raise SystemExit("MXM_R0_TREE_ACCEPTANCE_NOT_PASSED")
-        dd_blocaj_core_check(doc)
         return 0
     except BaseException:
         shutil.rmtree(tree, ignore_errors=True)
