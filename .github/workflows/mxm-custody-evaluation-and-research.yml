@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core | track_c_dev_exp_c2_native_intraday | track_c_dev_exp_c3_native_trend_cadence | track_c_dev_exp_q1_attribution | r0_feasibility_aggregates'
+        description: 'wave2_custody_eval | annual_monetary_book | replay_abc_recent_estate | estimator_benchmark | evidence_frontier | registered_python_study | track_b_dev_ablation_h2_h3 | track_b_dev_exp_b3_truecost_alpha | track_c_dev_exp_c1_native_core | track_c_dev_exp_c2_native_intraday | track_c_dev_exp_c3_native_trend_cadence | track_c_dev_exp_q1_attribution | r0_feasibility_aggregates | r1_signal_aggregates'
         required: true
         type: choice
         options:
@@ -30,6 +30,7 @@ on:
           - track_c_dev_exp_c3_native_trend_cadence
           - track_c_dev_exp_q1_attribution
           - r0_feasibility_aggregates
+          - r1_signal_aggregates
       engine:
         description: 'Wave 2 engine (clean_slate_mhtsr | legacy_paired_symmetric | no_offer_census)'
         required: true
@@ -137,6 +138,21 @@ on:
         required: false
         type: string
         default: ''
+      r1_wave:
+        description: 'r1_signal_aggregates only - wave per QUANT A3 (W0 first; every run is INTERIM except FINAL with all waves). Other profiles: must stay W0.'
+        required: false
+        type: choice
+        options:
+          - W0
+          - A2-1
+          - A2-2
+          - A2-3
+          - A4-1
+          - A4-2
+          - A4-3
+          - A4-4
+          - FINAL
+        default: W0
       exp_wave2a_passive_observer:
         description: 'Wave 2A passive multi-engine / multi-horizon IC observer opt-in, scope DEV_WAVE2EVAL_ONLY (EXP-Q1 attribution profile, Dev window annual_2024_2025 only): true = add the decision-neutral arm W2A_observer_C25 (exact clone of C_control_25 + private Mxm.Core engine instances observed at native H1/H4/H8/H24; + W2A_observer_UX clone of UX_V2_C1on when exp_universe_supplement_dev=true), byte-identity witness vs the reference arm, preregistered IC_req (RC-2) / Holm / same-sign 2024Q4+2025 gates. Composable only with exp_universe_supplement_dev (+ exp_ab_c1_v1v2) and the warm-up prefix. Default false = unchanged.'
         required: false
@@ -175,6 +191,7 @@ jobs:
           IN_RUN_IDS: ${{ inputs.collection_run_ids }}
           IN_OOS_END: ${{ inputs.oos_end_utc }}
           IN_STUDY_SCRIPT: ${{ inputs.study_script }}
+          IN_R1_WAVE: ${{ inputs.r1_wave }}
           IN_SUPP_RUN_IDS: ${{ inputs.supplemental_dev_collection_run_ids }}
           IN_EXPQ1_NEXT_DEV_ARMS: ${{ inputs.exp_q1_next_dev_arms }}
           IN_REMEDIATION_R1_PAIR: ${{ inputs.remediation_r1_pair }}
@@ -211,6 +228,7 @@ jobs:
               "track_c_dev_exp_c3_native_trend_cadence",
               "track_c_dev_exp_q1_attribution",
               "r0_feasibility_aggregates",
+              "r1_signal_aggregates",
           )
           ALLOWED_ENGINES = ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census")
           ALLOWED_WINDOWS = ("annual_2024_2025", "oos_2025_2026_present")
@@ -379,10 +397,12 @@ jobs:
                   raise SystemExit("MXM_RESEARCH_UNSUPPORTED_STUDY_SCRIPT_FOR_PROFILE")
               study_script = ""
 
-          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates"):
+          if profile in ("track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates", "r1_signal_aggregates"):
               if engine != "clean_slate_mhtsr" or window != "annual_2024_2025" or run_raw or oos_end_raw:
                   if profile == "r0_feasibility_aggregates":
                       raise SystemExit("MXM_RESEARCH_R0_DEV_ONLY_VIOLATION")
+                  if profile == "r1_signal_aggregates":
+                      raise SystemExit("MXM_RESEARCH_R1_DEV_ONLY_VIOLATION")
                   if profile == "track_c_dev_exp_c3_native_trend_cadence":
                       raise SystemExit("MXM_RESEARCH_TRACK_C3_DEV_ONLY_VIOLATION")
                   if profile == "track_c_dev_exp_q1_attribution":
@@ -447,18 +467,26 @@ jobs:
           # R0 feasibility aggregates (D31+D06+D32): fixed preregistered Dev universe, no opt-ins (research/r0_feasibility_aggregates.py check_plan re-asserts).
           if profile == "r0_feasibility_aggregates" and supp_ids != ["50680886349", "50712703160", "50712722422", "51848628701", "51803493962", "51944482603", "51944484691"]:
               raise SystemExit("MXM_RESEARCH_R0_UNIVERSE_NOT_PREREGISTERED")
+          # R1 signal aggregates (QUANT R1 spec): the universe is FIXED in code (S2-S4 supplemental runs + S5 lookback-only
+          # warm-up runs); no dispatch input may change it and every opt-in is rejected (research/r1_signal/pins.py re-asserts).
+          if profile == "r1_signal_aggregates":
+              if (supp_raw or wp_on or wp_ids_raw or next_dev_arms or r1_pair or r1_pair_d2 or exp_s1 or exp_ab or exp_ab_c1
+                      or exp_ab_v or exp_ab_v3 or exp_ab_v4 or exp_ed60 or exp_ux or exp_ab_v5 or study_script):
+                  raise SystemExit("MXM_RESEARCH_R1_UNIVERSE_FIXED_NO_INPUTS")
+              supp_ids = ["50680886349", "50712703160", "50712722422", "51848628701", "51803493962", "51944482603", "51944484691"]
+              source["supplementalDevCollectionRunIds"] = supp_ids
           if exp_ux:
               ux_prereg = ["50680886349", "50712703160", "50712722422"]
               if supp_ids[:3] != ux_prereg or len(supp_ids) < 4:
                   raise SystemExit("MXM_RESEARCH_EXP_UX_UNIVERSE_SUPPLEMENT_PREFIX_REQUIRED")
 
-          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates") else "SELF_TEST_AND_CHECK"
+          execution_mode = "CUSTODY_EVAL" if profile in ("wave2_custody_eval", "replay_abc_recent_estate", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates", "r1_signal_aggregates") else "SELF_TEST_AND_CHECK"
           plan = {
               "profile": profile,
               "executionMode": execution_mode,
               "economicQualification": False,
-              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates") else None,
-              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates") else None,
+              "engine": engine if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates", "r1_signal_aggregates") else None,
+              "window": window if profile in ("wave2_custody_eval", "track_b_dev_ablation_h2_h3", "track_b_dev_exp_b3_truecost_alpha", "track_c_dev_exp_c1_native_core", "track_c_dev_exp_c2_native_intraday", "track_c_dev_exp_c3_native_trend_cadence", "track_c_dev_exp_q1_attribution", "r0_feasibility_aggregates", "r1_signal_aggregates") else None,
               "source": source,
               "studyScript": study_script,
               "supplementalDevCollectionRunIds": supp_ids,
@@ -492,6 +520,16 @@ jobs:
               plan["warmupPrefixDevCollectionRunIds"] = wp_ids
           if exp_ab_v5:
               plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
+          r1_wave = (os.environ.get("IN_R1_WAVE", "") or "W0").strip()
+          if r1_wave not in ("W0", "A2-1", "A2-2", "A2-3", "A4-1", "A4-2", "A4-3", "A4-4", "FINAL"):
+              raise SystemExit("MXM_RESEARCH_R1_WAVE_INVALID")
+          if profile != "r1_signal_aggregates" and r1_wave != "W0":
+              raise SystemExit("MXM_RESEARCH_R1_WAVE_ONLY_FOR_R1")
+          if profile == "r1_signal_aggregates":
+              plan["r1Wave"] = r1_wave   # QUANT A3 wave; the job fails closed (internal status) for a wave it cannot evaluate
+              # S5 (2024-08-27 -> 2024-10-01) is staged through the Wave 2 warm-up prefix path: lookback only, never a target.
+              plan["expDevWarmupPrefixEnabled"] = True
+              plan["warmupPrefixDevCollectionRunIds"] = ["51980672310", "52003401235"]
           if exp_w2a:
               plan["expWave2aPassiveObserver"] = True  # Wave 2A opt-in only; absent when false so the default plan is unchanged
           print(json.dumps(plan, indent=1))
@@ -502,7 +540,8 @@ jobs:
           PY
       - name: Compile referenced research scripts
         run: |
-          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py research/r0_feasibility_aggregates.py research/d31_bar_divergence_reference.py
+          python -m py_compile research/mxm_wave2_custody_eval.py research/owner_recent_estate_abc.py research/owner_evidence_feasibility_priority.py research/owner_global_adaptive_evidence_frontier.py research/owner_contract_schedule_inventory.py research/funded_history_archive_verify.py research/custody.py research/track_b_dev_ablation_h2_h3.py research/track_b_dev_exp_b3_truecost_alpha.py research/track_c_dev_exp_c1_native_core.py research/track_c_dev_exp_c2_native_intraday.py research/track_c_dev_exp_c3_native_trend_cadence.py research/track_c_dev_exp_q1_attribution.py research/expq1_reconcile.py research/r0_feasibility_aggregates.py research/d31_bar_divergence_reference.py research/r1_signal_aggregates.py research/r1_signal/*.py
+          python -m research.r1_signal_aggregates technical
   evaluate:
     needs: technical
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
@@ -549,6 +588,14 @@ jobs:
           elif profile == "r0_feasibility_aggregates":
               # pins (evidence branch heads + supplemental artifact digests) verified with a negative control, then the Wave 2 decrypt path
               subprocess.run([sys.executable, "-m", "research.r0_feasibility_aggregates", "prepare", "--work", work], check=True)
+          elif profile == "r1_signal_aggregates":
+              # R1: fixed plan (12) -> prereg/config sha pins (10) -> input pins + negative control (11) BEFORE any decryption.
+              codes = os.path.join(os.environ["RUNNER_TEMP"], "r1-codes")
+              rc = subprocess.run([sys.executable, "-m", "research.r1_signal_aggregates", "--codes-dir", codes, "prepare", "--work", work]).returncode
+              if rc != 0:
+                  subprocess.run([sys.executable, "-m", "research.r1_signal_aggregates", "--codes-dir", codes, "diagnostic",
+                                  "--status", str(rc), "--out", "evidence/r1-FAILED-DIAGNOSTIC"], check=True)
+                  sys.exit(rc)
           PY
       - name: Wave 2A prior Dev run index (m-1, audit pr1301@46f1a99f; network + actions read; before isolated evaluation)
         env:
@@ -598,6 +645,10 @@ jobs:
               r0_rc = subprocess.run([sys.executable, "-m", "research.r0_feasibility_aggregates", "evaluate", "--work", work, "--out", str(out_dir)]).returncode
               if r0_rc:
                   raise SystemExit(r0_rc)
+          elif profile == "r1_signal_aggregates":
+              # aggregates only; exit codes per QUANT R1 spec 7.3; the VALID tree lives in its own directory
+              subprocess.run([sys.executable, "-m", "research.r1_signal_aggregates", "--codes-dir", os.path.join(os.environ["TMPDIR"], "r1-codes"),
+                              "evaluate", "--work", work, "--out", "evidence/r1-signal-aggregates"], check=True)
           elif profile == "track_b_dev_ablation_h2_h3":
               if (
                   plan.get("window") != "annual_2024_2025"
@@ -788,6 +839,20 @@ jobs:
               { grep -oE 'MXM_R0_[A-Z0-9_]+(:[^[:space:]]*)?' "$RUNNER_TEMP/r0-check-tree.err" | head -5; echo "evaluateStatus=$evaluate_status"; } > evidence/r0-FAILED-DIAGNOSTIC/check-tree-codes.txt
             }
           fi
+          # R1: VALID tree only on status 0 AND check-tree PASS (leak guard repeated + acceptance.pass and receipt.acceptancePass
+          # required); otherwise the tree is deleted and only MXM_R1_* codes + evaluateStatus go to the FAILED-DIAGNOSTIC dir.
+          if python -c 'import json, os, sys; sys.exit(0 if json.loads(os.environ["MXM_RESEARCH_PLAN"]).get("profile") == "r1_signal_aggregates" else 1)'; then
+            rm -rf evidence/unified-custody-evaluation
+            if [ "$status" -eq 0 ] && [ -d evidence/r1-signal-aggregates ]; then
+              git rev-parse HEAD > evidence/r1-signal-aggregates/revision.txt
+              (cd evidence/r1-signal-aggregates && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+              python -m research.r1_signal_aggregates --codes-dir "$RUNNER_TEMP/r1-codes" check-tree --dir evidence/r1-signal-aggregates || status=$?
+            fi
+            if [ "$status" -ne 0 ]; then
+              rm -rf evidence/r1-signal-aggregates
+              python -m research.r1_signal_aggregates --codes-dir "$RUNNER_TEMP/r1-codes" diagnostic --status "$status" --out evidence/r1-FAILED-DIAGNOSTIC
+            fi
+          fi
           exit "$status"
       - name: Seal protected ledgers when applicable
         if: always()
@@ -815,7 +880,7 @@ jobs:
             git rev-parse HEAD > evidence/unified-custody-evaluation/revision.txt
             (cd evidence/unified-custody-evaluation && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           fi
-      - if: always() && hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != '' && fromJSON(needs.technical.outputs.plan).profile != 'r0_feasibility_aggregates'
+      - if: always() && hashFiles('evidence/unified-custody-evaluation/SHA256SUMS') != '' && fromJSON(needs.technical.outputs.plan).profile != 'r0_feasibility_aggregates' && fromJSON(needs.technical.outputs.plan).profile != 'r1_signal_aggregates'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mxm-unified-custody-evaluation
@@ -836,5 +901,20 @@ jobs:
           name: mxm-r0-feasibility-aggregates-FAILED-DIAGNOSTIC
           path: evidence/r0-FAILED-DIAGNOSTIC/
           retention-days: 90
+      # R1 VALID output (QUANT R1 spec 7.4): ONLY on job success, after check-tree. Never if: always().
+      - name: Upload R1 VALID aggregates (job success only)
+        if: success() && fromJSON(needs.technical.outputs.plan).profile == 'r1_signal_aggregates' && hashFiles('evidence/r1-signal-aggregates/SHA256SUMS') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-r1-signal-aggregates
+          path: evidence/r1-signal-aggregates/
+          retention-days: 90
+      - name: Upload R1 FAILED diagnostic (codes only, never a result)
+        if: failure() && fromJSON(needs.technical.outputs.plan).profile == 'r1_signal_aggregates' && hashFiles('evidence/r1-FAILED-DIAGNOSTIC/codes.txt') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-r1-signal-aggregates-FAILED-DIAGNOSTIC
+          path: evidence/r1-FAILED-DIAGNOSTIC/
+          retention-days: 90
       - if: always()
-        run: rm -rf "$RUNNER_TEMP/unified-eval-private"
+        run: rm -rf "$RUNNER_TEMP/unified-eval-private" "$RUNNER_TEMP/r1-codes"
