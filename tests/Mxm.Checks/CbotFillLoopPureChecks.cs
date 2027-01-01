@@ -60,21 +60,26 @@ internal static class CbotFillLoopPureChecks
     private static bool Ok(CleanSlateCbotFillLoopResult r, int i) => r.Receipts.Count > i && r.Receipts[i].PreFlightPassed;
     private static bool No(CleanSlateCbotFillLoopResult r, int i, string reason) => r.Receipts.Count > i && !r.Receipts[i].PreFlightPassed && r.Receipts[i].Reason == reason;
 
-    /// <summary>Replay: XAUUSD 2u (METALS, stop distance 2) admitted at T0; GBPUSD decided at T0+1h, fill gap 3% (crosses). Held XAU
-    /// effective WCL ~111.8 lies between room - newWCL(fill) and room - newWCL(decision), so only the CONSUMED Held + Pending decides.</summary>
+    /// <summary>Replay: XAUUSD 1u (METALS) and US500 (EQUITY_INDEX), two different factors, both != FX_USD, admitted at T0; GBPUSD decided
+    /// at T0+1h, fill gap 3% (crosses). Their combined Held WCL exceeds room - newWCL(fill) but not room - newWCL(decision), and the
+    /// FX_USD factor WCL stays 0, so only the CONSUMED Held + Pending decides the GBPUSD fill.</summary>
     internal static CleanSlateReplayResult ReplayHeldPendingSession()
     {
         var cfg = CleanSlateReplayConfig.CreateStrictBrokerParity(OperationalCapitalMode.LiveOperational, 500m, "W1AF_H1") with
         {
             FillTimeQuoteProvider = (b, _, _) => b.Symbol == "GBPUSD" ? b with { GapFractionQ99 = Wave1aFollowupFillOracleChecks.FillGap, CanCrossClose = true } : b
         };
-        CleanSlateCandidate? Cand(CleanSlateReplayBar bar) => bar.Symbol == "XAUUSD"
-            ? new CleanSlateCandidate("XAUUSD", "METALS", "MH-TSR", 1, bar.Ask, 2.0m, 0.1m, 0.90m, 0.005m, false, 0.00003m, 0.00003m, 20m, 0.1m, 4m, 20m,
-                1m, 1m, 2m, 0.10d, bar.ObservedMarketPrice)
-            : new CleanSlateCandidate("GBPUSD", "FX_USD", "MH-TSR", 1, bar.Ask, 0.0050m, 0.0001m, 0.90m, 0.005m, false, 0.00003m, 0.00003m, 0.010m, 0.0001m, 0.004m, 0.02m,
-                1000m, 1000m, 1000m, 0.10d, bar.ObservedMarketPrice);
+        CleanSlateCandidate? Cand(CleanSlateReplayBar bar) => bar.Symbol switch
+        {
+            "XAUUSD" => new CleanSlateCandidate("XAUUSD", "METALS", "MH-TSR", 1, bar.Ask, 2.0m, 0.1m, 0.90m, 0.005m, false, 0.00003m, 0.00003m, 20m, 0.1m, 4m, 20m,
+                1m, 1m, 2m, 0.10d, bar.ObservedMarketPrice),
+            "US500" => new CleanSlateCandidate("US500", "EQUITY_INDEX", "MH-TSR", 1, bar.Ask, 2.0m, 0.1m, 0.90m, 0.005m, false, 0.00003m, 0.00003m, 20m, 0.1m, 4m, 20m,
+                1m, 1m, 1m, 0.10d, bar.ObservedMarketPrice),
+            _ => new CleanSlateCandidate("GBPUSD", "FX_USD", "MH-TSR", 1, bar.Ask, 0.0050m, 0.0001m, 0.90m, 0.005m, false, 0.00003m, 0.00003m, 0.010m, 0.0001m, 0.004m, 0.02m,
+                1000m, 1000m, 1000m, 0.10d, bar.ObservedMarketPrice),
+        };
         var sess = new CleanSlateCoreSession(cfg, candidateOverride: (bar, _) =>
-            (bar.Symbol == "XAUUSD" && bar.TimestampUtcMs == T0) || (bar.Symbol == "GBPUSD" && bar.TimestampUtcMs == T0 + H) ? Cand(bar) : null);
+            ((bar.Symbol == "XAUUSD" || bar.Symbol == "US500") && bar.TimestampUtcMs == T0) || (bar.Symbol == "GBPUSD" && bar.TimestampUtcMs == T0 + H) ? Cand(bar) : null);
         for (var k = 0; k < 2; k++)
         {
             var ts = T0 + k * H;
@@ -82,6 +87,8 @@ internal static class CbotFillLoopPureChecks
             {
                 new CleanSlateReplayBar(ts, "XAUUSD", "METALS", "METALS", "MH-TSR", 2000.0m, 2000.5m, 2001.0m, 1999.0m, 0.90m, 1m, 1m, 2m, 20m,
                     0.00003m, 0.00003m, 0.1m, 0.005m, false, 2.0d, 2000.25m),
+                new CleanSlateReplayBar(ts, "US500", "INDEX_CFD", "EQUITY_INDEX", "MH-TSR", 2200.0m, 2200.5m, 2201.0m, 2199.0m, 0.90m, 1m, 1m, 1m, 20m,
+                    0.00003m, 0.00003m, 0.1m, 0.005m, false, 2.0d, 2200.25m),
                 new CleanSlateReplayBar(ts, "GBPUSD", "FX_MAJOR", "FX_USD", "MH-TSR", 1.2500m, 1.2502m, 1.2505m, 1.2495m, 0.90m, 1000m, 1000m, 1000m, 0.02m,
                     0.00003m, 0.00003m, 0.0001m, 0.005m, false, 2.0d, 1.2501m),
             });
@@ -174,10 +181,10 @@ internal static class CbotFillLoopPureChecks
         // ---- H1 (m-1): Replay fill revalidation consumes decision.HeldPendingWorstCaseEur ------------------------------------
         {
             var res = ReplayHeldPendingSession();
-            var xau = res.Decisions.Where(d => d.Symbol == "XAUUSD").ToList();
+            var xau = res.Decisions.Where(d => d.Symbol == "XAUUSD" || d.Symbol == "US500").ToList();
             var gbp = res.Decisions.Where(d => d.Symbol == "GBPUSD").ToList();
-            C(xau.Count == 1 && xau[0].Admitted && gbp.Count == 1 && !gbp[0].Admitted && gbp[0].Reason == CleanSlateFillRevalidator.ReasonRiskOrDdBreach,
-                $"H1-F-19: Replay SESSION: held XAUUSD (other factor) admitted at T0; GBPUSD decided at T0+1h and revalidated at fill with gap 3%: refused RISK_OR_DD_BREACH because the fill CONSUMES decision.HeldPendingWorstCaseEur (H1 forces it to 0m and would admit) (xau={string.Join(",", xau.Select(d => d.Reason))}, gbp={string.Join(",", gbp.Select(d => $"{d.Admitted}:{d.Reason}:v{d.VolumeUnits}"))})");
+            C(xau.Count == 2 && xau.All(d => d.Admitted) && gbp.Count == 1 && !gbp[0].Admitted && gbp[0].Reason == CleanSlateFillRevalidator.ReasonRiskOrDdBreach,
+                $"H1-F-19: Replay SESSION: held XAUUSD (other factor) admitted at T0; GBPUSD decided at T0+1h and revalidated at fill with gap 3%: refused RISK_OR_DD_BREACH because the fill CONSUMES decision.HeldPendingWorstCaseEur (H1 forces it to 0m and would admit) (xau={string.Join(",", xau.Select(d => d.Reason))}, gbp={string.Join(",", gbp.Select(d => $"{d.Admitted}:{d.Reason}:v{d.VolumeUnits}"))} openEnd={res.OpenPositionsAtEnd} cycles={res.TotalClosedCycles} xauVol={(xau.Count>0?xau[0].VolumeUnits:0)})");
         }
 
         DistinctChecks = names.Count;
