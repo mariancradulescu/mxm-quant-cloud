@@ -252,6 +252,12 @@ def naive_signals(panel, t):
     return out
 
 
+def dic(rows):
+    """dIC_t = Spearman_cs(f, v_fwd) - Spearman_cs(naive, v_fwd) over one section of (s, f, naive, v_fwd)."""
+    v = [r[3] for r in rows]
+    return CF.spearman([r[1] for r in rows], v) - CF.spearman([r[2] for r in rows], v)
+
+
 def h10_section(ctx, f, nv, t, H):
     rows = []
     for s in sorted(f):
@@ -336,9 +342,7 @@ def eval_h10(ctx, cid, gen):
             rows = h10_section(ctx, fs, naive_signals(p, t), t, H)
             if rows is None:
                 continue
-            v = [r[3] for r in rows]
-            d = CF.spearman([r[1] for r in rows], v) - CF.spearman([r[2] for r in rows], v)
-            series.append((t, d))
+            series.append((t, dic(rows)))
             syms.append(len(rows))
             placebo_rows.append((t, [(s, fv, (None, vv)) for s, fv, nv, vv in rows], 0))
             if probe is None:

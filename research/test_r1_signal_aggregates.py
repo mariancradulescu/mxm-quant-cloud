@@ -1127,7 +1127,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(CAT.simes([0.01, 0.04, 0.5]), 0.03)
         interim = CAT.catalog_block(self.stage1(), s2, {"A4-1", "A4-2", "A4-3"})
         self.assertEqual((interim["final"], interim["outcome"], interim["admitted"]), (False, {}, []))
-        self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave="A4-1")), ("MXM_R1_INTERNAL_ERROR", 20))
+        self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave="A4-3")), ("MXM_R1_INTERNAL_ERROR", 20))
 
     def test_catalog_windows(self):
         self.assertEqual(K.WIN_DISC, (_ms("2024-10-01"), _ms("2025-04-01")))
@@ -1320,8 +1320,19 @@ class A2WalkForwardTests(unittest.TestCase):
         self.assertAlmostEqual(f, math.log(math.sqrt(v[i]) / sl), places=12)
         nv = A2W.naive_signals(p, t)[s]
         self.assertAlmostEqual(nv, math.log(CF.return_std(c, i + 1, 24) / sl), places=12)
+        rows = [("S%d" % k, float(k), float(-k), float(k) * 2) for k in range(10)]
+        self.assertAlmostEqual(A2W.dic(rows), 2.0, places=12)                     # +1 - (-1): improvement over naive
         pw, thr = A2W.power_h10(0.01)
         self.assertAlmostEqual(thr, Z_BH_M104 * 0.01, places=9)      # H10: no tier, bar of the FINAL family m = 104
+
+    def test_har_trained_on_train_only(self):
+        p = shared_panel()
+        ctx = E.Ctx(p, FAST)
+        f = E.build_folds(4, ctx.times[4])[2]
+        beta = A2W.har_learn(ctx, 4, f)
+        self.assertTrue(beta)
+        q = p.perturbed_after(f.start)
+        self.assertEqual(A2W.har_learn(E.Ctx(q, FAST), 4, f), beta)      # nothing at / after the test start is used
 
     def test_h13_sets_and_signals(self):
         class Full:
@@ -1435,6 +1446,9 @@ class CatalogWaveTests(unittest.TestCase):
             n = i + 1
             sig24 = CF.return_std(c, n, 24)
             self.assertAlmostEqual(CS.signal(p, "H19.MR4.H4", s, t), -(c[i] / c[i - 4] - 1) / max(2 * sig24, 1e-5), places=12)
+            s12, s120 = CF.return_std(c, n, 12), CF.return_std(c, n, 120)
+            want = (1.0 if s12 / s120 < 0.70 else 0.0) * math.tanh((c[i] / c[i - 4] - 1) / max(2 * s12, 1e-5))
+            self.assertAlmostEqual(CS.signal(p, "H18.VCB.H4", s, t), want, places=12)
             sp = p.spr[s]
             med = statistics.median(sp[i - 120:i])
             r4 = c[i] / c[i - 4] - 1

@@ -45,18 +45,31 @@ def _importable(root: Path, target: str) -> bool:
     return True
 
 
+def _test_sha(root):
+    return hashlib.sha256((root / "research" / "test_r1_signal_aggregates.py").read_bytes()).hexdigest()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
     ap.add_argument("--out", default="")
     ap.add_argument("--only", default="")
+    ap.add_argument("--jsonl", default="", help="append every finished mutant here (resumable: rows whose target sha256 "
+                                                 "matches the current target are reused, never re-run)")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
     ids = _test_ids(root)
     sel = [m for m in MUTANTS if not args.only or m[0] in args.only.split(",")]
     originals = {t: (root / t).read_bytes() for t in {m[2] for m in sel}}
     digests = {t: hashlib.sha256(b).hexdigest() for t, b in originals.items()}
-    tests = sorted({m[5] for m in sel})
+    done = {}
+    if args.jsonl and Path(args.jsonl).exists():
+        for line in Path(args.jsonl).read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            if row.get("targetSha256") == digests.get(row.get("target")) and row.get("testFileSha256") == _test_sha(root):
+                done[row["id"]] = row
+    todo = [m for m in sel if m[0] not in done]
+    tests = sorted({m[5] for m in todo}) or sorted({m[5] for m in sel})
     unknown = [t for t in tests if t not in ids]
     if unknown:
         print("UNKNOWN_TEST %s" % ",".join(unknown), file=sys.stderr)
@@ -68,6 +81,10 @@ def main(argv=None) -> int:
     results = []
     try:
         for mid, desc, target, old, new, test in sel:
+            if mid in done:
+                results.append(done[mid])
+                print("%-5s %-26s %-44s %s (reused from jsonl)" % (mid, done[mid]["result"], test, desc), flush=True)
+                continue
             text = originals[target].decode("utf-8")
             row = {"id": mid, "mutant": desc, "target": target, "test": test}
             if text.count(old) != 1:
@@ -83,6 +100,10 @@ def main(argv=None) -> int:
                     row["testOutcome"] = tail
                 (root / target).write_bytes(originals[target])
             results.append(row)
+            if args.jsonl:
+                row["targetSha256"], row["testFileSha256"] = digests[target], _test_sha(root)
+                with open(args.jsonl, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, sort_keys=True) + "\n")
             print("%-5s %-26s %-44s %s" % (mid, row["result"], test, desc), flush=True)
     finally:
         for t, b in originals.items():
