@@ -33,7 +33,7 @@
     },
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
       "sha256": "bad99455536c140020a5cbf56d2218be17021484026d271e9195def83a6eef59",
-      "reason": "PR #1309 Val 1A-2 adds ClosedUnitsSigmaEur, ClosedCycleNetIr (NET/sigma breaker cycle input) and FailClosedUnpriceable to CleanSlateFamilyCircuitBreaker; additive helpers, no change to allocation, sizing or OFF path"
+      "reason": "PR #1309 Val 1A-2 adds ClosedUnitsSigmaEur, ClosedCycleNetIr (NET/sigma breaker cycle input) and FailClosedUnpriceable to CleanSlateFamilyCircuitBreaker; additive helpers, no change to allocation, sizing or OFF path; AUDIT_PENDING: no independent AUDITOR report with path + sha256 exists yet for this source change (rule m-3)"
     }
   },
   "diskOnlySources": {
