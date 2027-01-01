@@ -1246,3 +1246,29 @@ class Audit1306FixesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class D3bSurvivorTests(unittest.TestCase):
+    def test_T7_11_unknown_benign_symbol_key_rejected(self):
+        base = _terms_base()
+        pct.validate_public_terms(base)
+        bad = dict(base, symbols=[dict(base["symbols"][0], unexpectedPublicNote="ok")])
+        with self.assertRaises(pct.PublicTermsLeak) as cm:
+            pct.validate_public_terms(bad)
+        self.assertIn("KEY_NOT_ALLOWLISTED:symbol", str(cm.exception))
+
+    def test_N_23_nan_on_public_numeric_summary_field_rejected(self):
+        # swapLong NaN is refused earlier as a sealed key, so the NUM finite check needs a public numeric field.
+        src = MarketSummaryTest("test_market_summary_aggregates_only_and_seals_dev_bars")
+        src.setUp()
+        try:
+            rows, ref, start = src._series()
+            doc = json.loads(src._ms(_bars_zip(src.tmp, rows), ref, start, emit=False).read_text())
+        finally:
+            src.doCleanups()
+        pct.validate_market_summary(doc)
+        bad = json.loads(json.dumps(doc))
+        bad["symbols"][0]["refClose"] = float("nan")
+        with self.assertRaises(pct.PublicTermsLeak) as cm:
+            pct.validate_market_summary(bad)
+        self.assertIn("NON_FINITE", str(cm.exception))
