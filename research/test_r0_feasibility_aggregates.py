@@ -455,6 +455,13 @@ class AcceptanceDiagnostic(unittest.TestCase):
         self.assertEqual(out, "MXM_R0_TREE_ACCEPTANCE_NOT_PASSED" + suf)
 
 
+    def test_e2e_synthetic_acceptance_is_a_ci_gate(self):
+        """DIRECTOR: no dispatch without the E2E synthetic acceptance run passing in CI on identical code."""
+        v = (ROOT / ".github/workflows/verify.yml").read_text()
+        blk = v[v.index("python -m unittest research.test_r0_feasibility_aggregates -v"):]
+        self.assertIn("python -m unittest research.test_r0_e2e_synthetic_acceptance -v", blk.split("\n      - name:")[0])
+
+
 class R0UniverseClasses(unittest.TestCase):
     def test_only_unknown_labels_of_mapped_symbols_are_replaced(self):
         self.assertEqual(r0._r0_class({"symbol": "NZDJPY", "assetClass": "unknown", "factor": "UNKNOWN_NZDJPY"}),
