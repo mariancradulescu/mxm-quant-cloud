@@ -23,12 +23,21 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         var stream = TrackAPrA2ExecutiveParityChecks.BuildStream().Select(r => r.ToList()).ToList();
         for (var s = 0; s < stream.Count; s++)
             if (s % 60 >= 55)
+            {
+                // Wave 1A-2 re-baseline: the synthetic range spike extends the bar on the side of the stream regime only
+                // (BuildStream: regime +1 for (s / 120) even, -1 otherwise), i.e. a favourable intrabar excursion for the
+                // trend positions this fixture opens. The former two-sided ±2% spike stopped out EVERY open position (long and
+                // short) on every spike window: a 4-5σ two-sided loss engine that the inert NET/equity breaker never saw (maxDD 17%)
+                // and that the NET/σ breaker (Replay == Cloud) now correctly trips, leaving no equity above the initial peak and
+                // therefore no intrabar-peak witness. The intrabar peak mechanism under test needs the favourable excursion only.
+                var up = (s / 120) % 2 == 0;
                 for (var k = 0; k < stream[s].Count; k++)
                 {
                     var b = stream[s][k];
                     var mid = (b.Bid + b.Ask) / 2m;
-                    stream[s][k] = b with { High = Math.Max(b.High, mid * 1.02m), Low = Math.Min(b.Low, mid * 0.98m) };
+                    stream[s][k] = up ? b with { High = Math.Max(b.High, mid * 1.02m) } : b with { Low = Math.Min(b.Low, mid * 0.98m) };
                 }
+            }
         return stream;
     }
 
@@ -106,7 +115,10 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
                     // IA-1285-M2: Replay stamps a deal with the OPEN time of the bar whose close executed it; a broker stamps it at the
                     // execution instant, i.e. the bar close (ts + 1 h). The mirrored broker History uses the broker convention.
                     return new CloudBrokerDealRaw(d.DealId + 1, d.TimestampUtcMs + HourMs, d.Symbol, d.NetProfitEur, AfterSameTimestampCashFlows: d.AfterSameTimestampCashFlows,
-                        EntryTimeUtcMs: c?.EntryTimeUtcMs, EntryPrice: c?.EntryPrice, ClosingPrice: c?.ExitPrice, Direction: c?.Direction, VolumeUnits: c?.VolumeUnits);
+                        EntryTimeUtcMs: c?.EntryTimeUtcMs, EntryPrice: c?.EntryPrice, ClosingPrice: c?.ExitPrice, Direction: c?.Direction, VolumeUnits: c?.VolumeUnits,
+                        // Wave 1A-2: the cBot also reads the position Label from History (MxmCloud.CleanSlate.cs, Label: h.Label); the
+                        // stateless Cloud breaker prices each cycle in σ units from it, exactly as the open-position mirror below.
+                        Label: c is null ? null : CleanSlateOrderLabel.Format(c.HorizonBars, c.Symbol, c.Direction, c.EntryTimeUtcMs));
                 }).ToList();
             var pos = ReplayBook(replay).Where(p => p.EntryTimeUtcMs < ts).Select(p =>
             {
@@ -182,7 +194,7 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
     internal static string Describe(string tag, Measure x) =>
         $"{tag}: compared={x.Compared} eqDiffTs={x.EquityDiffTs} peakDiffTs={x.PeakDiffTs} firstPeakDiff={x.FirstPeakDiffTs} maxReplayMinusCloudPeak={x.ReplayMaxPeakGap} " +
         $"finalPeak R={x.ReplayPeakFinal} C={x.CloudPeakFinal} maxDD R={x.ReplayMaxDd} C={x.CloudMaxDd} halts={x.Halts} | F={FillTs}: peak R={x.ReplayPeakAtF} C={x.CloudPeakAtF} " +
-        $"DD R={x.ReplayDdAtF} C={x.CloudDdAtF} admitted R=[{x.ReplayAdmittedAtF}] C=[{x.CloudAdmittedAtF}] decisions R=[{x.ReplayDecisionsAtF}] C=[{x.CloudDecisionsAtF}] decisionMismatchTs={x.DecisionMismatches} first={x.FirstDecisionMismatch} cloudLooser={x.CloudLooserCount} firstLooser={x.FirstCloudLooser}";
+        $"DD R={x.ReplayDdAtF} C={x.CloudDdAtF} admitted R=[{x.ReplayAdmittedAtF}] C=[{x.CloudAdmittedAtF}] decisions R=[{x.ReplayDecisionsAtF}] C=[{x.CloudDecisionsAtF}] decisionMismatchTs={x.DecisionMismatches} first={x.FirstDecisionMismatch} cloudLooser={x.CloudLooserCount} firstLooser={x.FirstCloudLooser} cloudAboveTs={x.CloudAboveReplayTs}";
 
     public static int RunVerbose()
     {
@@ -228,6 +240,9 @@ internal static class Gate1IaCpI2IntrabarPeakChecks
         check(before.CloudLooserCount > 0,
             $"IA-CP-I2-1b: BEFORE Cloud admits more than Replay (looser decisions={before.CloudLooserCount}, first: {before.FirstCloudLooser})");
 
+        // Wave 1A-2 (W1A2-F1 fixed in Replay: same-step deals settle peak-neutral, peak observed on the consistent end-of-phase
+        // equity, Cloud MC-26 semantics): the control keeps its ORIGINAL strict expectation, no exception.
+        Console.WriteLine($"IA_CP_I2_5_CONTROL peakDiffTs={ctlOff.PeakDiffTs} maxReplayMinusCloudPeak={ctlOff.ReplayMaxPeakGap} cloudAboveTs={ctlOff.CloudAboveReplayTs}");
         check(ctlOff.PeakDiffTs == 0 && after.ReplayPeakFinal >= ctlOff.ReplayPeakFinal && after.ReplayMaxDd >= ctlOff.ReplayMaxDd,
             "IA-CP-I2-5: control: Replay without intrabar == Cloud ledger-only; Replay intrabar peak/DD never lower than without (Replay observation not reduced)");
 

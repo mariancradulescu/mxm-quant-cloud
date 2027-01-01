@@ -1,0 +1,251 @@
+{"suite": "d3c", "id": "G01", "mutant": "guard: exact class identity check dropped", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "G02", "mutant": "guard: payloadType check dropped", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "G03", "mutant": "guard: a trading request added to the extra allowlist", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "G04", "mutant": "guard: extra-request field-shape check dropped", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "G05", "mutant": "guard: IsInitialized check dropped", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "G06", "mutant": "guard: close-position request added to the union", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C01", "mutant": "batch cap 50 -> 51", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C02", "mutant": "batch slicing drops one id per batch", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C03", "mutant": "broker error no longer bisects", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C04", "mutant": "missing ids not re-asked singly", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C05", "mutant": "single-id empty answer counted as captured", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C06", "mutant": "transient error does not resume the failed batch", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C07", "mutant": "reconnect budget unbounded", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C08", "mutant": "guard violation downgraded to partial result", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C09", "mutant": "leverage tiers ignored for completeness", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C10", "mutant": "account failure ignored for completeness", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C11", "mutant": "a FAILED status accepted as complete", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C12", "mutant": "terms_failed echoes raw code", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C13", "mutant": "OOS dating boundary >= -> >", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C14", "mutant": "Dev window end moved to 2026-01-01", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C15", "mutant": "public row loses termsDating", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C16", "mutant": "expected margin ON by default", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C17", "mutant": "margin witness leaks into public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C18", "mutant": "price-like key check disabled", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C19", "mutant": "structural key check allows extra keys", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C20", "mutant": "closed enum check disabled", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C21", "mutant": "forbidden identity int check disabled", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C22", "mutant": "token/error words allowed in names", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C23", "mutant": "failed symbol published as complete", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C24", "mutant": "status counts not reconciled", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C25", "mutant": "leverage completeness not enforced in public doc", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C26", "mutant": "check-tree accepts stray files", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C27", "mutant": "check-tree accepts missing forbidden hashes", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C28", "mutant": "check-tree skips identity hash scan on public files", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C29", "mutant": "check-tree sealed check non-strict", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C30", "mutant": "check-tree skips manifest schema", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C31", "mutant": "incomplete run tries to publish full terms", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C32", "mutant": "incomplete run exits 0", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C33", "mutant": "fatal path keeps clear public files", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C34", "mutant": "leverage requested per symbol, not per distinct id", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C35", "mutant": "account leverage published (sealed-only field leaks into the public builder)", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C36", "mutant": "ESMA retail cap off by one", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C37", "mutant": "micro-contract rule <= -> <", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C38", "mutant": "unclassified symbols dropped from discovery counts", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C39", "mutant": "deadline-hit symbols counted as captured", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C40", "mutant": "leverage tiers labelled Dev regardless of date", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C41", "mutant": "CI no longer refuses --capture-expected-margin", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C42", "mutant": "non-empty --out accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "C43", "mutant": "unified plan orderExecutionAllowed not checked", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N01", "mutant": "M-1 empty roster not flagged", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N02", "mutant": "M-1 captured == 0 not flagged", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N03", "mutant": "M-1 0.99 tolerance reintroduced", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N04", "mutant": "M-1 exclusions counted as captured", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N05", "mutant": "M-1 no referenced leverageId not flagged", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N06", "mutant": "M-1 D3c roster drift ignored", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N07", "mutant": "M-1 D0 roster drift ignored", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N08", "mutant": "M-1 any roster count accepted as the inventory", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "N09", "mutant": "M-1 D0 empty roster not flagged", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V02", "mutant": "validator: captured > 0 not required", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V03", "mutant": "validator: tiers not required for every referenced leverageId", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V04", "mutant": "validator: no referenced leverageId accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V05", "mutant": "validator: exclusions not enumerated by id+code", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V06", "mutant": "validator: UNEXPLAINED roster basis accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V07", "mutant": "validator: inventory arithmetic not checked", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V08", "mutant": "validator: removed id may still be in the roster", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V09", "mutant": "public surface: account keys not refused", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V10", "mutant": "public surface: isLive re-published by the builder", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "X04", "mutant": "m-6 roster duplicate check removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V12", "mutant": "m-6 roster duplicate NAME not checked", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "V13", "mutant": "m-6 duplicate public terms row accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T01", "mutant": "m-7 invalid manifest/receipt not deleted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T02", "mutant": "m-7 manifest/public mismatch accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T03", "mutant": "m-7 no/both terminal records accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T04", "mutant": "m-7 failure receipt with clear public file accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T05", "mutant": "incomplete document without reason accepted", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "T06", "mutant": "D0 incomplete published under the VALID name", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W05", "mutant": "m-7 VALID upload made always()", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W06", "mutant": "m-7 failure upload without accepted leak guard", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W07", "mutant": "m-7 legacy always() upload also covers universe lanes", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W01", "mutant": "workflow passes --capture-expected-margin", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W02", "mutant": "workflow plan accepts resume for universe lanes", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W03", "mutant": "universe leak guard no longer always()", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "W04", "mutant": "workflow universe step keeps both tokens in env", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F01", "mutant": "M-2 exclusion bound removed (collector + validator)", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F02", "mutant": "M-2 off-by-one: absolute bound 53 -> 54", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F03", "mutant": "M-2 ratio check removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F04", "mutant": "M-2 captured >= roster - 53 removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F05", "mutant": "M-2 validator bound removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F06", "mutant": "M-2 collector bound removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F07", "mutant": "m-9 roster delta cap removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F08", "mutant": "m-9 off-by-one: delta bound 53 -> 54", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F09", "mutant": "m-9 validator delta cap removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "X04b", "mutant": "m-11 roster duplicate ID check removed (name check kept)", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F10", "mutant": "m-10 sealed tier-presence check on sealed payload removed", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F11", "mutant": "m-10 sealed tier check ignores missing tier list", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "F12", "mutant": "m-10 public leverageTiersOkCount not checked", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L01", "mutant": "m-10 sealed field commissionType leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L02", "mutant": "m-10 sealed field preciseTradingCommissionRate leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L03", "mutant": "m-10 sealed field preciseMinCommission leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L04", "mutant": "m-10 sealed field minCommissionType leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L05", "mutant": "m-10 sealed field pnlConversionFeeRate leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L06", "mutant": "m-10 sealed field minCommissionAsset leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L07", "mutant": "m-10 sealed field swapLong leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L08", "mutant": "m-10 sealed field swapShort leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L09", "mutant": "m-10 sealed field swapCalculationType leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L10", "mutant": "m-10 sealed field swapRollover3Days leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L11", "mutant": "m-10 sealed field swapPeriod leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L12", "mutant": "m-10 sealed field swapTime leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L13", "mutant": "m-10 sealed field skipSWAPPeriods leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L14", "mutant": "m-10 sealed field chargeSwapAtWeekends leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L15", "mutant": "m-10 sealed field dynamicLeverageStatus leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L16", "mutant": "m-10 sealed field tierCount leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L17", "mutant": "m-10 sealed field firstTierLeverageWire leaked into the public row", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "L20", "mutant": "m-10 sealed leverageTiers leaked into the public document", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q01", "mutant": "roster-incomplete mode ignores a second incomplete reason", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q02", "mutant": "roster-incomplete mode ignores absent reference", "result": "SURVIVED", "by": null}
+{"suite": "d3c", "id": "Q03", "mutant": "roster-incomplete mode ignores drift <= 53", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q04", "mutant": "check-tree accepts label with another reason", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q05", "mutant": "check-tree accepts labelled drift > 53", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q06", "mutant": "labelled table published as complete", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q07", "mutant": "roster-incomplete upload uses the VALID artifact name", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q08", "mutant": "margin ladder drops multiples 2/5/10", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q09", "mutant": "budget stop does not mark remaining MARGIN_NOT_CAPTURED", "result": "KILLED", "by": null}
+{"suite": "d3c", "id": "Q10", "mutant": "client exception recorded as PROVIDER_NO_DETAILS", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-01", "mutant": "T7-01", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-02", "mutant": "T7-02", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-03", "mutant": "T7-03", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-04", "mutant": "T7-04", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-05", "mutant": "T7-05", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-06", "mutant": "T7-06", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-07", "mutant": "T7-07", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-08", "mutant": "T7-08", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-09", "mutant": "T7-09", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-10", "mutant": "T7-10", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-11", "mutant": "T7-11", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}}
+{"suite": "d3b", "id": "T7-12", "mutant": "T7-12", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-13", "mutant": "T7-13", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-14", "mutant": "T7-14", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-15", "mutant": "T7-15", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "T7-16", "mutant": "T7-16", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-01", "mutant": "N-01 zip digest pin removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-02", "mutant": "N-02 unpinned id accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-03", "mutant": "N-03 purpose check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-04", "mutant": "N-04 API name check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-05", "mutant": "N-05 API head_branch check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-06", "mutant": "N-06 run workflow path removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-07", "mutant": "N-07 fork head_repository removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-08", "mutant": "N-08 manifest run pin removed (decrypt)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-09", "mutant": "N-09 check_tree except narrowed (MIN-1)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-10", "mutant": "N-10 derive_forbidden_values empty (MIN-3)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-11", "mutant": "N-11 hash scan disabled (MIN-3 tree)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-12", "mutant": "N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-13", "mutant": "N-13 bid>ask removed (MIN-4)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-14", "mutant": "N-14 strictly-increasing removed (MIN-4)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-15", "mutant": "N-15 hour alignment removed (MIN-4)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-16", "mutant": "N-16 OHLC consistency removed (MIN-4)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-17", "mutant": "N-17 unicode-digit int check reverted (P1f)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-18", "mutant": "N-18 crossed source quote removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-19", "mutant": "N-19 sealed envelope head check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-20", "mutant": "N-20 strict sealed recipient removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-21", "mutant": "N-21 public-upload allowlist opened", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-22", "mutant": "N-22 LONG_RUN removed (MIN-6)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}}
+{"suite": "d3b", "id": "N-24", "mutant": "N-24 margin decimal finite removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-25", "mutant": "N-25 RAW_BARS flag validator removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "N-26", "mutant": "N-26 dev bars written in clear instead of sealed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "A-06", "mutant": "A-06 key read before provenance pin (decrypt_existing)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "A-06b", "mutant": "A-06b key read before provenance pin (market_summary)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "A-22", "mutant": "A-22 public-upload SHA256SUMS check skipped", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-01", "mutant": "DL-01 status forced to OK (collector rows)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-02", "mutant": "DL-02 status forced to OK (public build)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-03", "mutant": "DL-03 FAILED mapped to OK (closed mapping)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-04", "mutant": "DL-04 FAILED mapped to OK (capture exception)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-05", "mutant": "DL-05 empty tiers accepted as OK", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-06", "mutant": "DL-06 raw error text leaked (exception)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-07", "mutant": "DL-07 raw error text leaked (closed mapping removed)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-08", "mutant": "DL-08 raw error text leaked (broker errorCode echoed)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-09", "mutant": "DL-09 completeness flag forced true", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-10", "mutant": "DL-10 consistency check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-11", "mutant": "DL-11 status enum check removed", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}}
+{"suite": "d3b", "id": "DL-12", "mutant": "DL-12 binding check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-13", "mutant": "DL-13 tiers kept on FAILED", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "DL-14", "mutant": "DL-14 log marker dropped", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "FX-01", "mutant": "FX-01 staleness ignored", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "FX-02", "mutant": "FX-02 stale EURUSD price kept", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "FX-03", "mutant": "FX-03 validator freshness check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "FX-04", "mutant": "FX-04 stale only at >= instead of >", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-07", "mutant": "AU-07 validator OK<=>tiers check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-07b", "mutant": "AU-07b validator tier-content check removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-07c", "mutant": "AU-07c tier validity accepts <=0 values", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-09", "mutant": "AU-09 STALE accepted with age <= threshold", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-09b", "mutant": "AU-09b declared fxStatus trusted (not derived)", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-09c", "mutant": "AU-09c declared fxRefAgeMs trusted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-09d", "mutant": "AU-09d negative age accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-11", "mutant": "AU-11 FX reference symbol not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-12", "mutant": "AU-12 counts enum keys not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m2", "mutant": "AU-m2 empty-symbols claim accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m4", "mutant": "AU-m4 legacy failure labelled NOT_REQUESTED", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m1b", "mutant": "AU-m1b builder keeps degenerate tiers as OK", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}}
+{"suite": "d3b", "id": "AU-m1c", "mutant": "AU-m1c collector accepts degenerate tiers", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m1d", "mutant": "AU-m1d collector does not sort tiers", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-I6", "mutant": "AU-I6 counts values skip forbidden ints", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-I1", "mutant": "AU-I1 consumer gate ignores FX status", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-I2", "mutant": "AU-I2 consumer gate ignores contemporaneity", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m5a", "mutant": "AU-m5a refDateUtc vs refDateMs not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m5b", "mutant": "AU-m5b EURUSD refBarOpenMs vs sigma1h_24_lastBarOpenMs not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-X01", "mutant": "AU-X01 m-5 refDateUtc check skipped when refDateUtc missing/null", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-X02", "mutant": "AU-X02 m-5 sigma check skipped when sigma1h_24_lastBarOpenMs missing/null", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m6a", "mutant": "AU-m6a duplicate EURUSD row accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m6b", "mutant": "AU-m6b duplicate market-summary row accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m6c", "mutant": "AU-m6c duplicate public-terms row accepted", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m6d", "mutant": "AU-m6d duplicate name not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-m6e", "mutant": "AU-m6e duplicate id not checked", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-M1a", "mutant": "AU-M1a vacuous public terms pass check_tree", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-M1b", "mutant": "AU-M1b vacuous market summary passes check_tree", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-M1c", "mutant": "AU-M1c helper accepts zero", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "AU-M1d", "mutant": "AU-M1d helper accepts bool", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "I9-01", "mutant": "I9-01 normalization removed (casefold + separators)", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}}
+{"suite": "d3b", "id": "I9-02", "mutant": "I9-02 casefold removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}}
+{"suite": "d3b", "id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}}
+{"suite": "d3b", "id": "Y05", "mutant": "Y05 sealed-key refusal not recursive through dicts", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "Y05b", "mutant": "Y05b sealed-key refusal not recursive through lists", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "M10-01", "mutant": "M10-01 D3b sealed-terms refusal removed", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "M10-02", "mutant": "M10-02 D3b commission fields re-allowlisted and published", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "M10-03", "mutant": "M10-03 D3b swap fields re-allowlisted and published", "result": "KILLED", "by": null}
+{"suite": "d3b", "id": "M10-04", "mutant": "M10-04 D3b per-symbol dynamicLeverageStatus re-published", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R01", "mutant": "reference zip digest pin ignored", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R02", "mutant": "reference ciphertext digest pin ignored", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R03", "mutant": "reference receipt count not checked", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R04", "mutant": "reference row count not checked", "result": "SURVIVED", "by": null}
+{"suite": "roster", "id": "R05", "mutant": "duplicate symbol id accepted", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R06", "mutant": "envelope run binding ignored", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R07", "mutant": "D0 plaintext digest pin ignored", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R08", "mutant": "missing custody key accepted", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R09", "mutant": "installed key recipient not checked", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R10", "mutant": "added/removed swapped", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R11", "mutant": "sanitized roster row carries a margin field into the clear output", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R12", "mutant": "public item key allowlist not enforced", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R13", "mutant": "sealed-key refusal removed from output validation", "result": "SURVIVED", "by": null}
+{"suite": "roster", "id": "R14", "mutant": "published reference count not required to be 5339", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R15", "mutant": "delta added id present in reference accepted", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R16", "mutant": "check-tree accepts extra files", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R17", "mutant": "check-tree keeps clear files on failure", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R18", "mutant": "compare leaves clear files on failure", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R19", "mutant": "compare returns success after failure", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "R20", "mutant": "delta bound flag ignores the 53 cap", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "W01", "mutant": "valid upload also on failure (always)", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "W02", "mutant": "job not restricted to main", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "W03", "mutant": "run_attempt 1 not required", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "W04", "mutant": "protected custody environment removed", "result": "KILLED", "by": null}
+{"suite": "roster", "id": "W05", "mutant": "reference artifact id not pinned in the download step", "result": "KILLED", "by": null}

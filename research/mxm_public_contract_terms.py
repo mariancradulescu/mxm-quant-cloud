@@ -53,12 +53,7 @@ INT, NUM, STR, BOOL = "int", "num", "str", "bool"
 SYMBOL_FIELDS = {
     "digits": INT, "pipPosition": INT, "lotSize": INT,
     "minVolume": INT, "maxVolume": INT, "stepVolume": INT, "maxExposure": INT,
-    "commission": INT, "commissionType": INT, "preciseTradingCommissionRate": INT,
-    "minCommission": INT, "minCommissionType": INT, "preciseMinCommission": INT, "minCommissionAsset": STR,
-    "pnlConversionFeeRate": INT,
-    "swapLong": NUM, "swapShort": NUM, "swapCalculationType": INT, "swapRollover3Days": INT,
-    "swapPeriod": INT, "swapTime": INT, "skipSWAPPeriods": INT, "chargeSwapAtWeekends": BOOL,
-    "rolloverCommission": INT, "rolloverCommission3Days": INT, "skipRolloverDays": INT,
+    # m-10 (DIRECTOR): commission, swap and rollover-commission fields are SEALED (see D3B_SEALED_TERMS_FIELDS).
     "slDistance": INT, "tpDistance": INT, "gslDistance": INT, "gslCharge": INT, "distanceSetIn": INT,
     "guaranteedStopLoss": BOOL, "tradingMode": INT, "enableShortSelling": BOOL, "measurementUnits": STR,
     "scheduleTimeZone": STR, "leverageId": INT,
@@ -67,8 +62,8 @@ SYMBOL_FIELDS = {
 EXTRA_SYMBOL_FIELDS = {
     "symbolName": STR, "symbolId": INT, "baseAsset": STR, "quoteAsset": STR, "status": STR,
     "minVolumeUnits": STR, "stepVolumeUnits": STR, "maxVolumeUnits": STR, "lotUnits": STR,
-    "dynamicLeverageStatus": STR,
-}
+}  # m-10: dynamicLeverageStatus (per-symbol leverage profile) is SEALED; counts only at document level
+
 # dynamicLeverageStatus: closed enum. OK = tiers captured and non-empty; FAILED_<code> = capture attempted and
 # failed (code from the closed sets below, never raw error text); NOT_REQUESTED = no leverageId or capture off.
 DYN_LEV_OK = "OK"
@@ -116,7 +111,7 @@ HOLIDAY_FIELDS = {"holidayId": INT, "name": STR, "scheduleTimeZone": STR,    # P
                   "holidayDate": INT, "isRecurring": BOOL, "startSecond": INT, "endSecond": INT}
 TIER_FIELDS = {"volume": INT, "leverage": INT}                               # ProtoOADynamicLeverageTier
 MARGIN_FIELDS = {"buyMargin": STR, "sellMargin": STR}                        # ProtoOAExpectedMargin (money-scaled)
-LIST_FIELDS = {"schedule": SCHEDULE_FIELDS, "holidays": HOLIDAY_FIELDS, "dynamicLeverageTiers": TIER_FIELDS}
+LIST_FIELDS = {"schedule": SCHEDULE_FIELDS, "holidays": HOLIDAY_FIELDS}  # m-10: dynamicLeverageTiers SEALED
 OBJ_FIELDS = {"expectedMarginAtMinVolume": MARGIN_FIELDS}
 TOP_FIELDS = {"schema": STR, "observedAtUtc": STR, "observedAtMs": INT, "termsStatus": STR,
               "marginAsset": STR, "volumeUnits": STR, "dynamicLeverageTierSemantics": STR,
@@ -160,6 +155,45 @@ def require_nonvacuous(count, code: str) -> int:
     if type(count) is not int or count <= 0:
         _fail(code)
     return count
+
+
+# I-9 (AUDITOR internal-audit-pr1308-a0044e29): sealed account keys are matched after normalization, not by exact,
+# case-sensitive name. Exact entries = the account keys sealed by #1308; substring patterns catch variants such as
+# "Balance", "accountBalanceX", "account_id" or "Max-Leverage".
+SEALED_ACCOUNT_KEYS = frozenset({
+    "account", "accountClassEvidence", "accountClassEvidenceBasis", "accountClassEvidenceStatus", "accountClassRule",
+    "accountLeveragePublished", "accountStatus", "accountType", "accountId", "accountID", "ctidTraderAccountId",
+    "isLive", "isLimitedRisk", "leverageInCents", "maxLeverage", "balance", "moneyDigits", "swapFree",
+    "depositAssetId", "traderLogin", "brokerName", "managerBonus", "ibBonus", "nonWithdrawableBonus"})
+SEALED_KEY_SUBSTRINGS = ("balance", "accountid", "traderlogin", "leverageincents", "maxleverage", "swapfree",
+                         "accountclass", "islive", "limitedrisk", "depositasset", "moneydigits", "bonus",
+                         "brokername", "accountstatus", "accounttype")
+
+
+def normalize_key(k) -> str:
+    """casefold, then drop '_', '-' and spaces."""
+    return str(k).casefold().replace("_", "").replace("-", "").replace(" ", "")
+
+
+_SEALED_ACCOUNT_NORM = frozenset(normalize_key(k) for k in SEALED_ACCOUNT_KEYS)
+
+
+def is_sealed_key(k, extra_exact=()) -> bool:
+    n = normalize_key(k)
+    return (n in _SEALED_ACCOUNT_NORM or n in {normalize_key(e) for e in extra_exact}
+            or any(pat in n for pat in SEALED_KEY_SUBSTRINGS))
+
+
+def refuse_sealed_keys(v, extra_exact=()) -> None:
+    """Recursive through dicts and lists; raises ACCOUNT_FIELD_IN_PUBLIC on any sealed key."""
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if is_sealed_key(k, extra_exact):
+                _fail("ACCOUNT_FIELD_IN_PUBLIC")
+            refuse_sealed_keys(x, extra_exact)
+    elif isinstance(v, list):
+        for x in v:
+            refuse_sealed_keys(x, extra_exact)
 
 
 def require_unique_symbols(rows, code: str = "DUPLICATE_SYMBOL") -> None:
@@ -215,12 +249,23 @@ def _check_decimal(v, key):
         _fail("NON_FINITE:" + key)
 
 
+# m-10 (DIRECTOR): commission (all), swap (all fields, incl. rollover commission), the per-symbol leverage profile
+# (dynamicLeverageStatus) and the dynamic leverage tiers are SEALED; leverageId stays public (opaque identifier).
+D3B_SEALED_TERMS_FIELDS = frozenset({
+    "commission", "commissionType", "preciseTradingCommissionRate", "minCommission", "minCommissionType",
+    "preciseMinCommission", "minCommissionAsset", "pnlConversionFeeRate",
+    "swapLong", "swapShort", "swapCalculationType", "swapRollover3Days", "swapPeriod", "swapTime",
+    "skipSWAPPeriods", "chargeSwapAtWeekends", "rolloverCommission", "rolloverCommission3Days", "skipRolloverDays",
+    "dynamicLeverageStatus", "dynamicLeverageTiers", "leverageTiers", "tierCount", "firstTierLeverageWire"})
+
+
 def validate_public_terms(doc, forbidden_values=()) -> None:
     """Fail closed (PublicTermsLeak) unless doc strictly matches the allowlisted schema and leak rules."""
     forbidden_ints = {int(x) for x in forbidden_values if _ASCII_INT.fullmatch(str(x))}
     forbidden_strs = {str(x) for x in forbidden_values if str(x)}
     if not isinstance(doc, dict):
         _fail("NOT_OBJECT")
+    refuse_sealed_keys(doc, D3B_SEALED_TERMS_FIELDS)  # I-9 + m-10 (DIRECTOR): sealed terms never clear
     for k, v in doc.items():
         if k not in TOP_FIELDS:
             _fail("KEY_NOT_ALLOWLISTED:top")
@@ -283,23 +328,19 @@ def _check_dynamic_leverage_consistency(doc) -> None:
         if "dynamicLeverageStatusCounts" in doc or "dynamicLeverageComplete" in doc:
             _fail("DYNAMIC_LEVERAGE_CLAIM_WITHOUT_SYMBOLS")
         return
-    counts = {}
-    complete = True
-    for row in rows:
-        st = row.get("dynamicLeverageStatus")
-        if st not in DYN_LEV_STATUSES:
-            _fail("DYNAMIC_LEVERAGE_STATUS_MISSING")
-        tiers = row.get("dynamicLeverageTiers")
-        if (st == DYN_LEV_OK) != (tiers is not None and tiers != []):
-            _fail("DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")
-        if st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(tiers):
-            _fail("DYNAMIC_LEVERAGE_TIERS_INVALID")
-        if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
-            complete = False
-        counts[st] = counts.get(st, 0) + 1
-    if doc.get("dynamicLeverageStatusCounts") != counts:
+    # m-10 (DIRECTOR): the per-symbol status and the tiers are SEALED (the OK <=> tiers rule is applied by
+    # build_public_terms on the sealed specs). Public carries counts only: they must cover every row and the
+    # completeness flag must agree with them (complete <=> no FAILED_* status counted).
+    counts = doc.get("dynamicLeverageStatusCounts")
+    if not isinstance(counts, dict) or any(type(v) is not int or v < 1 for v in counts.values()) \
+            or sum(counts.values()) != len(rows):
         _fail("DYNAMIC_LEVERAGE_COUNTS_MISMATCH")
-    if doc.get("dynamicLeverageComplete") is not complete:
+    # NOT_REQUESTED on a symbol WITH leverageId is incomplete too, but that distinction is per-symbol (sealed):
+    # public consistency is one-directional: a FAILED_* count forces complete == False.
+    if any(str(k).startswith("FAILED_") for k in counts) and doc.get("dynamicLeverageComplete") is not False:
+        _fail("DYNAMIC_LEVERAGE_COMPLETE_FLAG_MISMATCH")
+    # every counted status OK => complete must be True
+    if set(counts) == {DYN_LEV_OK} and doc.get("dynamicLeverageComplete") is not True:
         _fail("DYNAMIC_LEVERAGE_COMPLETE_FLAG_MISMATCH")
 
 
@@ -335,17 +376,26 @@ def build_public_terms(specs: dict) -> dict:
                 st = DYN_LEV_NOT_REQUESTED
         elif st not in DYN_LEV_STATUSES:
             st = dynamic_leverage_failed(None)
-        if st == DYN_LEV_OK and not row.get("dynamicLeverageTiers"):
+        src_tiers = r.get("dynamicLeverageTiersWire")
+        if src_tiers is None:
+            src_tiers = r.get("dynamicLeverageTiers")
+        if isinstance(src_tiers, list):
+            src_tiers = [{"volume": t.get("volumeWire", t.get("volume")), "leverage": t.get("leverageWire", t.get("leverage"))}
+                         if isinstance(t, dict) else t for t in src_tiers]
+        if st is None and src_tiers:
+            st = DYN_LEV_OK
+        if st == DYN_LEV_OK and not src_tiers:
             st = dynamic_leverage_failed("EMPTY")
-        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(row.get("dynamicLeverageTiers")):
+        elif st == DYN_LEV_OK and not dynamic_leverage_tiers_valid(src_tiers):
             st = dynamic_leverage_failed("PARSE")  # m-1: degenerate tiers are never OK
-        if st != DYN_LEV_OK:
-            row.pop("dynamicLeverageTiers", None)
-        row["dynamicLeverageStatus"] = st
+        # m-10: status and tiers stay in the sealed specs; the clear row never carries them.
+        row.pop("dynamicLeverageTiers", None)
+        row.pop("dynamicLeverageStatus", None)
+        row["_st"] = st
         rows.append(row)
     counts, complete = {}, True
     for row in rows:
-        st = row["dynamicLeverageStatus"]
+        st = row.pop("_st")
         counts[st] = counts.get(st, 0) + 1
         if st != DYN_LEV_OK and not (st == DYN_LEV_NOT_REQUESTED and row.get("leverageId") is None):
             complete = False
