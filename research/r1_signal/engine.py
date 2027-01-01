@@ -1007,6 +1007,11 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
         rec = next((r for r in configs if r["configId"] == mid), None)
         if rec is not None:                    # also in the determinism rerun (the split is part of the hashed subset)
             rec["windowSplit"] = H9.mirror_split(ctx, mid, H9.MIRROR_STREAM_OFFSET + j)
+    if any(c in ids for c in K.A2_DISJOINT_IDS):     # wave A2-1: H11/H12/H14 computed on the DISJOINT window (reserve R1)
+        from research.r1_signal import a2_disjoint as A2D
+        a2_recs, a2_p = A2D.run_a2_1(ctx, ids)
+        configs.extend(a2_recs)
+        pvals.update(a2_p)
     for cid in K.PENDING_A2_IDS:               # R2: H15 = PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1
         if cid in ids:
             hl = cid.rsplit(".", 1)[1]
@@ -1029,7 +1034,7 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
     if with_core_equivalent:
         ce = core_equivalent(ctx)
         for rec in configs:
-            if rec["configId"] in ce:
+            if rec["configId"] in ce and rec["status"] != K.NOT_EVALUATED:     # placeholders keep their exact key set
                 v, n = ce[rec["configId"]]
                 rec["icCoreEquivalent"] = _r(v, 6)
                 rec["nCoreEquivalent"] = n

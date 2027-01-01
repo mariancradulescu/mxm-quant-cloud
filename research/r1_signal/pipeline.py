@@ -63,9 +63,10 @@ def evaluate_bars(bars, counters, per_symbol, meta, params=None, prereg_sha=K.PR
     if counters["s5_targets_evaluated"] != 0:
         fail("MXM_R1_S5_USED_AS_TARGET", 14, str(counters["s5_targets_evaluated"]))
     # spec 7.2: recompute the fixed subset from scratch (new panel, new generators) and compare canonical sha256
-    res2 = E.run(E.Panel(bars), params, config_ids=K.DETERMINISM_SUBSET, with_core_equivalent=False, with_costs=False)
-    s1, s2 = subset_sha(res), subset_sha(res2)
-    det = {"pass": s1 == s2, "subset": list(K.DETERMINISM_SUBSET), "subsetSha256Run1": s1, "subsetSha256Run2": s2}
+    subset = K.determinism_subset(res["bh"]["wavesEvaluated"])
+    res2 = E.run(E.Panel(bars), params, config_ids=subset, with_core_equivalent=False, with_costs=False)
+    s1, s2 = subset_sha(res, subset), subset_sha(res2, subset)
+    det = {"pass": s1 == s2, "subset": list(subset), "subsetSha256Run1": s1, "subsetSha256Run2": s2}
     doc = build_document(res, meta, counters, per_symbol, det, clock() - t0)
     LG.validate(doc)
     LG.guard_document(doc, forbidden_values)

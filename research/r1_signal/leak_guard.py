@@ -59,6 +59,11 @@ H9_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "mirrorOf", "pS
                             "verdictWindow")),
            "disjoint": WIN_CONF, "overlap": WIN_DESC, "shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
            "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
+# A2-1 (H11/H12/H14): computed on the disjoint window; same window blocks as H9, signal basis instead of a mirror
+A2D_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "signalBasis", "pSource", "pOneSided", "qBh", "bhPass",
+                             "wave", "verdictWindow")),
+            "disjoint": WIN_CONF, "overlap": WIN_DESC, "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
+A2D_BASIS = {"H11": "H9_XS24_x_VREG", "H12": "H3_L48_x_ER72", "H14": "LEADLAG_POOLED"}
 # A2/A3: an id outside this run's wave (interim p = 1, no values, no verdict)
 PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status", "pOneSided", "qBh", "bhPass", "verdictWindow")
 CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
@@ -99,7 +104,8 @@ COUNT_KEYS = frozenset({"configId", "fold", "symbol", "H", "family", "status", "
                         "nSectionsTotal", "nTrades", "pFavN", "pFavStatus", "eurStatus", "commissionStatus", "swapStatus",
                         "pOneSided", "bhPass", "overfitRisk", "foldsPositive", "shrinkage", "controls", "monetizable",
                         "nCoreEquivalent", "role", "months", "minNMet", "medianSymbols", "nTimestamps", "mirrorOf",
-                        "pSource", "disjoint", "overlap", "windowSplit", "month"})
+                        "pSource", "disjoint", "overlap", "windowSplit", "month",
+                        "wave", "verdictWindow", "signalBasis"})     # fixed labels (enum-checked), never data
 
 
 def leak(reason: str, where: str = ""):
@@ -116,7 +122,8 @@ def _shape(v, spec, path):
         if isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED:
             spec = PLACEHOLDER_KEYS
         else:
-            spec = H9_KEYS if isinstance(v, dict) and v.get("configId") in K.H9_CONFIG_IDS else CONFIG_KEYS
+            cid = v.get("configId") if isinstance(v, dict) else None
+            spec = H9_KEYS if cid in K.H9_CONFIG_IDS else (A2D_KEYS if cid in K.A2_DISJOINT_IDS else CONFIG_KEYS)
     if spec == "SYMBOL_MAP":
         if not isinstance(v, dict):
             fail("MXM_R1_VALIDATION_TYPE", 15, path)
@@ -205,6 +212,10 @@ def _enums(doc):
             if r.get("mirrorOf") != dict(zip(K.H9_CONFIG_IDS, K.H9_MIRROR_IDS))[r["configId"]] or r.get("pSource") != "DISJOINT":
                 leak("ENUM", "configRecords[%d]" % i)
             blocks = [("disjoint", r.get("disjoint"), "CONFIRMATORY", K.DISJOINT_MONTHS), ("overlap", r.get("overlap"), "DESCRIPTIVE", K.OVERLAP_MONTHS)]
+        elif r.get("configId") in K.A2_DISJOINT_IDS:
+            if r.get("signalBasis") != A2D_BASIS[K.hypothesis_of(r["configId"])] or r.get("pSource") != "DISJOINT":
+                leak("ENUM", "configRecords[%d]" % i)
+            blocks = [("disjoint", r.get("disjoint"), "CONFIRMATORY", K.DISJOINT_MONTHS), ("overlap", r.get("overlap"), "DESCRIPTIVE", K.OVERLAP_MONTHS)]
         else:
             ws = r.get("windowSplit") or {}
             blocks = [(n, ws[n], "DESCRIPTIVE", m) for n, m in (("disjoint", K.DISJOINT_MONTHS), ("overlap", K.OVERLAP_MONTHS)) if n in ws]
@@ -212,10 +223,10 @@ def _enums(doc):
             if not isinstance(b, dict) or b.get("role") != role or [m.get("month") for m in b.get("months") or []] != list(months):
                 leak("ENUM", "configRecords[%d].%s" % (i, name))
     for i, r in enumerate(doc["foldRecords"]):
-        if r.get("configId") not in K.CONFIG_IDS or r.get("fold") not in K.FOLD_LABELS:
+        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_A2_IDS or r.get("fold") not in K.FOLD_LABELS:
             leak("ENUM", "foldRecords[%d]" % i)
     for i, r in enumerate(doc["cellRecords"]):
-        if r.get("configId") not in K.CONFIG_IDS or r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
+        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_A2_IDS or r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
             leak("ENUM", "cellRecords[%d]" % i)
     for i, r in enumerate(doc["costCells"]):
         if r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
@@ -315,10 +326,12 @@ def validate(doc) -> None:
             if set(r) != set(PLACEHOLDER_KEYS) or r.get("pOneSided") != 1.0:
                 fail("MXM_R1_VALIDATION_PLACEHOLDER", 15, str(r.get("configId")))
             continue
-        if r.get("configId") in K.H9_CONFIG_IDS:
-            for k in H9_KEYS:
+        if r.get("configId") in K.H9_CONFIG_IDS + K.A2_DISJOINT_IDS:
+            for k in (H9_KEYS if r.get("configId") in K.H9_CONFIG_IDS else A2D_KEYS):
                 if k not in r:
                     fail("MXM_R1_VALIDATION_H9_KEYS", 15, k)
+            if r.get("status") == K.OK and r.get("pOneSided") != r["disjoint"].get("pOneSided"):
+                fail("MXM_R1_VALIDATION_DISJOINT_P", 15, str(r.get("configId")))     # verdict input = DISJOINT p only
             for name, spec in (("disjoint", WIN_CONF), ("overlap", WIN_DESC)):     # A1 3: se + power must be published
                 if not isinstance(r[name], dict) or any(k not in r[name] for k in spec):
                     fail("MXM_R1_VALIDATION_H9_KEYS", 15, name)

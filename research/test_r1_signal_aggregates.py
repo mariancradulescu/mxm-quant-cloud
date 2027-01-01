@@ -27,6 +27,7 @@ from research.r1_signal import pipeline as PL
 from research.r1_signal import stats as ST
 from research.r1_signal import h9 as H9M
 from research.r1_signal import catalog as CAT
+from research.r1_signal import a2_disjoint as A2D
 from research.r1_signal import prereg as PR
 from research.r1_signal.errors import R1Error
 from research.r1_signal.loader import Loader
@@ -767,7 +768,7 @@ class A1Tests(unittest.TestCase):
         r["pOneSided"] = 0.01
         self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["configsAll"])
         self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_PLACEHOLDER", 15))
-        for w in ("A2-1", "A2-2", "A2-3", "FINAL"):                 # not implemented: internal status, never a data claim
+        for w in ("A2-2", "FINAL", "A4-1", "A4-4"):                 # not implemented: internal status, never a data claim
             self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
 
     def test_final_bh_requires_all_waves(self):
@@ -1072,6 +1073,14 @@ class ReservesA4Tests(unittest.TestCase):
             self.assertEqual(recs[c]["monetizable"]["swapStatus"], K.PENDING)
         self.assertEqual((res["bh"]["runKind"], res["bh"]["final"]), ("INTERIM", False))
 
+    def test_a2_3_pipeline_accepts(self):
+        err, doc, code = shared_wave("A2-3")
+        self.assertIsNone(err)
+        self.assertEqual(code, 0, {k: v for k, v in doc["acceptance"]["checks"].items() if v is not True})
+        ev = {r["configId"]: r for r in doc["configRecords"] if r["status"] != K.NOT_EVALUATED}
+        self.assertEqual(sorted(ev), sorted(K.wave_ids("A2-3")))
+        self.assertTrue(all(r["status"] == K.PENDING and r["pOneSided"] == 1.0 for r in ev.values()))
+
 
 def _ms(day):
     from datetime import datetime, timezone
@@ -1135,6 +1144,115 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(CAT.in_window(_ms("2024-10-01"), _ms("2024-10-01") + 4 * h, K.WIN_DISJ))
         self.assertFalse(CAT.in_window(_ms("2025-09-30"), _ms("2025-10-01") + h, K.WIN_CONF))   # OOS never
         self.assertTrue(CAT.in_window(_ms("2025-09-30"), _ms("2025-10-01"), K.WIN_CONF))
+
+
+def shared_wave(wave):
+    """Full synthetic pipeline for one wave (A2-1 / A2-3) -> (err, doc, code); shared across tests."""
+    key = "wave:" + wave
+    if key not in _SHARED:
+        shared_panel()
+        ld = _SHARED["loader"]
+        err, doc, code = None, None, None
+        try:
+            code, _, doc = PL.evaluate_bars(_SHARED["bars"], ld.counters, ld.per_symbol, META, FAST,
+                                            prereg_sha=SYN_PREREG_SHA, config_sha=SYN_CONFIG_SHA, wave=wave)
+        except R1Error as e:
+            err = (e.r1_code, e.exit_code)
+        _SHARED[key] = (err, doc, code)
+    return _SHARED[key]
+
+
+class A2DisjointTests(unittest.TestCase):
+    """Reserve R1: wave A2-1 = H11, H12, H14 COMPUTED on the disjoint window (not just a label)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.res = E.run(shared_panel(), FAST, wave="A2-1", with_core_equivalent=False, with_costs=False)
+
+    def recs(self, res=None):
+        return {r["configId"]: r for r in (res or self.res)["configRecords"] if r["status"] != K.NOT_EVALUATED}
+
+    def test_a2_1_disjoint_computed(self):
+        recs = self.recs()
+        self.assertEqual(sorted(recs), sorted(K.wave_ids("A2-1")))
+        self.assertEqual(len(recs), 16)
+        self.assertEqual(sorted({K.hypothesis_of(c) for c in recs}), ["H11", "H12", "H14"])
+        n_ok = 0
+        for c, r in recs.items():
+            self.assertEqual((r["pSource"], r["verdictWindow"]), ("DISJOINT", "DISJOINT_WINDOW_ONLY"), c)
+            self.assertEqual((r["disjoint"]["role"], r["overlap"]["role"]), ("CONFIRMATORY", "DESCRIPTIVE"))
+            self.assertNotIn("power", r["overlap"])
+            self.assertIsNone(r["qBh"])
+            if r["status"] == K.OK:
+                n_ok += 1
+                self.assertEqual(r["pOneSided"], r["disjoint"]["pOneSided"])
+                se = r["disjoint"]["seBootstrap"]
+                pw, thr = H9M.power_t3(se)
+                self.assertAlmostEqual(r["disjoint"]["thresholdIc"], thr, places=5)
+                self.assertGreaterEqual(thr, Z_BH_M104 * se - 1e-6)
+            else:
+                self.assertEqual(r["pOneSided"], 1.0)
+        self.assertGreaterEqual(n_ok, 8)
+
+    def test_a2_1_verdict_input_ignores_data_after_disjoint(self):
+        """Perturbing every bar after 2025-02-01 must not change any disjoint block / p; the overlap block must move."""
+        q = shared_panel().perturbed_after(K.DISJOINT_TO_MS)
+        res2 = E.run(q, FAST, wave="A2-1", with_core_equivalent=False, with_costs=False)
+        a, b = self.recs(), self.recs(res2)
+        moved = 0
+        for c in a:
+            self.assertEqual(a[c]["disjoint"], b[c]["disjoint"], c)
+            self.assertEqual(a[c]["pOneSided"], b[c]["pOneSided"], c)
+            moved += a[c]["overlap"] != b[c]["overlap"]
+        self.assertGreater(moved, 0)
+
+    def test_a2_1_signal_definitions(self):
+        p = shared_panel()
+        ts = [t for t in E.grid_times(4) if K.DISJOINT_FROM_MS <= t < K.DISJOINT_TO_MS][::7]
+        gated = flipped = 0
+        h9cfg = H9M.H9_BY_ID["H9.XS24.H4"]
+        for t in ts:
+            base = H9M.h9_signals(p, h9cfg, t)
+            s11 = A2D.h11_signals(p, 4, t)
+            for s, v in base.items():
+                vr = p.vol_ratio(s, t)
+                if vr is not None and vr >= 1.0:
+                    self.assertEqual(s11[s], v)                 # H11 = s_H9.XS24 when vreg >= 1
+                else:
+                    self.assertNotIn(s, s11)                    # ... and excluded otherwise
+                    gated += 1
+            qc = {c: 0.3 for c in K.CLASSES}
+            s12 = A2D.h12_signals(p, t, qc)
+            z = E._xs(p, t, "z48")
+            for s, v in s12.items():
+                er = p.base(s, t)["er72"]
+                self.assertEqual(v, z[s] * (1.0 if er >= 0.3 else -1.0))   # H12: follow if efficient, REVERT otherwise
+                flipped += er < 0.3 and z[s] != 0
+        self.assertGreater(gated, 0)
+        self.assertGreater(flipped, 0)
+        ctx = E.Ctx(p, FAST)
+        pairs = A2D.h14_pairs(ctx, "C1", 4, K.DISJOINT_FROM_MS, K.DISJOINT_TO_MS)
+        self.assertTrue(pairs)
+        for t, rows in pairs[:50]:
+            x = A2D.leader_x(p, "US500", t)
+            for f, d, tg in rows:
+                self.assertEqual(d, (-1 if f == "USDCAD" else 1) * x)       # A2: USDCAD follows US500 with sign -1
+                self.assertTrue(H9M.target_inside(t, tg[3], 4, K.DISJOINT_FROM_MS, K.DISJOINT_TO_MS))
+        self.assertEqual(A2D.H14_CLUSTERS["C1"][1][-1], ("USDCAD", -1))
+        a2 = json.loads((FX.REPO_ROOT / K.CONFIG_A2_PATH).read_text())["delta"]["add_configurations"]["H14"]["clusters"]
+        self.assertEqual({k: (v["leader"], tuple(v["followers"].items())) for k, v in a2.items()}, A2D.H14_CLUSTERS)
+
+    def test_a2_1_pipeline_accepts(self):
+        err, doc, code = shared_wave("A2-1")
+        self.assertIsNone(err)
+        self.assertEqual(code, 0, {k: v for k, v in doc["acceptance"]["checks"].items() if v is not True})
+        self.assertTrue(doc["acceptance"]["checks"]["contaminatedDisjointOnly"])
+        self.assertEqual((doc["bh"]["runKind"], doc["bh"]["wavesEvaluated"]), ("INTERIM", ["A2-1"]))
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in d1["configRecords"] if x["configId"].startswith("H12.") and x["status"] == K.OK)
+        r["pOneSided"] = r["overlap"]["pOneSided"] if r["overlap"]["pOneSided"] != r["pOneSided"] else 0.0001
+        self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["contaminatedDisjointOnly"])
+        self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_DISJOINT_P", 15))
 
 
 if __name__ == "__main__":

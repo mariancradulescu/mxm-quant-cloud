@@ -27,7 +27,7 @@ def _pending_never_unknown(doc) -> bool:
                 ok = False
     walk({k: doc[k] for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}, "")
     for r in doc["configRecords"]:
-        if r.get("configId") in K.H9_CONFIG_IDS:     # A1 H9 records publish no monetizable block (schema-enforced)
+        if r.get("configId") in K.H9_CONFIG_IDS + K.A2_DISJOINT_IDS:     # disjoint-window records: no monetizable block
             continue
         if r.get("status") == K.NOT_EVALUATED:        # placeholder (outside this run's wave): schema-enforced key set
             continue
@@ -100,8 +100,10 @@ def a2a3_checks(doc, recs) -> dict:
         want = K.VERDICT_DISJOINT if K.hypothesis_of(c) in K.CONTAMINATED_HYPOTHESES else K.VERDICT_FULL
         if r.get("verdictWindow") != want:
             cont_ok = False
-        if K.hypothesis_of(c) == "H9" and r["status"] != K.NOT_EVALUATED and r.get("pSource") != "DISJOINT":
-            cont_ok = False
+        if K.hypothesis_of(c) in K.CONTAMINATED_HYPOTHESES and r["status"] != K.NOT_EVALUATED:
+            dis = r.get("disjoint") or {}
+            if r.get("pSource") != "DISJOINT" or (r["status"] == K.OK and r.get("pOneSided") != dis.get("pOneSided")):
+                cont_ok = False                     # verdict input of every contaminated id = DISJOINT window p only
     return {"wavesFixed": waves_ok, "contaminatedDisjointOnly": cont_ok}
 
 
@@ -135,7 +137,7 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         "leakGuardPass": bool(leak_ok),
         "determinismPass": (doc["determinism"].get("pass") is True
                             and doc["determinism"].get("subsetSha256Run1") == doc["determinism"].get("subsetSha256Run2")
-                            and tuple(doc["determinism"].get("subset") or ()) == K.DETERMINISM_SUBSET),
+                            and tuple(doc["determinism"].get("subset") or ()) == K.determinism_subset((doc.get("bh") or {}).get("wavesEvaluated"))),
         "runtimeWithinLimit": isinstance(doc["runtime"].get("evaluationSeconds"), int)
                               and doc["runtime"]["evaluationSeconds"] <= K.RUNTIME_LIMIT_SECONDS,
         "sizeWithinLimit": len(LG.canonical(doc)) <= LG.MAX_AGG_BYTES,

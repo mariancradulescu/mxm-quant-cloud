@@ -197,10 +197,19 @@ WAVE_INPUTS = WAVES + ("A4-1", "A4-2", "A4-3", "A4-4", "FINAL")                 
 A1_DECLARED_BH_M = 63          # content of the A1 file (intermediate m); the job's family is BH_M_FINAL = 104
 A2_DECLARED_BH_M = 106         # content of the A2 file (before the A3 removals)
 PENDING_A2_IDS = ("H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1")   # R2: PENDING_BROKER_COLLECTION (D13), p = 1
-IMPLEMENTED_WAVES = ("W0", "A2-3")   # A2-3 = H8 + H15, both PENDING_BROKER_COLLECTION until D13 (p = 1); others: exit 20
+IMPLEMENTED_WAVES = ("W0", "A2-1", "A2-3")   # A2-3 = H8 + H15, both PENDING_BROKER_COLLECTION until D13 (p = 1); others: exit 20
 CONTAMINATED_HYPOTHESES = ("H9", "H11", "H12", "H14")   # A1 + A2 + A3 (H14 modified): verdict ONLY on the disjoint window
 VERDICT_DISJOINT, VERDICT_FULL = "DISJOINT_WINDOW_ONLY", "FULL_WALK_FORWARD"
 RUN_INTERIM, RUN_FINAL = "INTERIM", "FINAL"
+DETERMINISM_SUBSET_BY_WAVE = {"W0": DETERMINISM_SUBSET, "FINAL": DETERMINISM_SUBSET,       # spec 7.2, per wave (A2/A3)
+                              "A2-1": ("H11.XS24HV.H4", "H12.TS48ER.H4", "H14.C1.H4"),
+                              "A2-3": ("H8.03", "H15.CDS.D1")}
+
+
+def determinism_subset(waves) -> tuple:
+    w = list(waves or ["W0"])
+    return DETERMINISM_SUBSET_BY_WAVE["FINAL" if len(w) > 1 else w[0]]
+A2_DISJOINT_IDS = tuple(c for c in A2_FINAL_IDS if WAVE_OF[c] == "A2-1")   # H11, H12, H14 (16)
 
 # ---------------------------------------------------------------- Amendment A4 (FINAL catalog): a SEPARATE layer, never in the 104
 CATALOG = (   # SCHEMA.md section 8: concatenation in the order H17..H26 (verified against the pinned A4 file, exit 10 otherwise)
