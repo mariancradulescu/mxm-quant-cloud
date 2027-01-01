@@ -17,8 +17,11 @@ DESCRIPTIVE = "DESCRIPTIVE_ONLY"
 NOT_ADMITTED = "FAMILY_NOT_ADMITTED"
 NOT_SURVIVOR = "ADMITTED_NOT_SURVIVOR"
 SURVIVOR_CONTAMINATED = "SURVIVOR_DISCOVERED_UNCONFIRMED"      # contaminated: stage 2 impossible inside Dev
-STAGE2_PASS = "SURVIVOR_STAGE2_PASS"
+STAGE2_PASS = "SURVIVOR_STAGE2_PASS"                          # only once a monetizable NET LB95 exists
 STAGE2_FAIL = "SURVIVOR_STAGE2_FAIL"
+STAGE2_IC_FAIL = "SURVIVOR_STAGE2_IC_FAIL"                    # statistical IC verdict on CONF failed
+STAGE2_IC_PASS_MON_PENDING = "SURVIVOR_STAGE2_IC_PASS_MONETIZATION_PENDING"   # QUANT: monetization PENDING_BROKER_COLLECTION
+STAGE2_OUTCOMES = (STAGE2_PASS, STAGE2_FAIL, STAGE2_IC_FAIL, STAGE2_IC_PASS_MON_PENDING)
 HOUR_MS = 3_600_000
 
 
@@ -44,12 +47,19 @@ def in_window(t_entry: int, t_exit: int, win: tuple, embargo_h: int = K.CATALOG_
     return lo <= t_entry and t_exit <= hi and t_exit <= K.DEV_UNTIL_MS and t_entry < t_exit
 
 
+def is_final(waves_present) -> bool:
+    """QUANT decision: the catalog final is computed on the implemented families (A4-1 + A4-4 present); H17 / H22 enter as
+    NOT_IMPLEMENTED with p = 1 (A4-2 / A4-3 are never required)."""
+    return set(K.CATALOG_IMPLEMENTED_WAVES) <= set(waves_present)
+
+
 def catalog_block(stage1: dict, stage2: dict, waves_present, q: float = K.CATALOG_Q) -> dict:
     """stage1: id -> one-sided p on the stage-1 window; stage2: id -> {p, sameSign, lb95, lb95NetMonetizable} on CONF.
     Returns {final, q, familyP, familyQ, admitted, outcome}; an INTERIM run returns no outcome at all."""
-    final = set(K.CATALOG_WAVES) <= set(waves_present)
+    final = is_final(waves_present)
     if not final:
-        return {"final": False, "q": q, "familyP": None, "familyQ": None, "admitted": [], "outcome": {}}
+        return {"final": False, "q": q, "familyP": {}, "familyQ": {}, "admitted": [], "outcome": {}, "conf": [],
+                "stage2": {}}
     fams = [(h, ids) for h, _, ids in K.CATALOG]
     fam_p = {h: simes([stage1.get(c, 1.0) for c in ids]) for h, ids in fams}          # step 1: Simes per family
     fq = dict(zip([h for h, _ in fams], ST.bh_qvalues([fam_p[h] for h, _ in fams])))  # step 2: BH between the 10
@@ -73,10 +83,18 @@ def catalog_block(stage1: dict, stage2: dict, waves_present, q: float = K.CATALO
                 outcome[c] = NOT_SURVIVOR
     conf = [c for c in survivors if outcome[c] is None]                                # stage 2: CONF, m_c survivors
     cq = dict(zip(conf, ST.bh_qvalues([(stage2.get(c) or {}).get("p", 1.0) for c in conf]))) if conf else {}
+    detail = {}
     for c in conf:
         s2 = stage2.get(c) or {}
-        ok = (cq[c] <= q and s2.get("sameSign") is True and (s2.get("lb95") or 0.0) > 0
-              and (s2.get("lb95NetMonetizable") or 0.0) > 0)
-        outcome[c] = STAGE2_PASS if ok else STAGE2_FAIL
+        ic_ok = cq[c] <= q and s2.get("sameSign") is True and (s2.get("lb95") or 0.0) > 0   # statistical verdict, separate
+        mon = s2.get("lb95NetMonetizable")
+        if not ic_ok:
+            outcome[c] = STAGE2_IC_FAIL
+        elif mon is None:                                                   # commission pending: never PASS / FAIL
+            outcome[c] = STAGE2_IC_PASS_MON_PENDING
+        else:
+            outcome[c] = STAGE2_PASS if mon > 0 else STAGE2_FAIL
+        detail[c] = {"qBh": round(cq[c], 6), "icStatisticalPass": ic_ok}
     return {"final": True, "q": q, "familyP": {h: round(p, 6) for h, p in fam_p.items()},
-            "familyQ": {h: round(v, 6) for h, v in fq.items()}, "admitted": admitted, "outcome": outcome}
+            "familyQ": {h: round(v, 6) for h, v in fq.items()}, "admitted": admitted, "outcome": outcome, "conf": conf,
+            "stage2": detail}

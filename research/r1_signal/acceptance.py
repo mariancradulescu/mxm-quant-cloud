@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from research.r1_signal import catalog as CAT
 from research.r1_signal import constants as K
 from research.r1_signal import leak_guard as LG
 
@@ -70,6 +71,8 @@ def _configs_all(doc, recs) -> bool:
             return False
         if c in K.PENDING_CONFIG_IDS and evaluated and not (r["status"] == K.PENDING and r["pOneSided"] == 1.0):
             return False
+        if c in K.PENDING_A2_IDS and evaluated and not (r["status"] == K.PENDING and r["pOneSided"] == 1.0):
+            return False                    # H15: PENDING_BROKER_COLLECTION, explicit p = 1 (like H8 / H16)
         if c in K.PENDING_COST_IDS and evaluated and not (r["status"] == K.PENDING_COST and r["pOneSided"] == 1.0):
             return False                    # H16: held at p = 1 until c_auth (#1310 R0) is a verified job input
     return True
@@ -88,24 +91,50 @@ def _bh_ok(doc) -> bool:
             and all(r.get("qBh") is None and r.get("bhPass") is False for r in doc["configRecords"]))
 
 
+def _stage2_inputs(recs) -> dict:
+    out = {}
+    for r in recs:
+        b = r.get("stage2")
+        if b is None:
+            continue
+        ok = b.get("status") == K.OK
+        out[r["configId"]] = {"p": b["pOneSided"] if ok and b.get("pOneSided") is not None else 1.0,
+                              "sameSign": b.get("sameSign") is True, "lb95": b.get("icBoot95Low"),
+                              "lb95NetMonetizable": None if b.get("monetizationStatus") == K.PENDING else 0.0}
+    return out
+
+
 def catalog_separate(doc) -> bool:
     """A4: the catalog is a separate layer: none of its ids in the 104 (m stays 104), 25 records in SCHEMA order, q = 0.10,
-    evaluated ids == ids of the catalog waves run, stage-1 window DISJ (contaminated) / DISC, no CONF block and no outcome
-    in a run without all four catalog waves, CONF never for a contaminated family, H17 never an outcome but descriptive."""
+    evaluated ids == ids of the implemented catalog waves run; H17 / H22 NOT_IMPLEMENTED with p = 1 in every run; stage-1
+    window DISJ (contaminated) / DISC; no CONF block and no outcome unless A4-1 + A4-4 are both in the run (catalog final);
+    in the final every outcome / family p / CONF set is RECOMPUTED from the published stage-1 / stage-2 p-values; CONF never
+    for a contaminated family; monetization PENDING => never SURVIVOR_STAGE2_PASS / FAIL; H17 descriptive only."""
+    from research.r1_signal.catalog_signals import stage1_pvalues
     cat = doc["catalog"]
     if any(r["configId"] in K.CATALOG_IDS for r in doc["configRecords"]) or doc["bh"].get("m") != K.BH_M_FINAL:
         return False
     if cat.get("n") != K.CATALOG_N or cat.get("q") != K.CATALOG_Q or tuple(r["configId"] for r in cat["records"]) != K.CATALOG_IDS:
         return False
     waves = list(cat.get("wavesEvaluated") or [])
-    if waves != [w for w in K.CATALOG_WAVES if w in waves]:
+    if waves != [w for w in K.CATALOG_IMPLEMENTED_WAVES if w in waves]:
         return False
-    final = set(waves) == set(K.CATALOG_WAVES)
+    final = CAT.is_final(waves)
     if cat.get("final") is not final:
         return False
     for r in cat["records"]:
         c = r["configId"]
         h = K.CATALOG_FAMILY_OF[c]
+        if h in K.CATALOG_NOT_IMPLEMENTED:
+            if (r["status"] != K.NOT_IMPLEMENTED or (r.get("stage1") or {}).get("pOneSided") != 1.0
+                    or r.get("stage2") is not None):
+                return False
+            want = (CAT.DESCRIPTIVE if h in K.CATALOG_DESCRIPTIVE_ONLY else CAT.NOT_ADMITTED) if final else None
+            if r.get("outcome") != want:
+                return False
+            continue
+        if r["status"] == K.NOT_IMPLEMENTED:
+            return False
         if (r["status"] != K.NOT_EVALUATED) != (K.CATALOG_WAVE_OF[c] in waves):
             return False
         if r["status"] == K.NOT_EVALUATED:
@@ -114,11 +143,25 @@ def catalog_separate(doc) -> bool:
             return False
         if not final and (r.get("stage2") is not None or r.get("outcome") is not None):
             return False
-        if r.get("stage2") is not None and h in K.CATALOG_CONTAMINATED:
-            return False
         if h in K.CATALOG_DESCRIPTIVE_ONLY and r.get("outcome") not in (None, "DESCRIPTIVE_ONLY"):
             return False
-    return True
+        s2 = r.get("stage2")
+        if s2 is not None and s2.get("monetizationStatus") == K.PENDING and r.get("outcome") in (CAT.STAGE2_PASS, CAT.STAGE2_FAIL):
+            return False
+    if not final:
+        return not cat.get("familyP") and not cat.get("familyQ") and not cat.get("admitted")
+    lay = CAT.catalog_block(stage1_pvalues(cat["records"]), _stage2_inputs(cat["records"]), waves, K.CATALOG_Q)
+    if {r["configId"]: r.get("outcome") for r in cat["records"]} != lay["outcome"]:
+        return False
+    if sorted(r["configId"] for r in cat["records"] if r.get("stage2") is not None) != sorted(lay["conf"]):
+        return False
+    for r in cat["records"]:                   # (the CONF set check above also excludes every contaminated family)
+        d = lay["stage2"].get(r["configId"]) or {}
+        if r.get("stage2") is not None and r["stage2"].get("status") == K.OK and (
+                r["stage2"].get("qBh") != d.get("qBh") or r["stage2"].get("icStatisticalPass") != d.get("icStatisticalPass")):
+            return False
+    return (cat.get("familyP") == lay["familyP"] and cat.get("familyQ") == lay["familyQ"]
+            and cat.get("admitted") == lay["admitted"])
 
 
 def final_bh_allowed(waves_present) -> bool:

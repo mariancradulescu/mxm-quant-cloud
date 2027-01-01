@@ -28,6 +28,7 @@ from unittest import mock
 
 from research import r1_signal_aggregates as CLI
 from research.fixtures import r1_signal_synthetic as SY
+from research.r1_signal import catalog_signals as CS
 from research.r1_signal import constants as K
 from research.r1_signal import engine as E
 from research.r1_signal import leak_guard as LG
@@ -97,13 +98,19 @@ def run_e2e(wave: str, tmp: Path) -> dict:
     plan = dict(PN.expected_plan(), r1Wave=wave)
     dig = {k: {"filesDigest": "a" * 64, "files": 1} for k in ("S1", "S2S4", "S5")}
     from research import mxm_wave2_custody_eval as W2
+    s2_calls, s2_orig = [], CS.stage2_for_survivors
+
+    def s2_spy(ctx, survivors, stage1_recs):           # pass-through spy: records that stage 2 was invoked, changes nothing
+        s2_calls.append(sorted(survivors))
+        return s2_orig(ctx, survivors, stage1_recs)
     with mock.patch.dict(os.environ, {"MXM_RESEARCH_PLAN": json.dumps(plan)}), \
             mock.patch.object(CLI, "assert_no_network", lambda: None), \
             mock.patch.object(CLI, "_s1_h1_with_parity", lambda *a, **k: (h1, "IDENTICAL")), \
             mock.patch.object(PN, "verify_restored_inputs", lambda w: dig), \
             mock.patch.object(W2, "_load_and_verify_supplemental_manifest", lambda plain: sm), \
             mock.patch.object(W2, "load_warmup_prefix_manifest", lambda plain, roster: wpm), \
-            mock.patch.object(E, "Params", lambda *a, **k: _ORIG_PARAMS(**E2E_PARAMS)):
+            mock.patch.object(E, "Params", lambda *a, **k: _ORIG_PARAMS(**E2E_PARAMS)), \
+            mock.patch.object(CS, "stage2_for_survivors", s2_spy):
         rc = CLI.main(["--codes-dir", str(codes), "evaluate", "--work", str(work), "--out", str(out)])
     shim = tmp / "bin"
     shim.mkdir(exist_ok=True)
@@ -123,7 +130,7 @@ def run_e2e(wave: str, tmp: Path) -> dict:
     tree = {str(f.relative_to(out)) for f in out.rglob("*") if f.is_file()} if out.is_dir() else set()
     doc = json.loads((out / CLI.AGG_REL).read_text(encoding="utf-8")) if (out / CLI.AGG_REL).is_file() else None
     return {"evaluateExit": rc, "workflowStatus": int(m.group(1)) if m else None, "tree": tree, "doc": doc,
-            "stderr": p.stderr[-2000:]}
+            "stderr": p.stderr[-2000:], "stage2Calls": s2_calls}
 
 
 class ListBoundTests(unittest.TestCase):
@@ -148,6 +155,7 @@ class EndToEndSyntheticTests(unittest.TestCase):
     def check(self, wave):
         with tempfile.TemporaryDirectory() as td:
             r = run_e2e(wave, Path(td))
+        self.last = r
         self.assertEqual((r["evaluateExit"], r["workflowStatus"]), (0, 0), r["stderr"])
         self.assertEqual(r["tree"], set(LG.TREE_FILES))
         doc = r["doc"]
@@ -169,6 +177,21 @@ class EndToEndSyntheticTests(unittest.TestCase):
         doc = self.check("FINAL")
         self.assertEqual((doc["bh"]["runKind"], doc["bh"]["final"], doc["bh"]["m"]), ("FINAL", True, 104))
         self.assertEqual(doc["bh"]["wavesEvaluated"], list(K.WAVES))
+        cat = doc["catalog"]                                   # QUANT re-review: A4 final in the FINAL run
+        self.assertTrue(cat["final"])
+        self.assertEqual(cat["wavesEvaluated"], list(K.CATALOG_IMPLEMENTED_WAVES))
+        p1 = [r["stage1"]["pOneSided"] for r in cat["records"] if r["status"] == K.OK]
+        self.assertTrue(p1 and any(p != 1.0 for p in p1))      # stage-1 p-values are the computed ones, not all 1.0
+        self.assertTrue(all(r["outcome"] is not None for r in cat["records"]))
+        nimp = [r for r in cat["records"] if K.CATALOG_FAMILY_OF[r["configId"]] in K.CATALOG_NOT_IMPLEMENTED]
+        self.assertTrue(nimp and all(r["status"] == K.NOT_IMPLEMENTED and r["stage1"]["pOneSided"] == 1.0 for r in nimp))
+        self.assertEqual(len(self.last["stage2Calls"]), 1)     # stage 2 (CONF) invoked once, on the uncontaminated survivors
+        conf = sorted(r["configId"] for r in cat["records"] if r["stage2"] is not None)
+        self.assertEqual(self.last["stage2Calls"][0], conf)
+        self.assertTrue(all(K.CATALOG_FAMILY_OF[c] in K.CATALOG_UNCONTAMINATED for c in conf))
+        print("E2E_CATALOG FINAL %s" % json.dumps({"familyP": cat["familyP"], "admitted": cat["admitted"],
+                                                   "stage2": conf, "outcomes": sorted({r["outcome"] for r in cat["records"]})},
+                                                  sort_keys=True), flush=True)
 
     def test_e2e_rejects_broken_acceptance(self):
         """Negative control of the same path: a wave this job cannot evaluate -> exit 20, no VALID tree, diagnostic."""

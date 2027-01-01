@@ -13,6 +13,7 @@ from research.r1_signal.core_formulas import CORE_FORMULA_SHA256
 from research.r1_signal.errors import fail
 
 DETERMINISM_EXCLUDED = ("qBh", "bhPass", "icCoreEquivalent", "nCoreEquivalent")   # family-level / core-only fields
+CATALOG_FAMILY_LEVEL = ("outcome", "stage2")     # catalog-final (family-level) fields: not computed by a subset rerun
 ENGINE_COUNTERS = ("s5_targets_evaluated", "targets_missing_oos_boundary", "sections_skipped_lt8")
 
 
@@ -22,7 +23,8 @@ def subset_sha(res, ids=K.DETERMINISM_SUBSET) -> str:
                               for r in res["configRecords"] if r["configId"] in ids],
             "foldRecords": [r for r in res["foldRecords"] if r["configId"] in ids],
             "cellRecords": [r for r in res["cellRecords"] if r["configId"] in ids],
-            "catalogRecords": [r for r in res["catalog"]["records"] if r["configId"] in ids]}
+            "catalogRecords": [{k: v for k, v in r.items() if k not in CATALOG_FAMILY_LEVEL}
+                               for r in res["catalog"]["records"] if r["configId"] in ids]}
     return hashlib.sha256(LG.canonical(proj)).hexdigest()
 
 

@@ -23,7 +23,7 @@ from research.r1_signal import engine as E
 from research.r1_signal import stats as ST
 from research.r1_signal.rng import generator
 
-CAT_IMPLEMENTED_WAVES = ("A4-1", "A4-4")
+CAT_IMPLEMENTED_WAVES = K.CATALOG_IMPLEMENTED_WAVES
 POOLED_IDS = ("H20.INSIDE.H4", "H20.NR4.H4", "H20.GAPFILL.D1")
 WINDOW_MS = {"DISC": K.WIN_DISC, "CONF": K.WIN_CONF, "DISJ": K.WIN_DISJ}
 _H = {"H4": 4, "H8": 8, "D1": 24}
@@ -461,15 +461,63 @@ def placeholder(cid):
 STREAM_OFFSET = 10_000                               # catalog generator streams: disjoint from the 104 (< 200 streams)
 
 
-def run_catalog(ctx, ids):
-    """Catalog records (all 25, placeholders for ids outside this run) + the INTERIM/FINAL layer block."""
+def not_implemented(cid):
+    """QUANT decision: H17 / H22 are NOT_IMPLEMENTED with an explicit stage-1 p = 1 (declared; never stops the job)."""
+    label = stage1_label(cid)
+    blk = _null_block(label)
+    blk["status"], blk["pOneSided"] = K.NOT_IMPLEMENTED, 1.0
+    return {"configId": cid, "family": family_code(cid), "H": cid.rsplit(".", 1)[1], "wave": K.CATALOG_WAVE_OF[cid],
+            "status": K.NOT_IMPLEMENTED, "stage1Window": label, "stage1": blk, "stage2": None, "outcome": None,
+            "controls": {"c1PlaceboMean": None, "c1Pass": None, "c2LookaheadPass": None}}
+
+
+def stage1_pvalues(recs) -> dict:
+    """id -> the stage-1 one-sided p published in the records (1.0 unless the block is OK with a p)."""
+    out = {}
+    for r in recs:
+        b = r.get("stage1") or {}
+        ok = r.get("status") == K.OK and b.get("status") == K.OK and b.get("pOneSided") is not None
+        out[r["configId"]] = float(b["pOneSided"]) if ok else 1.0
+    return out
+
+
+def stage2_record(s2, detail):
+    blk = dict(s2["block"])
+    ok = blk["status"] == K.OK
+    blk["qBh"] = detail["qBh"] if ok else None
+    blk["sameSign"] = s2["sameSign"] if ok else None
+    blk["icStatisticalPass"] = detail["icStatisticalPass"] if ok else None
+    blk["monetizationStatus"] = K.PENDING if s2.get("lb95NetMonetizable") is None else K.OK
+    return blk
+
+
+def run_catalog(ctx, ids, final_allowed=True):
+    """Catalog records (all 25: evaluated / NOT_IMPLEMENTED (H17, H22) / placeholders) + the INTERIM/FINAL layer block.
+    Final (A4-1 + A4-4 in one run, i.e. the FINAL run): Simes/BH on the PUBLISHED stage-1 p-values, then stage 2 on CONF
+    for the uncontaminated survivors. final_allowed=False for the determinism rerun of a subset."""
     recs = []
     for j, cid in enumerate(K.CATALOG_IDS):
-        recs.append(evaluate(ctx, cid, STREAM_OFFSET + j) if cid in ids else placeholder(cid))
-    waves = sorted({K.CATALOG_WAVE_OF[c] for c in ids if c in K.CATALOG_WAVE_OF}, key=K.CATALOG_WAVES.index)
-    lay = CAT.catalog_block({}, {}, waves, K.CATALOG_Q)        # final only if all 4 catalog waves are in one run
-    return {"layer": "A4_CATALOG_SEPARATE", "n": K.CATALOG_N, "q": K.CATALOG_Q, "wavesEvaluated": waves,
-            "final": lay["final"], "records": recs}
+        if K.CATALOG_FAMILY_OF[cid] in K.CATALOG_NOT_IMPLEMENTED:
+            recs.append(not_implemented(cid))
+        else:
+            recs.append(evaluate(ctx, cid, STREAM_OFFSET + j) if cid in ids else placeholder(cid))
+    waves = sorted({K.CATALOG_WAVE_OF[c] for c in ids if K.CATALOG_WAVE_OF.get(c) in K.CATALOG_IMPLEMENTED_WAVES},
+                   key=K.CATALOG_WAVES.index)
+    out = {"layer": "A4_CATALOG_SEPARATE", "n": K.CATALOG_N, "q": K.CATALOG_Q, "wavesEvaluated": waves, "final": False,
+           "familyP": {}, "familyQ": {}, "admitted": [], "records": recs}
+    if not (final_allowed and CAT.is_final(waves)):
+        return out
+    p1 = stage1_pvalues(recs)
+    lay1 = CAT.catalog_block(p1, {}, waves, K.CATALOG_Q)
+    s2 = stage2_for_survivors(ctx, lay1["conf"], {r["configId"]: r for r in recs})
+    lay = CAT.catalog_block(p1, s2, waves, K.CATALOG_Q)
+    for r in recs:
+        c = r["configId"]
+        r["outcome"] = lay["outcome"][c]
+        if c in s2:
+            r["stage2"] = stage2_record(s2[c], lay["stage2"][c])
+    out.update(final=True, familyP=lay["familyP"], familyQ=lay["familyQ"], admitted=lay["admitted"])
+    return out
 
 
 def stage2_for_survivors(ctx, survivors, stage1_recs):

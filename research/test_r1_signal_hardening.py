@@ -3,11 +3,13 @@ MK13 only errored). Each test pins the exact behaviour on a controlled input ins
 happening to contain the boundary case."""
 from __future__ import annotations
 
+import copy
 import unittest
 from unittest import mock
 
 from research.r1_signal import a2_disjoint as A2D
 from research.r1_signal import acceptance as AC
+from research.r1_signal import catalog as CAT
 from research.r1_signal import catalog_signals as CS
 from research.r1_signal import constants as K
 from research.r1_signal import engine as E
@@ -80,27 +82,138 @@ class H14WindowTests(unittest.TestCase):
         self.assertEqual([t for t, _ in got], [t_in])
 
 
-class CatalogSeparateFinalTests(unittest.TestCase):
-    @staticmethod
-    def _final_doc():
-        recs = [{"configId": c, "status": K.OK, "stage2": None, "outcome": None,
-                 "stage1Window": "DISJ" if K.CATALOG_FAMILY_OF[c] in K.CATALOG_CONTAMINATED else "DISC"}
-                for c in K.CATALOG_IDS]
-        return {"configRecords": [], "bh": {"m": K.BH_M_FINAL},
-                "catalog": {"n": K.CATALOG_N, "q": K.CATALOG_Q, "wavesEvaluated": list(K.CATALOG_WAVES), "final": True,
-                            "records": recs}}
+def _fake_stage1(p_of):
+    def evaluate(ctx, cid, stream):
+        p = p_of(cid)
+        w = CS.stage1_label(cid)
+        blk = {"window": w, "status": K.OK, "icMean": 0.02, "icBoot95Low": 0.001, "icBoot95High": 0.04, "pOneSided": p,
+               "seBootstrap": 0.01, "nTimestamps": 400, "medianSymbols": 30}
+        return {"configId": cid, "family": CS.family_code(cid), "H": cid.rsplit(".", 1)[1], "wave": K.CATALOG_WAVE_OF[cid],
+                "status": K.OK, "stage1Window": w, "stage1": blk, "stage2": None, "outcome": None,
+                "controls": {"c1PlaceboMean": 0.0, "c1Pass": True, "c2LookaheadPass": True}}
+    return evaluate
 
+
+def _small_p(cid):                 # H20 (uncontaminated) and H18 (contaminated) carry signal; everything else p = 0.6
+    return 1e-4 if K.CATALOG_FAMILY_OF[cid] in ("H18", "H20") else 0.6
+
+
+class _Stage2Spy:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, ctx, survivors, stage1_recs):
+        self.calls.append(sorted(survivors))
+        blk = {"window": "CONF", "status": K.OK, "icMean": 0.03, "icBoot95Low": 0.002, "icBoot95High": 0.05,
+               "pOneSided": 0.001, "seBootstrap": 0.01, "nTimestamps": 400, "medianSymbols": 30}
+        return {c: {"block": dict(blk), "p": 0.001, "sameSign": True, "lb95": 0.002, "lb95NetMonetizable": None}
+                for c in survivors}
+
+
+def run_final_catalog(p_of=_small_p):
+    spy = _Stage2Spy()
+    ids = [c for w in K.CATALOG_IMPLEMENTED_WAVES for c in K.wave_ids(w)]
+    with mock.patch.object(CS, "evaluate", _fake_stage1(p_of)), mock.patch.object(CS, "stage2_for_survivors", spy):
+        cat = CS.run_catalog(None, ids)
+    return cat, spy
+
+
+def cat_doc(cat):
+    return {"configRecords": [], "bh": {"m": K.BH_M_FINAL}, "catalog": cat}
+
+
+class CatalogFinalTests(unittest.TestCase):
+    """QUANT re-review at 5123e919: (a) H17/H22 NOT_IMPLEMENTED p = 1 and the final reached without A4-2/A4-3; (b) the
+    final uses the PUBLISHED stage-1 p-values; (c) stage 2 on CONF is wired for the uncontaminated survivors."""
+
+    def test_a_final_without_a4_2_a4_3_and_not_implemented_p1(self):
+        cat, _ = run_final_catalog()
+        self.assertTrue(cat["final"])
+        self.assertEqual(cat["wavesEvaluated"], list(K.CATALOG_IMPLEMENTED_WAVES))
+        for r in cat["records"]:
+            h = K.CATALOG_FAMILY_OF[r["configId"]]
+            if h in K.CATALOG_NOT_IMPLEMENTED:
+                self.assertEqual((r["status"], r["stage1"]["pOneSided"], r["stage2"]), (K.NOT_IMPLEMENTED, 1.0, None))
+                self.assertEqual(r["outcome"], CAT.DESCRIPTIVE if h == "H17" else CAT.NOT_ADMITTED)
+            else:
+                self.assertIsNotNone(r["outcome"])
+        self.assertTrue(AC.catalog_separate(cat_doc(cat)))
+        d = copy.deepcopy(cat)
+        next(r for r in d["records"] if r["configId"].startswith("H22"))["stage1"]["pOneSided"] = 0.5
+        self.assertFalse(AC.catalog_separate(cat_doc(d)))
+
+    def test_b_final_uses_published_stage1_p(self):
+        cat, _ = run_final_catalog()
+        self.assertLess(cat["familyP"]["H20"], K.CATALOG_Q)
+        self.assertIn("H20", cat["admitted"])
+        self.assertIn("H18", cat["admitted"])
+        for r in cat["records"]:
+            if K.CATALOG_FAMILY_OF[r["configId"]] == "H18":
+                self.assertEqual(r["outcome"], CAT.SURVIVOR_CONTAMINATED)
+        d = copy.deepcopy(cat)                                   # outcomes not derived from the published p -> rejected
+        for r in d["records"]:
+            if K.CATALOG_FAMILY_OF[r["configId"]] == "H18":
+                r["outcome"] = CAT.NOT_ADMITTED
+        self.assertFalse(AC.catalog_separate(cat_doc(d)))
+
+    def test_c_stage2_wired_for_uncontaminated_survivors(self):
+        cat, spy = run_final_catalog()
+        h20 = sorted(c for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] == "H20")
+        self.assertEqual(spy.calls, [h20])
+        for r in cat["records"]:
+            if r["configId"] in h20:
+                self.assertEqual(r["stage2"]["window"], "CONF")
+                self.assertEqual(r["stage2"]["monetizationStatus"], K.PENDING)
+                self.assertIs(r["stage2"]["icStatisticalPass"], True)
+                self.assertEqual(r["outcome"], CAT.STAGE2_IC_PASS_MON_PENDING)
+            else:
+                self.assertIsNone(r["stage2"])
+        self.assertTrue(AC.catalog_separate(cat_doc(cat)))
+
+    def test_interim_catalog_no_final_no_stage2(self):
+        spy = _Stage2Spy()
+        with mock.patch.object(CS, "evaluate", _fake_stage1(_small_p)), mock.patch.object(CS, "stage2_for_survivors", spy):
+            cat = CS.run_catalog(None, list(K.wave_ids("A4-1")))
+        self.assertEqual((cat["final"], spy.calls), (False, []))
+        self.assertTrue(AC.catalog_separate(cat_doc(cat)))
+
+    def test_monetization_pending_never_pass_fail(self):
+        blk = CAT.catalog_block({c: _small_p(c) for c in K.CATALOG_IDS},
+                                {c: {"p": 0.001, "sameSign": True, "lb95": 0.002, "lb95NetMonetizable": None}
+                                 for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] == "H20"}, K.CATALOG_IMPLEMENTED_WAVES)
+        outs = {blk["outcome"][c] for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] == "H20"}
+        self.assertEqual(outs, {CAT.STAGE2_IC_PASS_MON_PENDING})
+
+
+class CatalogSeparateFinalTests(unittest.TestCase):
     def test_conf_never_for_contaminated_family_in_final(self):
-        self.assertTrue(AC.catalog_separate(self._final_doc()))
-        clean = next(c for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] not in K.CATALOG_CONTAMINATED
-                     and K.CATALOG_FAMILY_OF[c] not in K.CATALOG_DESCRIPTIVE_ONLY)
-        dirty = next(c for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] in K.CATALOG_CONTAMINATED)
-        d = self._final_doc()
-        next(r for r in d["catalog"]["records"] if r["configId"] == clean)["stage2"] = {"window": "CONF"}
-        self.assertTrue(AC.catalog_separate(d))                    # uncontaminated survivor: CONF allowed in the final
-        d = self._final_doc()
-        next(r for r in d["catalog"]["records"] if r["configId"] == dirty)["stage2"] = {"window": "CONF"}
-        self.assertFalse(AC.catalog_separate(d))
+        cat, _ = run_final_catalog()
+        self.assertTrue(AC.catalog_separate(cat_doc(cat)))
+        d = copy.deepcopy(cat)
+        r = next(x for x in d["records"] if K.CATALOG_FAMILY_OF[x["configId"]] == "H18")   # contaminated survivor
+        r["stage2"] = {"window": "CONF", "status": K.SUPPRESSED, "icMean": None, "icBoot95Low": None, "icBoot95High": None,
+                       "pOneSided": None, "seBootstrap": None, "nTimestamps": 10, "medianSymbols": 5, "qBh": None,
+                       "sameSign": None, "icStatisticalPass": None, "monetizationStatus": K.PENDING}
+        self.assertFalse(AC.catalog_separate(cat_doc(d)))
+
+
+class PendingH15Tests(unittest.TestCase):
+    def test_h15_requires_explicit_p1(self):
+        recs = []
+        for c in K.FINAL_IDS:
+            st = K.PENDING if K.WAVE_OF[c] == "A2-3" else K.NOT_EVALUATED
+            recs.append({"configId": c, "status": st, "pOneSided": 1.0})
+        doc = {"configRecords": recs, "bh": {"wavesEvaluated": ["A2-3"]}}
+        by = {r["configId"]: r for r in recs}
+        self.assertTrue(AC._configs_all(doc, by))
+        by[K.PENDING_A2_IDS[0]]["pOneSided"] = 0.3
+        self.assertFalse(AC._configs_all(doc, by))
+
+
+class NetPartialLabelTests(unittest.TestCase):
+    def test_net_partial_label(self):
+        m = E._monetizable_null(0)
+        self.assertEqual((m["netScope"], m["netMissingComponents"]), ("PARTIAL", ["commission", "swap", "eurConversion"]))
 
 
 class UnimplementedWaveTests(unittest.TestCase):

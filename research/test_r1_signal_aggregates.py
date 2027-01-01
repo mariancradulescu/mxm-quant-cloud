@@ -1123,7 +1123,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual((o["H20.NR4.H4"], o["H20.GAPFILL.D1"]), (CAT.NOT_SURVIVOR, CAT.NOT_SURVIVOR))
         s2["H20.INSIDE.H4"]["sameSign"] = False
         self.assertEqual(CAT.catalog_block(self.stage1(), s2, set(K.CATALOG_WAVES))["outcome"]["H20.INSIDE.H4"],
-                         CAT.STAGE2_FAIL)
+                         CAT.STAGE2_IC_FAIL)                  # the statistical IC verdict is separate from monetization
         self.assertEqual(CAT.simes([0.01, 0.04, 0.5]), 0.03)
         interim = CAT.catalog_block(self.stage1(), s2, {"A4-1", "A4-2", "A4-3"})
         self.assertEqual((interim["final"], interim["outcome"], interim["admitted"]), (False, {}, []))
@@ -1398,7 +1398,9 @@ class CatalogWaveTests(unittest.TestCase):
         self.assertTrue(all(r["status"] == K.NOT_EVALUATED for r in doc["configRecords"]))     # the 104 untouched
         self.assertEqual((doc["bh"]["m"], doc["bh"]["runKind"], doc["bh"]["wavesEvaluated"]), (104, "INTERIM", []))
         cat = self.cat(doc)
-        self.assertEqual(sorted(cat), sorted(K.wave_ids(wave)))
+        self.assertEqual(sorted(c for c, r in cat.items() if r["status"] != K.NOT_IMPLEMENTED), sorted(K.wave_ids(wave)))
+        self.assertEqual(sorted(c for c, r in cat.items() if r["status"] == K.NOT_IMPLEMENTED),
+                         sorted(c for c in K.CATALOG_IDS if K.CATALOG_FAMILY_OF[c] in K.CATALOG_NOT_IMPLEMENTED))
         self.assertEqual((doc["catalog"]["final"], doc["catalog"]["wavesEvaluated"], doc["catalog"]["q"]), (False, [wave], 0.10))
         for c, r in cat.items():
             h = K.CATALOG_FAMILY_OF[c]

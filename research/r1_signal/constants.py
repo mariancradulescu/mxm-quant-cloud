@@ -154,8 +154,11 @@ SUPPRESSED = "SUPPRESSED_LOW_N"
 PENDING = "PENDING_BROKER_COLLECTION"
 NOT_EVALUATED = "NOT_EVALUATED_IN_RUN"      # A2/A3 waves: id outside this run's wave (interim p = 1, no values)
 PENDING_COST = "PENDING_AUTHENTIC_COST_INPUT"   # H16: c_auth (#1310 R0, A2 section 3 'nelivrat') is not an input of this job
+NOT_IMPLEMENTED = "NOT_IMPLEMENTED"      # A4 H17 / H22 (QUANT decision): explicit p = 1 in stage 1, declared, never stops the job
 NOT_TESTABLE = "NOT_TESTABLE_CONSTANT_SIGNAL"   # A2-2 H13.RAN.EU: every pair of the set has the same d -> Pearson undefined
-STATUSES = (OK, SUPPRESSED, PENDING, NOT_EVALUATED, PENDING_COST, NOT_TESTABLE)
+STATUSES = (OK, SUPPRESSED, PENDING, NOT_EVALUATED, PENDING_COST, NOT_TESTABLE, NOT_IMPLEMENTED)
+NET_SCOPE = "PARTIAL"                                # netBps = gross - spread - slippage only (QUANT decision: labelled partial)
+NET_MISSING_COMPONENTS = ("commission", "swap", "eurConversion")
 
 
 # ------------------------------------------------------------------------------------------------ Amendment A1
@@ -244,6 +247,9 @@ WAVE_ORDER = WAVES + CATALOG_WAVES                 # A4 waves strictly after the
 CATALOG_N = 25
 CATALOG_Q = 0.10                                   # Simes -> BH between families -> BH within, all q = 0.10
 CATALOG_CONTAMINATED = ("H17", "H18", "H19", "H22", "H23", "H24", "H25", "H26")
+CATALOG_NOT_IMPLEMENTED = ("H17", "H22")           # QUANT decision: NOT_IMPLEMENTED, p = 1 in stage 1 (H17: Core exit policy needs
+                                                   # Mxm.Core reconciliation; H22: nested ridge on Core factors)
+CATALOG_IMPLEMENTED_WAVES = ("A4-1", "A4-4")       # the catalog final = both of them (in the FINAL run); A4-2 / A4-3 stay exit 20
 CATALOG_UNCONTAMINATED = ("H20", "H21")            # DISC -> CONF
 CATALOG_DESCRIPTIVE_ONLY = ("H17",)                # never a verdict (contaminated on the whole authentic Dev)
 WIN_DISC = (1_727_740_800_000, 1_743_465_600_000)  # [2024-10-01, 2025-04-01)

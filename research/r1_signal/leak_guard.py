@@ -41,6 +41,7 @@ CELL_KEYS = ("configId", "symbol", "H", "n", "icPooledSymbol", "status")
 MONETIZABLE_KEYS = ("grossBps", "grossEur", "spreadBps", "commissionBps", "slippageBps", "swapSignedBps", "netBps", "netEur",
                     "netEurBoot95Low", "cyclesPerWeek", "weeksGe21", "eligibleWeeks", "sharePositiveWeeks",
                     "sharePositiveMonths", "nTrades", "status", "netBpsBoot95Low", "eurStatus", "commissionStatus", "swapStatus")
+MONETIZABLE_SPEC = {**dict.fromkeys(MONETIZABLE_KEYS), "netScope": None, "netMissingComponents": [None]}   # netBps partial
 SHRINK_CLASS = {"betaHat": None, "seHac": None, "n": None, "status": None,
                 "K1": ("beta", "rhoK"), "K2": ("beta", "rhoK"), "K3": ("beta", "rhoK"), "K4": ("beta", "rhoK")}
 CONFIG_KEYS = {k: None for k in (
@@ -51,7 +52,7 @@ CONFIG_KEYS = {k: None for k in (
     "icCoreEquivalent", "nCoreEquivalent", "wave", "verdictWindow")}
 CONFIG_KEYS.update({"shrinkage": {c: SHRINK_CLASS for c in K.CLASSES},
                     "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc"),
-                    "monetizable": MONETIZABLE_KEYS})
+                    "monetizable": MONETIZABLE_SPEC})
 # Amendment A1: H9 records + disjoint/overlap window blocks (descriptive blocks carry NO power / threshold / minN fields)
 MONTH = ("month", "ic", "n", "status")
 WIN_DESC = {**dict.fromkeys(("role", "status", "icMean", "icBoot95Low", "icBoot95High", "pOneSided", "seBootstrap",
@@ -77,11 +78,16 @@ A2W_BASIS = {"H10.EWMA": "EWMA_VOL_DIC", "H10.HAR": "HAR_VOL_DIC", "H13.RAN": "S
 CAT_BLOCK = ("window", "status", "icMean", "icBoot95Low", "icBoot95High", "pOneSided", "seBootstrap", "nTimestamps",
              "medianSymbols")
 CAT_KEYS = {**dict.fromkeys(("configId", "family", "H", "wave", "status", "stage1Window", "outcome")),
-            "stage1": CAT_BLOCK, "stage2": "CAT_BLOCK_OR_NULL", "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass")}
+            "stage1": CAT_BLOCK, "stage2": "CAT_STAGE2_OR_NULL", "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass")}
+CAT_STAGE2 = CAT_BLOCK + ("qBh", "sameSign", "icStatisticalPass", "monetizationStatus")
 CAT_PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status")
 CAT_OUTCOMES = ("DESCRIPTIVE_ONLY", "FAMILY_NOT_ADMITTED", "ADMITTED_NOT_SURVIVOR", "SURVIVOR_DISCOVERED_UNCONFIRMED",
-                "SURVIVOR_STAGE2_PASS", "SURVIVOR_STAGE2_FAIL")
-CATALOG_SPEC = {"layer": None, "n": None, "q": None, "wavesEvaluated": [None], "final": None, "records": ["CATALOG_RECORD"]}
+                "SURVIVOR_STAGE2_PASS", "SURVIVOR_STAGE2_FAIL", "SURVIVOR_STAGE2_IC_FAIL",
+                "SURVIVOR_STAGE2_IC_PASS_MONETIZATION_PENDING")
+CAT_FAMILIES = tuple(h for h, _, _ in K.CATALOG)
+CATALOG_SPEC = {"layer": None, "n": None, "q": None, "wavesEvaluated": [None], "final": None,
+                "familyP": dict.fromkeys(CAT_FAMILIES), "familyQ": dict.fromkeys(CAT_FAMILIES), "admitted": [None],
+                "records": ["CATALOG_RECORD"]}
 # A2/A3: an id outside this run's wave (interim p = 1, no values, no verdict)
 PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status", "pOneSided", "qBh", "bhPass", "verdictWindow")
 CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
@@ -127,7 +133,8 @@ COUNT_KEYS = frozenset({"configId", "fold", "symbol", "H", "family", "status", "
                         "nCoreEquivalent", "role", "months", "minNMet", "medianSymbols", "nTimestamps", "mirrorOf",
                         "pSource", "disjoint", "overlap", "windowSplit", "month", "walkForward",
                         "stage1Window", "window", "layer", "wavesEvaluated", "final", "records", "outcome", "stage2",
-                        "wave", "verdictWindow", "signalBasis"})     # fixed labels (enum-checked), never data
+                        "wave", "verdictWindow", "signalBasis", "netScope", "netMissingComponents", "monetizationStatus",
+                        "familyP", "familyQ", "admitted"})     # fixed labels (enum-checked), never data
 
 
 def leak(reason: str, where: str = ""):
@@ -147,10 +154,10 @@ def _shape(v, spec, path):
             cid = v.get("configId") if isinstance(v, dict) else None
             spec = (H9_KEYS if cid in K.H9_CONFIG_IDS else A2D_KEYS if cid in K.A2_DISJOINT_IDS
                     else A2W_KEYS if cid in K.A2_WALKFORWARD_IDS else CONFIG_KEYS)
-    if spec == "CAT_BLOCK_OR_NULL":
+    if spec == "CAT_STAGE2_OR_NULL":
         if v is None:
             return
-        spec = CAT_BLOCK
+        spec = CAT_STAGE2
     if spec == "CATALOG_RECORD":
         spec = CAT_PLACEHOLDER_KEYS if (isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED) else CAT_KEYS
     if spec == "SYMBOL_MAP":
@@ -281,8 +288,16 @@ def _enums(doc):
             leak("ENUM", "catalog.records[%d].stage1Window" % i)
         if r.get("outcome") is not None and r["outcome"] not in CAT_OUTCOMES:
             leak("ENUM", "catalog.records[%d].outcome" % i)
-        if r.get("stage2") is not None and r["stage2"].get("window") != "CONF":
+        if r.get("stage2") is not None and (r["stage2"].get("window") != "CONF"
+                                            or r["stage2"].get("monetizationStatus") not in (K.PENDING, K.OK)):
             leak("ENUM", "catalog.records[%d].stage2" % i)
+    if any(a not in CAT_FAMILIES for a in cat.get("admitted") or []):
+        leak("ENUM", "catalog.admitted")
+    for i, r in enumerate(doc["configRecords"]):
+        m = r.get("monetizable")
+        if isinstance(m, dict) and (m.get("netScope") != K.NET_SCOPE
+                                    or m.get("netMissingComponents") != list(K.NET_MISSING_COMPONENTS)):
+            leak("ENUM", "configRecords[%d].monetizable.netScope" % i)
 
     def st(v, path):
         if isinstance(v, dict):
@@ -311,7 +326,7 @@ def _suppression(node, path):
     if not isinstance(node, dict):
         return
     status = node.get("status")
-    if status in (K.SUPPRESSED, K.PENDING, K.PENDING_COST, K.NOT_TESTABLE):
+    if status in (K.SUPPRESSED, K.PENDING, K.PENDING_COST, K.NOT_TESTABLE, K.NOT_IMPLEMENTED):
         for k, x in node.items():
             if k in COUNT_KEYS:
                 continue

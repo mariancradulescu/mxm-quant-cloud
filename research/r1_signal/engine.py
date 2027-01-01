@@ -841,7 +841,8 @@ def monetizable(ctx, cfg, test_rows_all, learned_by_fold, plan):
             "weeksGe21": sum(1 for w in eligible if weekly.get(w, [0, 0.0])[0] >= 21), "eligibleWeeks": len(eligible),
             "sharePositiveWeeks": _r(sum(1 for w in eligible if weekly.get(w, [0, 0.0])[1] > 0) / len(eligible), 6) if eligible else None,
             "sharePositiveMonths": _r(sum(1 for k in range(len(K.FOLD_LABELS)) if monthly.get(k, 0.0) > 0) / len(K.FOLD_LABELS), 6),
-            "nTrades": n, "status": K.OK, "eurStatus": K.PENDING, "commissionStatus": K.PENDING, "swapStatus": K.PENDING}
+            "nTrades": n, "status": K.OK, "eurStatus": K.PENDING, "commissionStatus": K.PENDING, "swapStatus": K.PENDING,
+            "netScope": K.NET_SCOPE, "netMissingComponents": list(K.NET_MISSING_COMPONENTS)}
 
 
 def _monetizable_null(n, pending=False):
@@ -849,7 +850,8 @@ def _monetizable_null(n, pending=False):
             "swapSignedBps": None, "netBps": None, "netBpsBoot95Low": None, "netEur": None, "netEurBoot95Low": None,
             "cyclesPerWeek": None, "weeksGe21": None, "eligibleWeeks": None, "sharePositiveWeeks": None,
             "sharePositiveMonths": None, "nTrades": n, "status": K.PENDING if pending else K.SUPPRESSED,
-            "eurStatus": K.PENDING, "commissionStatus": K.PENDING, "swapStatus": K.PENDING}
+            "eurStatus": K.PENDING, "commissionStatus": K.PENDING, "swapStatus": K.PENDING,
+            "netScope": K.NET_SCOPE, "netMissingComponents": list(K.NET_MISSING_COMPONENTS)}
 
 
 # ------------------------------------------------------------------------------------------------- cost cells
@@ -1057,7 +1059,10 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
                 rec["icCoreEquivalent"] = _r(v, 6)
                 rec["nCoreEquivalent"] = n
     from research.r1_signal import catalog_signals as CS     # Amendment A4: SEPARATE layer, never in the 104 / their BH
-    catalog = CS.run_catalog(ctx, [c for c in ids if c in K.CATALOG_IDS])
+    cat_ids = [c for c in ids if c in K.CATALOG_IDS]
+    if config_ids is None and wave == "FINAL":      # FINAL = every implemented wave: the 104 AND the catalog waves A4-1 + A4-4
+        cat_ids = [c for w in K.CATALOG_IMPLEMENTED_WAVES for c in K.wave_ids(w)]
+    catalog = CS.run_catalog(ctx, cat_ids, final_allowed=config_ids is None)
     costs = cost_cells(ctx) if with_costs else []
     return {"configRecords": configs, "foldRecords": folds, "cellRecords": cells, "costCells": costs, "bh": bh,
             "catalog": catalog, "counters": dict(ctx.counters)}
