@@ -53,6 +53,8 @@ CBOT_BROKER_CALLBACK = (r"\(\s*symbol\s*,\s*direction\s*,\s*volumeUnits\s*\)\s*=
                         r"\s*0d\s*,\s*0d\s*,\s*static \(\) => null\s*\)\s*: new CleanSlateCbotFillBrokerSymbol\(\s*true\s*,\s*brokerSym\.Bid\s*,\s*"
                         r"brokerSym\.Ask\s*,\s*\(\) => CloudContractTermsResolver\.TryEstimateMarginEur\(\s*brokerSym\s*,\s*direction\s*,\s*"
                         r"volumeUnits\s*\)\s*\);\s*\}\s*\)\s*;")
+CBOT_CALL_UNGUARDED = (r"var revalRiskConfig = _cleanSlateAdapter\?\.Config\.RiskConfig \?\? ContinuousRiskConfig\.Canonical\s*;\s*"
+                      r"CleanSlateCbotFillLoop\.Execute\(")
 FILL_BOOK_ARG = r"ExistingFactorWorstCaseEur:\s*CleanSlateFillBookRisk\.ExistingFactorWorstCaseEur\(\s*_config\.RiskConfig\s*,\s*openExposures\s*,\s*bar\.Factor\s*\)"
 # path -> [(regex over the stripped file, required number of matches)]
 FILL_BOOK_PINS = {
@@ -75,6 +77,23 @@ FILL_BOOK_PINS = {
         (r"\bSubmitEntry\s*\(", 0),
         (r"\bTryBuildBookExposures\s*\(", 0),
         (r"\w*WorstCaseLoss\w*\s*\(", 0),
+        # Audit intern PR #1322 @ e4a4d55a m-1 (team/internal-audit-pr1322-e4a4d55a.md sha256
+        # bbbbd56180d609c1bf5e84dba75b39f60e042ece103f7510fc83be12a3ed5e47; DIRECTOR 2027-01-01 07:47): the pin above fixes the TEXT of
+        # the single call, not the VALUES of its arguments, indirect calls or guarding. Close B1-B5:
+        # the type name appears exactly once (no method group / delegate alias, B2); no SubmitEntry reference at all in MCCS (B4;
+        # MCCS contains none, the only submits are inside the pure loop); ledger / currentBars / symQuote are never reassigned
+        # (B1, B5): each has exactly one plain assignment (its declaration / the symQuote fallback initialisation), no compound
+        # assignment and only the legitimate tuple deconstructions; the call is a statement of its own, directly after the
+        # revalRiskConfig declaration, so it is not guarded by an extra if (B3).
+        (r"\bCleanSlateCbotFillLoop\b", 1),
+        (r"\bSubmitEntry\b", 0),
+        (r"(?<![\w.])ledger\s*=(?!=)", 1),
+        (r"(?<![\w.])currentBars\s*=(?!=)", 1),
+        (r"(?<![\w.])symQuote\s*=(?!=)", 1),
+        (r"(?<![\w.])(?:ledger|currentBars|symQuote)\s*(?:\+|\-|\*|\?\?|\||&)\s*=(?!=)", 0),
+        (r"\(\s*(?:ledger|currentBars|symQuote)\b[^;=]*\)\s*=(?!=)", 5),
+        (r"out\s+(?:var\s+)?(?:ledger|currentBars|symQuote)\b", 1),
+        (CBOT_CALL_UNGUARDED, 1),
     ],
     CBOT_LOOP: [
         # The moved body: every consumed value pinned by its EXACT expression (arguments included), not only by name.
@@ -216,7 +235,11 @@ SELFTEST_GOOD = [  # canonical single-authority calls and unrelated 0.70 uses mu
 
 
 MCCS = "src/Mxm.Cloud/MxmCloud.CleanSlate.cs"
-SELFTEST_FILL_GOOD = (
+SELFTEST_FILL_GOOD = ("var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(a);\n" * 5) + (
+    "var currentBars = new Dictionary<string, CloudBarQuote>(StringComparer.Ordinal);\n"
+    "var ledger = new CloudBrokerLedgerSnapshot();\n"
+    "symQuote = new CloudBarQuote();\n"
+    "if (!currentBars.TryGetValue(symName, out var symQuote)) { }\n"
     "var revalRiskConfig = _cleanSlateAdapter?.Config.RiskConfig ?? ContinuousRiskConfig.Canonical;\n"
     "CleanSlateCbotFillLoop.Execute(\n"
     "    _cleanSlateDryRunGateway,\n"
@@ -236,6 +259,12 @@ SELFTEST_FILL_GOOD = (
     "                () => CloudContractTermsResolver.TryEstimateMarginEur(brokerSym, direction, volumeUnits));\n"
     "    });\n")
 SELFTEST_FILL_BAD = [  # cBot: any deviation of MCCS from the single pinned call, or fill logic reintroduced in MCCS
+    # audit #1322 m-1 bypasses B1-B5 (each must be flagged)
+    SELFTEST_FILL_GOOD.replace("CleanSlateCbotFillLoop.Execute(\n", "ledger = ledger with { OpenPositions = Array.Empty<CloudBrokerOpenPositionRaw>(), PendingOrders = null };\nCleanSlateCbotFillLoop.Execute(\n"),  # B1
+    SELFTEST_FILL_GOOD + "var run2 = CleanSlateCbotFillLoop.Execute;\n",  # B2
+    SELFTEST_FILL_GOOD.replace("CleanSlateCbotFillLoop.Execute(\n", "if (false) CleanSlateCbotFillLoop.Execute(\n"),  # B3
+    SELFTEST_FILL_GOOD + "var se = _cleanSlateDryRunGateway.SubmitEntry;\n",  # B4
+    SELFTEST_FILL_GOOD.replace("CleanSlateCbotFillLoop.Execute(\n", "currentBars = new Dictionary<string, CloudBarQuote>();\nCleanSlateCbotFillLoop.Execute(\n"),  # B5
     SELFTEST_FILL_GOOD.replace("eval.AdvisoryOrderIntents,\n", "eval.AdvisoryOrderIntents.Take(0).ToList(),\n"),
     SELFTEST_FILL_GOOD.replace("    ledger,\n", "    ledger with { OpenPositions = Array.Empty<CloudBrokerOpenPositionRaw>() },\n"),
     SELFTEST_FILL_GOOD.replace("    currentBars,\n", "    new Dictionary<string, CloudBarQuote>(),\n"),
