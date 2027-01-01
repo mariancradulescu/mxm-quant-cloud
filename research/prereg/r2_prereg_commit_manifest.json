@@ -77,10 +77,80 @@
     },
     {
       "path": "research/r2_risk/run/ablate.py",
+      "sha256": "a71a5f038c91e8faa4d6e34188e66965d59a381a2d9c52f1508e6bcb2de7f7ed",
+      "bytes": 16346,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/prereg/quant-r2-minimal-risk-mechanism-prereg.A2.md",
+      "sha256": "35df472401cb16861897832377c6f28d3d68b8bb2fee655674fb30b54aae321b",
+      "bytes": 9789,
+      "originalTimestampEET": "2027-01-01 02:48:33 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/ablate.original.py",
       "sha256": "3cadb3667eb47f89a996a7b35bc634dc887712271b8935b0229c9e5d043c021c",
       "bytes": 8020,
-      "originalTimestampEET": "2026-12-31 23:45:42 EET",
-      "timestampSource": "mtime al fișierului sursă"
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/run/verdict.py",
+      "sha256": "ac08642f61d4916e470fbdd4b6c0d8ff3a88840b3a3619e7bac66f18ac1b2ff3",
+      "bytes": 23948,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/run/resume.sh",
+      "sha256": "3f5d4bf5e280eea284288fd54f46da96e9197acf05cd74c3c9ee1fc2b5841e05",
+      "bytes": 3194,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/test_r2_verdict.py",
+      "sha256": "a951a262504f36de3dab308079803e9b638e80e4a1ca2cffd14be512b103645c",
+      "bytes": 7269,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/test_invariants.py",
+      "sha256": "9a142802f54ee77d5d63a7aadffe4e85fb6bdcb9990783691b7c149e388d8511",
+      "bytes": 38376,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/results.json",
+      "sha256": "05072bd1648f53308e6e35a1b221f3ea5f86dd5de9e97893de57b737e8e542b6",
+      "bytes": 14850,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/output.txt",
+      "sha256": "2c50330f0c3f6d48c935e341e0c4671ae123cb02ef53754528a8f97549767db6",
+      "bytes": 4205,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/test_resume.py",
+      "sha256": "d804c12663cd7d81c2926e04fe60487f07c662efa638c0fd53a9ec78c53042f8",
+      "bytes": 5009,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
+    },
+    {
+      "path": "research/r2_risk/pre/resume_test.json",
+      "sha256": "e1a1db3f590cbba89ca8d5c6ceafcb02a9f62558839f2b26bd5ed92dffc6d08c",
+      "bytes": 429,
+      "originalTimestampEET": "2027-01-01 02:48:27 EET",
+      "timestampSource": "scriere A2; dovada independentă este commit-ul GitHub"
     }
   ],
   "deviations": [
@@ -95,12 +165,22 @@
       }
     }
   ],
-  "status_at_commit": "Doar brațul PĂSTREZ (KEEP) a fost rulat pentru reconcilierea REC-1..3. REC-1 și REC-3: PASS; REC-2: în curs. Niciun braț de ablație nu a fost rulat. run/ablate.py este scris, dar nerulat.",
+  "status_at_commit": "A2. REC-1, REC-2, REC-3 PASS pe KEEP. I1–I9 PASS; M1–M7 KILLED. Niciun braț de ablație nu a fost rulat.",
   "truth_mode": "TRUTH MODE: anterioritatea pentru ablație este dovedită de acest commit împins pe GitHub. Pentru parametrii ex-ante a fost folosită aritmetică pe agregate PROXY deja publicate, declarată în preînregistrare (§3). Timestamp-urile originale sunt declarări locale; dovada independentă de anterioritate este commit-ul de pe GitHub. Reconcilierea KEEP a precedat acest commit. Datele sunt PROXY/sintetice. Economic: UNDEMONSTRATED.",
   "notes": [
     "Codul este arhivat ca atare, nemodificat și nerulat la pregătirea acestui PR. Scripturile folosesc căi absolute locale și dependențe externe; acest PR nu conține toate intrările.",
     "r2_model.py citește cost_components.json din același director la import. În sursă, fișierul este r2-risk/code/cost_components.json (sha256 3b5da0d4549c863ee1b1c4a162e8cb2afdd0933ad3d0ef46e3bb3910c0f47955); nu este inclus în acest PR.",
     "Regulile no_commit și no_push din r2_manifest.json descriu faza inițială de scriere a preînregistrării; acest commit este cerut separat, pentru a fixa preînregistrarea înainte de ablație."
   ],
-  "fundability_microlots": "PENDING_BROKER_COLLECTION (D19/D21), colectare read-only COORDINATOR"
+  "fundability_microlots": "PENDING_BROKER_COLLECTION (D19/D21), colectare read-only COORDINATOR",
+  "a2_changes": [
+    {
+      "path": "research/r2_risk/run/ablate.py",
+      "sha256_in_r2_manifest": "3cadb3667eb47f89a996a7b35bc634dc887712271b8935b0229c9e5d043c021c",
+      "sha256_committed": "a71a5f038c91e8faa4d6e34188e66965d59a381a2d9c52f1508e6bcb2de7f7ed",
+      "amendment": "research/prereg/quant-r2-minimal-risk-mechanism-prereg.A2.md",
+      "amendment_sha256": "35df472401cb16861897832377c6f28d3d68b8bb2fee655674fb30b54aae321b",
+      "note": "A2: aliniere §8, corectare sintaxă LOO, ordine prioritară și checkpoint-uri atomice; înainte de ablație."
+    }
+  ]
 }

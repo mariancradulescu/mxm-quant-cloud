@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "research" / "prereg" / "r2_prereg_commit_manifest.json"
-MANIFEST_SHA256 = "bf8af17a6088349a2682e967df7d687fd81ad01c9b1bdb87e4766cb8947076ab"
+MANIFEST_SHA256 = "c723987c62070fd68d4f906d5fa0b668909f80eddcbea28194648e17c289e2f1"
 PINNED = {
     "research/prereg/quant-r2-minimal-risk-mechanism-prereg.md": "e4db66ffe7dee93911f522a2e89b2d988b2aa45dd77487a3aab4637e62ca30eb",
     "research/prereg/quant-r2-minimal-risk-mechanism-prereg.A1.md": "3a38e07cce638fa5efcc3b22998aa913177fde65b94f12218c34771b60b33d79",
@@ -21,7 +21,17 @@ PINNED = {
     "research/r2_risk/rec/rec3_run.py": "2ba10e209f75ec0817cc8c9fd6db3fc83d615406afd83e6639369d2ff475babb",
     "research/r2_risk/rec/rec3_check.py": "c0a9252fdc2551febe533ff7de4bbb9e10c523fab27d3411fce698b8605f9628",
     "research/r2_risk/rec/run_rec.sh": "aa6f1ca95c48f6a4d64ee25365c19585d21aa187ced62820df04015ba91932c2",
-    "research/r2_risk/run/ablate.py": "3cadb3667eb47f89a996a7b35bc634dc887712271b8935b0229c9e5d043c021c"
+    "research/r2_risk/run/ablate.py": "a71a5f038c91e8faa4d6e34188e66965d59a381a2d9c52f1508e6bcb2de7f7ed",
+    "research/prereg/quant-r2-minimal-risk-mechanism-prereg.A2.md": "35df472401cb16861897832377c6f28d3d68b8bb2fee655674fb30b54aae321b",
+    "research/r2_risk/pre/ablate.original.py": "3cadb3667eb47f89a996a7b35bc634dc887712271b8935b0229c9e5d043c021c",
+    "research/r2_risk/run/verdict.py": "ac08642f61d4916e470fbdd4b6c0d8ff3a88840b3a3619e7bac66f18ac1b2ff3",
+    "research/r2_risk/run/resume.sh": "3f5d4bf5e280eea284288fd54f46da96e9197acf05cd74c3c9ee1fc2b5841e05",
+    "research/test_r2_verdict.py": "a951a262504f36de3dab308079803e9b638e80e4a1ca2cffd14be512b103645c",
+    "research/r2_risk/pre/test_invariants.py": "9a142802f54ee77d5d63a7aadffe4e85fb6bdcb9990783691b7c149e388d8511",
+    "research/r2_risk/pre/results.json": "05072bd1648f53308e6e35a1b221f3ea5f86dd5de9e97893de57b737e8e542b6",
+    "research/r2_risk/pre/output.txt": "2c50330f0c3f6d48c935e341e0c4671ae123cb02ef53754528a8f97549767db6",
+    "research/r2_risk/pre/test_resume.py": "d804c12663cd7d81c2926e04fe60487f07c662efa638c0fd53a9ec78c53042f8",
+    "research/r2_risk/pre/resume_test.json": "e1a1db3f590cbba89ca8d5c6ceafcb02a9f62558839f2b26bd5ed92dffc6d08c"
 }
 
 
@@ -61,7 +71,14 @@ class R2PreregCommitManifestTest(unittest.TestCase):
             if rel == "code/cost_components.json":
                 continue
             with self.subTest(path=path):
-                if rel == "rec/run_rec.sh":
+                if rel == "run/ablate.py":
+                    changes = m.get("a2_changes", [])
+                    self.assertEqual(len(changes), 1)
+                    self.assertEqual(changes[0]["path"], path)
+                    self.assertEqual(changes[0]["sha256_in_r2_manifest"],
+                                     "3cadb3667eb47f89a996a7b35bc634dc887712271b8935b0229c9e5d043c021c")
+                    self.assertEqual(changes[0]["sha256_committed"], PINNED[path])
+                elif rel == "rec/run_rec.sh":
                     self.assertEqual(len(m["deviations"]), 1)
                     d = m["deviations"][0]
                     self.assertEqual(d["path"], path)
@@ -110,30 +127,17 @@ def check_prereg_directory(root):
         if not p.is_dir():
             actual.add(rel)
 
+    # m-8: numai manifestele de inventar fixate explicit pot declara fișiere.
     loaded = {}
     manifests = set(REQUIRED_INVENTORY_MANIFESTS)
-    for rel in sorted(actual):
-        name = PurePosixPath(rel).name.lower()
-        is_named_manifest = "manifest" in name and name.endswith(".json")
-        if not rel.lower().endswith(".json"):
+    for rel in sorted(manifests):
+        path = root / rel
+        if not path.is_file():
             continue
         try:
-            data = json.loads((root / rel).read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
+            loaded[rel] = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object)
         except (ValueError, UnicodeError) as exc:
-            if is_named_manifest or rel in manifests:
-                raise AssertionError("manifest invalid: %s (%s)" % (rel, exc))
-            continue
-        loaded[rel] = data
-        if rel in ARCHIVED_SOURCE_MANIFESTS:
-            continue
-        if is_named_manifest or (isinstance(data, dict) and "files" in data and (
-            data.get("schema") == "mxm.prereg.manifest.v1"
-            or (isinstance(data["files"], list) and any(
-                isinstance(e, dict) and isinstance(e.get("path"), str)
-                and e["path"].startswith("research/prereg/") for e in data["files"]))
-        )):
-            manifests.add(rel)
-
+            raise AssertionError("manifest invalid: %s (%s)" % (rel, exc))
     errors = []
     declared = set()
     for rel in sorted(manifests):
@@ -160,6 +164,8 @@ def check_prereg_directory(root):
             seen.add(target)
             if not (root / target).is_file():
                 errors.append("intrare de manifest fără fișier: %s (%s)" % (target, rel))
+            elif sha256(root / target) != entry.get("sha256"):
+                errors.append("sha256 incorect în manifestul de inventar: %s (%s)" % (target, rel))
             if target.startswith("research/prereg/"):
                 declared.add(target)
 
@@ -171,6 +177,20 @@ def check_prereg_directory(root):
         errors.append("fișiere nemanifestate: %s" % ", ".join(unmanifested))
     if missing:
         errors.append("fișiere așteptate lipsă: %s" % ", ".join(missing))
+    # Amendamentele R2 din afara directorului trebuie declarate în manifestul R2 pinuit.
+    r2 = loaded.get("research/prereg/r2_prereg_commit_manifest.json")
+    r2_declared = set()
+    if isinstance(r2, dict) and isinstance(r2.get("files"), list):
+        r2_declared = {e.get("path") for e in r2["files"] if isinstance(e, dict)}
+    research = root / "research"
+    if research.is_dir():
+        for p in research.rglob("*"):
+            if not p.is_file() or "__pycache__" in p.parts:
+                continue
+            rel = p.relative_to(root).as_posix()
+            if p.name.startswith("quant-r2-minimal-risk-mechanism-prereg") and rel not in r2_declared:
+                errors.append("amendament R2 nedeclarat în manifestul R2: %s" % rel)
+
     if errors:
         raise AssertionError("; ".join(errors))
     return actual
@@ -214,8 +234,8 @@ class PreregDirectoryInventoryTest(unittest.TestCase):
         self.assertTrue(result.wasSuccessful(), result.failures + result.errors)
 
     def test_mutant_unmanifested_amendment_is_killed(self):
-        mutant = self.root / "research" / "prereg" / "quant-r2-minimal-risk-mechanism-prereg.A2.md"
-        mutant.write_text("# Amendament A2 nemanifestat\n", encoding="utf-8")
+        mutant = self.root / "research" / "prereg" / "quant-r2-minimal-risk-mechanism-prereg.A3.md"
+        mutant.write_text("# Amendament A3 nemanifestat\n", encoding="utf-8")
         result = self.run_inventory_on_copy()
         self.assertEqual(result.errors, [])
         self.assertEqual(len(result.failures), 1, "mutantul m-5 a supraviețuit")
@@ -229,11 +249,55 @@ class PreregDirectoryInventoryTest(unittest.TestCase):
         self.assertEqual(len(result.failures), 1)
         self.assertIn("intrare de manifest fără fișier", result.failures[0][1])
 
+    def test_m8_new_manifest_cannot_legalize_amendment(self):
+        amendment = self.root / "research/prereg/quant-r2-minimal-risk-mechanism-prereg.A3.md"
+        amendment.write_text("# A3\n", encoding="utf-8")
+        for name in ("r2_amendment_inventory_manifest.json", "notes.json", "zz.json"):
+            f = self.root / "research/prereg" / name
+            f.write_text(json.dumps({"schema": "mxm.prereg.manifest.v1", "files": [
+                {"path": "research/prereg/" + amendment.name, "sha256": sha256(amendment)}]}), encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                check_prereg_directory(self.root)
+            f.unlink()
+
+    def test_m8_wrong_inventory_hash_and_outside_amendment(self):
+        f = self.root / "research/prereg/prereg_documentation_manifest.json"
+        original = f.read_text(encoding="utf-8")
+        data = json.loads(original)
+        data["files"][0]["sha256"] = "0" * 64
+        f.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "sha256 incorect"):
+            check_prereg_directory(self.root)
+        f.write_text(original, encoding="utf-8")
+        outside = self.root / "research/quant-r2-minimal-risk-mechanism-prereg.A3.md"
+        outside.write_text("# A3\n", encoding="utf-8")
+        with self.assertRaisesRegex(AssertionError, "amendament R2 nedeclarat"):
+            check_prereg_directory(self.root)
+        outside.unlink()
+
     def test_documentation_manifest_hashes(self):
         data = json.loads((ROOT / "research/prereg/prereg_documentation_manifest.json").read_text(encoding="utf-8"))
         self.assertEqual({e["path"] for e in data["files"]}, {"research/prereg/README_r0_r1.md"})
         for entry in data["files"]:
             self.assertEqual(sha256(ROOT / entry["path"]), entry["sha256"])
+
+
+class R2InvariantEvidenceTest(unittest.TestCase):
+    def test_committed_invariant_and_mutant_evidence(self):
+        p = ROOT / "research/r2_risk/pre/results.json"
+        r = json.loads(p.read_text(encoding="utf-8"))
+        self.assertTrue(r["written_after_prereg"])
+        self.assertTrue(r["all_pass"])
+        self.assertEqual(r["test_sha256"], sha256(ROOT / "research/r2_risk/pre/test_invariants.py"))
+        self.assertEqual(r["model_sha256"], sha256(ROOT / "research/r2_risk/r2_model.py"))
+        self.assertEqual(r["model_sha256_after"], r["model_sha256"])
+        self.assertEqual(set(r["invariants"]), {f"I{i}" for i in range(1, 10)})
+        self.assertEqual(set(r["mutants"]), {f"M{i}" for i in range(1, 8)})
+        self.assertTrue(all(x["status"] == "PASS" for x in r["invariants"].values()))
+        self.assertTrue(all(x["status"] == "KILLED" for x in r["mutants"].values()))
+        resume = json.loads((ROOT / "research/r2_risk/pre/resume_test.json").read_text(encoding="utf-8"))
+        self.assertEqual(resume["status"], "PASS")
+        self.assertEqual(resume["runner_sha256"], sha256(ROOT / "research/r2_risk/run/ablate.py"))
 
 
 if __name__ == "__main__":
