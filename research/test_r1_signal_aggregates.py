@@ -323,11 +323,18 @@ def _s1_lines(extra):
 
 
 class LoaderTests(unittest.TestCase):
+    def loaded(self, ld, lines):
+        """Loads + builds; any R1 exit here (an OOS row reaching parsing or the second pass) is a test FAILURE, not an error."""
+        try:
+            ld.add_lines(lines, "S1")
+            return ld.build()
+        except R1Error as e:
+            self.fail("loader raised %s (exit %d) on an OOS-only input" % (e.message, e.exit_code))
+
     def test_oos_row_after_filter_exits_13(self):
         ld = Loader()
-        ld.add_lines(_s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % (K.DEV_UNTIL_MS + k * K.HOUR_MS)
-                                for k in range(4)]), "S1")
-        bars = ld.build()
+        bars = self.loaded(ld, _s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5"
+                                          % (K.DEV_UNTIL_MS + k * K.HOUR_MS) for k in range(4)]))
         self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 4)
         self.assertEqual(ld.counters["oos_rows_seen"], 0)
         self.assertTrue(all(r[0] < K.DEV_UNTIL_MS for r in bars["EURUSD"]))
@@ -337,16 +344,14 @@ class LoaderTests(unittest.TestCase):
     def test_oos_values_never_parsed(self):
         ld = Loader()
         sentinel = ",".join([FX.SENTINEL] * 8)
-        ld.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS + k * K.HOUR_MS, sentinel) for k in range(3)]), "S1")
-        ld.build()
+        self.loaded(ld, _s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS + k * K.HOUR_MS, sentinel) for k in range(3)]))
         self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 3)
         ld2 = Loader()   # the same SENTINEL inside the window must fail loudly (proves the sentinel would be detected)
         self.assertEqual(code_of(lambda: ld2.add_lines(_s1_lines(["EURUSD,%d,%s,0,0" % (K.DEV_UNTIL_MS - 6 * K.HOUR_MS, sentinel)]), "S1"))[1], 20)   # decode error = internal
 
     def test_oos_boundary_exact(self):
         ld = Loader()
-        ld.add_lines(_s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % K.DEV_UNTIL_MS]), "S1")
-        bars = ld.build()
+        bars = self.loaded(ld, _s1_lines(["EURUSD,%d,1.1,1.2,1.0,1.1,1.1002,1.2002,1.0002,1.1002,5,5" % K.DEV_UNTIL_MS]))
         self.assertEqual(ld.counters["oos_rows_dropped_at_load"], 1)
         self.assertEqual(bars["EURUSD"][-1][0], K.DEV_UNTIL_MS - K.HOUR_MS)   # last Dev bar kept
 
