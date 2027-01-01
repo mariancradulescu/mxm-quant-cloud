@@ -58,3 +58,13 @@ DL-12 KILLED DL-12 binding check removed
 DL-13 KILLED DL-13 tiers kept on FAILED
 DL-14 KILLED DL-14 log marker dropped
 FX-01 KILLED FX-01 staleness ignored
+FX-02 KILLED FX-02 stale EURUSD price kept
+FX-03 KILLED FX-03 validator freshness check removed
+FX-04 KILLED FX-04 stale only at >= instead of >
+AU-07 KILLED AU-07 validator OK<=>tiers check removed
+AU-07b KILLED AU-07b validator tier-content check removed
+AU-07c KILLED AU-07c tier validity accepts <=0 values
+AU-09 KILLED AU-09 STALE accepted with age <= threshold
+AU-09b KILLED AU-09b declared fxStatus trusted (not derived)
+AU-09c KILLED AU-09c declared fxRefAgeMs trusted
+AU-09d KILLED AU-09d negative age accepted

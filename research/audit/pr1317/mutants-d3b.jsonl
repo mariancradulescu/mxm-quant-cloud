@@ -58,3 +58,13 @@
 {"id": "DL-13", "mutant": "DL-13 tiers kept on FAILED", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "DL-14", "mutant": "DL-14 log marker dropped", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
 {"id": "FX-01", "mutant": "FX-01 staleness ignored", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-02", "mutant": "FX-02 stale EURUSD price kept", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-03", "mutant": "FX-03 validator freshness check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-04", "mutant": "FX-04 stale only at >= instead of >", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07", "mutant": "AU-07 validator OK<=>tiers check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07b", "mutant": "AU-07b validator tier-content check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07c", "mutant": "AU-07c tier validity accepts <=0 values", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09", "mutant": "AU-09 STALE accepted with age <= threshold", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09b", "mutant": "AU-09b declared fxStatus trusted (not derived)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09c", "mutant": "AU-09c declared fxRefAgeMs trusted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09d", "mutant": "AU-09d negative age accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
