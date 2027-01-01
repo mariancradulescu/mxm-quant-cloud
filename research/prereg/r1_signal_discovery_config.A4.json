@@ -1,0 +1,463 @@
+{
+  "schema": "mxm.r1.signal-discovery-config.v1",
+  "role": "AMENDMENT A4 FINAL CATALOG (delta peste baza + A1 + A2 + A3; strat separat de cele 104 id-uri)",
+  "amendment_id": "A4",
+  "amendment_doc": "research/prereg/quant-r1-signal-discovery-prereg.A4.md",
+  "target_repo_path": "research/prereg/r1_signal_discovery_config.A4.json",
+  "decision": "OWNER prin MXM DIRECTOR, 2027-01-01 02:45 EET (H17), extins 02:48 EET (catalog final, fara amendamente ulterioare); completare OWNER prin DIRECTOR 03:02 EET: familia (11) indicatori clasici; 03:04 EET: familia (11) devine analiza tehnica folosita in practica, exhaustiv",
+  "base": {
+    "repo_path": "research/prereg/r1_signal_discovery_config.json",
+    "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
+    "prereg_sha256": "698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b"
+  },
+  "previous_amendments": [
+    {
+      "id": "A1",
+      "sha256": "9d0434dcdf07471e3b521db246d5abbd68cd9a6aa6fabfe077d8e4c8d85ae061",
+      "doc_sha256": "f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4"
+    },
+    {
+      "id": "A2",
+      "sha256": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d",
+      "doc_sha256": "66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055"
+    },
+    {
+      "id": "A3",
+      "sha256": "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128",
+      "doc_sha256": "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f"
+    }
+  ],
+  "delta": {
+    "expansion_rule": "id = '{FAM}.{VARIANT}.{H|DX}'; ids listate explicit; expandarea e identitatea pe lista",
+    "catalog": {
+      "H17": {
+        "family": "F10_ContextualAsymmetricPayoff",
+        "requested": "(1) H17 payoff asimetric contextual",
+        "already_covered": [],
+        "contaminated": true,
+        "contamination_basis": "EXP-S1 51683340035 si EXP-AB 51770335371 au publicat MFE/MAE pe toate lunile Dev autentic, inclusiv 2024-10..2025-01; R1 PROXY E1 nu a calculat MFE/MAE",
+        "verdict_window": "DESCRIPTIVE_ONLY_FULL_DEV",
+        "target": "NET per eveniment sub iesire dinamica; R=E[MFE]/E[MAE] raportat",
+        "metric": "mean NET bps per eveniment, unilateral > 0, bootstrap pe blocuri de saptamani (bloc 2 saptamani), B=5000, seed 20261231",
+        "contexts": {
+          "H17.VCOMP.DX": "sigma1h(12)/sigma1h(120) < 0.70 si r4 != 0; d = sign(r4) (Core vol_comp_breakout)",
+          "H17.VEXP.DX": "sigma1h(24)/sigma1h(240) > 1.25 si |donchian_24h| >= 0.8; d = sign(donchian_24h)",
+          "H17.DON.DX": "|donchian_24h| = 1; d = sign(donchian_24h)",
+          "H17.SES.DX": "ora UTC in [12,16] si r4 != 0; d = sign(r4) (Core overlap_momentum)"
+        },
+        "entry": "grila H4, la inchiderea barei t, pret executabil; fara suprapunere pe acelasi simbol",
+        "exit": {
+          "policy": "src/Mxm.Core/CleanSlate/CausalAsymmetricExitPolicy.cs, regulile 1,2,3,5, parametri Preregistered",
+          "time_stop_mode": "Disabled (regula 4 dezactivata)",
+          "fixed_rr": false,
+          "universal_time_exit": false,
+          "boundary_censoring": "pozitie deschisa la marginea ferestrei sau la 2025-10-01T00:00Z: marcata la ultimul pret executabil anterior, eticheta CENSORED, proportie raportata",
+          "D0": "distanta initiala de stop a candidatului Core, neschimbata"
+        },
+        "wave": "A4-2",
+        "ids": [
+          "H17.VCOMP.DX",
+          "H17.VEXP.DX",
+          "H17.DON.DX",
+          "H17.SES.DX"
+        ],
+        "n": 4
+      },
+      "H18": {
+        "family": "F11_BreakoutCompression",
+        "requested": "(2) breakout si expansiune de volatilitate",
+        "already_covered": [
+          "H4.W24.*",
+          "H4.W72.*",
+          "H6.*",
+          "H9.DON24.*",
+          "H10.*"
+        ],
+        "contaminated": true,
+        "contamination_basis": "familia breakout/regim (H4, H6) calculata pe PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "signal": "s = compressed * tanh(r4 / max(2*sigma1h(12), 1e-5)), compressed = 1[sigma1h(12)/sigma1h(120) < 0.70] (Core raw[12])",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-1",
+        "ids": [
+          "H18.VCB.H4",
+          "H18.VCB.H8"
+        ],
+        "n": 2
+      },
+      "H19": {
+        "family": "F12_ShortHorizonMeanReversion",
+        "requested": "(3) revenire la medie pe orizonturi multiple",
+        "already_covered": [
+          "H9.XS24.*",
+          "H9.TS48.*",
+          "H9.DON24.*"
+        ],
+        "contaminated": true,
+        "contamination_basis": "H9 vine din PROXY (A1)",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "signal": {
+          "H19.MR4.H4": "-ret(4)/max(2*sigma1h(24),1e-5) (Core mr_4h)",
+          "H19.MR12.H8": "-ret(12)/max(sigma1h(24)*sqrt(12),1e-5) (Core mr_12h)"
+        },
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-1",
+        "ids": [
+          "H19.MR4.H4",
+          "H19.MR12.H8"
+        ],
+        "n": 2
+      },
+      "H20": {
+        "family": "F13_CausalPricePatterns",
+        "requested": "(4) tipare de pret cauzale",
+        "already_covered": [],
+        "contaminated": false,
+        "contamination_basis": "nicio analiza inside bar / NR4 / gap fill gasita in r1-signal/ sau team/",
+        "verdict_window": "DISC [2024-10-01, 2025-04-01) -> CONF [2025-04-01, 2025-10-01)",
+        "signal": {
+          "H20.INSIDE.H4": "bara t-1 inside (High<High_{t-2}, Low>Low_{t-2}); s=+1 daca Close_t>High_{t-1}, -1 daca Close_t<Low_{t-1}, altfel 0",
+          "H20.NR4.H4": "bara t-1 are cel mai mic range din ultimele 4; s=sign(Close_t-Close_{t-1}) daca Close_t iese din range-ul t-1, altfel 0",
+          "H20.GAPFILL.D1": "prima bara dupa intrerupere >= 24h; s=-sign(Open_t-Close_ultim) daca |gap| >= 0.25*sigma1h(24)*Close, altfel 0; crypto exclus (fara intreruperi)"
+        },
+        "metric": "IC pooled (ca H13/H14), bootstrap pe blocuri de 5 zile",
+        "wave": "A4-1",
+        "ids": [
+          "H20.INSIDE.H4",
+          "H20.NR4.H4",
+          "H20.GAPFILL.D1"
+        ],
+        "n": 3
+      },
+      "H21": {
+        "family": "F14_SpreadStructure",
+        "requested": "(5) structura spread-ului si a costului",
+        "already_covered": [
+          "H16.* (cost ca filtru)",
+          "y_net"
+        ],
+        "contaminated": false,
+        "contamination_basis": "spread-ul folosit doar ca si cost in explorarile anterioare",
+        "verdict_window": "DISC -> CONF; doar AUTENTIC (BID/ASK)",
+        "signal": "sr = spread_bps(t)/mediana spread_bps pe ultimele 120 bare fara t; s = -sign(r4)*max(sr-1,0)",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-1",
+        "ids": [
+          "H21.SPR.H4",
+          "H21.SPR.H8"
+        ],
+        "n": 2
+      },
+      "H22": {
+        "family": "F15_MultivariateRidgeNestedWF",
+        "requested": "(10) combinatii multivariate (R3)",
+        "already_covered": [
+          "H5.* (ridge doar pe 4 lideri intermarket)"
+        ],
+        "contaminated": true,
+        "contamination_basis": "H5 ridge calculat pe PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "predictors": "cei 18 factori Core FactorSpecs fara carry_net_bps si carry_dir_sign",
+        "nested": "exterior: DISJ/ferestre lunar cu purge+embargo 24h; interior: 3 blocuri cronologice in antrenarea exterioara, lambda in {0.01,0.1,1,10}*n_inner ales dupa IC out-of-fold interior; standardizare pe antrenarea interioara; nicio informatie din testul exterior in alegerea lambda",
+        "metric": "IC Spearman transversal (baza 6.1); raportat lambda pe fold, rho_obs",
+        "wave": "A4-3",
+        "ids": [
+          "H22.RIDGE.H4",
+          "H22.RIDGE.H8"
+        ],
+        "n": 2
+      },
+      "H23": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16a_TA_Oscillators",
+        "subfamily": "oscilatori",
+        "ids": [
+          "H23.RSI14ADX.H4",
+          "H23.CCI20.H4"
+        ],
+        "n": 2,
+        "signal": {
+          "H23.RSI14ADX.H4": "(50-RSI14)/50 * 1[ADX14<20] (Wilder 1978)",
+          "H23.CCI20.H4": "-CCI20/100 (Lambert 1980)"
+        },
+        "power_prior": {
+          "H4": {
+            "se": 0.0137,
+            "0.05": 0.31,
+            "0.08": 0.96
+          }
+        }
+      },
+      "H24": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16b_TA_Trend",
+        "subfamily": "trend",
+        "ids": [
+          "H24.MACD.H8",
+          "H24.MA50200ATR.D1",
+          "H24.SUPER10x3.H8",
+          "H24.HATREND.H4"
+        ],
+        "n": 4,
+        "signal": {
+          "H24.MACD.H8": "hist/(sigma1h(24)*Close), MACD 12/26/9 (Appel 2005)",
+          "H24.MA50200ATR.D1": "sign(SMA50-SMA200)*1[ATR14 > mediana ATR14 120 bare fara t] (Murphy 1999; Wilder 1978)",
+          "H24.SUPER10x3.H8": "directia Supertrend ATR10 x3 (Seban)",
+          "H24.HATREND.H4": "sign(HA_Close-HA_Open) (Heikin-Ashi, Nison 1994)"
+        },
+        "not_added": {
+          "SMA20/50": "dublura tsmom (H3)",
+          "Parabolic SAR 0.02/0.2": "dublura Supertrend/MACD; trailing deja in iesirea H17"
+        },
+        "power_prior": {
+          "H4": {
+            "se": 0.0137,
+            "0.05": 0.31,
+            "0.08": 0.96
+          },
+          "H8": {
+            "se": 0.0195,
+            "0.05": 0.18,
+            "0.08": 0.73
+          },
+          "D1": {
+            "se": 0.0394,
+            "0.05": 0.07,
+            "0.08": 0.25
+          }
+        }
+      },
+      "H25": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC pooled pentru FIB (semnal rar), IC Spearman pentru pivoti",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16c_TA_Levels",
+        "subfamily": "niveluri",
+        "ids": [
+          "H25.FIB.H4",
+          "H25.PIVD.H4",
+          "H25.PIVW.D1"
+        ],
+        "n": 3,
+        "signal": {
+          "H25.FIB.H4": "swing confirmat dupa 3 bare la dreapta; s = directia swing-ului daca pretul e in zona 38.2/50/61.8% +/-0.25*ATR14, altfel 0; extensii 127.2/161.8 doar descriptiv",
+          "H25.PIVD.H4": "P=(H+L+C)/3 ziua UTC anterioara; s=sign(Close-P)",
+          "H25.PIVW.D1": "idem pe saptamana anterioara"
+        },
+        "not_added": {
+          "Camarilla/Woodie": "fara argument distinct fata de pivotul clasic",
+          "extensii Fibonacci ca iesire": "ar fi take-profit fix, interzis"
+        },
+        "power_prior": {
+          "FIB.H4": {
+            "se": 0.0178,
+            "0.05": 0.17,
+            "0.08": 0.8
+          },
+          "PIVD.H4": {
+            "se": 0.0137,
+            "0.05": 0.31,
+            "0.08": 0.96
+          },
+          "PIVW.D1": {
+            "se": 0.0394,
+            "0.05": 0.07,
+            "0.08": 0.25
+          }
+        }
+      },
+      "H26": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16d_TA_Ichimoku",
+        "subfamily": "ichimoku",
+        "ids": [
+          "H26.ICHI.H8"
+        ],
+        "n": 1,
+        "signal": {
+          "H26.ICHI.H8": "Tenkan 9, Kijun 26, Senkou B 52; norul de la t = norul calculat cu 26 bare in urma; s=+1 peste nor, -1 sub nor, 0 in nor (Hosoda 1969)"
+        },
+        "not_added": {
+          "VWAP/ancore de sesiune/OBV/volum": "nu exista volum real de la broker in barele H1 (doar OHLC BID/ASK si spread)",
+          "Stochastic/Williams %R": "dublura Donchian (H4)",
+          "Bollinger/Keltner": "dublura revenirii/breakout (H9/H18/H19)",
+          "Donchian": "deja H4/H18"
+        },
+        "power_prior": {
+          "H8": {
+            "se": 0.0195,
+            "0.05": 0.18,
+            "0.08": 0.73
+          }
+        }
+      }
+    },
+    "requested_families_without_additions": {
+      "(6) cross-sectional pe clase": {
+        "already_covered": [
+          "H1.*.C.*",
+          "H2.*"
+        ],
+        "added": 0,
+        "reason": "dublura"
+      },
+      "(7) intermarket": {
+        "already_covered": [
+          "H5.*",
+          "H14.*"
+        ],
+        "added": 0,
+        "reason": "dublura"
+      },
+      "(8) sezonalitate": {
+        "already_covered": [
+          "H13.RAN.*",
+          "H13.OPEN.*",
+          "H13.ROLL.H4"
+        ],
+        "added": 0,
+        "reason": "TOM si DOW scoase in A3 pentru putere ~0; niciun argument nou de putere"
+      },
+      "(9) carry": {
+        "already_covered": [
+          "H8.*",
+          "H15.*"
+        ],
+        "added": 0,
+        "reason": "dublura; PENDING_BROKER_COLLECTION (D13), p=1 pana la colectare"
+      }
+    },
+    "n_catalog": 25,
+    "layering": {
+      "r1_104": {
+        "bh": "single BH",
+        "m": 104,
+        "q": 0.1,
+        "unchanged": true,
+        "waves": {
+          "W0": 60,
+          "A2-1": 16,
+          "A2-2": 22,
+          "A2-3": 6
+        }
+      },
+      "a4_catalog": {
+        "procedure": "hierarchical, separate",
+        "reported": "separately from the 104"
+      },
+      "reason": "un BH comun m=129 ar schimba pragul celor 104 (z 3.102 -> 3.165) dupa inghetare; straturile separate pastreaza conditia de audit #1315; nicio afirmatie confirmatorie pe reuniune (FDR reuniune necontrolat la 0.10)"
+    },
+    "error_control": {
+      "windows": {
+        "DISC": "[2024-10-01, 2025-04-01)",
+        "CONF": "[2025-04-01, 2025-10-01)",
+        "DISJ": "[2024-10-01, 2025-02-01)",
+        "embargo_hours_at_boundary": 48,
+        "target_fully_inside_window": true,
+        "oos": "nimic >= 2025-10-01"
+      },
+      "stage1": {
+        "family_p": "Simes: min_i n_F*p_(i)/i",
+        "between_families": "BH q=0.10 peste cele 10 familii/sub-familii cu id-uri",
+        "within_admitted_family": "BH q=0.10"
+      },
+      "stage2": {
+        "only_survivors": true,
+        "window": "CONF",
+        "bh_q": 0.1,
+        "m_c": "numarul de supravietuitori",
+        "confirmed_requires": [
+          "BH confirmare",
+          "acelasi semn ca in DISC",
+          "LB95 > 0 pe CONF",
+          "LB95 NET monetizabil > 0 pe CONF"
+        ]
+      },
+      "contaminated": "etapa 1 pe DISJ; etapa 2 imposibila in Dev (orice fereastra ulterioara se suprapune cu PROXY); supravietuitor = DESCOPERIT_NECONFIRMAT",
+      "H17": "descriptiv pe toate ferestrele; contaminat pe tot Dev-ul autentic",
+      "verdict_rule": "CONFIRMAT / NECONFIRMAT (doar daca puterea la efectul de referinta >= 0.80) / NECONCLUDENT; niciodata KILL din Python"
+    },
+    "waves": {
+      "order": [
+        "W0",
+        "A2-1",
+        "A2-2",
+        "A2-3",
+        "A4-1",
+        "A4-2",
+        "A4-3",
+        "A4-4"
+      ],
+      "counts": {
+        "A4-2": 4,
+        "A4-1": 9,
+        "A4-3": 2,
+        "A4-4": 10
+      },
+      "id_wave": {
+        "H17.VCOMP.DX": "A4-2",
+        "H17.VEXP.DX": "A4-2",
+        "H17.DON.DX": "A4-2",
+        "H17.SES.DX": "A4-2",
+        "H18.VCB.H4": "A4-1",
+        "H18.VCB.H8": "A4-1",
+        "H19.MR4.H4": "A4-1",
+        "H19.MR12.H8": "A4-1",
+        "H20.INSIDE.H4": "A4-1",
+        "H20.NR4.H4": "A4-1",
+        "H20.GAPFILL.D1": "A4-1",
+        "H21.SPR.H4": "A4-1",
+        "H21.SPR.H8": "A4-1",
+        "H22.RIDGE.H4": "A4-3",
+        "H22.RIDGE.H8": "A4-3",
+        "H23.RSI14ADX.H4": "A4-4",
+        "H23.CCI20.H4": "A4-4",
+        "H24.MACD.H8": "A4-4",
+        "H24.MA50200ATR.D1": "A4-4",
+        "H24.SUPER10x3.H8": "A4-4",
+        "H24.HATREND.H4": "A4-4",
+        "H25.FIB.H4": "A4-4",
+        "H25.PIVD.H4": "A4-4",
+        "H25.PIVW.D1": "A4-4",
+        "H26.ICHI.H8": "A4-4"
+      },
+      "checkpoints": "dupa fiecare familie si fiecare fereastra"
+    },
+    "hard21": {
+      "rule": ">= 21 cicluri inchise/saptamana, >= 12 luni; nu se relaxeaza",
+      "report_per_id": [
+        "cicluri/saptamana mediana si p10",
+        "saptamani cu >= 21 cicluri",
+        "durata mediana de detinere"
+      ],
+      "H17_tension": "iesirea dinamica prelungeste detinerea; evenimentele sunt rare si fara suprapunere pe simbol; cicluri/saptamana scad"
+    },
+    "net_definition": "NET = BRUT - spread - comision - slippage + swap (swap semnat)",
+    "no_final_amendments_after_a4": true,
+    "family11_cap": 10
+  },
+  "data_exposure_at_writing": {
+    "authentic_r1_targets_seen": false,
+    "new_target_computations": false,
+    "custody_job_dispatched": false,
+    "oos_rows_seen": 0
+  }
+}
