@@ -30,7 +30,7 @@ AGG_REL = "public/r1_signal_aggregates.json"
 RECEIPT_REL = "public/r1_receipt.json"
 CODE_FILES = ["research/r1_signal_aggregates.py"] + ["research/r1_signal/%s.py" % n for n in (
     "acceptance", "constants", "core_formulas", "engine", "errors", "leak_guard", "loader", "pins", "pipeline", "prereg",
-    "rng", "stats", "h9", "wave2_bridge")]
+    "rng", "stats", "h9", "wave2_bridge", "a2_disjoint", "a2_walkforward", "catalog", "catalog_signals")]
 _CODE = re.compile(r"MXM_R1_[A-Z0-9_]+")
 
 
