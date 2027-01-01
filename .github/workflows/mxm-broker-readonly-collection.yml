@@ -265,7 +265,7 @@ jobs:
           python -m pip install -r research/requirements.txt
           python -m unittest research.test_mxm_public_contract_terms -v
           dl="$RUNNER_TEMP/d3b-prov"; mkdir -p "$dl"
-          for id in 17854659082 17922364931 17933288218 17943789246 17940033755; do
+          for id in 17854659082 17922364931 17933288218 17943789246 17940033755 18348080033; do
             purpose=market_summary; [ "$id" = "17854659082" ] && purpose=contract_specs
             gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" > "$dl/$id.artifact.json"
             src_run=$(python -c 'import json,sys; v=json.load(open(sys.argv[1]))["workflow_run"]["id"]; assert type(v) is int; print(v)' "$dl/$id.artifact.json")
