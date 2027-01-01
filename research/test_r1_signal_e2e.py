@@ -126,6 +126,22 @@ def run_e2e(wave: str, tmp: Path) -> dict:
             "stderr": p.stderr[-2000:]}
 
 
+class ListBoundTests(unittest.TestCase):
+    """Found by the FINAL E2E run (exit 16 ARRAY_TOO_LONG at 38 symbols): only the count-governed record lists are exempt."""
+
+    def test_count_governed_lists_exempt_only(self):
+        big = [{"n": 1}] * (LG.MAX_LIST + 1)
+        for path in ("$.cellRecords", "$.foldRecords"):
+            try:
+                LG._walk(big, path, path[2:], False)
+            except SystemExit as e:      # an R1Error here is an assertion failure, not a test error
+                self.fail("count-governed list %s rejected by the generic cap: %s" % (path, e))
+        for path in ("$.catalog.records", "$.bh.records", "$.cellRecords[0].x"):
+            with self.assertRaises(SystemExit) as cm:
+                LG._walk(big, path, "x", False)
+            self.assertTrue(str(cm.exception.code).startswith("MXM_R1_LEAK_ARRAY_TOO_LONG"))
+
+
 class EndToEndSyntheticTests(unittest.TestCase):
     """W0 and FINAL: every acceptance check true, VALID tree produced and accepted by check-tree (workflow block)."""
 

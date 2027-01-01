@@ -18,6 +18,9 @@ MAX_RECEIPT_BYTES = 64 * 1024
 MAX_TREE_BYTES = 5 * 1024 * 1024
 MAX_LIST = 2052
 MAX_TIME_LABEL_LIST = 10
+# Top-level record lists bounded by the exact RECORD_COUNT rule (folds_max / cells_max = |SYMBOLS| x fold-level ids),
+# not by the generic MAX_LIST: a FINAL run over all 38 symbols legitimately has > 2052 cells. Every other list keeps MAX_LIST.
+COUNT_GOVERNED_LISTS = ("$.foldRecords", "$.cellRecords")
 MAX_INT = 10 ** 12
 H_LABELS = ("H4", "H8", "D1")
 ALLOWED_DATES = frozenset(K.WINDOW_LABELS + ("2024-08-27",))
@@ -205,7 +208,7 @@ def _walk(v, path, key, hex_zone):
             leak("TOKEN", path)
         return
     if isinstance(v, list):
-        if len(v) > MAX_LIST:
+        if len(v) > MAX_LIST and path not in COUNT_GOVERNED_LISTS:
             leak("ARRAY_TOO_LONG", path)
         if sum(1 for x in v if isinstance(x, str) and _FOLD_LIKE.match(x)) > MAX_TIME_LABEL_LIST:
             leak("ARRAY_TOO_LONG", path)

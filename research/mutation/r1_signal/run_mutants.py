@@ -15,18 +15,24 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from mutants import MUTANTS, TEST_MODULE  # noqa: E402
 
+TEST_MODULES = (TEST_MODULE, "research.test_r1_signal_e2e")   # e2e module: only its fast unit classes are named by mutants
+
 
 def _test_ids(root: Path) -> dict:
-    """test name -> Class.test (parsed from the test module source)."""
-    src = (root / (TEST_MODULE.replace(".", "/") + ".py")).read_text(encoding="utf-8")
-    out, cls = {}, None
-    for ln in src.splitlines():
-        m = re.match(r"class (\w+)\(unittest\.TestCase\)", ln)
-        if m:
-            cls = m.group(1)
-        m = re.match(r"    def (test_\w+)\(", ln)
-        if m and cls:
-            out[m.group(1)] = "%s.%s.%s" % (TEST_MODULE, cls, m.group(1))
+    """test name -> module.Class.test (parsed from the test module sources; the aggregates module wins on a name clash)."""
+    out = {}
+    for mod in TEST_MODULES:
+        path = root / (mod.replace(".", "/") + ".py")
+        if not path.exists():
+            continue
+        cls = None
+        for ln in path.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"class (\w+)\(unittest\.TestCase\)", ln)
+            if m:
+                cls = m.group(1)
+            m = re.match(r"    def (test_\w+)\(", ln)
+            if m and cls:
+                out.setdefault(m.group(1), "%s.%s.%s" % (mod, cls, m.group(1)))
     return out
 
 
@@ -45,8 +51,10 @@ def _importable(root: Path, target: str) -> bool:
     return True
 
 
-def _test_sha(root):
-    return hashlib.sha256((root / "research" / "test_r1_signal_aggregates.py").read_bytes()).hexdigest()
+def _test_sha(root, test_id: str = ""):
+    """sha256 of the test module that holds test_id (module.Class.test); default: the aggregates module."""
+    mod = test_id.rsplit(".", 2)[0] if test_id else TEST_MODULE
+    return hashlib.sha256((root / (mod.replace(".", "/") + ".py")).read_bytes()).hexdigest()
 
 
 def main(argv=None) -> int:
@@ -66,7 +74,7 @@ def main(argv=None) -> int:
     if args.jsonl and Path(args.jsonl).exists():
         for line in Path(args.jsonl).read_text(encoding="utf-8").splitlines():
             row = json.loads(line)
-            if row.get("targetSha256") == digests.get(row.get("target")) and row.get("testFileSha256") == _test_sha(root):
+            if row.get("targetSha256") == digests.get(row.get("target")) and row.get("testFileSha256") == _test_sha(root, ids.get(row.get("test"), "")):
                 done[row["id"]] = row
     todo = [m for m in sel if m[0] not in done]
     tests = sorted({m[5] for m in todo}) or sorted({m[5] for m in sel})
@@ -101,7 +109,7 @@ def main(argv=None) -> int:
                 (root / target).write_bytes(originals[target])
             results.append(row)
             if args.jsonl:
-                row["targetSha256"], row["testFileSha256"] = digests[target], _test_sha(root)
+                row["targetSha256"], row["testFileSha256"] = digests[target], _test_sha(root, ids[test])
                 with open(args.jsonl, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(row, sort_keys=True) + "\n")
             print("%-5s %-26s %-44s %s" % (mid, row["result"], test, desc), flush=True)

@@ -309,4 +309,9 @@ MUTANTS = [
  ('MK16', 'catalogSeparate accepts a CONF block for a contaminated family', R + 'acceptance.py',
   '        if r.get("stage2") is not None and h in K.CATALOG_CONTAMINATED:\n            return False',
   '        if False:\n            return False', 'test_a4_1_pipeline'),
+ ('ML1', 'generic MAX_LIST exemption widened to a non-record list', R + 'leak_guard.py',
+  'COUNT_GOVERNED_LISTS = ("$.foldRecords", "$.cellRecords")',
+  'COUNT_GOVERNED_LISTS = ("$.foldRecords", "$.cellRecords", "$.catalog.records")', 'test_count_governed_lists_exempt_only'),
+ ('ML2', 'count-governed record lists capped by MAX_LIST again (FINAL over 38 symbols -> exit 16)', R + 'leak_guard.py',
+  'if len(v) > MAX_LIST and path not in COUNT_GOVERNED_LISTS:', 'if len(v) > MAX_LIST:', 'test_count_governed_lists_exempt_only'),
 ]
