@@ -8,3 +8,13 @@
 {"id": "R08", "mutant": "missing custody key accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
 {"id": "R09", "mutant": "installed key recipient not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
 {"id": "R10", "mutant": "added/removed swapped", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R11", "mutant": "sanitized roster row carries a margin field into the clear output", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R12", "mutant": "public item key allowlist not enforced", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R13", "mutant": "sealed-key refusal removed from output validation", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R14", "mutant": "published reference count not required to be 5339", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R15", "mutant": "delta added id present in reference accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R16", "mutant": "check-tree accepts extra files", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R17", "mutant": "check-tree keeps clear files on failure", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R18", "mutant": "compare leaves clear files on failure", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R19", "mutant": "compare returns success after failure", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R20", "mutant": "delta bound flag ignores the 53 cap", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}

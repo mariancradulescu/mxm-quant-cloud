@@ -8,3 +8,13 @@ R07 SURVIVED D0 plaintext digest pin ignored
 R08 SURVIVED missing custody key accepted
 R09 SURVIVED installed key recipient not checked
 R10 KILLED added/removed swapped
+R11 KILLED sanitized roster row carries a margin field into the clear output
+R12 KILLED public item key allowlist not enforced
+R13 SURVIVED sealed-key refusal removed from output validation
+R14 SURVIVED published reference count not required to be 5339
+R15 SURVIVED delta added id present in reference accepted
+R16 KILLED check-tree accepts extra files
+R17 KILLED check-tree keeps clear files on failure
+R18 SURVIVED compare leaves clear files on failure
+R19 KILLED compare returns success after failure
+R20 SURVIVED delta bound flag ignores the 53 cap
