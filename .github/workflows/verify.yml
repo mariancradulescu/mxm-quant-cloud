@@ -628,6 +628,8 @@ jobs:
           python -m unittest research.test_r0_e2e_synthetic_acceptance -v
       - name: R1 custody signal aggregates + Amendment A1, synthetic only (prereg/config pins, OOS/S5 guards, Core ports, H9 negation, disjoint window, SE/power, leak guard, acceptance)
         run: python -m unittest research.test_r1_signal_aggregates research.test_r1_signal_e2e.ListBoundTests research.test_r1_signal_hardening -v
+      - name: primary_readonly token refresh workflow, synthetic E2E only (fake provider/writer/transport; guards, allowlist, one POST, mask, leak canary)
+        run: python -m unittest research.test_owner_primary_token_refresh research.test_openapi_pair_transaction research.test_openapi_spotware_refresh research.test_owner_oauth_claim_protection -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
         run: dotnet build src/Mxm.PathResearch -c Release
       - name: Build native dependencies for indirect funding, risk and restoration checks
