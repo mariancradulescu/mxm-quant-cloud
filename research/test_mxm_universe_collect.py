@@ -1323,7 +1323,7 @@ class Followup1308Tests(unittest.TestCase):
         keys = set(_walk_keys(full))
         sealed_fields = sorted(u.SEALED_TERMS_ROW_FIELDS | u.SEALED_TERMS_DOC_FIELDS)
         self.assertFalse(keys & set(sealed_fields))
-        self.assertIn("leverageId", full["symbols"][0])  # opaque identifier stays public
+        self.assertIn("leverageId", full["symbols"][0])  # m-12: public as per-run ordinal (raw ID SEALED)
         sealed = json.loads((self.d / "full_universe_terms.json").read_text())
         row = next(iter(sealed["terms"].values()))
         for f in ("commissionType", "swapLong", "swapShort", "leverageId"):
@@ -1580,6 +1580,160 @@ class RosterIncompleteGuardTests(RosterIncompleteLabelTests):
         inc = json.loads((out / u.PUBLIC_INCOMPLETE_FILE).read_text())
         self.assertIn("ACCOUNT_CAPTURE_FAILED", inc["incompleteReasons"])
         self.assertIn("ROSTER_DRIFT_UNEXPLAINED", inc["incompleteReasons"])
+
+
+# ----------------------------------------------------------------------------- AUDITOR #1317: m-12 (leverageId ordinal) and m-13 (S4)
+RAW_LEV_A = {1: 730001, 2: 730002, 3: 730003}
+RAW_LEV_B = {1: 990101, 2: 990102, 3: 990103}  # same grouping and order, different raw IDs
+
+
+class RawLevBroker(FakeBroker):
+    """FakeBroker whose raw leverageIds are large broker-like values (never equal to a 1..k ordinal)."""
+
+    def __init__(self, n=5339, *, lev_map=None, **kw):
+        super().__init__(n=n, **kw)
+        self.lev_map = dict(lev_map or RAW_LEV_A)
+
+    def symbol_details_batch(self, ids):
+        rows = super().symbol_details_batch(ids)
+        for r in rows:
+            if r.get("leverageId") is not None:
+                r["leverageId"] = self.lev_map[r["leverageId"]]
+        return rows
+
+
+class LeverageOrdinalM12Tests(unittest.TestCase):
+    _seq = 0
+    setUpClass = classmethod(CollectAndTreeTests.setUpClass.__func__)
+    setUp = CollectAndTreeTests.setUp
+    _seal = CollectAndTreeTests._seal
+    _collect = CollectAndTreeTests._collect
+
+    def _collect_logged(self, broker, absent=False):
+        import contextlib
+        import io
+        LeverageOrdinalM12Tests._seq += 1
+        buf_out, buf_err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+            if absent:
+                with mock.patch.object(u, "load_reference_roster", lambda path=None: None):
+                    rc, out = self._collect(u.LANE_TERMS, broker, tag="-m12-%d" % LeverageOrdinalM12Tests._seq)
+            else:
+                rc, out = self._collect(u.LANE_TERMS, broker, tag="-m12-%d" % LeverageOrdinalM12Tests._seq)
+        return rc, out, buf_out.getvalue() + buf_err.getvalue()
+
+    @staticmethod
+    def _clear_blob(out: Path) -> bytes:
+        # everything except the sealed payload (raw IDs legitimately live only there)
+        return b"\n".join(p.read_bytes() for p in sorted(out.rglob("*"))
+                          if p.is_file() and "sealed" not in p.relative_to(out).parts)
+
+    def _assert_ordinals(self, doc, raw_map):
+        vals = [r["leverageId"] for r in doc["symbols"] if r["leverageId"] is not None]
+        self.assertTrue(vals)
+        self.assertEqual(sorted(set(vals)), list(range(1, len(set(vals)) + 1)))
+        self.assertEqual(len(set(vals)), len(raw_map))
+        # grouping preserved: symbols sharing a raw ID share an ordinal, distinct raw IDs get distinct ordinals
+        by_raw = {}
+        for r in doc["symbols"]:
+            raw = raw_map[1 + r["symbolId"] % 3]
+            by_raw.setdefault(raw, set()).add(r["leverageId"])
+        self.assertTrue(all(len(v) == 1 for v in by_raw.values()))
+        self.assertEqual(len({next(iter(v)) for v in by_raw.values()}), len(by_raw))
+        order = [next(iter(by_raw[k])) for k in sorted(by_raw)]
+        self.assertEqual(order, sorted(order))  # ascending raw ID -> ascending ordinal
+
+    def _check_mode(self, absent):
+        rel = u.PUBLIC_ROSTER_INCOMPLETE_FILE if absent else u.PUBLIC_TERMS_FILE
+        n = 5345 if absent else 5339
+        rc_a, out_a, log_a = self._collect_logged(RawLevBroker(n=n, lev_map=RAW_LEV_A), absent)
+        rc_b, out_b, log_b = self._collect_logged(RawLevBroker(n=n, lev_map=RAW_LEV_B), absent)
+        self.assertEqual(rc_a, 1 if absent else 0)
+        self.assertEqual(rc_b, rc_a)
+        doc_a = json.loads((out_a / rel).read_text())
+        doc_b = json.loads((out_b / rel).read_text())
+        self._assert_ordinals(doc_a, RAW_LEV_A)
+        self._assert_ordinals(doc_b, RAW_LEV_B)
+        # raw leverageId never in public output, manifest or logs
+        for out, log, raw_map in ((out_a, log_a, RAW_LEV_A), (out_b, log_b, RAW_LEV_B)):
+            blob = self._clear_blob(out) + log.encode()
+            for raw in raw_map.values():
+                self.assertNotIn(str(raw).encode(), blob, raw)
+            sealed_files = list((out / "sealed").glob("*"))
+            self.assertTrue(sealed_files)
+        # raw ID is kept in the sealed plaintext (before sealing) -- checked through run_full_terms below
+        # differential m-10 extension: changing the raw IDs (same grouping) leaves public + manifest byte-identical
+        self.assertEqual((out_a / rel).read_bytes(), (out_b / rel).read_bytes())
+        man_a = json.loads((out_a / "manifest.json").read_text())
+        man_b = json.loads((out_b / "manifest.json").read_text())
+        for man in (man_a, man_b):
+            for f in man["files"].values():
+                # digests of the SEALED payload (plaintext + ciphertext) legitimately change with the raw IDs;
+                # they are not public data. Everything else in the manifest must be byte-identical.
+                f.pop("sealedSha256", None)
+                f.pop("plainSha256", None)
+        self.assertEqual(man_a, man_b)
+        self.assertEqual(log_a, log_b)
+        # deterministic per run: same input -> same ordinal assignment
+        _, out_a2, _ = self._collect_logged(RawLevBroker(n=n, lev_map=RAW_LEV_A), absent)
+        self.assertEqual([r["leverageId"] for r in json.loads((out_a2 / rel).read_text())["symbols"]],
+                         [r["leverageId"] for r in doc_a["symbols"]])
+        # validator refuses a public document carrying raw IDs
+        forged = json.loads(json.dumps(doc_a))
+        for r in forged["symbols"]:
+            if r["leverageId"] is not None:
+                r["leverageId"] = RAW_LEV_A[r["leverageId"]]
+        with self.assertRaises(u.UniverseLeak) as cm:
+            u.validate_public(rel, forged)
+        self.assertEqual(str(cm.exception), "LEVERAGE_ID_NOT_PER_RUN_ORDINAL")
+
+    def test_m12_complete_mode_raw_leverage_id_sealed_ordinal_public(self):
+        self._check_mode(absent=False)
+
+    def test_m12_labelled_mode_raw_leverage_id_sealed_ordinal_public(self):
+        self._check_mode(absent=True)
+
+    def test_m12_sealed_payload_keeps_raw_leverage_id_and_ordinal_map_is_sorted(self):
+        d = Path(tempfile.mkdtemp(prefix="mxm-m12-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        u.run_full_terms(RawLevBroker(n=5339), d, wall_ms=_wall(T_OOS), clock=lambda: 0)
+        sealed = json.loads((d / "full_universe_terms.json").read_text())
+        raw = {v["leverageId"] for v in sealed["terms"].values() if v.get("leverageId") is not None}
+        self.assertEqual(raw, set(RAW_LEV_A.values()))
+        self.assertEqual(u.leverage_ordinal_map(sealed["terms"]), {730001: 1, 730002: 2, 730003: 3})
+        self.assertEqual(u.leverage_ordinal_map({"1": {"leverageId": 9}, "2": {"leverageId": 4},
+                                                 "3": {"leverageId": None}, "4": {}}), {4: 1, 9: 2})
+
+
+class SealedTiersLabelledM13Tests(unittest.TestCase):
+    setUpClass = classmethod(CollectAndTreeTests.setUpClass.__func__)
+    setUp = CollectAndTreeTests.setUp
+    _seal = CollectAndTreeTests._seal
+    _collect = CollectAndTreeTests._collect
+    _absent = RosterIncompleteLabelTests._absent
+
+    def test_m13_labelled_mode_sealed_tier_loss_after_build_fails_closed(self):
+        # m-13 (S4): in labelled mode the sealed payload has complete=false, so the publication-time tier check in
+        # collect() only runs because it is forced. Simulate a sealed payload that loses a tier list after
+        # run_full_terms built the labelled table; collect() must fail closed with SEALED_LEVERAGE_TIERS_MISSING.
+        orig = u.run_full_terms
+
+        def drop_tiers(b, plain, **kw):
+            doc, summary = orig(b, plain, **kw)
+            p = Path(plain) / "full_universe_terms.json"
+            sealed = json.loads(p.read_text())
+            self.assertIs(sealed["complete"], False)
+            lid = next(iter(sealed["leverage"]))
+            sealed["leverage"][lid]["tiers"] = []
+            p.write_text(json.dumps(sealed))
+            return doc, summary
+
+        with mock.patch.object(u, "run_full_terms", drop_tiers):
+            rc, out = self._absent(FakeBroker(n=5345))
+        self.assertEqual(rc, 1)
+        self.assertFalse((out / u.PUBLIC_ROSTER_INCOMPLETE_FILE).exists())
+        receipt = json.loads((out / "collection-failed.json").read_text())
+        self.assertEqual(receipt["code"], "MXM_UNIVERSE_SEALED_GUARD:SEALED_LEVERAGE_TIERS_MISSING")
 
 
 if __name__ == "__main__":

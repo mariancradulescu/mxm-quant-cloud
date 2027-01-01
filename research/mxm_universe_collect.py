@@ -609,7 +609,17 @@ def _units(v):
     return dec_str(Decimal(v) / 100) if type(v) is int and v > 0 else None
 
 
-def _public_row(u: dict, row, status: str, lev: dict, assets: dict) -> dict:
+def leverage_ordinal_map(rows: dict) -> dict:
+    """m-12 (AUDITOR #1317, DIRECTOR decision): the raw broker leverageId is an account-group fingerprint
+    (retail/pro profiles differ at Pepperstone EU). Public rows carry a PER-RUN ordinal instead: the distinct raw
+    leverageIds referenced by the captured rows, sorted ascending, are mapped to 1..k. The raw ID stays SEALED
+    (full_universe_terms.json). Deterministic for a given run content; not comparable across runs."""
+    raw = sorted({r["leverageId"] for r in rows.values()
+                  if isinstance(r, dict) and type(r.get("leverageId")) is int})
+    return {lid: i for i, lid in enumerate(raw, 1)}
+
+
+def _public_row(u: dict, row, status: str, lev: dict, assets: dict, ordinals=None) -> dict:
     r = row or {}
     lid = r.get("leverageId")
     lv = lev.get(lid) if lid is not None else None
@@ -630,13 +640,15 @@ def _public_row(u: dict, row, status: str, lev: dict, assets: dict) -> dict:
         "microContract": micro_contract(mv, lot), "minLotUnitsClass": min_units_class(mv),
         "measurementUnits": safe_name(r.get("measurementUnits")),
         # m-10 (DIRECTOR): commission, swap and the per-symbol leverage profile (dynamicLeverageStatus, tierCount,
-        # firstTierLeverageWire) are SEALED only; leverageId stays public as an opaque identifier.
+        # firstTierLeverageWire) are SEALED only. m-12: leverageId is replaced below by the per-run ordinal.
         "capturedAtUtc": col.iso(cap_ms) if cap_ms is not None else None,
         "termsDating": terms_dating(cap_ms) if cap_ms is not None else None,
         "missingFields": list(r.get("missingFields") or []),
     }
     for f in _ROW_WIRE_INT + _ROW_WIRE_NUM + _ROW_WIRE_BOOL:
         out[f] = r.get(f)
+    # m-12: never publish the raw leverageId; publish its per-run ordinal (None stays None).
+    out["leverageId"] = None if lid is None or ordinals is None else ordinals.get(lid)
     return out
 
 
@@ -698,7 +710,8 @@ def check_sealed_terms_tiers(sealed: dict, *, force: bool = False) -> None:
 
 def build_public_terms(universe: list, rows: dict, statuses: dict, lev: dict, assets: dict,
                        captured_ms: int, cov: dict) -> dict:
-    pub_rows = [_public_row(u, rows.get(u["symbolId"]), statuses[u["symbolId"]], lev, assets) for u in universe]
+    ordinals = leverage_ordinal_map(rows)  # m-12
+    pub_rows = [_public_row(u, rows.get(u["symbolId"]), statuses[u["symbolId"]], lev, assets, ordinals) for u in universe]
     st_counts, ac_counts, ranking = {}, {}, {}
     for r in pub_rows:
         st_counts[r["status"]] = st_counts.get(r["status"], 0) + 1
@@ -1044,6 +1057,9 @@ def _check_terms_consistency(doc, allow_absent_reference: bool = False) -> None:
     # document must show at least one referenced leverageId and an OK tier list for every referenced leverageId.
     referenced = {r["leverageId"] for r in rows if r["leverageId"] is not None}
     _nonvacuous(len(referenced), "NO_LEVERAGE_IDS")
+    # m-12: public leverageId is a per-run ordinal; the distinct values must be exactly 1..k.
+    if referenced != set(range(1, len(referenced) + 1)):
+        _fail("LEVERAGE_ID_NOT_PER_RUN_ORDINAL")
     if doc["referencedLeverageIdCount"] != len(referenced) or doc["leverageTiersOkCount"] != len(referenced):
         _fail("LEVERAGE_TIERS_MISSING")
     lv = doc["dynamicLeverageStatusCounts"]
