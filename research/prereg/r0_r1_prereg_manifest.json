@@ -1,6 +1,6 @@
 {
   "schema": "mxm.prereg.manifest.v1",
-  "experiment": "R0 / R0-v2 fezabilitate + R1 descoperire de semnal (bază + amendamentele A1, A2 și A3)",
+  "experiment": "R0 / R0-v2 fezabilitate + R1 descoperire de semnal (bază + amendamentele A1, A2, A3 și A4 catalog final)",
   "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date",
   "sourceDirectories": [
     "/workspace/mxm-work/resume-2026-12-24/team/",
@@ -122,10 +122,26 @@
       "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
     },
     {
+      "path": "research/prereg/quant-r1-signal-discovery-prereg.A4.md",
+      "sha256": "fa74f4120b9ab2bc1c2749602e5ba0941ea7b7c806ec093529e995f756093af4",
+      "role": "R1 — amendament A4 FINAL: catalog de familii (H17 payoff asimetric contextual, H18–H22), 15 id-uri, strat separat de cele 104, procedură ierarhică; înghețat 2027-01-01 02:55 EET",
+      "originalTimestampEET": "2027-01-01 02:55:22 EET",
+      "sourceDirectory": "scris direct în repo (docs/prereg-r1-a4-h17)",
+      "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
+    },
+    {
+      "path": "research/prereg/r1_signal_discovery_config.A4.json",
+      "sha256": "b9e8cc0a32f423d8659009d17205040f271eea15591bee6ab9f3b0982b397e2d",
+      "role": "R1 — delta de configurație A4 (catalog H17–H22, 15 id-uri, valuri A4-1 9 / A4-2 4 / A4-3 2); referă config-ul de bază 21a34f3f…, A1, A2 și A3; nu modifică m = 104",
+      "originalTimestampEET": "2027-01-01 02:55:08 EET",
+      "sourceDirectory": "scris direct în repo (docs/prereg-r1-a4-h17)",
+      "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
+    },
+    {
       "path": "research/prereg/r1_signal_discovery_config.SCHEMA.md",
-      "sha256": "2e88b5d9105ffa461cb3b996f807ecbdcfcd495b13ccd1bd99585aa7cb126352",
-      "role": "R1 — notă de schemă pentru job: mxm.r1.signal-discovery-config.v1, expandarea bază + A1 + A2 − A3 = 104 id-uri, valuri, regula BH final m = 104 (document derivat, nu preînregistrare)",
-      "originalTimestampEET": "2026-12-31 23:52:58 EET",
+      "sha256": "bb316f05658c621c55ae118c5b3d7c78cb8bc23d90b6851710802633e4dcd4ed",
+      "role": "R1 — notă de schemă pentru job: mxm.r1.signal-discovery-config.v1, expandarea bază + A1 + A2 − A3 = 104 id-uri, valuri, regula BH final m = 104 (document derivat, nu preînregistrare); §8: extensia A4 (catalog separat, compatibilă înapoi)",
+      "originalTimestampEET": "2027-01-01 02:55:17 EET",
       "sourceDirectory": "generat în PR #1315",
       "truthMode": "commit date is later than creation; proof of anteriority is the sha256 reported to MXM DIRECTOR at creation time (agent messages), not the git date"
     }
@@ -150,6 +166,17 @@
       "A2-1": 16,
       "A2-2": 22,
       "A2-3": 6
+    },
+    "amendmentA4": "fa74f4120b9ab2bc1c2749602e5ba0941ea7b7c806ec093529e995f756093af4",
+    "amendmentA4Config": "b9e8cc0a32f423d8659009d17205040f271eea15591bee6ab9f3b0982b397e2d",
+    "catalogA4": {
+      "n": 15,
+      "layer": "separat de cele 104; BH final al celor 104 rămâne m = 104",
+      "waves": {
+        "A4-1": 9,
+        "A4-2": 4,
+        "A4-3": 2
+      }
     }
   }
 }

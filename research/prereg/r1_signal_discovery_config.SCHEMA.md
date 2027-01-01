@@ -404,3 +404,29 @@ Total final: **54 + 9 + 43 − 2 = 104** = 60 + 16 + 22 + 6.
 ## 7. Verificare
 
 `python -m unittest research.test_prereg_manifest -v` verifică sha-urile fixate în test pentru toate fișierele din manifest, inclusiv cele 6 R0/R0-v2 și acest fișier, sha-ul manifestului însuși, metadatele originalTimestampEET, r1Chain.bhM, baza (54), A1 (9, m = 63), A2 (43, m = 106), A3 (lanțul de referințe, scoaterile, valurile) și setul final de exact 104 id-uri cu W0 60, A2-1 16, A2-2 22, A2-3 6.
+
+## 8. Amendamentul A4 (FINAL): catalog separat, extensie compatibilă înapoi
+
+Extensie minimă, declarată în A4. Identificatorul schemei rămâne `mxm.r1.signal-discovery-config.v1`: fișierele de bază, A1, A2 și A3 nu se modifică, iar expandarea lor până la cele 104 id-uri rămâne identică. A4 adaugă un fișier delta nou, `research/prereg/r1_signal_discovery_config.A4.json`, cu aceleași chei de nivel superior ca A3 (`schema`, `role`, `amendment_id`, `amendment_doc`, `target_repo_path`, `decision`, `base`, `previous_amendments`, `delta`, `data_exposure_at_writing`). `previous_amendments` conține A1, A2 și A3 (config și document).
+
+Ce nu poate exprima schema v1 și e descris în `delta` din A4:
+
+- `delta.catalog`: familiile H17–H22, cu id-uri explicite, contaminare, fereastra verdictului și valul. H17 are țintă nouă: NET pe eveniment sub ieșire dinamică (`CausalAsymmetricExitPolicy`, regulile 1, 2, 3, 5, `time_stop_mode = Disabled`), plus raportul E[MFE]/E[MAE].
+- `delta.layering`: cele 104 id-uri rămân cu **un singur BH final, m = 104, q = 0,10**. Catalogul (15 id-uri) are procedură ierarhică proprie și se raportează separat.
+- `delta.error_control`: Simes pe familie, BH între familii (q = 0,10), BH în familia admisă (q = 0,10), apoi confirmare temporală pe [2025-04-01, 2025-10-01) doar pentru supraviețuitori.
+- `delta.waves`: valuri noi A4-1 (9), A4-2 (4), A4-3 (2), după A2-3.
+
+```
+verify sha256(r1_signal_discovery_config.A4.json) == <pin A4>
+a4 = json(r1_signal_discovery_config.A4.json)
+verify a4.schema == "mxm.r1.signal-discovery-config.v1" și a4.amendment_id == "A4"
+verify a4.base.sha256 == sha256(r1_signal_discovery_config.json)
+verify a4.previous_amendments == A1, A2, A3 (sha config + sha document)
+catalog = concatenarea id-urilor din a4.delta.catalog, în ordinea H17, H18, H19, H20, H21, H22
+verify len(catalog) == 15 == a4.delta.n_catalog
+verify catalog disjunct de cele 104 id-uri finale
+verify a4.delta.layering.r1_104.m == 104
+verify counts(a4.delta.waves.id_wave) == {A4-1: 9, A4-2: 4, A4-3: 2}
+```
+
+**Jobul #1316:** `research/r1_signal/prereg.py` respinge (exit 10, `MXM_R1_PREREG_UNREGISTERED_AMENDMENT`) fișierele din `research/prereg/` cu prefix `quant-r1-` sau `r1_signal_discovery_config` care nu sunt în lista lui fixată. După adăugarea A4, jobul trebuie să înregistreze A4.md și A4.json ca amendament permis și să actualizeze pinurile `schema_sha` și `manifest_sha`, fără să adauge id-urile A4 la cele 104 și fără să schimbe BH-ul m = 104.
