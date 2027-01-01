@@ -525,6 +525,11 @@ PINNED_ARTIFACTS = {
     "17940033755": {"purpose": "market_summary", "name": _COLLECTION_ARTIFACT, "runId": 51980672310,
                     "headBranch": "main", "headSha": "841c62f4f42c0389b1d93f8933190e92910987ac",
                     "digest": "4c54202b3ff02e1ac7922010fd059be7d53b48c42eae68af19171149e9be84cc"},
+    # Fresh EURUSD D1 (H1+M5 bid/ask) 2024-10-01 -> 2025-10-01 (exclusive), 13/13 chunks, run 52997211427 attempt 1
+    # on main ae91423a (post #1306), pinned 2026-12-31 from the REST API; digest re-computed as sha256(zip). N-b1.
+    "18348080033": {"purpose": "market_summary", "name": _COLLECTION_ARTIFACT, "runId": 52997211427,
+                    "headBranch": "main", "headSha": "ae91423ac64b02d4fd7511e825411f23049cd479",
+                    "digest": "c5a66276f97d6be8e083c4fef92efccc09969547dad840686f68436c7365a7dc"},
 }
 
 

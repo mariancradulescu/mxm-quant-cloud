@@ -427,7 +427,7 @@ class ProvenanceTest(unittest.TestCase):
         P = pct.PINNED_ARTIFACTS
         self.assertEqual({k for k, v in P.items() if v["purpose"] == "contract_specs"}, {"17854659082"})
         ms = {k for k, v in P.items() if v["purpose"] == "market_summary"}
-        self.assertEqual(ms, {"17922364931", "17933288218", "17943789246", "17940033755"})
+        self.assertEqual(ms, {"17922364931", "17933288218", "17943789246", "17940033755", "18348080033"})
         for v in P.values():
             self.assertRegex(v["digest"], r"^[0-9a-f]{64}$")
             self.assertRegex(v["headSha"], r"^[0-9a-f]{40}$")

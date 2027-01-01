@@ -1,0 +1,179 @@
+{
+ "study": "R2 — mecanism minim de risc + ablația regulilor interne Core (PREÎNREGISTRARE, FAZA 1)",
+ "author": "MXM QUANT RESEARCHER",
+ "to": "MXM DIRECTOR",
+ "frozen_at_eet": "2026-12-31 23:16:09 EET",
+ "prereg": {
+  "path": "/workspace/mxm-work/resume-2026-12-24/team/quant-r2-minimal-risk-mechanism-prereg.md",
+  "sha256": "e4db66ffe7dee93911f522a2e89b2d988b2aa45dd77487a3aab4637e62ca30eb",
+  "copy": "/workspace/mxm-work/r2-risk/prereg-frozen.md",
+  "superseded_pre_freeze": [
+   {
+    "sha256": "1dcf33acfdc49a4868fc52caf67076e458c0f6c27896e8561143c9d4bae5f738",
+    "at_eet": "2026-12-31 23:16:01",
+    "reason": "doar formatare: backtick-uri scăpate (\\`) și citarea :283→:281 pentru MaxReferencePriceDeviation; conținut neschimbat, înlocuit după 8 s, înainte de orice rulare"
+   }
+  ]
+ },
+ "lock": {
+  "path": "/workspace/mxm-work/OWNER_SUSPEND.lock",
+  "status": "ABSENT",
+  "checked_eet": [
+   "23:13:23",
+   "23:16:01",
+   "23:16:09"
+  ]
+ },
+ "repo": {
+  "name": "mariancradulescu/mxm-quant-cloud",
+  "main": "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5",
+  "core_extract": "/workspace/mxm-work/r2-risk/core-src-032b95c0 (git archive src/Mxm.Core, read-only)",
+  "allocator_sha256": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
+  "identical_to_recon_authority": "efcc1a0c (NativeContinuousRiskAllocator.cs, CleanSlateFamilyCircuitBreaker, CashFlowAdjustedPeakEngine.cs: git diff --quiet OK)"
+ },
+ "targets_run_before_freeze": 0,
+ "exante_arithmetic": {
+  "file": "/workspace/mxm-work/r2-risk/r2_params_exante.json",
+  "sha256": "65bd4dfde2e1735b31cf6f6f90db37d365b7f88dacbc8a3f491fdd50af06d7b3",
+  "note": "doar aritmetică pe agregate (intrări); nicio simulare"
+ },
+ "parameters": {
+  "tau": 0.01,
+  "tau_design": 0.004979585561786737,
+  "tau_A": 0.0024897927808933684,
+  "tau_lag": 0.0024897927808933684,
+  "T_yr_steps": 1560,
+  "h_star": 0.0000015960210133931848,
+  "z_lag": 4.658059350323345,
+  "rho_bar": 0.29680073412269975,
+  "m_star": 1,
+  "m_star_argmax_ratio": 0.7035,
+  "gap_cap": 0.3,
+  "stress": {
+   "xi_add": 0.25,
+   "freq_mult": 2,
+   "corr": 0.5
+  }
+ },
+ "inputs": {
+  "r0-feasibility/v2/aggregates_proxy_central2.json": "62328ecd74a96f86d852f21e2bc011fc6bf4bf3f9bce4ecaa33c652ee3a715ec",
+  "r0-feasibility/v2/tau/tau_model.py": "6e1f162ffa6c5097537be845f70b44c8af8350eb6f6876b127a74e376156ce21",
+  "r0-feasibility/v2/tau/tau_scan.py": "ab708ea2199134b401ce030bd828a29208ce09cb6ad874557c625f45d4b5ccb3",
+  "r0-feasibility/v2/tau/identity_check.json": "376aae0348845ed6b6221edb1a24d67e3e9639f4e441d85cb9e317976ff71ca9",
+  "r0-feasibility/v2/tau/out_base_proxy.json": "b399f044c25beba606a23f1d02a96b487ba39fd22d572484217c1228cf68cb3b",
+  "r0-feasibility/v2/tau/out_stress.json": "6d48fed400685fefd92220fa03a8fd28e813483aad976d25e216ad81dcdd5915",
+  "r0-feasibility/v2/tau/out_confirm.json": "40abe6862554a8afdfa2ea3e78f71e450b8a583ecae6c25a5a00b6ddca8df885",
+  "r0-feasibility/v2/recon/model.py": "4fb33be44a319d99a89ce97f1e8f3b66c1128e8e976f97c6791bbe89ab67428b",
+  "r0-feasibility/v2/recon/scan.py": "c77e9a3610e8da81d8ecb588805dfadcd1693a8ce4156a7cb1614ae7f81d5c1e",
+  "r0-feasibility/v2/recon/recon_run.py": "befaf1846d75d19c0e1e8a5e9c67d890658226ca3e7ae152b7ebce305ed25d5e",
+  "r0-feasibility/v2/recon/CoreDriver/Program.cs": "66b83ef16e83427e7dad68ad9c77c7c3819123665a58f81d5618298fd6ff9778",
+  "r0-feasibility/v2/recon/driver-bin/CoreDriver.dll": "f91756fcbb44031adcd607fd2574bf7caa5dec7ad9ee283d6cf25aec3b598f5e",
+  "team/quant-r0v2-core-reconciliation.md": "78473362833ad2a8fa41455c49b68dfc5b6fb5b55c5f5772b5e05992f43c277b",
+  "team/quant-core-tau-compliance-spec.md": "41f52e71d8ac63ec1b15e0813e91e90910ef58d3a546f501a1a7d84141f04971",
+  "team/quant-r0-feasibility-frontier.md": "d4ad5c19cce460228ee0839b46665003a77d39ce22623ed7f01454ff52d73375",
+  "team/quant-r0v2-prereg.md": "5dfe081d1b0b92a282d0c0d5c79566b13fa63687140d66ae8072484959b4cd58",
+  "team/quant-r1-explore-proxy.md": "a116a68caea424ae0ad51d7364659db43435920bd030e556a1ec705dd9284ccc"
+ },
+ "design": {
+  "primary_arms": [
+   "KEEP",
+   "R1-ELIM",
+   "R1-REPL",
+   "R2-ELIM",
+   "R2-REPL",
+   "R3-ELIM",
+   "R3-REPL",
+   "R4-ELIM",
+   "R4-REPL",
+   "R5-ELIM",
+   "R5-REPL",
+   "MM",
+   "ALL-ELIM"
+  ],
+  "secondary_arms": [
+   "LOO-R1",
+   "LOO-R2",
+   "LOO-R3",
+   "LOO-R4",
+   "LOO-R5"
+  ],
+  "scenarios": [
+   "PROXY",
+   "TAIL",
+   "STRESS"
+  ],
+  "ic_grid_frontier": [
+   0.02,
+   0.03,
+   0.04,
+   0.05,
+   0.06,
+   0.08,
+   0.1,
+   0.12,
+   0.15,
+   0.2,
+   0.25,
+   0.3
+  ],
+  "ic_grid_tau": [
+   0.04,
+   0.06,
+   0.08,
+   0.1,
+   0.15,
+   0.2,
+   0.25
+  ],
+  "hsets": [
+   "D1",
+   "MIX"
+  ],
+  "lots": [
+   1,
+   0.1,
+   0.01
+  ],
+  "seed": 20261231,
+  "paths_scan": 1000,
+  "paths_confirm": 4000,
+  "weeks": 47,
+  "weeks_tau_verdict_MM": 52,
+  "evaluation_cells": "{D1,MIX}x{1,0.1,0.01}x{0.04,0.06,0.08}",
+  "oos_rows_used": 0,
+  "F3_tests": 50
+ },
+ "rules": {
+  "no_commit": true,
+  "no_push": true,
+  "no_messages": true,
+  "no_dotnet_build": true,
+  "max_python_processes": 1,
+  "no_oos_after": "2025-10-01",
+  "economic_status": "UNDEMONSTRATED",
+  "fundability_microlots": "PENDING_BROKER_COLLECTION (D19/D21)"
+ },
+ "manifest_version": 2,
+ "manifest_v1_sha256": "3a211f8fa25c1e4f9ccdc664003f2d51a0a62d70c95217ac49ade114e4cfe5b0",
+ "amendments": [
+  {
+   "id": "A1",
+   "path": "/workspace/mxm-work/resume-2026-12-24/team/quant-r2-minimal-risk-mechanism-prereg.A1.md",
+   "sha256": "3a38e07cce638fa5efcc3b22998aa913177fde65b94f12218c34771b60b33d79",
+   "frozen_at_eet": "2026-12-31 23:23:12 EET",
+   "copy": "/workspace/mxm-work/r2-risk/prereg-A1-frozen.md",
+   "approved_by": "MXM DIRECTOR 2026-12-31 23:18 EET",
+   "summary": "R5 (frontiera Kelly) în familia primară (ELIM; REPL prin buget τ, k=ln(1/τ_A)/(2·room), φ=1); 13 brațe primare; MM include R5-REPL; ALL-ELIM include R5-ELIM; secundar = 5 LOO; F3 = 50 teste BH q=0,05 m=50; descompunere blocaj granularitate/reguli/interacțiune pe fiecare braț; sensibilitate micro-loturi PENDING_BROKER_COLLECTION D19/D21; referința = blocajul brațului PĂSTREZ (92% = R0-v1 nereconciliat); erate REC-2 (168 include FREQ2); execuție întreruptibilă cu checkpoint pe punct (prioritate R1)."
+  }
+ ],
+ "code": {
+  "r2-risk/code/r2_model.py": "8403c6d084f3df4c90d7803eace37f26ba2f0b7c1d6d8f7866dd60d6c516f3a7",
+  "r2-risk/code/cost_components.json": "(copie a tau/cost_components.json)",
+  "r2-risk/rec/rec1.py": "c9a1e40c1e62849b7f6b84ba410c19d867033593a1a7853e3ebdd16d04587f8d",
+  "r2-risk/rec/rec2.py": "590e64480ea787b212b83b862ba8b16176401ae45d4b6c7da928a8a706b79b2c",
+  "r2-risk/rec/rec3_run.py": "2ba10e209f75ec0817cc8c9fd6db3fc83d615406afd83e6639369d2ff475babb",
+  "r2-risk/rec/rec3_check.py": "c0a9252fdc2551febe533ff7de4bbb9e10c523fab27d3411fce698b8605f9628",
+  "r2-risk/rec/run_rec.sh": "8c0dfbd10cf914bb3e283cbd697749094aeb24e5b131f74c29adbc0e19d65097"
+ },
+ "ablation_runs_started": 0
+}
