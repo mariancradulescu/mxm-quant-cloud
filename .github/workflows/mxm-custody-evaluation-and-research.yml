@@ -147,6 +147,10 @@ on:
           - A2-1
           - A2-2
           - A2-3
+          - A4-1
+          - A4-2
+          - A4-3
+          - A4-4
           - FINAL
         default: W0
 permissions:
@@ -500,7 +504,7 @@ jobs:
           if exp_ab_v5:
               plan["expAbC1V5"] = True  # EXP-AB+C1 V5 2x2 opt-in only; absent when false so the default plan is unchanged
           r1_wave = (os.environ.get("IN_R1_WAVE", "") or "W0").strip()
-          if r1_wave not in ("W0", "A2-1", "A2-2", "A2-3", "FINAL"):
+          if r1_wave not in ("W0", "A2-1", "A2-2", "A2-3", "A4-1", "A4-2", "A4-3", "A4-4", "FINAL"):
               raise SystemExit("MXM_RESEARCH_R1_WAVE_INVALID")
           if profile != "r1_signal_aggregates" and r1_wave != "W0":
               raise SystemExit("MXM_RESEARCH_R1_WAVE_ONLY_FOR_R1")

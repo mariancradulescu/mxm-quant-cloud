@@ -193,7 +193,7 @@ _A2_WAVE = {"H10": "A2-2", "H11": "A2-1", "H12": "A2-1", "H13": "A2-2", "H14": "
 WAVE_OF = {**{c: ("A2-3" if c in PENDING_CONFIG_IDS else "W0") for c in BASE_CONFIG_IDS},
            **{c: "W0" for c in H9_CONFIG_IDS},
            **{c: _A2_WAVE[c.split(".")[0]] for c in A2_FINAL_IDS}}
-WAVE_INPUTS = WAVES + ("FINAL",)                 # FINAL = all waves in one run (the only run allowed to publish BH / verdicts)
+WAVE_INPUTS = WAVES + ("A4-1", "A4-2", "A4-3", "A4-4", "FINAL")                 # FINAL = all waves in one run (the only run allowed to publish BH / verdicts)
 A1_DECLARED_BH_M = 63          # content of the A1 file (intermediate m); the job's family is BH_M_FINAL = 104
 A2_DECLARED_BH_M = 106         # content of the A2 file (before the A3 removals)
 PENDING_A2_IDS = ("H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1")   # R2: PENDING_BROKER_COLLECTION (D13), p = 1

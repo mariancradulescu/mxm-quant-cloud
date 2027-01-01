@@ -26,6 +26,7 @@ from research.r1_signal import pins as PN
 from research.r1_signal import pipeline as PL
 from research.r1_signal import stats as ST
 from research.r1_signal import h9 as H9M
+from research.r1_signal import catalog as CAT
 from research.r1_signal import prereg as PR
 from research.r1_signal.errors import R1Error
 from research.r1_signal.loader import Loader
@@ -1070,6 +1071,70 @@ class ReservesA4Tests(unittest.TestCase):
             self.assertEqual((recs[c]["status"], recs[c]["pOneSided"], recs[c]["qBh"]), (K.PENDING, 1.0, None), c)
             self.assertEqual(recs[c]["monetizable"]["swapStatus"], K.PENDING)
         self.assertEqual((res["bh"]["runKind"], res["bh"]["final"]), ("INTERIM", False))
+
+
+def _ms(day):
+    from datetime import datetime, timezone
+    return int(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+class CatalogTests(unittest.TestCase):
+    """A4 section 4 / SCHEMA.md section 8: Simes per family -> BH between the 10 families -> BH within, q = 0.10; stage 2
+    on CONF only for uncontaminated survivors; H17 descriptive only; nothing before all catalog waves are present."""
+
+    def stage1(self):
+        s = {c: 0.9 for c in K.CATALOG_IDS}
+        s.update({"H18.VCB.H4": 0.001, "H18.VCB.H8": 0.002,                       # Simes 0.002 -> between q 0.02
+                  "H20.INSIDE.H4": 0.004,                                          # Simes 0.012 -> between q 0.06
+                  "H21.SPR.H4": 0.05, "H21.SPR.H8": 0.05,                          # Simes 0.05 -> between q 0.125: NOT admitted
+                  "H17.VCOMP.DX": 1e-9, "H17.VEXP.DX": 1e-9})                      # H17: tiny p, still descriptive only
+        return s
+
+    def test_catalog_hierarchy(self):
+        s2 = {"H20.INSIDE.H4": {"p": 0.01, "sameSign": True, "lb95": 0.01, "lb95NetMonetizable": 0.5},
+              "H18.VCB.H4": {"p": 1e-6, "sameSign": True, "lb95": 0.2, "lb95NetMonetizable": 9.0}}
+        out = CAT.catalog_block(self.stage1(), s2, set(K.CATALOG_WAVES))
+        self.assertTrue(out["final"])
+        self.assertEqual(out["q"], 0.10)
+        self.assertEqual(out["familyP"]["H18"], 0.002)
+        self.assertEqual(out["familyP"]["H20"], 0.012)
+        self.assertEqual(out["familyP"]["H21"], 0.05)
+        self.assertEqual(out["familyQ"]["H21"], 0.125)
+        self.assertEqual(out["admitted"], ["H18", "H20"])
+        o = out["outcome"]
+        self.assertEqual(set(o), set(K.CATALOG_IDS))
+        for c in ("H17.VCOMP.DX", "H17.VEXP.DX", "H17.DON.DX", "H17.SES.DX"):
+            self.assertEqual(o[c], CAT.DESCRIPTIVE)
+        self.assertEqual((o["H21.SPR.H4"], o["H21.SPR.H8"]), (CAT.NOT_ADMITTED, CAT.NOT_ADMITTED))
+        self.assertEqual((o["H18.VCB.H4"], o["H18.VCB.H8"]), (CAT.SURVIVOR_CONTAMINATED,) * 2)   # no stage 2 in Dev
+        self.assertEqual(o["H20.INSIDE.H4"], CAT.STAGE2_PASS)
+        self.assertEqual((o["H20.NR4.H4"], o["H20.GAPFILL.D1"]), (CAT.NOT_SURVIVOR, CAT.NOT_SURVIVOR))
+        s2["H20.INSIDE.H4"]["sameSign"] = False
+        self.assertEqual(CAT.catalog_block(self.stage1(), s2, set(K.CATALOG_WAVES))["outcome"]["H20.INSIDE.H4"],
+                         CAT.STAGE2_FAIL)
+        self.assertEqual(CAT.simes([0.01, 0.04, 0.5]), 0.03)
+        interim = CAT.catalog_block(self.stage1(), s2, {"A4-1", "A4-2", "A4-3"})
+        self.assertEqual((interim["final"], interim["outcome"], interim["admitted"]), (False, {}, []))
+        self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave="A4-1")), ("MXM_R1_INTERNAL_ERROR", 20))
+
+    def test_catalog_windows(self):
+        self.assertEqual(K.WIN_DISC, (_ms("2024-10-01"), _ms("2025-04-01")))
+        self.assertEqual(K.WIN_CONF, (_ms("2025-04-01"), _ms("2025-10-01")))
+        self.assertEqual(K.WIN_DISJ, (_ms("2024-10-01"), _ms("2025-02-01")))
+        self.assertEqual(CAT.stage1_window("H18"), K.WIN_DISJ)
+        self.assertEqual(CAT.stage1_window("H23"), K.WIN_DISJ)
+        self.assertEqual(CAT.stage1_window("H20"), K.WIN_DISC)
+        h = 3_600_000
+        b = _ms("2025-04-01")
+        self.assertTrue(CAT.in_window(b - 60 * h, b - 48 * h, K.WIN_DISC))        # 48 h embargo at the DISC/CONF boundary
+        self.assertFalse(CAT.in_window(b - 60 * h, b - 47 * h, K.WIN_DISC))
+        self.assertTrue(CAT.in_window(b + 48 * h, b + 52 * h, K.WIN_CONF))
+        self.assertFalse(CAT.in_window(b + 47 * h, b + 52 * h, K.WIN_CONF))
+        j = _ms("2025-02-01")
+        self.assertFalse(CAT.in_window(j - 50 * h, j - 46 * h, K.WIN_DISJ))
+        self.assertTrue(CAT.in_window(_ms("2024-10-01"), _ms("2024-10-01") + 4 * h, K.WIN_DISJ))
+        self.assertFalse(CAT.in_window(_ms("2025-09-30"), _ms("2025-10-01") + h, K.WIN_CONF))   # OOS never
+        self.assertTrue(CAT.in_window(_ms("2025-09-30"), _ms("2025-10-01"), K.WIN_CONF))
 
 
 if __name__ == "__main__":

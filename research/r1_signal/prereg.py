@@ -253,6 +253,22 @@ def a4_expectations(sh: dict) -> list:
             ("delta.error_control.stage2.bh_q", K.CATALOG_Q), ("delta.no_final_amendments_after_a4", True)]
 
 
+def _iso_ms(day: str) -> int:
+    from datetime import datetime, timezone
+    return int(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def verify_catalog_windows(a4: dict) -> None:
+    """The job's DISC / CONF / DISJ millisecond bounds are exactly the pinned A4 text windows (a shifted window => exit 10)."""
+    for name, win in (("DISC", K.WIN_DISC), ("CONF", K.WIN_CONF), ("DISJ", K.WIN_DISJ)):
+        txt = _get(a4, "delta.error_control.windows." + name)
+        if not isinstance(txt, str) or not (txt.startswith("[") and txt.endswith(")")):
+            fail("MXM_R1_CONFIG_INCOHERENT", 10, "A4.window." + name)
+        lo, hi = (s.strip() for s in txt[1:-1].split(","))
+        if (_iso_ms(lo), _iso_ms(hi)) != tuple(win) or win[1] > K.DEV_UNTIL_MS:
+            fail("MXM_R1_CONFIG_INCOHERENT", 10, "A4.window." + name)
+
+
 def expand_catalog(a4: dict) -> list:
     """SCHEMA.md section 8: catalog = ids of a4.delta.catalog concatenated in the order H17..H26; 25 ids, disjoint from the
     104, wave counts A4-1 9 / A4-2 4 / A4-3 2 / A4-4 10. The catalog never enters the 104 family (BH m = 104 unchanged)."""
@@ -441,6 +457,7 @@ def check(root: Path, **pins) -> dict:
     verify_final(final)
     catalog = expand_catalog(a4)
     verify_catalog(catalog)
+    verify_catalog_windows(a4)
     pdir = root / K.PREREG_DIR
     for f in sorted(pdir.iterdir()) if pdir.is_dir() else []:
         if (f.name.startswith(K.AMENDMENT_PREFIX) or f.name.startswith("r1_signal_discovery_config")) and f.name not in REGISTERED:
