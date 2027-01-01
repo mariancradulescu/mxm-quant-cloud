@@ -470,13 +470,13 @@ internal static class Wave1aFollowupFillOracleChecks
         // DynamicUniverseAccountState constructor; the engine is reached only through EvaluateCandidateGate, whose single signature takes broker
         // inputs only; the committed gate margin is the Core canonical sum (Replay: broker Margin + committed = 2 call sites, Cloud: 1).
         {
-            static (int Forbidden, string ForbiddenS, int GateRefs, int CanonRefs, int Methods, int Tokens) ScanType(Type root)
+            static (int Forbidden, string ForbiddenS, int GateRefs, int CanonRefs, int Methods, int Tokens, int ComputeRefs, int StateRefs) ScanType(Type root)
             {
                 const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
                     System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
                 var types = new List<Type> { root };
                 for (var q = 0; q < types.Count; q++) types.AddRange(types[q].GetNestedTypes(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic));
-                int forb = 0, gate = 0, canon = 0, methods = 0, tokens = 0; var fs = "";
+                int forb = 0, gate = 0, canon = 0, methods = 0, tokens = 0, comp = 0, state = 0; var fs = "";
                 foreach (var t in types)
                 {
                     var bodies = t.GetMethods(all).Cast<System.Reflection.MethodBase>().Concat(t.GetConstructors(all));
@@ -508,12 +508,14 @@ internal static class Wave1aFollowupFillOracleChecks
                                       (tn == typeof(DynamicUniverseEligibilityEngine).FullName && mi.Name == "Evaluate") ||
                                       (tn == typeof(DynamicUniverseAccountState).FullName && mi.Name == ".ctor");
                             if (hit) { forb++; if (fs.Length == 0) fs = t.Name + "." + mb.Name + " -> " + tn + "." + mi.Name; }
+                            if (tn == typeof(CleanSlateGateAccountMargin).FullName && mi.Name == "Compute") comp++;
+                            if (tn == typeof(CleanSlateGateAccountMargin).FullName && mi.Name == "GateAccountState") state++;
                             if (tn == typeof(CleanSlateDynamicUniverseGate).FullName && mi.Name == "EvaluateCandidateGate") gate++;
                             if (tn == typeof(CleanSlateGateAccountMargin).FullName && mi.Name == "CanonicalMarginSumEur") canon++;
                         }
                     }
                 }
-                return (forb, fs, gate, canon, methods, tokens);
+                return (forb, fs, gate, canon, methods, tokens, comp, state);
             }
             var rs = ScanType(typeof(CleanSlateCoreSession));
             var cs = ScanType(typeof(CleanSlateCloudStatelessAdapter));
@@ -521,9 +523,12 @@ internal static class Wave1aFollowupFillOracleChecks
             var pnames = sigs.Count == 1 ? sigs[0].GetParameters().Select(p => p.Name ?? "").ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
             var sigOk = sigs.Count == 1 && !pnames.Contains("usedMarginEur") && !pnames.Contains("freeMarginEur") &&
                         pnames.Contains("brokerMarginEur") && pnames.Contains("brokerFreeMarginEur") && pnames.Contains("committedMarginEur");
-            C(rs.Forbidden == 0 && cs.Forbidden == 0 && rs.GateRefs == 1 && cs.GateRefs == 1 && rs.CanonRefs == 2 && cs.CanonRefs == 1 &&
+            // #1314 m-1 / #1322 I-3: the Cloud adapter now calls the SAME Core authority CleanSlateGateAccountMargin.Compute exactly twice
+            // outside the gate (post-sizing after the gate, fill revalidation) — never GateAccountState / engine / account ctor; Replay unchanged (0).
+            // The Cloud canonical sum has 3 call sites (gate, post-sizing, fill revalidation).
+            C(rs.Forbidden == 0 && cs.ComputeRefs == 2 && cs.StateRefs == 0 && cs.Forbidden == 2 && rs.GateRefs == 1 && cs.GateRefs == 1 && rs.CanonRefs == 2 && cs.CanonRefs == 3 &&
               rs.Methods > 20 && cs.Methods > 20 && sigOk,
-                $"WAVE1A-F-14: STRUCTURAL single path (per-type IL scan): Replay CleanSlateCoreSession ({rs.Methods} methods, {rs.Tokens} resolved call tokens) and CleanSlateCloudStatelessAdapter ({cs.Methods}, {cs.Tokens}) call no Free/Used computation (Compute / GateAccountState / engine Evaluate / account ctor: {rs.Forbidden} {rs.ForbiddenS} / {cs.Forbidden} {cs.ForbiddenS}), reach the engine only through EvaluateCandidateGate ({rs.GateRefs} / {cs.GateRefs} call sites) whose single signature takes broker inputs only ({sigOk}), and sum the gate margins only through the Core canonical sum ({rs.CanonRefs} / {cs.CanonRefs} call sites) (kills FM1S / FMS)");
+                $"WAVE1A-F-14: STRUCTURAL single path (per-type IL scan): Replay CleanSlateCoreSession ({rs.Methods} methods, {rs.Tokens} resolved call tokens) and CleanSlateCloudStatelessAdapter ({cs.Methods}, {cs.Tokens}) call no Free/Used computation except the Cloud adapter's exactly 2 calls of the canonical CleanSlateGateAccountMargin.Compute for post-sizing and fill revalidation (#1314 m-1) (Compute / GateAccountState / engine Evaluate / account ctor: {rs.Forbidden} {rs.ForbiddenS} / {cs.Forbidden} {cs.ForbiddenS}; Cloud Compute {cs.ComputeRefs}, GateAccountState {cs.StateRefs}), reach the engine only through EvaluateCandidateGate ({rs.GateRefs} / {cs.GateRefs} call sites) whose single signature takes broker inputs only ({sigOk}), and sum the gate margins only through the Core canonical sum ({rs.CanonRefs} / {cs.CanonRefs} call sites) (kills FM1S / FMS)");
         }
 
         // ---- F-15 (audit PR #1314 m-1, literal counter-example): the double-rounded (E − Margin) − R is NOT the gate free margin ----------
