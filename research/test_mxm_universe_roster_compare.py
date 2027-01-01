@@ -160,5 +160,179 @@ class RosterCompareTests(unittest.TestCase):
         self.assertNotIn("pepperstone", t.lower().replace("mxm-r3-pepperstone", ""))
 
 
+
+class RosterSurvivorTests(RosterCompareTests):
+    """Kill roster mutants that earlier tests missed because another guard failed first,
+    or because only the exit code was asserted."""
+
+    def _pins(self, ref, d0, **over):
+        pins = {
+            "reference": {"pin_zip": _sha(Path(ref).read_bytes()), "pin_cipher": ""},
+            "d0": {"pin_zip": _sha(Path(d0).read_bytes()), "pin_plain": ""},
+        }
+        for side, key, val in over.get("items", []):
+            pins[side][key] = val
+        return pins
+
+    def _run(self, ref, d0, out, key=None, pins=None):
+        import io
+        from contextlib import redirect_stderr
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = rc.compare(ref, d0, out, self.pem if key is None else key, pins=pins)
+        return code, err.getvalue()
+
+    def _rewrite_reference(self, mutate_receipt=None, mutate_envelope=None, ids=None, dup_keep_count=False):
+        src = self._reference_zip(ids=ids)
+        dst = self.d / ("ref-rw-%d.zip" % len(list(self.d.glob("ref-rw-*.zip"))))
+        with zipfile.ZipFile(src) as z:
+            receipt = json.loads(z.read("receipt.public.json"))
+            blob = z.read("source.envelope.json")
+        if dup_keep_count:
+            from research.custody import unseal_new, seal_new
+            bundle = json.loads(unseal_new(blob, self.pem, rc.REFERENCE_RUN_ID))
+            bundle["rows"][-1] = dict(bundle["rows"][0])
+            blob = seal_new(json.dumps(bundle, sort_keys=True).encode(), self.pub, rc.REFERENCE_RUN_ID)
+            receipt["sha256"] = _sha(blob)
+        if mutate_receipt:
+            mutate_receipt(receipt)
+        if mutate_envelope:
+            blob = mutate_envelope(blob)
+            receipt["sha256"] = _sha(blob)
+        with zipfile.ZipFile(dst, "w") as z:
+            z.writestr("receipt.public.json", json.dumps(receipt))
+            z.writestr("source.envelope.json", blob)
+        return dst
+
+    def test_R01_reference_zip_pin_is_checked_when_cipher_pin_matches(self):
+        ref, d0 = self._reference_zip(), self._d0_zip()
+        with zipfile.ZipFile(ref) as z:
+            cipher = _sha(z.read("source.envelope.json"))
+        pins = {"reference": {"pin_zip": "0" * 64, "pin_cipher": cipher},
+                "d0": {"pin_zip": "", "pin_plain": ""}}
+        out = self.d / "r01"
+        code, err = self._run(ref, d0, out, pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("REFERENCE_ZIP_DIGEST_MISMATCH", err)
+
+    def test_R02_reference_cipher_pin_is_checked_when_zip_pin_matches(self):
+        ref, d0 = self._reference_zip(), self._d0_zip()
+        pins = {"reference": {"pin_zip": _sha(ref.read_bytes()), "pin_cipher": "0" * 64},
+                "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r02", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("REFERENCE_CIPHERTEXT_DIGEST_MISMATCH", err)
+
+    def test_R03_reference_receipt_count_checked_with_full_rows(self):
+        ref = self._rewrite_reference(mutate_receipt=lambda r: r.__setitem__("fullAccountInstrumentCount", 1))
+        d0 = self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r03", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("REFERENCE_RECEIPT_INVALID", err)
+
+    def test_R05_duplicate_id_rejected_when_row_count_stays_5339(self):
+        ref = self._rewrite_reference(dup_keep_count=True)
+        d0 = self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r05", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("REFERENCE_DUPLICATE_SYMBOL_ID", err)
+
+    def test_R06_envelope_run_binding_has_distinct_code(self):
+        def mut(blob):
+            env = json.loads(blob)
+            env["workflowRunId"] = "1"
+            return json.dumps(env, sort_keys=True).encode()
+        ref = self._rewrite_reference(mutate_envelope=mut)
+        d0 = self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r06", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("ENVELOPE_RUN_BINDING_INVALID", err)
+
+    def test_R07_d0_plaintext_pin_checked_when_manifest_digest_matches(self):
+        ref, d0 = self._reference_zip(), self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""},
+                "d0": {"pin_zip": "", "pin_plain": "0" * 64}}
+        code, err = self._run(ref, d0, self.d / "r07", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("D0_PLAIN_SHA256_MISMATCH", err)
+
+    def test_R08_missing_key_has_distinct_code(self):
+        ref, d0 = self._reference_zip(), self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r08", key=b"", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("CUSTODY_KEY_MISSING", err)
+
+    def test_R09_wrong_installed_key_has_distinct_code(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        pem = other.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                  serialization.NoEncryption())
+        ref, d0 = self._reference_zip(), self._d0_zip()
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(ref, d0, self.d / "r09", key=pem, pins=pins)
+        self.assertEqual(code, 1)
+        self.assertIn("INSTALLED_KEY_RECIPIENT_MISMATCH", err)
+
+    def test_R18_compare_failure_deletes_previous_clear_files(self):
+        code, out = self._compare()
+        self.assertEqual(code, 0)
+        self.assertTrue((out / rc.PUBLIC_REFERENCE_FILE).is_file())
+        pins = {"reference": {"pin_zip": "", "pin_cipher": ""}, "d0": {"pin_zip": "", "pin_plain": ""}}
+        code, err = self._run(self._reference_zip(), self._d0_zip(), out, key=b"", pins=pins)
+        self.assertEqual(code, 1)
+        self.assertFalse((out / rc.PUBLIC_REFERENCE_FILE).exists())
+        self.assertFalse((out / rc.PUBLIC_DELTA_FILE).exists())
+
+    def test_R20_delta_bound_flag_false_above_53(self):
+        d0 = self._d0_zip(ids=list(range(1, 5340 - 0)) + list(range(7000, 7060)))
+        # observed = 5339 + 60 added, removed 0 -> above 53
+        code, out = self._compare(d0=d0)
+        self.assertEqual(code, 0)
+        delta = json.loads((out / rc.PUBLIC_DELTA_FILE).read_text())
+        self.assertGreater(delta["addedCount"], 53)
+        self.assertFalse(delta["withinRosterDeltaBound"])
+
+    def test_R14_R15_check_tree_rejects_forged_published_counts_and_overlap(self):
+        code, out = self._compare()
+        self.assertEqual(code, 0)
+        refp = out / rc.PUBLIC_REFERENCE_FILE
+        delp = out / rc.PUBLIC_DELTA_FILE
+        ref = json.loads(refp.read_text())
+        delta = json.loads(delp.read_text())
+        # R15: an added id that is already in the reference
+        forged = json.loads(json.dumps(delta))
+        forged["added"][0]["symbolId"] = ref["symbolIds"][10]
+        delp.write_text(json.dumps(forged))
+        self.assertEqual(rc.check_tree(out), 1)
+        code, out = self._compare()
+        self.assertEqual(code, 0)
+        refp = out / rc.PUBLIC_REFERENCE_FILE
+        delp = out / rc.PUBLIC_DELTA_FILE
+        ref = json.loads(refp.read_text())
+        delta = json.loads(delp.read_text())
+        # R14: published reference shortened below 5339, with delta counts kept consistent
+        # drop removed id 1 from the published reference AND from delta.removed so only the 5339 count can reject
+        short_ref = json.loads(json.dumps(ref))
+        short_ref["symbolIds"] = [i for i in short_ref["symbolIds"] if i != 1]
+        short_ref["symbols"] = [x for x in short_ref["symbols"] if x["symbolId"] != 1]
+        short_delta = json.loads(json.dumps(delta))
+        short_delta["removed"] = [x for x in short_delta["removed"] if x["symbolId"] != 1]
+        short_delta["removedCount"] = len(short_delta["removed"])
+        short_delta["referenceCount"] = len(short_ref["symbolIds"])
+        short_delta["observedDeltaVsReference"] = short_delta["observedCount"] - short_delta["referenceCount"]
+        refp.write_text(json.dumps(short_ref))
+        delp.write_text(json.dumps(short_delta))
+        self.assertEqual(rc.check_tree(out), 1)
+
+    def test_W05_reference_artifact_id_pin_present(self):
+        t = WF.read_text()
+        self.assertIn('[ "$IN_REF_ID" = "13375915680" ]', t)
+        self.assertIn("MXM_REFERENCE_ARTIFACT_NOT_PINNED", t)
+
 if __name__ == "__main__":
     unittest.main()
