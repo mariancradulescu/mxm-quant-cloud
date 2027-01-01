@@ -23,3 +23,20 @@ W02 KILLED job not restricted to main
 W03 KILLED run_attempt 1 not required
 W04 KILLED protected custody environment removed
 W05 SURVIVED reference artifact id not pinned in the download step
+
+# rerun after 6e5fb9fdf
+R01 KILLED reference zip digest pin ignored
+R02 KILLED reference ciphertext digest pin ignored
+R03 KILLED reference receipt count not checked
+R04 SURVIVED reference row count not checked
+R05 KILLED duplicate symbol id accepted
+R06 KILLED envelope run binding ignored
+R07 KILLED D0 plaintext digest pin ignored
+R08 KILLED missing custody key accepted
+R09 KILLED installed key recipient not checked
+R13 SURVIVED sealed-key refusal removed from output validation
+R14 KILLED published reference count not required to be 5339
+R15 KILLED delta added id present in reference accepted
+R18 KILLED compare leaves clear files on failure
+R20 KILLED delta bound flag ignores the 53 cap
+W05 KILLED reference artifact id not pinned in the download step
