@@ -4,7 +4,7 @@
   "amendment_id": "A4",
   "amendment_doc": "research/prereg/quant-r1-signal-discovery-prereg.A4.md",
   "target_repo_path": "research/prereg/r1_signal_discovery_config.A4.json",
-  "decision": "OWNER prin MXM DIRECTOR, 2027-01-01 02:45 EET (H17), extins 02:48 EET (catalog final, fara amendamente ulterioare)",
+  "decision": "OWNER prin MXM DIRECTOR, 2027-01-01 02:45 EET (H17), extins 02:48 EET (catalog final, fara amendamente ulterioare); completare OWNER prin DIRECTOR 03:02 EET: familia (11) indicatori clasici",
   "base": {
     "repo_path": "research/prereg/r1_signal_discovery_config.json",
     "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
@@ -166,6 +166,62 @@
           "H22.RIDGE.H8"
         ],
         "n": 2
+      },
+      "H23": {
+        "family": "F16_ClassicIndicators",
+        "requested": "(11) indicatori clasici",
+        "ids": [
+          "H23.MACD.H8",
+          "H23.MA50200ATR.D1",
+          "H23.RSI14ADX.H4"
+        ],
+        "n": 3,
+        "already_covered": [
+          "H3.* (tsmom)",
+          "H4.* (Donchian ~ Stochastic)",
+          "H9.* (revenire ~ Bollinger %B)"
+        ],
+        "not_added": {
+          "Stochastic(14,3,3)": "dublura pozitiei Donchian (H4)",
+          "Bollinger(20,2)": "dublura revenirii (ema_dev/H9/H19) sau a breakout-ului (H18)",
+          "SMA20/50": "dublura tsmom 48/120 (H3)"
+        },
+        "standard_parameters": {
+          "MACD": "12/26/9 (Appel 2005)",
+          "RSI": "14 Wilder (Wilder 1978)",
+          "ADX": "14 Wilder, prag 20 (Wilder 1978)",
+          "ATR": "14 Wilder (Wilder 1978)",
+          "SMA": "50/200 (Murphy 1999)",
+          "Stochastic": "14,3,3 (Lane 1984)",
+          "Bollinger": "20,2 (Bollinger 2001)"
+        },
+        "signal": {
+          "H23.MACD.H8": "hist/(sigma1h(24)*Close), hist = (EMA12-EMA26) - EMA9(EMA12-EMA26)",
+          "H23.MA50200ATR.D1": "sign(SMA50-SMA200) * 1[ATR14(t) > mediana ATR14 pe ultimele 120 bare fara t]",
+          "H23.RSI14ADX.H4": "(50-RSI14)/50 * 1[ADX14 < 20]"
+        },
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a indicatorilor clasici pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt pe perioade OOS (> 2025-10-01) si nu au fost folosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "power_prior": {
+          "H23.MACD.H8": {
+            "se": 0.0195,
+            "0.05": 0.175,
+            "0.08": 0.727
+          },
+          "H23.RSI14ADX.H4": {
+            "se": 0.0137,
+            "0.05": 0.308,
+            "0.08": 0.954
+          },
+          "H23.MA50200ATR.D1": {
+            "se": 0.0394,
+            "0.05": 0.073,
+            "0.08": 0.245
+          }
+        },
+        "wave": "A4-4"
       }
     },
     "requested_families_without_additions": {
@@ -203,7 +259,7 @@
         "reason": "dublura; PENDING_BROKER_COLLECTION (D13), p=1 pana la colectare"
       }
     },
-    "n_catalog": 15,
+    "n_catalog": 18,
     "layering": {
       "r1_104": {
         "bh": "single BH",
@@ -221,7 +277,7 @@
         "procedure": "hierarchical, separate",
         "reported": "separately from the 104"
       },
-      "reason": "un BH comun m=119 ar schimba pragul celor 104 (z 3.102 -> 3.142) dupa inghetare; straturile separate pastreaza conditia de audit #1315; nicio afirmatie confirmatorie pe reuniune (FDR reuniune necontrolat la 0.10)"
+      "reason": "un BH comun m=122 ar schimba pragul celor 104 (z 3.102 -> 3.149) dupa inghetare; straturile separate pastreaza conditia de audit #1315; nicio afirmatie confirmatorie pe reuniune (FDR reuniune necontrolat la 0.10)"
     },
     "error_control": {
       "windows": {
@@ -234,7 +290,7 @@
       },
       "stage1": {
         "family_p": "Simes: min_i n_F*p_(i)/i",
-        "between_families": "BH q=0.10 peste cele 6 familii cu id-uri",
+        "between_families": "BH q=0.10 peste cele 7 familii cu id-uri",
         "within_admitted_family": "BH q=0.10"
       },
       "stage2": {
@@ -261,12 +317,14 @@
         "A2-3",
         "A4-1",
         "A4-2",
-        "A4-3"
+        "A4-3",
+        "A4-4"
       ],
       "counts": {
         "A4-1": 9,
         "A4-2": 4,
-        "A4-3": 2
+        "A4-3": 2,
+        "A4-4": 3
       },
       "id_wave": {
         "H17.VCOMP.DX": "A4-2",
@@ -283,7 +341,10 @@
         "H21.SPR.H4": "A4-1",
         "H21.SPR.H8": "A4-1",
         "H22.RIDGE.H4": "A4-3",
-        "H22.RIDGE.H8": "A4-3"
+        "H22.RIDGE.H8": "A4-3",
+        "H23.MACD.H8": "A4-4",
+        "H23.MA50200ATR.D1": "A4-4",
+        "H23.RSI14ADX.H4": "A4-4"
       },
       "checkpoints": "dupa fiecare familie si fiecare fereastra"
     },
