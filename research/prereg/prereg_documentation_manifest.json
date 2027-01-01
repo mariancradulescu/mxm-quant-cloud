@@ -1,0 +1,12 @@
+{
+  "schema": "mxm.prereg.manifest.v1",
+  "experiment": "Documentație auxiliară din research/prereg, neinclusă anterior într-un manifest (auditor intern m-5)",
+  "files": [
+    {
+      "path": "research/prereg/README_r0_r1.md",
+      "sha256": "42e4b83b88d71e3dbab012a5771b4b2c6a48a11c842deec4687d7afcb477247c",
+      "role": "README derivat R0/R0-v2/R1, venit din #1315; nu este preînregistrare",
+      "sourceMain": "cc332406cfce49d0bf251251591b62f563e69d0b"
+    }
+  ]
+}
