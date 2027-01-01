@@ -1,0 +1,10 @@
+{"id": "R01", "mutant": "reference zip digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R02", "mutant": "reference ciphertext digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R03", "mutant": "reference receipt count not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R04", "mutant": "reference row count not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R05", "mutant": "duplicate symbol id accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R06", "mutant": "envelope run binding ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R07", "mutant": "D0 plaintext digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R08", "mutant": "missing custody key accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R09", "mutant": "installed key recipient not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R10", "mutant": "added/removed swapped", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}

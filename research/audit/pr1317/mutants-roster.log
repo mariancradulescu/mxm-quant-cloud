@@ -1,0 +1,10 @@
+R01 SURVIVED reference zip digest pin ignored
+R02 SURVIVED reference ciphertext digest pin ignored
+R03 SURVIVED reference receipt count not checked
+R04 SURVIVED reference row count not checked
+R05 SURVIVED duplicate symbol id accepted
+R06 SURVIVED envelope run binding ignored
+R07 SURVIVED D0 plaintext digest pin ignored
+R08 SURVIVED missing custody key accepted
+R09 SURVIVED installed key recipient not checked
+R10 KILLED added/removed swapped
