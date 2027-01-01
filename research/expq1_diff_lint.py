@@ -56,6 +56,15 @@ EXACT_ADDED |= {
     "RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect",
     'if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();',
 }
+# Wave 2A (RC-2 proposal A, 2026-12-28): opt-in passive multi-engine / multi-horizon IC observer
+# ("expWave2aPassiveMultiEngineObserver": true). Private Mxm.Core engine instances, never read by any decision. Exact identity
+# when absent/false and decision-neutral when on (proven by research/test_wave2a_passive_observer.py on synthetic data).
+EXACT_ADDED |= {
+    "Wave2APassiveObserverFlags.SelfTest(Check); // Wave 2A: decision-neutral observer witnesses (default-OFF identity, known-signal IC, no lookahead, n_eff overlap)",
+    "var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs); // Wave 2A (RC-2 A): opt-in passive multi-engine / multi-horizon observer, exact identity when absent",
+    "w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms); // Wave 2A: passive private-engine IC observer; identity when off; never read by any decision",
+    'if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end',
+}
 # D2 remediation (2026-12-24): opt-in realizable rejected-candidate calibration feed, identity when absent/false.
 EXACT_ADDED |= {
     "var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent",
@@ -209,6 +218,24 @@ EXACT_REMOVED |= {
     "var subSet = executiveAuthority.Decide(new ExecutiveSnapshot(subCloseMs, subBatch, subEqClose, subEconomics, subOpen));",
     "var executiveSet = executiveAuthority.Decide(new ExecutiveSnapshot(closeTime, rlsBatch, execEquity, execEconomics, executiveOpen));",
     "if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))",
+}
+
+# Wave 1B (RC-1, 2026-12-28): opt-in causal calibrator convergence ("remediationWave1bCalibratorConvergence": true): single
+# empirical-Bayes shrink + Kish SE, decision/update regime alignment, causal idle decay, complete-cycle feed (implies R1).
+# Exact identity when absent/false (proven by research/test_wave1b_calibrator_convergence.py byte-identity on synthetic data).
+EXACT_ADDED |= {
+    "if (w1bFlags.Enabled) summary[\"remediationWave1bCalibrator\"] = w1bFlags.Telemetry();",
+    "w1bFlags.BindEntryRegime(positions[^1], closeTime, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: entry regime = decision regime; identity when off",
+    "w1bFlags.NoteDecisionRegime(closeTime, s.Symbol, s.Horizon, volRegS); // Wave 1B: regime used by the calibrator for this admitted decision; identity when off",
+    "w1bFlags.AdvanceClock(edgeCalibrator, closeTime); // Wave 1B: causal decision clock for idle decay; identity when off",
+    "w1bFlags.BindEntryRegime(positions[^1], long.MinValue, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: sub-hour entry, fill-time regime; identity when off",
+    "volReg = w1bFlags.AlignRegime(p, volReg); // Wave 1B: credit the entry-decision regime, not the close-time regime; identity when off",
+    "edgeCalibrator = w1bFlags.Calibrator(edgeCalibrator, Wave2EdgeCalibratorConfig); // Wave 1B: single shrink + causal idle decay when on; identity when off",
+    "var w1bFlags = Wave1BCalibratorFlags.Parse(cfg); // Wave 1B (RC-1): opt-in causal calibrator convergence, exact identity when absent",
+    "Wave1BCalibratorFlags.SelfTest(Check); // Wave 1B (RC-1) T5 wiring witnesses under the real Wave2 configuration (lambda 0.96)",
+    # audit PR #1299 F1 / F4: fail-closed warm-up policy of idle-decayed cells and calibrator-observation veto (identity when off)
+    "warmupBlendW = w1bFlags.WarmupBlendWeight(calEst, warmupBlendW, edgeCalibrator, closeTime); // Wave 1B (F1): an idle-decayed cell never re-admits the raw signal, fail-closed to the prior; identity when off",
+    "if (!w1bFlags.ObservationVetoed(r1Flags)) // Wave 1B (F4): fail-closed, no calibrator observation without entry regime or valid complete cycle; identity when off",
 }
 
 # Wave 1A (PR #1300, DIRECTOR ask-rhhwlx / ask-ih6div, audit M4): SINGLE Core economic authority in Wave2Eval. Declared line by line (no

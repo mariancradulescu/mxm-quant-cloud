@@ -14,6 +14,10 @@
     {
       "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
       "reason": "extend OFF source pin to research/mxm_wave2_custody_eval.py (audit mutant M4: fail-closed RUN_IDS_WITHOUT_OPT_IN not exercised by OffIdentity); baseline stays efcc1a0c"
+    },
+    {
+      "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+      "reason": "two-sided pin (DIRECTOR option A): sources stays the baseline pin (efcc1a0c); PR head source changes are declared in headSources with a non-empty reason; PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
     }
   ],
   "sources": {
@@ -21,6 +25,16 @@
     "src/Mxm.Core/CleanSlate/MhTsrEngine.cs": "e99864bbcc787b172e25c1c422f43577e31cbda6f66ed4e73788e14a30575447",
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": "a00659899226bf1d6cc38f3550304ac3aeac0f85daaf693ea3986c19452aa26f",
     "src/Mxm.Core/NativeBrokerContractCosts.cs": "ab103e6103bee054a4a681c453ce5a92e61c95a6c783423be3291f8c7668e3c1"
+  },
+  "headSources": {
+    "research/wave2eval/Program.cs": {
+      "sha256": "bbe0e48294d08477714af5f86d1f8ba832404107593d7980fee2e73e041d8090",
+      "reason": "PR #1301 Val 2A passive observer in Program.cs; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    },
+    "research/mxm_wave2_custody_eval.py": {
+      "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",
+      "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+    }
   },
   "diskOnlySources": {
     "research/mxm_wave2_custody_eval.py": "13839b49e48f7c9642a4e21734ed288ac2b294248d453cb77339d0c9d072214d"

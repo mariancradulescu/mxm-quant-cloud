@@ -642,6 +642,7 @@ internal static class Program
     {
         var fails = new List<string>();
         void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) fails.Add(name); }
+        Wave2APassiveObserverFlags.SelfTest(Check); // Wave 2A: decision-neutral observer witnesses (default-OFF identity, known-signal IC, no lookahead, n_eff overlap)
         M5Bar B(decimal bo, decimal bh, decimal bl, decimal bc, decimal sp) => new M5Bar { OpenMs = 0, BidO = bo, BidH = bh, BidL = bl, BidC = bc, AskO = bo + sp, AskH = bh + sp, AskL = bl + sp, AskC = bc + sp };
         // long, stop 100, reserve 0.02
         var gapDown = B(90m, 95m, 85m, 94m, 0.02m);
@@ -1501,6 +1502,7 @@ internal static class Program
             }
         }
         ExpAbFlags.SelfTest(Check); // EXP-AB behavioural selftest (IA-1287-m6)
+        Wave1BCalibratorFlags.SelfTest(Check); // Wave 1B (RC-1) T5 wiring witnesses under the real Wave2 configuration (lambda 0.96)
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -1602,12 +1604,14 @@ internal static class Program
         var terms = LoadTerms(termsPath, projectTariff, firstMs);
         var expQ1Arms = ExpQ1ArmFlags.Parse(cfg, terms.Keys); // EXP-Q1 arms C'/D: opt-in, exact identity when absent
         var r1Flags = RemediationR1Flags.Parse(cfg); // R1 remediation: opt-in complete-cycle calibration feed, exact identity when absent
+        var w1bFlags = Wave1BCalibratorFlags.Parse(cfg); // Wave 1B (RC-1): opt-in causal calibrator convergence, exact identity when absent
         var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent
         var s1Flags = ExpS1Flags.Parse(cfg); // EXP-S1: opt-in passive realizable attribution, exact identity when absent
         var c1Flags = ExpC1Flags.Parse(cfg); // EXP-C1 constraint cleanup: opt-in, exact identity when absent
         var abFlags = ExpAbFlags.Parse(cfg); // EXP-AB 2x2: opt-in Track A exit / Track B engine / passive telemetry, exact identity when absent
         abFlags.ApplyV5ClassMap(terms); // EXP-AB+C1 V5 Factor U: ex-ante class / factor for the unknown-class Dev supplement symbols (identity unless V5 is on)
         var ed60 = ExpEd60Forensic.Parse(cfg); // ED60 forensic causal telemetry: opt-in, exact identity when absent (decision-neutral observer)
+        var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs); // Wave 2A (RC-2 A): opt-in passive multi-engine / multi-horizon observer, exact identity when absent
         var symbols = h1.Select(b => b.Symbol).Distinct(StringComparer.Ordinal).OrderBy(s => s, StringComparer.Ordinal).ToList();
         foreach (var s in symbols)
         {
@@ -1748,6 +1752,7 @@ internal static class Program
         }
 
         var edgeCalibrator = new CausalOnlineEdgeCalibrator(Wave2EdgeCalibratorConfig);
+        edgeCalibrator = w1bFlags.Calibrator(edgeCalibrator, Wave2EdgeCalibratorConfig); // Wave 1B: single shrink + causal idle decay when on; identity when off
         var unitEconAdapter = new CausalUnitEconomicsAdapter();
         abFlags.AttachSymbolAdapter(unitEconAdapter); // EXP-AB+C1 V4 Factor P: persistent-evidence cooldown probe on the per-symbol adapter (no-op unless V4 P / V4 telemetry is on)
         var ewmaLongRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -1796,8 +1801,10 @@ internal static class Program
                     var longVol = ewmaLongRangeFracBySymbol.GetValueOrDefault(p.Symbol, shortVol);
                     var volRatio = longVol > 1e-9d ? shortVol / longVol : 1.0d;
                     var volReg = edgeCalibrator.ClassifyVolatilityRegime(volRatio);
+                    volReg = w1bFlags.AlignRegime(p, volReg); // Wave 1B: credit the entry-decision regime, not the close-time regime; identity when off
                     // Track A PR-A1 (A1): train on the SAME uncalibrated gross scale (|MuHatBps|) seen at inference, never NET.
                     var predGrossBps = p.InitialPredictedGrossBps;
+                    if (!w1bFlags.ObservationVetoed(r1Flags)) // Wave 1B (F4): fail-closed, no calibrator observation without entry regime or valid complete cycle; identity when off
                     edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
                         CalibratorFamilyKey(t.AssetClass, p.FamilyId), p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
                     unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
@@ -2393,6 +2400,7 @@ internal static class Program
                         InitialPredictedGrossBps = rs.PredictedGrossEdgeBps, BestUnrealizedNetEur = 0m,
                     });
                     q1?.Admit("SUB", subCloseMs, rs.Symbol, rs.HorizonHours, rs.Direction, positions[^1].Id, positions[^1].Units, positions[^1].EntryMid, cvSub);
+                    w1bFlags.BindEntryRegime(positions[^1], long.MinValue, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: sub-hour entry, fill-time regime; identity when off
                 }
             };
         }
@@ -2653,6 +2661,7 @@ internal static class Program
                 ? rlsEngine.OnTimestampClosed(closeTime, rlsBatch)
                 : Array.Empty<CausalRlsSignalCandidate>();
             factorDiscovery.OnTimestampClosed(closeTime, discoveryBatch, isEvaluationWindow: closeTime >= tradeFromMs);
+            w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms); // Wave 2A: passive private-engine IC observer; identity when off; never read by any decision
             if (isExecutiveSignalMode)
             {
                 foreach (var caVol in compactAlphaSignals)
@@ -3220,6 +3229,7 @@ internal static class Program
                 var longVolS = ewmaLongRangeFracBySymbol.GetValueOrDefault(s.Symbol, shortVolS);
                 var volRatioS = longVolS > 1e-9d ? shortVolS / longVolS : 1.0d;
                 var volRegS = edgeCalibrator.ClassifyVolatilityRegime(volRatioS);
+                w1bFlags.AdvanceClock(edgeCalibrator, closeTime); // Wave 1B: causal decision clock for idle decay; identity when off
                 var rawGrossBps = CalibratorPredictionScale.UncalibratedGrossPredictionBps(s.MuHatBps);
                 if (s1Flags.Enabled && (!double.IsFinite(rawGrossBps))) S1Resolve("REJECT_NON_FINITE_GROSS_PREDICTION"); // EXP-S1 passive final reason
                 if (!double.IsFinite(rawGrossBps)) { Count("REJECT_NON_FINITE_GROSS_PREDICTION"); continue; }
@@ -3230,6 +3240,7 @@ internal static class Program
                 var stopTailPerUnitEurCand = TrackACostAccounting.StopTailPerUnitEur(stopTailBpsCand, bar.MidC, cv);
                 var calEst = edgeCalibrator.CalibrateGrossEdgeBps(CalibratorFamilyKey(terms[s.Symbol].AssetClass, s.FamilyId), s.Timeframe, volRegS, rawGrossBps);
                 var warmupBlendW = Math.Min(10.0d, calEst.EffectiveObservations) / 10.0d;
+                warmupBlendW = w1bFlags.WarmupBlendWeight(calEst, warmupBlendW, edgeCalibrator, closeTime); // Wave 1B (F1): an idle-decayed cell never re-admits the raw signal, fail-closed to the prior; identity when off
                 var calibratedGrossBps = (warmupBlendW * calEst.CalibratedGrossEdgeBps + (1.0d - warmupBlendW) * rawGrossBps) * adapterEval.TrustMultiplier;
                 var grossPerUnit = (decimal)calibratedGrossBps / 10_000m * bar.MidC * cv;
 
@@ -3330,6 +3341,7 @@ internal static class Program
                 decisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(cand, decision.VolumeUnits,
                     "P-" + s.Symbol + "-" + s.Horizon.ToString(Inv)));
                 var expNetTotalEur = Math.Max(0m, (cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * decision.VolumeUnits);
+                w1bFlags.NoteDecisionRegime(closeTime, s.Symbol, s.Horizon, volRegS); // Wave 1B: regime used by the calibrator for this admitted decision; identity when off
                 pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross, expNetTotalEur,
                     rawGrossBps, TrackACostAccounting.SigmaEurAtEntry(s.SigmaHorizon, bar.MidC, 1m, cv)));
             }
@@ -3403,6 +3415,7 @@ internal static class Program
                     InitialExpectedEdgeEur = pf.ExpectedNetEur, InitialPredictedGrossBps = pf.PredictedGrossBps, BestUnrealizedNetEur = 0m,
                 });
                 q1?.Admit("H1", closeTime, s.Symbol, s.Horizon, s.Direction, positions[^1].Id, positions[^1].Units, positions[^1].EntryMid, pf.Cv);
+                w1bFlags.BindEntryRegime(positions[^1], closeTime, edgeCalibrator, ewmaRangeFracBySymbol, ewmaLongRangeFracBySymbol); // Wave 1B: entry regime = decision regime; identity when off
                 ed60.ObserveOpen(closeTime, positions[^1], t.AssetClass, t.Contract.MinimumUnits); // ED60: passive open record (ID chain decision -> position; no-op unless on)
                 S1ResolveFill(PassiveRealizableAttributionObserver.ReasonFilled); // EXP-S1 passive: filled
             }
@@ -3782,11 +3795,13 @@ internal static class Program
         WriteLedgers(outDir, closed, equityDaily);
         if (expQ1Arms.AnyEnabled) summary["expQ1Arms"] = expQ1Arms.Telemetry();
         if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();
+        if (w1bFlags.Enabled) summary["remediationWave1bCalibrator"] = w1bFlags.Telemetry();
         if (d2Flags.Enabled) summary["remediationD2"] = d2Flags.Telemetry(endMs); // IA-1283-i1: fails closed after window end
         if (s1Flags.Enabled) summary["expS1"] = s1Flags.Telemetry(endMs); // EXP-S1: fails closed after window end
         if (c1Flags.Enabled) summary["expC1ConstraintCleanup"] = c1Flags.Telemetry();
         if (abFlags.Enabled) summary["expAb"] = abFlags.Telemetry(endMs, closed, ExpAbProtectionObserver.Observe(initialCapital, nonCanonical, allocator.Config, nativeExecutiveAuthority.PartitionConfig, unitEconAdapter.Config, Wave2ExecutionUnitEconomicsConfig, Wave2DdThrottleConfig)); // EXP-AB: fails closed after window end; protections read from runtime config
         if (ed60.Enabled) summary["expEd60Forensic"] = ed60.Telemetry(tradeFromMs, endMs, closed, decisions, abFlags, outDir); // ED60: passive forensic telemetry + private per-ID ledgers (opt-in)
+        if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end
         File.WriteAllText(Path.Combine(outDir, "native_summary.json"), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         q1?.Write(closed, m5, executiveAuthorityTelemetry["decisionDigestSha256"] as string ?? "");
         Console.WriteLine("MXM_WAVE2_NATIVE_EVAL_DONE status=" + status + " cycles=" + closed.Count.ToString(Inv) + " admitted=" + admitted.ToString(Inv));
