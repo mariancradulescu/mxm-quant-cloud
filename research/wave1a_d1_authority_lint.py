@@ -126,6 +126,7 @@ GATE_MARGIN_PINS = {
         # #1314 m-1 / #1322 I-3 (blocant Dev/DEMO): outside the gate, the Cloud adapter consumes the free margin ONLY through the canonical
         # authority CleanSlateGateAccountMargin.Compute, exactly twice (post-sizing after the gate, fill revalidation), each call with the
         # broker ledger inputs and the canonical committed sum, and each result consumed unchanged (no second rounding / clamp).
+        # m-3: relaxed pin D1-GATE-MARGIN Compute=2 in the Cloud adapter, audited (APPROVE WITH RESERVATIONS): audit: team/internal-audit-pr1325-d64e7c25.md sha256:63ed7140ff218ade775127fc875062e8076561f23c65bd19a909756072fdf233
         (r"CleanSlateGateAccountMargin\s*\.\s*Compute\b", 2),
         (r"CleanSlateGateAccountMargin\s*\.\s*GateAccountState\b", 0),
         (r"var postSizingCommittedMarginEur = CleanSlateGateAccountMargin\.CanonicalMarginSumEur\(\s*gateMargins\s*\)\s*;\s*"
