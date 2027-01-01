@@ -387,7 +387,9 @@ class EndToEnd(unittest.TestCase):
             t = tree(False, doc, "tree-not-accepted")
             with self.assertRaises(SystemExit) as cm:
                 r0.check_tree(t)
-            self.assertEqual(str(cm.exception.code), "MXM_R0_TREE_ACCEPTANCE_NOT_PASSED")
+            # run 53073496397 follow-up: the code names exactly the false checks (names only, fixed list order)
+            self.assertEqual(str(cm.exception.code),
+                             "MXM_R0_TREE_ACCEPTANCE_NOT_PASSED:FALSE=symbols38,records228,equitiesEnergyPresent,pinNegativeControlPassed")
             self.assertFalse(t.exists())
             # A run whose section 7 checks all pass (acceptance patched to all-true, recomputed consistently by the validator) is VALID.
             real_acceptance = r0.acceptance
@@ -425,6 +427,43 @@ class EndToEnd(unittest.TestCase):
                         r0.check_tree(t)
                     self.assertTrue(str(cm.exception.code).startswith("MXM_R0_TREE_SEALED_FIELD:"), cm.exception.code)
                     self.assertFalse(t.exists())
+
+
+class AcceptanceDiagnostic(unittest.TestCase):
+    """Run 53073496397 follow-up: on exit 5 the FAILED-DIAGNOSTIC carries the names of the false checks, and nothing else."""
+    def test_names_list_covers_every_check_exactly(self):
+        self.assertEqual(set(r0.ACCEPTANCE_CHECK_NAMES), set(r0.acceptance(Acceptance.doc38())["checks"]))
+        self.assertEqual(len(r0.ACCEPTANCE_CHECK_NAMES), 14)
+
+    def test_suffix_names_only_no_values(self):
+        base = Acceptance.doc38()
+        self.assertEqual(r0.acceptance_false_suffix(base), "")
+        d = copy.deepcopy(base)
+        d["symbols"]["S01"]["assetClass"] = "unknown"
+        d["runtime"]["totalSeconds"] = 180 * 60 + 1
+        self.assertEqual(r0.acceptance_false_suffix(d), ":FALSE=runtimeWithin180Min,termsPendingNeverUnknown")
+        # a sealed or arbitrary value in the document can never reach the suffix
+        d["records"][0]["swapPerNight"] = {"SWAP_FREE_ACCT": 1}
+        suf = r0.acceptance_false_suffix(d)
+        self.assertEqual(suf, ":FALSE=runtimeWithin180Min,termsPendingNeverUnknown,zeroSealedFields")
+        self.assertRegex(suf, r"^:FALSE=[A-Za-z0-9]+(,[A-Za-z0-9]+)*$")
+        self.assertEqual(r0.sealed_hits({"k": suf}), [])
+        line = "SystemExit: MXM_R0_TREE_ACCEPTANCE_NOT_PASSED" + suf
+        y = (ROOT / ".github/workflows/mxm-custody-evaluation-and-research.yml").read_text()
+        pat = re.search(r"grep -oE '([^']+)'", y[y.index("check-tree --dir evidence/unified-custody-evaluation"):]).group(1)
+        out = subprocess.run(["grep", "-oE", pat], input=line, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(out, "MXM_R0_TREE_ACCEPTANCE_NOT_PASSED" + suf)
+
+
+class R0UniverseClasses(unittest.TestCase):
+    def test_only_unknown_labels_of_mapped_symbols_are_replaced(self):
+        self.assertEqual(r0._r0_class({"symbol": "NZDJPY", "assetClass": "unknown", "factor": "UNKNOWN_NZDJPY"}),
+                         {"symbol": "NZDJPY", "assetClass": "fx", "factor": "JPY"})
+        keep = {"symbol": "NZDJPY", "assetClass": "fx", "factor": "NZD"}
+        self.assertEqual(r0._r0_class(dict(keep)), keep)
+        other = {"symbol": "ZZZUSD", "assetClass": "unknown", "factor": "UNKNOWN_ZZZUSD"}
+        self.assertEqual(r0._r0_class(dict(other)), other)  # the guard stays fatal for anything outside the preregistered map
+        self.assertEqual(len(r0.R0_UNIVERSE_CLASSES), 13)
 
 
 class WorkflowR1(unittest.TestCase):
