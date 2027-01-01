@@ -210,6 +210,37 @@ class Panel:
         return q
 
 
+H_LAB = {4: "H4", 8: "H8", 24: "D1"}
+SESSION_LIMITED_SHARE = 0.5      # declared rule: a horizon is session-limited for a symbol when < 50% of its grid times have a target
+
+
+def target_coverage(panel) -> dict:
+    """Declared per-symbol target coverage on the evaluation grid (COORDINATOR, after R0 run 53094501920: the .US equities
+    have 0 R0 weeks with all horizons valid). A target exists only if a bar closes within [t+H, t+H+2h]; for instruments
+    with a short cash session (US equities ~6.5 h) most H4 / H8 / D1 grid times cannot have one. This is a SESSION property
+    of the preregistered target definition, published so that it never enters W0 as an unexplained artefact."""
+    out = {}
+    for s in sorted(panel.idx):
+        if s not in K.SYMBOLS:
+            continue
+        row, limited = {}, []
+        for H in K.HORIZONS:
+            times = grid_times(H)
+            anchors = ok = 0
+            for t in times:
+                v = panel.target(s, t, H)
+                if v is None:
+                    continue
+                anchors += 1
+                ok += v[4] == "OK"
+            row[H_LAB[H]] = {"gridTimes": len(times), "anchors": anchors, "targetsOk": ok}
+            if ok < SESSION_LIMITED_SHARE * len(times):
+                limited.append(H_LAB[H])
+        row["sessionLimitedH"] = limited
+        out[s] = row
+    return out
+
+
 def grid_times(H, start=None, end=K.DEV_UNTIL_MS):
     start = EVAL_FROM_MS if start is None else start
     hours = K.EVAL_GRID_UTC[H]
@@ -1065,4 +1096,5 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
     catalog = CS.run_catalog(ctx, cat_ids, final_allowed=config_ids is None)
     costs = cost_cells(ctx) if with_costs else []
     return {"configRecords": configs, "foldRecords": folds, "cellRecords": cells, "costCells": costs, "bh": bh,
-            "catalog": catalog, "counters": dict(ctx.counters)}
+            "catalog": catalog, "counters": dict(ctx.counters),
+            "targetCoverage": target_coverage(panel) if config_ids is None else {}}

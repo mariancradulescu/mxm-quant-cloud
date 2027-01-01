@@ -219,6 +219,30 @@ class NetPartialLabelTests(unittest.TestCase):
         self.assertEqual((m["netScope"], m["netMissingComponents"]), ("PARTIAL", ["commission", "swap", "eurConversion"]))
 
 
+class TargetCoverageTests(unittest.TestCase):
+    """R0 run 53094501920: the .US equities have 0 weeks with all horizons valid. In R1 this is a SESSION property of the
+    target definition (a bar must close in [t+H, t+H+2h]); it is declared per symbol so it never enters W0 as an artefact."""
+
+    @classmethod
+    def setUpClass(cls):
+        from research.fixtures import r1_signal_synthetic as SY
+        cls.cov = E.target_coverage(E.Panel(SY.bars(seed=5, syms=("AAPL.US", "BTCUSD"))))
+
+    def test_equity_session_limited_crypto_not(self):
+        a, b = self.cov["AAPL.US"], self.cov["BTCUSD"]
+        self.assertEqual(a["H8"]["targetsOk"], 0)                      # 14..21 UTC session: no close in [t+8h, t+10h]
+        self.assertIn("H8", a["sessionLimitedH"])
+        self.assertIn("H4", a["sessionLimitedH"])
+        self.assertEqual(b["sessionLimitedH"], [])
+        self.assertGreater(b["H8"]["targetsOk"], 0.9 * b["H8"]["gridTimes"])
+
+    def test_acceptance_requires_declared_rule(self):
+        doc = {"targetCoverage": copy.deepcopy(self.cov), "counters": {"perSymbol": {"AAPL.US": {}, "BTCUSD": {}}}}
+        self.assertTrue(AC.target_coverage_declared(doc))
+        doc["targetCoverage"]["AAPL.US"]["sessionLimitedH"] = []
+        self.assertFalse(AC.target_coverage_declared(doc))
+
+
 class UnimplementedWaveTests(unittest.TestCase):
     def test_a4_2_a4_3_fail_closed_before_any_computation(self):
         """Exit 20 MXM_R1_INTERNAL_ERROR from the wave gate itself; any other exception is a failure, not an error."""

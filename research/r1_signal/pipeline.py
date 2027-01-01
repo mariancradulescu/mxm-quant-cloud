@@ -48,7 +48,7 @@ def build_document(res, meta, counters, per_symbol, det, runtime_s) -> dict:
         "counters": cnt,
         "bh": dict(res["bh"] or {"m": 0, "q": 0.0}),
         "configRecords": res["configRecords"], "foldRecords": res["foldRecords"], "cellRecords": res["cellRecords"],
-        "costCells": res["costCells"], "catalog": res["catalog"],
+        "costCells": res["costCells"], "catalog": res["catalog"], "targetCoverage": res["targetCoverage"],
         "acceptance": {"checks": {k: False for k in LG.ACCEPTANCE_CHECKS}, "pass": False},
         "determinism": det,
     }

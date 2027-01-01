@@ -104,7 +104,9 @@ ACCEPTANCE_CHECKS = ("preregShaMatch", "configShaMatch", "inputPinsVerified", "o
                      # Amendments A2 + A3
                      "wavesFixed", "contaminatedDisjointOnly",
                      # Amendment A4 (catalog, separate layer)
-                     "catalogSeparate")
+                     "catalogSeparate",
+                     # R0 run 53094501920 follow-up: session-limited horizons declared per symbol
+                     "targetCoverageDeclared")
 TOP = {
     "schema": None, "schemaVersion": None, "preregSha256": None, "configSha256": None,
     "amendments": [("path", "sha256")],
@@ -117,10 +119,12 @@ TOP = {
     "bh": {"m": None, "q": None, "runKind": None, "final": None, "wavesEvaluated": [None]},
     "configRecords": ["CONFIG_RECORD"], "foldRecords": [FOLD_KEYS], "cellRecords": [CELL_KEYS], "costCells": [COST_KEYS],
     "catalog": CATALOG_SPEC,
+    "targetCoverage": "TARGET_COVERAGE",
     "acceptance": {"checks": ACCEPTANCE_CHECKS, "pass": None},
     "determinism": {"pass": None, "subset": [None], "subsetSha256Run1": None, "subsetSha256Run2": None},
 }
 PER_SYMBOL = ("barsUsed", "invalidBarsExcluded")
+TARGET_COVERAGE_ROW = {**{h: ("gridTimes", "anchors", "targetsOk") for h in H_LABELS}, "sessionLimitedH": [None]}
 RECEIPT_KEYS = ("schema", "aggregatesSha256", "preregSha256", "configSha256", "amendments", "inputs", "codeVersion",
                 "coreFormulaSourceSha256", "barParityStatus", "oos_rows_seen", "oos_rows_dropped_at_load",
                 "s5_targets_evaluated", "configurationsPresent", "leakGuard", "determinism", "exposureLogSha256",
@@ -160,6 +164,16 @@ def _shape(v, spec, path):
         spec = CAT_STAGE2
     if spec == "CATALOG_RECORD":
         spec = CAT_PLACEHOLDER_KEYS if (isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED) else CAT_KEYS
+    if spec == "TARGET_COVERAGE":
+        if not isinstance(v, dict):
+            fail("MXM_R1_VALIDATION_TYPE", 15, path)
+        for s, x in v.items():
+            if s not in K.SYMBOLS:
+                leak("ENUM", path)
+            _shape(x, TARGET_COVERAGE_ROW, path + "." + s)
+            if any(h not in H_LABELS for h in x.get("sessionLimitedH") or []):
+                leak("ENUM", path + "." + s + ".sessionLimitedH")
+        return
     if spec == "SYMBOL_MAP":
         if not isinstance(v, dict):
             fail("MXM_R1_VALIDATION_TYPE", 15, path)

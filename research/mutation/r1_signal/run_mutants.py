@@ -8,12 +8,24 @@ of that test. Every target is restored byte-for-byte (sha256 verified) even on i
 named tests are green on the unmutated code and every mutant is KILLED. Network-free, synthetic fixtures only."""
 from __future__ import annotations
 
-import argparse, hashlib, json, re, subprocess, sys
+import argparse, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from mutants import MUTANTS, TEST_MODULE  # noqa: E402
+
+# v2 (2026-12-31): byte-code caching disabled. Python validates a cached .pyc by source mtime (1 s) + size only, so a
+# mutant compiled and restored within the same second with an equal-size replacement (e.g. "p1" -> "{}") left the MUTANT
+# byte-code active for later runs. Rows produced by v1 are never reused.
+HARNESS_VERSION = 2
+NOCACHE_ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def _purge_bytecode(root: Path) -> None:
+    for d in (root / "research").rglob("__pycache__"):
+        shutil.rmtree(d, ignore_errors=True)
+
 
 TEST_MODULES = (TEST_MODULE, "research.test_r1_signal_e2e", "research.test_r1_signal_hardening")   # e2e module: only its fast unit classes are named by mutants
 
@@ -37,7 +49,8 @@ def _test_ids(root: Path) -> dict:
 
 
 def _run(root: Path, *test_ids: str):
-    r = subprocess.run([sys.executable, "-m", "unittest", *test_ids], cwd=root, capture_output=True, text=True, timeout=1800)
+    r = subprocess.run([sys.executable, "-B", "-m", "unittest", *test_ids], cwd=root, capture_output=True, text=True,
+                       timeout=1800, env=NOCACHE_ENV)
     tail = r.stderr.strip().splitlines()[-1:] if r.stderr.strip() else [""]
     return r.returncode, tail[0], r.stderr
 
@@ -45,8 +58,9 @@ def _run(root: Path, *test_ids: str):
 def _importable(root: Path, target: str) -> bool:
     if target.endswith(".py"):
         mod = target[:-3].replace("/", ".")
-        r = subprocess.run([sys.executable, "-c", "import py_compile, importlib; py_compile.compile(%r, doraise=True); "
-                            "importlib.import_module(%r)" % (target, mod)], cwd=root, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-B", "-c", "import importlib; compile(open(%r, encoding='utf-8').read(), %r, 'exec'); "
+                            "importlib.import_module(%r)" % (target, target, mod)], cwd=root, capture_output=True, text=True,
+                           env=NOCACHE_ENV)
         return r.returncode == 0
     return True
 
@@ -66,6 +80,7 @@ def main(argv=None) -> int:
                                                  "matches the current target are reused, never re-run)")
     args = ap.parse_args(argv)
     root = Path(args.root).resolve()
+    _purge_bytecode(root)
     ids = _test_ids(root)
     sel = [m for m in MUTANTS if not args.only or m[0] in args.only.split(",")]
     originals = {t: (root / t).read_bytes() for t in {m[2] for m in sel}}
@@ -74,7 +89,7 @@ def main(argv=None) -> int:
     if args.jsonl and Path(args.jsonl).exists():
         for line in Path(args.jsonl).read_text(encoding="utf-8").splitlines():
             row = json.loads(line)
-            if row.get("targetSha256") == digests.get(row.get("target")) and row.get("testFileSha256") == _test_sha(root, ids.get(row.get("test"), "")):
+            if row.get("harness") == HARNESS_VERSION and row.get("targetSha256") == digests.get(row.get("target")) and row.get("testFileSha256") == _test_sha(root, ids.get(row.get("test"), "")):
                 done[row["id"]] = row
     todo = [m for m in sel if m[0] not in done]
     tests = sorted({m[5] for m in todo}) or sorted({m[5] for m in sel})
@@ -94,7 +109,7 @@ def main(argv=None) -> int:
                 print("%-5s %-26s %-44s %s (reused from jsonl)" % (mid, done[mid]["result"], test, desc), flush=True)
                 continue
             text = originals[target].decode("utf-8")
-            row = {"id": mid, "mutant": desc, "target": target, "test": test}
+            row = {"id": mid, "mutant": desc, "target": target, "test": test, "harness": HARNESS_VERSION}
             if text.count(old) != 1:
                 row["result"] = "NOT_APPLIED(count=%d)" % text.count(old)
             else:

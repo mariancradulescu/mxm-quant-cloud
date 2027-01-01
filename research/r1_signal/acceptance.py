@@ -164,6 +164,28 @@ def catalog_separate(doc) -> bool:
             and cat.get("admitted") == lay["admitted"])
 
 
+def target_coverage_declared(doc) -> bool:
+    """Every loaded symbol has a coverage row for H4 / H8 / D1 with targetsOk <= anchors <= gridTimes (gridTimes > 0) and
+    sessionLimitedH exactly the declared rule (targetsOk < 50% of the grid times)."""
+    from research.r1_signal.engine import SESSION_LIMITED_SHARE
+    cov = doc.get("targetCoverage")
+    loaded = set((doc.get("counters") or {}).get("perSymbol") or {})
+    if not isinstance(cov, dict) or not cov or set(cov) != loaded:
+        return False
+    for row in cov.values():
+        lim = []
+        for h in LG.H_LABELS:
+            c = row.get(h) or {}
+            g, a, o = c.get("gridTimes"), c.get("anchors"), c.get("targetsOk")
+            if not all(isinstance(x, int) for x in (g, a, o)) or not (0 <= o <= a <= g) or g <= 0:
+                return False
+            if o < SESSION_LIMITED_SHARE * g:
+                lim.append(h)
+        if row.get("sessionLimitedH") != lim:
+            return False
+    return True
+
+
 def final_bh_allowed(waves_present) -> bool:
     return sorted(set(waves_present)) == sorted(K.WAVES)
 
@@ -227,6 +249,7 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
     checks.update(a1_checks(doc, recs))
     checks.update(a2a3_checks(doc, recs))
     checks["catalogSeparate"] = catalog_separate(doc)
+    checks["targetCoverageDeclared"] = target_coverage_declared(doc)
     return {"checks": checks, "pass": all(checks.values())}
 
 

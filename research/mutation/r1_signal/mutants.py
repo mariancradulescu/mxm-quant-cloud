@@ -338,4 +338,10 @@ MUTANTS = [
  ('MQ8', 'QUANT: partial netBps missing-components list incomplete', R + 'constants.py',
   'NET_MISSING_COMPONENTS = ("commission", "swap", "eurConversion")', 'NET_MISSING_COMPONENTS = ("commission", "swap")',
   'test_net_partial_label'),
+ ('MS1', 'session-limited horizons never declared (threshold 0)', R + 'engine.py',
+  'SESSION_LIMITED_SHARE = 0.5', 'SESSION_LIMITED_SHARE = 0.0', 'test_equity_session_limited_crypto_not'),
+ ('MS2', 'missing targets counted as OK in the coverage table', R + 'engine.py',
+  '                ok += v[4] == "OK"', '                ok += 1', 'test_equity_session_limited_crypto_not'),
+ ('MS3', 'acceptance does not recompute the declared session rule', R + 'acceptance.py',
+  '        if row.get("sessionLimitedH") != lim:', '        if False:', 'test_acceptance_requires_declared_rule'),
 ]
