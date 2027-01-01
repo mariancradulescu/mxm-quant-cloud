@@ -300,6 +300,76 @@ internal static class Wave1aFollowupFillOracleChecks
                 $"WAVE1A-F-11c: Cloud adapter SESSION, broker Margin = 2/3 of the committed book margin and broker FreeMargin = E − Margin − {shortfall}: every one of the {t.Count} gate evaluations takes the broker FreeMargin AS REPORTED ({notBroker} off), {reserved} carry committed margin beyond the broker Margin, receives exactly the Core pair ({bad} off {bs}) and never more free margin than the broker reports net of the reservation ({notHonoured} off) (kills FM2 / FM2n; non-operational bars {halts})");
         }
 
+        // ---- F-11d (audit @94f19393 M-2): Cloud adapter SESSION with a broker PENDING order — its margin is committed in the gate --------
+        {
+            var tiers11d = new[] { new DynamicLeverageTierSpec(1500m, 30m), new DynamicLeverageTierSpec(100_000_000m, 10m) };
+            var pendingMargin = 7m / 3m;
+            var (psym, t, halts) = CtraderParityUnexecutedActiveCloseChecks.Wave1aFollowupCloudPendingGateTrace(tiers11d, 30m, pendingMargin);
+            int bad = 0, firstOfBar = 0, missing = 0; var bs = ""; var ms = "";
+            long lastTs = long.MinValue;
+            foreach (var g in t)
+            {
+                var (cu, cf) = CleanSlateGateAccountMargin.Compute(g.EquityEur, g.BrokerMarginEur, g.BrokerFreeMarginEur, g.CommittedMarginEur);
+                if (g.GateUsedMarginEur != cu || g.GateFreeMarginEur != cf) { bad++; if (bs.Length == 0) bs = $"{g.TimestampUtcMs} {g.Symbol}"; }
+                if (g.TimestampUtcMs == lastTs) continue;
+                lastTs = g.TimestampUtcMs;
+                firstOfBar++;   // first evaluation of the bar: committed = open (= broker Margin) + pending exactly, nothing admitted yet
+                if (g.CommittedMarginEur != CleanSlateGateAccountMargin.CanonicalMarginSumEur(new List<decimal> { g.BrokerMarginEur, pendingMargin }) &&
+                    g.CommittedMarginEur - g.BrokerMarginEur < pendingMargin - 0.0000000000000000001m)
+                { missing++; if (ms.Length == 0) ms = $"{g.TimestampUtcMs} {g.Symbol} M={g.BrokerMarginEur} C={g.CommittedMarginEur}"; }
+            }
+            C(t.Count > 0 && firstOfBar > 0 && bad == 0 && missing == 0,
+                $"WAVE1A-F-11d: Cloud adapter SESSION with a broker pending entry order on {psym} reserving 7/3 EUR: {t.Count} gate evaluations receive exactly the Core pair ({bad} off {bs}); on the first evaluation of each of the {firstOfBar} bars the committed margin = broker Margin + pending margin ({missing} without the pending reservation {ms}) (kills FMP: Cloud drops the pending margin; non-operational bars {halts})");
+        }
+
+        // ---- F-16 (audit @94f19393 M-1): broker Margin ABOVE the committed margin is used, never free — literal W6a + property ----------
+        {
+            var (u1, f1) = CleanSlateGateAccountMargin.Compute(1000m, 900m, 100m, 100m);                     // W6a
+            var (u2, f2) = CleanSlateGateAccountMargin.Compute(1000m, 900m, 100m - 0.0000001m, 100m);        // FreeMargin − 1e-7
+            var (u3, f3) = CleanSlateGateAccountMargin.Compute(1000m, 900m, 100m + 0.0000001m, 100m);        // FreeMargin + 1e-7
+            C(u1 == 900m && f1 == 100m && f2 == 99.9999999m && f3 == 100m && u2 == 900m && u3 == 900m,
+                $"WAVE1A-F-16: audit M-1 literal W6a E=1000 Margin=900 FreeMargin=100 committed=100: Used={u1} Free={f1} (never 900); FreeMargin ∓ 1e-7 gives Free {f2} / {f3} (no 800 € jump)");
+
+            ulong st = 0xD1B54A32D192ED03UL;
+            ulong Next() { st ^= st << 13; st ^= st >> 7; st ^= st << 17; return st; }
+            decimal Dec(int scale, int intDigits)
+            {
+                var lim = 1m; for (var k = 0; k < scale + intDigits && k < 28; k++) lim *= 10m;
+                var p = 1m; for (var k = 0; k < scale; k++) p *= 10m;
+                return new decimal((int)Next(), (int)Next(), (int)(Next() & 0x7FFFFFFF), false, 0) % lim / p;
+            }
+            static decimal Ulp(decimal x) => new decimal(1, 0, 0, false, (byte)((decimal.GetBits(x)[3] >> 16) & 0xFF));
+            const decimal rounding = 0.00000000000000000001m;  // 1e-20: decimal rounding of the 28-digit operands (single vs double rounding)
+            int cases = 0, marginAbove = 0, frontier = 0, overBroker = 0, overBrokerStrict = 0, jumps = 0, overEq = 0; var os = ""; var js = "";
+            for (var i = 0; i < 20000; i++)
+            {
+                var eq = Dec(20 + (int)(Next() % 9), 3 + (int)(Next() % 3));
+                if (eq <= 1m) continue;
+                var m = eq * (decimal)(Next() % 1000) / 1000m;                         // broker Margin in [0, E)
+                var c = (Next() % 2) == 0 ? m * (decimal)(Next() % 1000) / 1000m       // committed BELOW the broker Margin (M-1 case)
+                                          : m + (eq - m) * (decimal)(Next() % 1000) / 1000m;
+                var d = (int)(Next() % 7) switch { 0 => 0m, 1 => Ulp(eq - m), 2 => -Ulp(eq - m), 3 => 0.0000001m, 4 => -0.0000001m, 5 => Dec(26, 1), _ => -Dec(26, 1) };
+                var f = eq - m + d;
+                if (f < 0m) continue;
+                cases++;
+                if (m > c) marginAbove++;
+                if (d == 0m || Math.Abs(d) <= 0.0000001m) frontier++;
+                var r = Math.Max(0m, c - m);
+                var (u, fr) = CleanSlateGateAccountMargin.Compute(eq, m, f, c);
+                if (fr > Math.Max(0m, f - r)) { overBrokerStrict++; if (fr > Math.Max(0m, f - r) + rounding) { overBroker++; if (os.Length == 0) os = $"E={eq} M={m} F={f} C={c} free={fr}"; } }
+                if (fr > eq - u) overEq++;
+                // continuity in the broker FreeMargin: ±1e-7 and ±1 ulp around this point move Free by at most that much (+ rounding)
+                foreach (var dd in new[] { 0.0000001m, -0.0000001m, Ulp(f), -Ulp(f) })
+                {
+                    if (f + dd < 0m) continue;
+                    var (_, fd) = CleanSlateGateAccountMargin.Compute(eq, m, f + dd, c);
+                    if (Math.Abs(fd - fr) > Math.Abs(dd) + rounding) { jumps++; if (js.Length == 0) js = $"E={eq} M={m} F={f} C={c} dF={dd}: {fr} -> {fd}"; }
+                }
+            }
+            C(cases > 15000 && marginAbove > 5000 && frontier > 5000 && overBroker == 0 && jumps == 0 && overEq == 0,
+                $"WAVE1A-F-16b: PROPERTY on {cases} deterministic 28-digit accounts ({marginAbove} with broker Margin > committed, {frontier} on the branch frontier FreeMargin = E − Margin, ±ulp, ±1e-7): Free never exceeds max(0, broker FreeMargin net of the reservations) ({overBroker} over by more than 1e-20 {os}; {overBrokerStrict} by a rounding ulp, the single-rounded E − Used), never exceeds E − Used ({overEq}); ±1e-7 / ±ulp on FreeMargin moves Free by at most that much ({jumps} jumps {js}) (kills M1R)");
+        }
+
         // ---- Free margin unică: the ONE Core gate pair + the EXACT engine identity on the literal F-09 residual values ----------------
         {
             // Literal CPR9 state @2491200000 (US500 h48): E = 958.5991287729880241050340000; open + held + pending margin
@@ -380,7 +450,7 @@ internal static class Wave1aFollowupFillOracleChecks
                 var (cu, cf) = CleanSlateGateAccountMargin.Compute(eq, brokerMargin, brokerFree, used);
                 var viaCompute = Valid(CleanSlateGateAccountMargin.GateAccountState(eq, eq, cu, cf, asOf));
                 if (direct != expectValid) { wrongDirect++; if (wS.Length == 0) wS = $"direct E={eq} U={used} F={brokerFree}"; }
-                if (viaCompute != expectValid) { wrongCompute++; if (wS.Length == 0) wS = $"compute E={eq} M={brokerMargin} F={brokerFree} C={used}"; }
+                if (viaCompute != (Math.Max(used, brokerMargin) <= eq)) { wrongCompute++; if (wS.Length == 0) wS = $"compute E={eq} M={brokerMargin} F={brokerFree} C={used}"; }
                 var legacyFree = Math.Max(0m, eq - used);
                 if (expectValid && used > eq - legacyFree) legacyFalseRejects++;
             }

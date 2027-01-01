@@ -16,13 +16,15 @@ public static class CleanSlateGateAccountMargin
     public static (decimal UsedMarginEur, decimal FreeMarginEur) Compute(
         decimal equityEur, decimal brokerMarginEur, decimal brokerFreeMarginEur, decimal committedMarginEur)
     {
-        var used = Math.Max(0m, committedMarginEur);
+        // Used = max(committed, broker Margin) (audit PR #1314 @94f19393 M-1): a broker Margin above the margin the book commits (Σ position
+        // margins below Account.Margin: tiered leverage, margin add-ons, double → decimal conversion) is used margin too — never free.
+        var used = Math.Max(Math.Max(0m, committedMarginEur), brokerMarginEur);
         var reservedBeyondBroker = Math.Max(0m, committedMarginEur - brokerMarginEur);
         // Canonical form (audit PR #1314 m-1 / m-2): when the broker FreeMargin is the cTrader identity Equity − Margin (or more), the
-        // broker imposes nothing beyond E − Used and Free = E − Used with ONE rounding — the correctly rounded value, independent of how
-        // the committed margin splits into broker Margin + reservations (the double-rounded (E − M) − R differed by ulps, and differed
-        // between Replay and Cloud when they observe the same committed margin with a different broker Margin). Only a broker FreeMargin
-        // BELOW E − Margin constrains further: it is honoured net of the reservations beyond the broker Margin.
+        // broker imposes nothing beyond E − Used (Used >= Margin, so E − Used <= E − Margin <= FreeMargin in real arithmetic) and Free =
+        // E − Used with ONE rounding — the correctly rounded value, independent of how the committed margin splits into broker Margin +
+        // reservations. A broker FreeMargin BELOW E − Margin constrains further: it is honoured net of the reservations beyond the broker
+        // Margin. Both branches meet at FreeMargin = E − Margin up to rounding (continuous in FreeMargin, no jump).
         var free = brokerFreeMarginEur >= equityEur - brokerMarginEur
             ? equityEur - used
             : Math.Min(brokerFreeMarginEur - reservedBeyondBroker, equityEur - used);

@@ -84,7 +84,7 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         long? dropClosingTimeMs = null, bool supplyNextOpen = true, bool omitClosingEvidence = false,
         string? omitNextOpenSymbolAtDecision = null, string? dropAtDecisionId = null, bool realisticLedgerAtFill = false,
         bool brokerCommissionsOnLedger = false, bool intrabarRangeObserved = false, bool brokerHistoryFields = false,
-        decimal brokerFreeShortfallEur = 0m, decimal brokerMarginFraction = 1m)
+        decimal brokerFreeShortfallEur = 0m, decimal brokerMarginFraction = 1m, string? cloudPendingSymbol = null, decimal cloudPendingMarginEur = 0m)
     {
         var sigCfg = TrackAPrA2ExecutiveParityChecks.ParitySignalConfig();
         var replay = new CleanSlateCoreSession(new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, Equity, "CPR9",
@@ -152,7 +152,12 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
             // netting: the difference is committed beyond the broker Margin) and a broker FreeMargin BELOW E − Margin (brokerFreeShortfallEur);
             // defaults (1, 0) = the F-09 ledger. (A resting pending order was tried first: the executive emits no candidate then.)
             var bm = m * brokerMarginFraction;
-            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, bm, eq - bm - brokerFreeShortfallEur, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos);
+            // F-11d (audit @94f19393 M-2): a broker pending entry order resting on the book, its margin reserved beyond the broker Margin.
+            List<CloudBrokerPendingOrderRaw>? pendingRaw = null;
+            if (cloudPendingSymbol is not null && row.FirstOrDefault(x => x.Symbol == cloudPendingSymbol) is { } pb)
+                pendingRaw = new List<CloudBrokerPendingOrderRaw> { new("PO-F11D", pb.Symbol, pb.Factor, pb.Family, 1, pb.MinVolumeUnits, pb.Ask, pb.Ask * 0.99m,
+                    pb.AdverseSlippagePrice, pb.EurPerUnitPerPrice, pb.GapFractionQ99, pb.CanCrossClose, 0m, 0m, cloudPendingMarginEur) };
+            var led = new CloudBrokerLedgerSnapshot("acct", "EUR", ts, bal, eq, bm, eq - bm - brokerFreeShortfallEur, Array.Empty<CloudBrokerCashFlowRaw>(), deals, pos, pendingRaw);
             ledgerIds[ts] = pos.Select(p => p.PositionId).ToList();
             var res = cloud.EvaluateClosedBarTimestamp(ts, row.Select(b => ToCloud(b) with { IntrabarRangeObserved = intrabarRangeObserved }).ToList(), led, nextBarOpenBySymbol: nextOpen);
             if (observeCloseOfFillBar && ts + HourMs == DecisionTs + HourMs && nextOpen is not null)
@@ -177,6 +182,20 @@ internal static class CtraderParityUnexecutedActiveCloseChecks
         var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
         var c = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true, brokerFreeShortfallEur: brokerFreeShortfallEur, brokerMarginFraction: brokerMarginFraction);
         return (c.GateAccountTrace, c.Halts);
+    }
+
+    /// <summary>F-11d (audit @94f19393 M-2): the Cloud adapter on the F-09 ledger with a broker pending entry order (reserved margin
+    /// pendingMarginEur) resting on one symbol; the first symbol of the fixture whose session still evaluates candidates is used.</summary>
+    internal static (string Symbol, IReadOnlyList<CleanSlateGateAccountTrace> Trace, int Halts) Wave1aFollowupCloudPendingGateTrace(
+        IReadOnlyList<DynamicLeverageTierSpec> tiers, decimal accountLeverage, decimal pendingMarginEur)
+    {
+        var fx = Fixture().Select(row => row.Select(b => b with { DynamicLeverageTiers = tiers, AccountPreciseLeverage = accountLeverage }).ToList()).ToList();
+        foreach (var sym in fx.SelectMany(r => r.Select(b => b.Symbol)).Distinct().OrderBy(s => s, StringComparer.Ordinal))
+        {
+            var c = RunCloud(fx, intrabarRangeObserved: true, brokerHistoryFields: true, cloudPendingSymbol: sym, cloudPendingMarginEur: pendingMarginEur);
+            if (c.GateAccountTrace.Count > 0) return (sym, c.GateAccountTrace, c.Halts);
+        }
+        return ("", Array.Empty<CleanSlateGateAccountTrace>(), 0);
     }
 
     /// <summary>Free margin unică (F-11b): Replay-only session on the same fixture with non-terminating tiered leverages (28-digit
