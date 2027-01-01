@@ -1,0 +1,369 @@
+{
+  "written_after_prereg": true,
+  "prereg_sha256": "e4db66ffe7dee93911f522a2e89b2d988b2aa45dd77487a3aab4637e62ca30eb",
+  "a1_sha256": "3a38e07cce638fa5efcc3b22998aa913177fde65b94f12218c34771b60b33d79",
+  "model_sha256": "8403c6d084f3df4c90d7803eace37f26ba2f0b7c1d6d8f7866dd60d6c516f3a7",
+  "aggregate_sha256": "62328ecd74a96f86d852f21e2bc011fc6bf4bf3f9bce4ecaa33c652ee3a715ec",
+  "params_sha256": "65bd4dfde2e1735b31cf6f6f90db37d365b7f88dacbc8a3f491fdd50af06d7b3",
+  "test_sha256": "9a142802f54ee77d5d63a7aadffe4e85fb6bdcb9990783691b7c149e388d8511",
+  "seed": 20261231,
+  "started": "2027-01-01 02:44:28 EET",
+  "invariants": {
+    "I1": {
+      "status": "PASS",
+      "detail": {
+        "paths": 8,
+        "weeks": 1,
+        "admits": 110,
+        "compared_fields": 24
+      },
+      "secs": 0.06
+    },
+    "I2": {
+      "status": "PASS",
+      "detail": {
+        "paths": 8,
+        "weeks": 1,
+        "identical_fields": 25,
+        "unforced_r1_elim_differs": true
+      },
+      "secs": 0.08
+    },
+    "I3": {
+      "status": "PASS",
+      "detail": {
+        "keep_factor_cap": 162,
+        "r2_elim_factor_cap": 0,
+        "r2_elim_admits": 90
+      },
+      "secs": 0.03
+    },
+    "I4": {
+      "status": "PASS",
+      "detail": {
+        "R3-ELIM": {
+          "admission_checks": 95,
+          "guard_checks": 29
+        },
+        "R3-REPL": {
+          "admission_checks": 95,
+          "guard_checks": 29
+        }
+      },
+      "secs": 0.05
+    },
+    "I5": {
+      "status": "PASS",
+      "detail": {
+        "R4-ELIM": {
+          "default_reserve_closes": 0
+        },
+        "R4-REPL": {
+          "default_reserve_closes": 0
+        },
+        "repl_position_checks": 522,
+        "mandatory": 350,
+        "nonmandatory": 172,
+        "keep_control_reserve_closes": 1
+      },
+      "secs": 0.28
+    },
+    "I6": {
+      "status": "PASS",
+      "detail": {
+        "admissions_checked": 133,
+        "positive_hazard_checks": 2,
+        "max_sum_h_over_hstar": 0.9058203195732528,
+        "tau_rejections": 6,
+        "scope": "R2-REPL și MM; celelalte brațe nu folosesc bugetul τ"
+      },
+      "secs": 0.18
+    },
+    "I7": {
+      "status": "PASS",
+      "detail": {
+        "admission_state_checks": 240,
+        "global_stop_checks": 58,
+        "empty_book_checks": 1,
+        "initial_empty_book": {
+          "open": 0,
+          "buffer": 0.0
+        }
+      },
+      "secs": 0.06
+    },
+    "I8": {
+      "status": "PASS",
+      "detail": {
+        "floating_dd": 0.0315319405623129,
+        "final_net": -2.2979108434691398,
+        "observations": 60,
+        "oos_rows_seen": 0,
+        "oos_input_rejected": true
+      },
+      "secs": 0.04
+    },
+    "I9": {
+      "status": "PASS",
+      "detail": {
+        "KEEP": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R1-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R1-REPL": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R2-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 600,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R2-REPL": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R3-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 600,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R3-REPL": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R4-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R4-REPL": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R5-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "R5-REPL": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "MM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "ALL-ELIM": {
+          "blocked_paths": 100,
+          "continued_evaluations": 600,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "LOO-R1": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "LOO-R2": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "LOO-R3": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "LOO-R4": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        },
+        "LOO-R5": {
+          "blocked_paths": 100,
+          "continued_evaluations": 700,
+          "admissions_after_block": 0,
+          "original_blocked_paths": 100
+        }
+      },
+      "secs": 0.13
+    }
+  },
+  "supplementary": {
+    "GLOBAL_STOP": {
+      "status": "PASS",
+      "detail": {
+        "exact": {
+          "boundary_checks": 6
+        },
+        "checks": 0,
+        "states_distinguishing_buffer": 0
+      },
+      "secs": 0.03
+    },
+    "BOUNDARY": {
+      "status": "PASS",
+      "detail": {
+        "-1.0": "reject",
+        "0.0": "reject",
+        "1.0": "admit"
+      },
+      "secs": 0.0
+    },
+    "KELLY_WCL": {
+      "status": "PASS",
+      "detail": {
+        "kelly_and_wcl_checks": 40
+      },
+      "secs": 0.07
+    }
+  },
+  "mutants": {
+    "M1": {
+      "description": "buget τ cu parametri PROXY în loc de STRESS",
+      "status": "KILLED",
+      "killed_by": [
+        "I6"
+      ],
+      "checks": {
+        "I6": {
+          "status": "FAIL",
+          "error": "R2-REPL: Σh=1.98041e-05 > h*=1.59602e-06",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 336, in I6\n    check(total <= PAR[\"h_star_per_step\"]*(1+1e-9)+1e-15,\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n          f\"{arm}: Σh={total:.6g} > h*={PAR['h_star_per_step']:.6g}\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: R2-REPL: Σh=1.98041e-05 > h*=1.59602e-06\n",
+          "secs": 0.02
+        }
+      },
+      "sha256": "1877336857743edbac0e8bd90967d9944b7338e558480cf3b0e5c7638d0a26c1"
+    },
+    "M2": {
+      "description": "B_t aplicat doar la admitere, nu și la oprirea globală",
+      "status": "KILLED",
+      "killed_by": [
+        "GLOBAL_STOP"
+      ],
+      "checks": {
+        "GLOBAL_STOP": {
+          "status": "FAIL",
+          "error": "oprire globală incorectă, linia 263, excess=0.0",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 729, in supplementary_global\n    a=global_stop_exact(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 679, in global_stop_exact\n    check(bool(env[\"nc\"][0])==expected,f\"oprire globală incorectă, linia {i+1}, excess={excess}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: oprire globală incorectă, linia 263, excess=0.0\n",
+          "secs": 0.0
+        }
+      },
+      "sha256": "4b81ac97af0baf628e431b24a6c3313771fd95bcabf6f69014c57d5740ebeb9e"
+    },
+    "M3": {
+      "description": "> înlocuit cu ≥ la condiția strictă de admitere (prereg 4.1)",
+      "status": "KILLED",
+      "killed_by": [
+        "BOUNDARY"
+      ],
+      "checks": {
+        "BOUNDARY": {
+          "status": "FAIL",
+          "error": "limită strictă R1-REPL la delta=0.0: rejected=False",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 562, in boundary\n    check(rejected==(delta<=0),f\"limită strictă R1-REPL la delta={delta}: rejected={rejected}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: limită strictă R1-REPL la delta=0.0: rejected=False\n",
+          "secs": 0.0
+        }
+      },
+      "sha256": "3b3c6445fb5c9807531e55556133cfd5b8597567edb2c2b981e0e81c335c934d"
+    },
+    "M4": {
+      "description": "m* aplicat și la costuri",
+      "status": "KILLED",
+      "killed_by": [
+        "KELLY_WCL"
+      ],
+      "checks": {
+        "KELLY_WCL": {
+          "status": "FAIL",
+          "error": "R3-REPL WCL incorect cu m*=1.5",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 587, in kelly_mm\n    check(close(d[\"pu\"],exp),f\"R3-REPL WCL incorect cu m*={ms}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: R3-REPL WCL incorect cu m*=1.5\n",
+          "secs": 0.04
+        }
+      },
+      "sha256": "f8805cd0c186dfadfa72a544011d20d639b58872cbbd85c528f39cb4ac4268d5"
+    },
+    "M5": {
+      "description": "R4-REPL cu distanța curentă",
+      "status": "KILLED",
+      "killed_by": [
+        "I5"
+      ],
+      "checks": {
+        "I5": {
+          "status": "FAIL",
+          "error": "R4-REPL rezervă incorectă: slip=5e-05, price=1.1, t=1",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 293, in I5\n    check(np.array_equal(d[\"mand\"],exp),f\"R4-REPL rezervă incorectă: slip={slip}, price={price}, t={d['t']}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: R4-REPL rezervă incorectă: slip=5e-05, price=1.1, t=1\n",
+          "secs": 0.28
+        }
+      },
+      "sha256": "0ece0a52a109cbfa05672ad613911dd9a6b6b3b2f675e3f7db2d013292709810"
+    },
+    "M6": {
+      "description": "podeaua 0,72 rămasă în room-ul Kelly din MM",
+      "status": "KILLED",
+      "killed_by": [
+        "KELLY_WCL"
+      ],
+      "checks": {
+        "KELLY_WCL": {
+          "status": "FAIL",
+          "error": "MM: frontiera Kelly nu folosește room = E − L_t",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 609, in kelly_mm\n    check(bool(np.allclose(d[\"uF\"][active],expected[active],rtol=1e-8,atol=1e-8)),\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n          \"MM: frontiera Kelly nu folosește room = E − L_t\")\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: MM: frontiera Kelly nu folosește room = E − L_t\n",
+          "secs": 0.03
+        }
+      },
+      "sha256": "2206dbf285e44215cfaa688c99a9c9872b6757e820d885e489a06f1d26d8a6b6"
+    },
+    "M7": {
+      "description": "ĝ cu floor de clasă în R3-REPL",
+      "status": "KILLED",
+      "killed_by": [
+        "I4"
+      ],
+      "checks": {
+        "I4": {
+          "status": "FAIL",
+          "error": "R3-REPL BTCUSD: geff=0.05, așteptat=0.014386274959199304",
+          "traceback": "Traceback (most recent call last):\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 759, in execute\n    detail=fn(M)\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 250, in I4\n    check(close(actual,expected),f\"{arm} {c['sym']}: geff={actual}, așteptat={expected}\")\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/mxm-work/r2-risk/pre/test_invariants.py\", line 166, in check\n    if not cond: raise AssertionError(msg)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: R3-REPL BTCUSD: geff=0.05, așteptat=0.014386274959199304\n",
+          "secs": 0.04
+        }
+      },
+      "sha256": "83758a290adf0539e38827c6e0bbda0b897bd8f5d276cda669ebb4ca8cd30b1d"
+    }
+  },
+  "instrumentation_identical": true,
+  "model_sha256_after": "8403c6d084f3df4c90d7803eace37f26ba2f0b7c1d6d8f7866dd60d6c516f3a7",
+  "all_pass": true,
+  "finished": "2027-01-01 02:44:30 EET",
+  "secs": 1.55
+}
