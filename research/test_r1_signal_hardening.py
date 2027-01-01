@@ -411,6 +411,13 @@ class H17ExitPolicyTests(unittest.TestCase):
             ev = H17.simulate(p, "X", 0, 1, 10 ** 13)
         entry = 100.0 * (1 + 1e-4)                                    # ASK = mid * (1 + spread / 2)
         self.assertAlmostEqual(ev["net"], ((entry - 0.01 * entry) - entry) / entry * 1e4 - K.SLIPPAGE_BPS_RT, 6)
+        # censored exit (no stop touched): the entry price itself is observable -> ASK entry, BID exit
+        c2 = [100.0, 100.0, 101.0]
+        p2 = _BarPanel(c2, c2, [100.0, 100.0, 100.0], c2, spr=[2.0, 2.0, 2.0])
+        with mock.patch.object(H17, "stop_fraction", lambda *a: 0.01):
+            ev2 = H17.simulate(p2, "X", 0, 1, 10 ** 13)
+        self.assertTrue(ev2["censored"])
+        self.assertAlmostEqual(ev2["net"], (101.0 * (1 - 1e-4) - entry) / entry * 1e4 - K.SLIPPAGE_BPS_RT, 6)
 
     def test_censoring_edge_marks_last_close(self):
         n = 10
@@ -729,11 +736,20 @@ class LeakGuardM5Tests(unittest.TestCase):
     def test_m5_d_commission_in_cost_cells(self):
         from research.r1_signal import leak_guard as LG
         comp = {"p10": None, "p50": None, "p90": None, "n": 0, "status": K.PENDING}
-        cell = {"symbol": "EURUSD", "H": "H4", "spreadBps": comp, "commissionBps": dict(comp, status=K.OK, p50=3.5),
+        cell = {"symbol": K.SYMBOLS[0], "H": "H4", "spreadBps": comp, "commissionBps": dict(comp, status=K.OK, p50=3.5),
                 "slippageBps": comp, "swapSignedBps": {"long": comp, "short": comp}, "cRoundTripBps": {"p50": None, "n": 0, "status": K.PENDING}}
         doc = {"configRecords": [], "foldRecords": [], "cellRecords": [], "costCells": [cell],
                "catalog": {"records": [{"configId": c} for c in K.CATALOG_IDS], "layer": "X", "wavesEvaluated": []}}
-        self.assertIn("ENUM", self.rejects(lambda: LG._enums(doc)))
+        def where(d):
+            try:
+                LG._enums(d)
+            except R1Error as e:
+                return e.message
+            return ""
+        self.assertIn("costCells[0].commission_swap_pending", where(doc))
+        self.assertNotIn("costCells", where({**doc, "costCells": [dict(cell, commissionBps=comp)]}))   # PENDING accepted
+        sw = dict(cell, commissionBps=comp, swapSignedBps={"long": comp, "short": dict(comp, status=K.OK, p50=-0.4)})
+        self.assertIn("costCells[0].commission_swap_pending", where({**doc, "costCells": [sw]}))
 
     def test_m5_e_receipt_nested_keys(self):
         from research.r1_signal import leak_guard as LG

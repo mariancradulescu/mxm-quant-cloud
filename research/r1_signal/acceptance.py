@@ -131,9 +131,7 @@ def _bh_ok(doc) -> bool:
 
 def _stage1_p(r) -> float:
     """Published stage-1 p of a catalog record (own extraction, m-1): the block p when record AND block are OK, else 1;
-    a descriptive-only family never carries a p into the family gate (p_F = 1)."""
-    if K.CATALOG_FAMILY_OF[r["configId"]] in K.CATALOG_DESCRIPTIVE_ONLY:
-        return 1.0
+    the descriptive-only family is set to p_F = 1 in the family gate itself (_catalog_recompute)."""
     b = r.get("stage1") or {}
     if r.get("status") == K.OK and b.get("status") == K.OK and isinstance(b.get("pOneSided"), (int, float)):
         return float(b["pOneSided"])
