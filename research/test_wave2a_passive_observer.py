@@ -31,6 +31,7 @@ from research import track_c_dev_exp_q1_attribution as Q  # noqa: E402
 from research import wave2a_passive_observer_reading as R  # noqa: E402
 from research.test_remediation_r1_cycle_feed import _build, _dotnet, MODES, NATIVE_FILES, DAYS  # noqa: E402
 from research.test_exp_q1_dev_profile import _plan  # noqa: E402
+from research.floorguard_a_off_exception import floorguard_a_exception_applies  # noqa: E402
 
 BASE_REF = os.environ.get("MXM_WAVE2A_BASELINE_REF", "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5")  # main after PR #1299 (m-6 re-baseline; was c2fdf9ff)
 # CI (verify.yml) sets MXM_WAVE2A_CROSS_REVISION=0 when the change does not touch the observer: the two cross-revision checks
@@ -113,7 +114,11 @@ class Wave2ANative(unittest.TestCase):
                 r = self.runs[(mode, variant)]
                 self.assertEqual(r["rc"], 0, (mode, variant, r["stdout"]))
                 for name in NATIVE_FILES:
-                    self.assertTrue(filecmp.cmp(base["out"] / name, r["out"] / name, shallow=False), (mode, variant, name))
+                    if filecmp.cmp(base["out"] / name, r["out"] / name, shallow=False):
+                        continue
+                    # FloorGuard varianta A: exceptie comuna, doar CompactAlpha, doar diferentele / sha256 declarate exact.
+                    self.assertTrue(floorguard_a_exception_applies(
+                        mode, name, (base["out"] / name).read_bytes(), (r["out"] / name).read_bytes()), (mode, variant, name))
                 self.assertNotIn(SKEY, self._summary(r))
 
     def test_on_is_decision_neutral(self):
