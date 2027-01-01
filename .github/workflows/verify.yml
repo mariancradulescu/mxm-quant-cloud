@@ -668,9 +668,13 @@ jobs:
       - name: R2 preregistration commit manifest (byte-identical sha256)
         run: python -m unittest research.test_r2_prereg_commit_manifest -v
       - name: R2 verdict analysis (synthetic fixtures)
-        run: python -m unittest research.test_r2_verdict -v
-      - name: R2 verdict analysis (synthetic fixtures)
-        run: python -m unittest research.test_r2_verdict -v
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          python -m pip install --disable-pip-version-check --target "$tmp/deps" numpy==2.2.6
+          PYTHONPATH="$tmp/deps" PYTHONDONTWRITEBYTECODE=1 python -B -m unittest research.test_r2_verdict -v
       # Wave 1B (PR #1299, audit F8): the Val 1B guards run in CI. Distinct step name; the Wave2Eval build + selftest below are
       # intentionally duplicated by the Wave 1A step (merged #1300) and the Wave 2A (#1301) step until deduplicated at integration. Pinned base = main after #1300 (F9).
       - name: Wave 1B causal calibrator guards (Wave2Eval warnaserror build, selftest, diff lint, OFF byte identity and ON wiring vs pinned base)
