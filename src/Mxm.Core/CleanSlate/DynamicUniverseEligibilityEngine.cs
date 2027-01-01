@@ -166,7 +166,10 @@ public static class DynamicUniverseEligibilityEngine
             account.UsedMarginEur < 0m ||
             account.FreeMarginEur < 0m ||
             account.FreeMarginEur > account.EquityEur ||
-            account.UsedMarginEur > account.EquityEur - account.FreeMarginEur ||
+            // Free margin unică: exact form of Used + Free <= Equity. Free is compared with E − Used, the SAME decimal expression the
+            // gate pair is clamped with (CleanSlateGateAccountMargin / EvaluateCandidateGate); the legacy E − (E − Used) reconstruction
+            // rounded at 28 digits and rejected valid accounts (REJECT_INVALID_ACCOUNT_STATE).
+            account.FreeMarginEur > account.EquityEur - account.UsedMarginEur ||
             account.AsOfUtcMs <= 0L ||
             account.AsOfUtcMs > MaxAllowedUtcMs)
         {

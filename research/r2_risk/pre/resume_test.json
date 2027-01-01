@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "killed_with": "SIGKILL",
+  "completed_before_kill": 1,
+  "completed_after_resume": 3,
+  "identical_to_uninterrupted": true,
+  "first_unit_unchanged": true,
+  "truncated_journal_recovered": true,
+  "second_resume_new_calculations": 0,
+  "runner_sha256": "a71a5f038c91e8faa4d6e34188e66965d59a381a2d9c52f1508e6bcb2de7f7ed",
+  "scope": "fixture temporar; numai KEEP; 3 puncte × 8 căi × 1 săptămână"
+}

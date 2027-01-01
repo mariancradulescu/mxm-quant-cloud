@@ -619,6 +619,11 @@ jobs:
         run: python -m unittest research.test_exp_warmup_prefix -v
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
+      - name: R0 feasibility aggregates (D31+D06+D32) and D31 barDivergence Level 1, synthetic only (Core-port bar parity, exact reference reconciliation, shuffle, OOS/prefix, suppression, validator negatives)
+        run: |
+          dotnet build research/R0Aggregates/R0Aggregates.csproj -c Release -p:TreatWarningsAsErrors=true
+          dotnet research/R0Aggregates/bin/Release/net10.0/R0Aggregates.dll --selftest
+          python -m unittest research.test_r0_feasibility_aggregates -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
         run: dotnet build src/Mxm.PathResearch -c Release
       - name: Build native dependencies for indirect funding, risk and restoration checks
@@ -639,6 +644,8 @@ jobs:
         run: python -m unittest research.test_mxm_universe_collect -v
       - name: Unified collection workflow + P05 gate suites (#1308, previously local-only)
         run: python -m unittest research.test_mxm_unified_workflows research.test_p05_live_source research.test_p05_readonly_wire research.test_p05_receipt_gate research.test_p05_source_economic_gate -v
+      - name: Prereg manifest R0/R0-v2/R1 (byte-identical sha256 pinned, R1 base + A1-A3, final BH m = 104) (#1315)
+        run: python -m unittest research.test_prereg_manifest -v
       - run: python -m unittest research.test_intermarket_transmission -v
       - run: python -m unittest research.test_integrated_predictive_funded -v
       - run: python -m unittest research.test_rcp1 -v
@@ -663,6 +670,16 @@ jobs:
       - run: python -m unittest research.test_csp1_cost_preflight -v
       - run: python -m unittest research.test_erp1 -v
       - run: python -m unittest research.test_mbf1 -v
+      - name: R2 preregistration commit manifest (byte-identical sha256)
+        run: python -m unittest research.test_r2_prereg_commit_manifest -v
+      - name: R2 verdict analysis (synthetic fixtures)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          python -m pip install --disable-pip-version-check --target "$tmp/deps" numpy==2.2.6
+          PYTHONPATH="$tmp/deps" PYTHONDONTWRITEBYTECODE=1 python -B -m unittest research.test_r2_verdict -v
       # Wave 1B (PR #1299, audit F8): the Val 1B guards run in CI. Distinct step name; the Wave2Eval build + selftest below are
       # intentionally duplicated by the Wave 1A step (merged #1300) and the Wave 2A (#1301) step until deduplicated at integration. Pinned base = main after #1300 (F9).
       - name: Wave 1B causal calibrator guards (Wave2Eval warnaserror build, selftest, diff lint, OFF byte identity and ON wiring vs pinned base)
