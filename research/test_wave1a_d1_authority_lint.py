@@ -73,6 +73,17 @@ class Wave1aD1Lint(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(any(rule in v for v in D1.lint_text(path, text)), path)
 
+    def test_replay_gate_free_used_reintroduction_is_flagged(self):
+        """FM1 (ask DIRECTOR 23:18): a Free/Used computation injected into the REAL Replay file is flagged by D1-GATE-MARGIN."""
+        p = "src/Mxm.Replay/CleanSlateReplayRunner.cs"
+        real = (D1.ROOT / p).read_text(encoding="utf-8")
+        self.assertEqual(D1.lint_text(p, real), [])
+        bad = real.replace("brokerFreeMarginEur: null,", "brokerFreeMarginEur: Math.Max(0m, currentEquity - committedMarginForGate),", 1)
+        self.assertNotEqual(bad, real)
+        self.assertTrue(any("D1-GATE-MARGIN" in v for v in D1.lint_text(p, bad)))
+        bad2 = real.replace("_gateAccountTrace.Add(gateOutcome.GateAccount);", "_gateAccountTrace.Add(gateOutcome.GateAccount); var x = CleanSlateGateAccountMargin.Compute(1m, 0m, 1m, 0m);", 1)
+        self.assertTrue(any("D1-GATE-MARGIN" in v for v in D1.lint_text(p, bad2)))
+
 
 if __name__ == "__main__":
     unittest.main()

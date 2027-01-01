@@ -1,0 +1,21 @@
+instrumentation_identical True
+I1 PASS {'paths': 8, 'weeks': 1, 'admits': 110, 'compared_fields': 24} 0.06
+I2 PASS {'paths': 8, 'weeks': 1, 'identical_fields': 25, 'unforced_r1_elim_differs': True} 0.08
+I3 PASS {'keep_factor_cap': 162, 'r2_elim_factor_cap': 0, 'r2_elim_admits': 90} 0.03
+I4 PASS {'R3-ELIM': {'admission_checks': 95, 'guard_checks': 29}, 'R3-REPL': {'admission_checks': 95, 'guard_checks': 29}} 0.05
+I5 PASS {'R4-ELIM': {'default_reserve_closes': 0}, 'R4-REPL': {'default_reserve_closes': 0}, 'repl_position_checks': 522, 'mandatory': 350, 'nonmandatory': 172, 'keep_control_reserve_closes': 1} 0.28
+I6 PASS {'admissions_checked': 133, 'positive_hazard_checks': 2, 'max_sum_h_over_hstar': 0.9058203195732528, 'tau_rejections': 6, 'scope': 'R2-REPL și MM; celelalte brațe nu folosesc bugetul τ'} 0.18
+I7 PASS {'admission_state_checks': 240, 'global_stop_checks': 58, 'empty_book_checks': 1, 'initial_empty_book': {'open': 0, 'buffer': 0.0}} 0.06
+I8 PASS {'floating_dd': 0.0315319405623129, 'final_net': -2.2979108434691398, 'observations': 60, 'oos_rows_seen': 0, 'oos_input_rejected': True} 0.04
+I9 PASS {'KEEP': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R1-ELIM': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R1-REPL': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R2-ELIM': {'blocked_paths': 100, 'continued_evaluations': 600, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R2-REPL': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R3-ELIM': {'blocked_paths': 100, 'continued_evaluations': 600, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R3-REPL': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R4-ELIM': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R4-REPL': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R5-ELIM': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'R5-REPL': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'MM': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'ALL-ELIM': {'blocked_paths': 100, 'continued_evaluations': 600, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'LOO-R1': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'LOO-R2': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'LOO-R3': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'LOO-R4': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}, 'LOO-R5': {'blocked_paths': 100, 'continued_evaluations': 700, 'admissions_after_block': 0, 'original_blocked_paths': 100}} 0.13
+GLOBAL_STOP PASS {'exact': {'boundary_checks': 6}, 'checks': 0, 'states_distinguishing_buffer': 0} 0.03
+BOUNDARY PASS {'-1.0': 'reject', '0.0': 'reject', '1.0': 'admit'} 0.0
+KELLY_WCL PASS {'kelly_and_wcl_checks': 40} 0.07
+M1 KILLED ['I6'] {'I6': 'R2-REPL: Σh=1.98041e-05 > h*=1.59602e-06'} 
+M2 KILLED ['GLOBAL_STOP'] {'GLOBAL_STOP': 'oprire globală incorectă, linia 263, excess=0.0'} 
+M3 KILLED ['BOUNDARY'] {'BOUNDARY': 'limită strictă R1-REPL la delta=0.0: rejected=False'} 
+M4 KILLED ['KELLY_WCL'] {'KELLY_WCL': 'R3-REPL WCL incorect cu m*=1.5'} 
+M5 KILLED ['I5'] {'I5': 'R4-REPL rezervă incorectă: slip=5e-05, price=1.1, t=1'} 
+M6 KILLED ['KELLY_WCL'] {'KELLY_WCL': 'MM: frontiera Kelly nu folosește room = E − L_t'} 
+M7 KILLED ['I4'] {'I4': 'R3-REPL BTCUSD: geff=0.05, așteptat=0.014386274959199304'} 
+ALL_PASS True 1.55
