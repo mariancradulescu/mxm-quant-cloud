@@ -36,16 +36,12 @@
       "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): Program.cs transmite distanta initiala de stop; AUDIT_PENDING (nu exista inca raport AUDITOR independent cu path + sha256 pentru aceasta linie)"
     },
     "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
-      "sha256": "4a6645ac351e85e2e808289625d7affb521b0e9eaf6dbef74123cfd7c5a9c7fc",
-      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): NativeContinuousRiskAllocator foloseste distanta initiala de stop pentru rezerva FloorGuard, cu fallback pe distanta curenta; AUDIT_PENDING (nu exista inca raport AUDITOR independent cu path + sha256)"
+      "sha256": "77505ddba1d04eb4cea24baa4a259787b47da8ec1d90478c903d334779266829",
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): NativeContinuousRiskAllocator foloseste distanta initiala de stop pentru rezerva FloorGuard, cu fallback pe distanta curenta; AUDIT_PENDING (nu exista inca raport AUDITOR independent cu path + sha256). Head include si #1309 (bad99455 pe main)."
     },
     "research/mxm_wave2_custody_eval.py": {
       "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",
       "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
-    },
-    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
-      "sha256": "bad99455536c140020a5cbf56d2218be17021484026d271e9195def83a6eef59",
-      "reason": "PR #1309 Val 1A-2 adds ClosedUnitsSigmaEur, ClosedCycleNetIr (NET/sigma breaker cycle input) and FailClosedUnpriceable to CleanSlateFamilyCircuitBreaker; additive helpers, no change to allocation, sizing or OFF path; audit: team/internal-audit-pr1309-19df6448.md sha256:bca4185018f4587d0c0a199e3afecf9ef4dee6b75f19cde05a40c48108054c00"
     }
   },
   "diskOnlySources": {
