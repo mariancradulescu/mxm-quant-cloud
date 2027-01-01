@@ -3891,6 +3891,8 @@ def evaluate(args) -> int:
         cfg_payload["remediationRealizableRejectedCandidateFeed"] = True  # D2 remediation (decision-changing, opt-in, Dev)
     if getattr(args, "exp_s1_passive_attribution", False):
         cfg_payload["expS1PassiveRealizableAttribution"] = True  # EXP-S1 passive realizable attribution (decision-neutral, opt-in, Dev)
+    if getattr(args, "exp_wave2a_passive_observer", False):
+        cfg_payload["expWave2aPassiveMultiEngineObserver"] = True  # Wave 2A passive multi-engine / multi-horizon IC observer (decision-neutral, opt-in, Dev)
     if getattr(args, "exp_ab_passive_telemetry", False):
         cfg_payload["expAbPassiveTelemetry"] = True  # EXP-AB 2x2 passive telemetry (decision-neutral, opt-in, Dev)
     if getattr(args, "exp_ab_pista_a", False):
@@ -4139,6 +4141,8 @@ def main(argv=None) -> int:
                    help="D2 remediation (opt-in, Dev): realizable REJECT_NO_NET_EDGE candidate calibration feed; decision-changing")
     e.add_argument("--exp-s1-passive-attribution", action="store_true", default=False,
                    help="EXP-S1 (opt-in, Dev): passive realizable attribution + MFE/MAE on all candidates; decision-neutral")
+    e.add_argument("--exp-wave2a-passive-observer", action="store_true", default=False,
+                   help="Wave 2A (opt-in, Dev): passive multi-engine / multi-horizon IC observer (private Mxm.Core engine instances); decision-neutral")
     e.add_argument("--exp-ab-passive-telemetry", action="store_true", default=False,
                    help="EXP-AB 2x2 (opt-in, Dev): passive dynamic monetary role + executed MFE/giveback telemetry; decision-neutral")
     e.add_argument("--exp-ab-pista-a", action="store_true", default=False,

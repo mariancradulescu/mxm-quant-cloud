@@ -678,8 +678,16 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
                     exp_s1_passive: bool = False, exp_ab_2x2: bool = False,
                     exp_ab_c1_combined: bool = False, exp_ab_c1_v1v2: bool = False,
                     exp_universe_supplement_dev: bool = False, exp_ab_c1_v3: bool = False,
-                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False) -> dict[str, Any]:
+                    exp_ab_c1_v4: bool = False, exp_ed60_forensic: bool = False, exp_ab_c1_v5: bool = False,
+                    exp_wave2a_passive_observer: bool = False) -> dict[str, Any]:
     assert_dev_window(window)
+    # Wave 2A passive observer: composable ONLY with EXP-UX (+ its required V1/V2) and the warm-up prefix (fail-closed)
+    if exp_wave2a_passive_observer and (next_dev_arms or r1_pair or r1_pair_d2 or exp_s1_passive or exp_ab_2x2 or exp_ab_c1_combined
+                                        or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic or exp_ab_c1_v5):
+        raise SystemExit("MXM_WAVE2A_OBSERVER_EXCLUDES_OTHER_OPT_INS")
+    if exp_wave2a_passive_observer and not exp_universe_supplement_dev:
+        # the gated primary arm is FIXED in code to W2A_observer_UX (preregistration P1); no input can select another primary
+        raise SystemExit("MXM_WAVE2A_PRIMARY_ARM_REQUIRES_EXP_UX")
     # EXP-AB+C1 V5: requires EXP-UX (+ V1/V2) and is exclusive with every other EXP-AB / ED60 opt-in (checked first, fail-closed)
     if exp_ab_c1_v5 and (exp_ab_2x2 or exp_ab_c1_combined or exp_ab_c1_v3 or exp_ab_c1_v4 or exp_ed60_forensic):
         raise SystemExit("MXM_EXP_AB_C1_V5_EXCLUDES_PRIOR_EXP_AB_AND_ED60_OPT_INS")
@@ -723,6 +731,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     stage.mkdir(mode=0o700, parents=True, exist_ok=True)
     exit_codes, summaries = {}, {}
     arms = tuple(ARMS) + (NEXT_DEV_ARMS if next_dev_arms else ()) + (R1_PAIR_ARMS if r1_pair else ()) + (R1_PAIR_D2_ARMS if r1_pair_d2 else ()) + (EXP_S1_ARMS if exp_s1_passive else ()) + (EXP_AB_ARMS if exp_ab_2x2 else ()) + (EXP_AB_C1_ARMS if exp_ab_c1_combined else ()) + (EXP_AB_C1_V1V2_ARMS if exp_ab_c1_v1v2 else ()) + (EXP_UX_ARMS if exp_universe_supplement_dev else ()) + (EXP_AB_C1_V3_ARMS if exp_ab_c1_v3 else ()) + (EXP_AB_C1_V4_ARMS if exp_ab_c1_v4 else ()) + (EXP_ED60_ARMS if exp_ed60_forensic else ()) + (EXP_AB_C1_V5_ARMS if exp_ab_c1_v5 else ())
+    if exp_wave2a_passive_observer:
+        arms += wave2a_arms(exp_universe_supplement_dev)
     for idx, arm in enumerate(arms):
         aid = arm["arm_id"]
         arm_out = out / "arms" / aid
@@ -744,6 +754,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
             cmd.append("--remediation-d2-rejected-feed")
         if arm.get("s1"):
             cmd.append("--exp-s1-passive-attribution")
+        if arm.get("w2a"):
+            cmd.append("--exp-wave2a-passive-observer")
         if arm.get("abp"):
             cmd.append("--exp-ab-passive-telemetry")
         if arm.get("aba"):
@@ -860,6 +872,7 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
     exp_ab_c1_v4_rep = exp_ab_c1_v4_reading(stage, out, summaries) if exp_ab_c1_v4 else None
     exp_ed60_rep = exp_ed60_forensic_reading(stage, out, summaries) if exp_ed60_forensic else None
     exp_ab_c1_v5_rep = exp_ab_c1_v5_reading(stage, out, summaries, ux_universe) if exp_ab_c1_v5 else None
+    wave2a_rep = wave2a_reading(stage, summaries, exp_universe_supplement_dev) if exp_wave2a_passive_observer else None
     decomp = {"C_vs_Cp": id_decomposition(stage / "C_control_25", stage / "Cp_info_new8"),
               "C_vs_Bp": id_decomposition(stage / "C_control_25", stage / "Bp_info_new8_hk50"),
               "C_vs_D": id_decomposition(stage / "C_control_25", stage / "D_residual_horizon")}
@@ -902,6 +915,8 @@ def run_native_arms(work: Path, out: Path, window: str = DEV_WINDOW, next_dev_ar
         }
     if exp_ab_c1_v5_rep is not None:
         report["expAbC1V5"] = exp_ab_c1_v5_rep
+    if wave2a_rep is not None:
+        report["expWave2aPassiveObserver"] = wave2a_rep
     # flatten every arm's per-trade files into private-ledgers so the workflow 'seal' step seals ALL of them
     led = work / "private-ledgers"
     led.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -997,6 +1012,73 @@ def exp_s1_hs1_table(t: dict[str, Any]) -> dict[str, Any]:
             "subsetsMeetingAllNormalApproxCriteria": [("%s|%s" % (r["symbol"], r["horizon"])) for r in rows if r["allNormalApproxCriteriaMet"]],
             "inference": "NORMAL_APPROXIMATION_FROM_PUBLIC_SUMS_NOT_48H_BLOCK_BOOTSTRAP",
             "economicVerdict": "UNDEMONSTRATED", "portfolioVerdict": "NONE_DIAGNOSTIC_ONLY"}
+
+
+# Wave 2A (RC-2 proposal A, scope DEV_WAVE2EVAL_ONLY): decision-neutral passive multi-engine / multi-horizon IC observer.
+# Each observer arm is an exact clone of an existing reference arm of the SAME run plus the observer flag; the reading fails
+# closed unless decision digest, cycles.csv and equity_daily.csv are byte-identical to the reference. Gates and the IC_req
+# table are preregistered in research/wave2a_passive_observer_reading.py (no tuning on data). Economic UNDEMONSTRATED.
+WAVE2A_REFERENCE_C25 = "C_control_25"
+WAVE2A_REFERENCE_UX = "UX_V2_C1on"
+
+
+def wave2a_arms(with_ux: bool) -> tuple[dict[str, Any], ...]:
+    base = next(a for a in ARMS if a["arm_id"] == WAVE2A_REFERENCE_C25)
+    arms = [dict(base, arm_id="W2A_observer_C25", w2a=True, w2aReference=WAVE2A_REFERENCE_C25,
+                 role="C_control_25 + Wave 2A passive multi-engine observer (decision-neutral, opt-in)")]
+    if with_ux:
+        arms.append(dict(EXP_UX_ARMS[0], arm_id="W2A_observer_UX", w2a=True, w2aReference=WAVE2A_REFERENCE_UX,
+                         role="UX_V2_C1on + Wave 2A passive multi-engine observer on the assembled Dev universe (decision-neutral, opt-in)"))
+    return tuple(arms)
+
+
+def wave2a_reading(stage: Path, summaries: dict[str, Any], with_ux: bool) -> dict[str, Any]:
+    from research import wave2a_passive_observer_reading as W2A
+    if not with_ux:
+        raise SystemExit("MXM_WAVE2A_PRIMARY_ARM_REQUIRES_EXP_UX")
+    sha = lambda aid, n: hashlib.sha256((stage / aid / n).read_bytes()).hexdigest()
+    arms_out: dict[str, Any] = {}
+    for arm in wave2a_arms(with_ux):
+        aid, ref = arm["arm_id"], arm["w2aReference"]
+        if aid not in summaries or ref not in summaries:
+            raise SystemExit("MXM_WAVE2A_ARM_MISSING:" + aid)
+        on, ctl = summaries[aid], summaries[ref]
+        if W2A.SUMMARY_KEY in ctl or W2A.SUMMARY_KEY not in on:
+            raise SystemExit("MXM_WAVE2A_FLAG_NOT_ISOLATED:" + aid)
+        ident = {"reference": ref,
+                 "decisionDigestReference": _find(ctl, "decisionDigestSha256"), "decisionDigestOn": _find(on, "decisionDigestSha256"),
+                 "cyclesShaReference": sha(ref, "cycles.csv"), "cyclesShaOn": sha(aid, "cycles.csv"),
+                 "equityShaReference": sha(ref, "equity_daily.csv"), "equityShaOn": sha(aid, "equity_daily.csv")}
+        canon = lambda d: hashlib.sha256(json.dumps({k: v for k, v in d.items() if k != W2A.SUMMARY_KEY}, sort_keys=True, default=str).encode()).hexdigest()
+        ident.update({"netEurReference": _find(ctl, "netEur"), "netEurOn": _find(on, "netEur"),
+                      "closedCyclesReference": _find(ctl, "closedCycles"), "closedCyclesOn": _find(on, "closedCycles"),
+                      "summaryMinusObserverShaReference": canon(ctl), "summaryMinusObserverShaOn": canon(on), "tolerance": 0})
+        ident["identical"] = (ident["decisionDigestOn"] is not None and ident["decisionDigestReference"] == ident["decisionDigestOn"]
+                              and ident["cyclesShaReference"] == ident["cyclesShaOn"] and ident["equityShaReference"] == ident["equityShaOn"]
+                              and ident["netEurReference"] == ident["netEurOn"] and ident["closedCyclesReference"] == ident["closedCyclesOn"]
+                              and ident["summaryMinusObserverShaReference"] == ident["summaryMinusObserverShaOn"])
+        if not ident["identical"]:
+            raise SystemExit("MXM_WAVE2A_NOT_DECISION_NEUTRAL:" + aid)
+        t = on[W2A.SUMMARY_KEY]
+        arms_out[aid] = {"decisionNeutral": ident, "role": arm["role"], "reading": W2A.gate_reading(t, OOS_BOUNDARY_MS),
+                         "engines": t.get("engines"), "registered": t.get("registered"), "matured": t.get("matured"),
+                         "pendingAtEnd": t.get("pendingAtEnd"), "staleDropped": t.get("staleDropped"),
+                         "maxOutcomeCloseUtcMs": t.get("maxOutcomeCloseUtcMs")}
+    prereg = W2A.assert_preregistration()  # m-N2: runtime pin (mismatch => INVALID)
+    attempt = W2A.attempt_state(W2A.load_attempt_ledger(), prereg)  # m-N5: D <= 1 enforced from the committed attempt ledger
+    primary = W2A.PRIMARY_ARM  # fixed in code (P1), never chosen by a dispatch input
+    if primary not in arms_out:
+        raise SystemExit("MXM_WAVE2A_ARM_MISSING:" + primary)
+    for aid in arms_out:
+        arms_out[aid]["gatedFamily"] = aid == primary  # only the primary (widest-universe) arm is gated; the other is informational
+    return {"schema": W2A.SCHEMA, "scope": "DEV_WAVE2EVAL_ONLY", "primaryArm": primary, "arms": arms_out,
+            "passingCells": arms_out[primary]["reading"]["passingCells"],
+            "rc2Reading": arms_out[primary]["reading"]["rc2Reading"],
+            "cryptoBatch3": arms_out[primary]["reading"]["cryptoBatch3"],
+            "outcome": arms_out[primary]["reading"]["outcome"], "preregistrationSha256": prereg, "attempt": attempt,
+            "rerunPolicy": {"maxReruns": W2A.MAX_RERUNS, "rerunnableTechnicalCodes": list(W2A.RERUNNABLE_TECHNICAL_CODES),
+                            "nonRerunnableCodes": list(W2A.NON_RERUNNABLE_CODES), "forbiddenChanges": list(W2A.FORBIDDEN_CHANGES)},
+            "oos_rows_seen": 0, "economicVerdict": "UNDEMONSTRATED", "verdict_epistemic": "UNDEMONSTRATED"}
 
 
 def exp_s1_reading(stage: Path, summaries: dict[str, Any], n1_present: bool = False) -> dict[str, Any]:
@@ -3423,12 +3505,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="opt-in (EXP-UX, scope DEV_WAVE2EVAL_ONLY, requires --exp-ab-c1-v1v2): accept validated additional Dev supplements after the 3 preregistered supplemental run ids and add the separate extended-universe arm UX_V2_C1on")
     ap.add_argument("--exp-ab-c1-v5", action="store_true", default=False,
                     help="opt-in (EXP-AB+C1 V5, scope DEV_WAVE2EVAL_ONLY, requires --exp-universe-supplement-dev and --exp-ab-c1-v1v2): run the 2x2 arms V5U (class map completion), V5R (remainder break-even), V5UR on the assembled Dev universe with UX_V2_C1on as control (P0 = 51958373101), Holm m=3 and the preregistered gates; exclusive with --exp-ab-2x2, --exp-ab-c1-combined, --exp-ab-c1-v3, --exp-ab-c1-v4 and --exp-ed60-forensic")
+    ap.add_argument("--exp-wave2a-passive-observer", action="store_true", default=False,
+                    help="opt-in (Wave 2A, scope DEV_WAVE2EVAL_ONLY): add the decision-neutral passive multi-engine / multi-horizon IC observer arm W2A_observer_C25 (clone of C_control_25; + W2A_observer_UX, clone of UX_V2_C1on, with --exp-universe-supplement-dev) with the preregistered IC_req / Holm / same-sign gates; composable only with --exp-universe-supplement-dev (+ --exp-ab-c1-v1v2) and the warm-up prefix")
     a = ap.parse_args(argv)
     rep = run_native_arms(Path(a.work), Path(a.output_dir), a.window, next_dev_arms=a.next_dev_arms, r1_pair=a.r1_pair,
                           r1_pair_d2=a.r1_pair_d2, exp_s1_passive=a.exp_s1_passive, exp_ab_2x2=a.exp_ab_2x2,
                           exp_ab_c1_combined=a.exp_ab_c1_combined, exp_ab_c1_v1v2=a.exp_ab_c1_v1v2,
                           exp_universe_supplement_dev=a.exp_universe_supplement_dev, exp_ab_c1_v3=a.exp_ab_c1_v3,
-                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5)
+                          exp_ab_c1_v4=a.exp_ab_c1_v4, exp_ed60_forensic=a.exp_ed60_forensic, exp_ab_c1_v5=a.exp_ab_c1_v5,
+                          exp_wave2a_passive_observer=a.exp_wave2a_passive_observer)
     print(json.dumps({"experiment": rep["experiment"], "verdict_epistemic": rep["verdict_epistemic"],
                       "oos_rows_seen": rep["oos_rows_seen"], "decisions": rep["decisions"]}, indent=1, default=str))
     return 0
