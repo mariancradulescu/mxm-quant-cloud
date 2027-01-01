@@ -27,7 +27,7 @@ def _pending_never_unknown(doc) -> bool:
                 ok = False
     walk({k: doc[k] for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}, "")
     for r in doc["configRecords"]:
-        if r.get("configId") in K.H9_CONFIG_IDS + K.A2_DISJOINT_IDS:     # disjoint-window records: no monetizable block
+        if r.get("configId") in K.H9_CONFIG_IDS + K.A2_DISJOINT_IDS + K.A2_WALKFORWARD_IDS:     # no monetizable block
             continue
         if r.get("status") == K.NOT_EVALUATED:        # placeholder (outside this run's wave): schema-enforced key set
             continue
@@ -53,7 +53,7 @@ def _evaluated_waves(doc):
 def _only_pending(recs) -> bool:
     """A2-3 run: every evaluated id is PENDING_BROKER_COLLECTION (H8 + H15, p = 1) -> no control to run, none claimed."""
     ev = [r for r in recs.values() if r["status"] != K.NOT_EVALUATED]
-    return bool(ev) and all(r["status"] == K.PENDING and r["pOneSided"] == 1.0 for r in ev)
+    return bool(ev) and all(r["status"] in (K.PENDING, K.PENDING_COST) and r["pOneSided"] == 1.0 for r in ev)
 
 
 def _configs_all(doc, recs) -> bool:
@@ -70,6 +70,8 @@ def _configs_all(doc, recs) -> bool:
             return False
         if c in K.PENDING_CONFIG_IDS and evaluated and not (r["status"] == K.PENDING and r["pOneSided"] == 1.0):
             return False
+        if c in K.PENDING_COST_IDS and evaluated and not (r["status"] == K.PENDING_COST and r["pOneSided"] == 1.0):
+            return False                    # H16: held at p = 1 until c_auth (#1310 R0) is a verified job input
     return True
 
 
@@ -84,6 +86,39 @@ def _bh_ok(doc) -> bool:
             r["status"] != K.NOT_EVALUATED for r in doc["configRecords"])
     return (bh.get("final") is False and bh.get("runKind") == K.RUN_INTERIM and not all_waves
             and all(r.get("qBh") is None and r.get("bhPass") is False for r in doc["configRecords"]))
+
+
+def catalog_separate(doc) -> bool:
+    """A4: the catalog is a separate layer: none of its ids in the 104 (m stays 104), 25 records in SCHEMA order, q = 0.10,
+    evaluated ids == ids of the catalog waves run, stage-1 window DISJ (contaminated) / DISC, no CONF block and no outcome
+    in a run without all four catalog waves, CONF never for a contaminated family, H17 never an outcome but descriptive."""
+    cat = doc["catalog"]
+    if any(r["configId"] in K.CATALOG_IDS for r in doc["configRecords"]) or doc["bh"].get("m") != K.BH_M_FINAL:
+        return False
+    if cat.get("n") != K.CATALOG_N or cat.get("q") != K.CATALOG_Q or tuple(r["configId"] for r in cat["records"]) != K.CATALOG_IDS:
+        return False
+    waves = list(cat.get("wavesEvaluated") or [])
+    if waves != [w for w in K.CATALOG_WAVES if w in waves]:
+        return False
+    final = set(waves) == set(K.CATALOG_WAVES)
+    if cat.get("final") is not final:
+        return False
+    for r in cat["records"]:
+        c = r["configId"]
+        h = K.CATALOG_FAMILY_OF[c]
+        if (r["status"] != K.NOT_EVALUATED) != (K.CATALOG_WAVE_OF[c] in waves):
+            return False
+        if r["status"] == K.NOT_EVALUATED:
+            continue
+        if r.get("stage1Window") != ("DISJ" if h in K.CATALOG_CONTAMINATED else "DISC"):
+            return False
+        if not final and (r.get("stage2") is not None or r.get("outcome") is not None):
+            return False
+        if r.get("stage2") is not None and h in K.CATALOG_CONTAMINATED:
+            return False
+        if h in K.CATALOG_DESCRIPTIVE_ONLY and r.get("outcome") not in (None, "DESCRIPTIVE_ONLY"):
+            return False
+    return True
 
 
 def final_bh_allowed(waves_present) -> bool:
@@ -120,6 +155,7 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         except SystemExit:
             leak_ok = False
     active = [r for r in doc["configRecords"] if r["status"] == K.OK]
+    cat_active = [r for r in doc["catalog"]["records"] if r["status"] == K.OK]
     checks = {
         "preregShaMatch": bool(prereg_sha) and doc["preregSha256"] == prereg_sha,
         "configShaMatch": bool(config_sha) and doc["configSha256"] == config_sha,
@@ -128,16 +164,17 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         "s5LookbackOnly": cnt.get("s5_targets_evaluated") == 0,
         "oosRunAbsent": prov.get("oosRunAbsent") is True and K.OOS_RUN_ID not in (prov.get("inputRunIds") or []),
         "configsAll": _configs_all(doc, recs),
-        "folds10": (set(folds) == {c for c in K.BASE_CONFIG_IDS + K.PENDING_A2_IDS
+        "folds10": (set(folds) == {c for c in K.BASE_CONFIG_IDS + K.PENDING_EXTRA_IDS
                                    if c in recs and recs[c]["status"] != K.NOT_EVALUATED}
                     and all(tuple(v) == K.FOLD_LABELS for v in folds.values())),
         "bhInterimNoVerdict": _bh_ok(doc),
-        "controlsPass": (bool(active) or _only_pending(recs)) and all(r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True
-                                             for r in active),
+        "controlsPass": (bool(active) or _only_pending(recs) or bool(cat_active)) and all(
+            r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True for r in active + cat_active),
         "leakGuardPass": bool(leak_ok),
         "determinismPass": (doc["determinism"].get("pass") is True
                             and doc["determinism"].get("subsetSha256Run1") == doc["determinism"].get("subsetSha256Run2")
-                            and tuple(doc["determinism"].get("subset") or ()) == K.determinism_subset((doc.get("bh") or {}).get("wavesEvaluated"))),
+                            and tuple(doc["determinism"].get("subset") or ()) == K.determinism_subset(
+                                list((doc.get("bh") or {}).get("wavesEvaluated") or []) + list(doc["catalog"].get("wavesEvaluated") or []))),
         "runtimeWithinLimit": isinstance(doc["runtime"].get("evaluationSeconds"), int)
                               and doc["runtime"]["evaluationSeconds"] <= K.RUNTIME_LIMIT_SECONDS,
         "sizeWithinLimit": len(LG.canonical(doc)) <= LG.MAX_AGG_BYTES,
@@ -146,6 +183,7 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
     }
     checks.update(a1_checks(doc, recs))
     checks.update(a2a3_checks(doc, recs))
+    checks["catalogSeparate"] = catalog_separate(doc)
     return {"checks": checks, "pass": all(checks.values())}
 
 

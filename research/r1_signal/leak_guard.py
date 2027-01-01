@@ -64,6 +64,21 @@ A2D_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "signalBasis",
                              "wave", "verdictWindow")),
             "disjoint": WIN_CONF, "overlap": WIN_DESC, "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
 A2D_BASIS = {"H11": "H9_XS24_x_VREG", "H12": "H3_L48_x_ER72", "H14": "LEADLAG_POOLED"}
+# A2-2 (H10/H13): computed on the full walk-forward test months (10 folds); ONE confirmatory block, no descriptive block
+A2W_KEYS = {**dict.fromkeys(("configId", "family", "H", "status", "signalBasis", "pSource", "pOneSided", "qBh", "bhPass",
+                             "wave", "verdictWindow")),
+            "walkForward": WIN_CONF, "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass", "c3ShiftedIc")}
+A2W_BASIS = {"H10.EWMA": "EWMA_VOL_DIC", "H10.HAR": "HAR_VOL_DIC", "H13.RAN": "SESSION_POOLED", "H13.OPEN": "SESSION_POOLED",
+             "H13.ROLL": "ROLLOVER_XS"}
+# A4 catalog (separate layer): 25 records in SCHEMA section 8 order; stage 2 (CONF) and outcomes only in a catalog-final run
+CAT_BLOCK = ("window", "status", "icMean", "icBoot95Low", "icBoot95High", "pOneSided", "seBootstrap", "nTimestamps",
+             "medianSymbols")
+CAT_KEYS = {**dict.fromkeys(("configId", "family", "H", "wave", "status", "stage1Window", "outcome")),
+            "stage1": CAT_BLOCK, "stage2": "CAT_BLOCK_OR_NULL", "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass")}
+CAT_PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status")
+CAT_OUTCOMES = ("DESCRIPTIVE_ONLY", "FAMILY_NOT_ADMITTED", "ADMITTED_NOT_SURVIVOR", "SURVIVOR_DISCOVERED_UNCONFIRMED",
+                "SURVIVOR_STAGE2_PASS", "SURVIVOR_STAGE2_FAIL")
+CATALOG_SPEC = {"layer": None, "n": None, "q": None, "wavesEvaluated": [None], "final": None, "records": ["CATALOG_RECORD"]}
 # A2/A3: an id outside this run's wave (interim p = 1, no values, no verdict)
 PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status", "pOneSided", "qBh", "bhPass", "verdictWindow")
 CONFIG_OPTIONAL = frozenset({"icCoreEquivalent", "nCoreEquivalent", "windowSplit"})
@@ -78,7 +93,9 @@ ACCEPTANCE_CHECKS = ("preregShaMatch", "configShaMatch", "inputPinsVerified", "o
                      # Amendment A1
                      "a1H9MirrorNegation", "a1VerdictInputsDisjoint", "a1SePowerPublished",
                      # Amendments A2 + A3
-                     "wavesFixed", "contaminatedDisjointOnly")
+                     "wavesFixed", "contaminatedDisjointOnly",
+                     # Amendment A4 (catalog, separate layer)
+                     "catalogSeparate")
 TOP = {
     "schema": None, "schemaVersion": None, "preregSha256": None, "configSha256": None,
     "amendments": [("path", "sha256")],
@@ -90,6 +107,7 @@ TOP = {
     "counters": {**{k: None for k in COUNTER_KEYS}, "perSymbol": "SYMBOL_MAP"},
     "bh": {"m": None, "q": None, "runKind": None, "final": None, "wavesEvaluated": [None]},
     "configRecords": ["CONFIG_RECORD"], "foldRecords": [FOLD_KEYS], "cellRecords": [CELL_KEYS], "costCells": [COST_KEYS],
+    "catalog": CATALOG_SPEC,
     "acceptance": {"checks": ACCEPTANCE_CHECKS, "pass": None},
     "determinism": {"pass": None, "subset": [None], "subsetSha256Run1": None, "subsetSha256Run2": None},
 }
@@ -104,7 +122,8 @@ COUNT_KEYS = frozenset({"configId", "fold", "symbol", "H", "family", "status", "
                         "nSectionsTotal", "nTrades", "pFavN", "pFavStatus", "eurStatus", "commissionStatus", "swapStatus",
                         "pOneSided", "bhPass", "overfitRisk", "foldsPositive", "shrinkage", "controls", "monetizable",
                         "nCoreEquivalent", "role", "months", "minNMet", "medianSymbols", "nTimestamps", "mirrorOf",
-                        "pSource", "disjoint", "overlap", "windowSplit", "month",
+                        "pSource", "disjoint", "overlap", "windowSplit", "month", "walkForward",
+                        "stage1Window", "window", "layer", "wavesEvaluated", "final", "records", "outcome", "stage2",
                         "wave", "verdictWindow", "signalBasis"})     # fixed labels (enum-checked), never data
 
 
@@ -123,7 +142,14 @@ def _shape(v, spec, path):
             spec = PLACEHOLDER_KEYS
         else:
             cid = v.get("configId") if isinstance(v, dict) else None
-            spec = H9_KEYS if cid in K.H9_CONFIG_IDS else (A2D_KEYS if cid in K.A2_DISJOINT_IDS else CONFIG_KEYS)
+            spec = (H9_KEYS if cid in K.H9_CONFIG_IDS else A2D_KEYS if cid in K.A2_DISJOINT_IDS
+                    else A2W_KEYS if cid in K.A2_WALKFORWARD_IDS else CONFIG_KEYS)
+    if spec == "CAT_BLOCK_OR_NULL":
+        if v is None:
+            return
+        spec = CAT_BLOCK
+    if spec == "CATALOG_RECORD":
+        spec = CAT_PLACEHOLDER_KEYS if (isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED) else CAT_KEYS
     if spec == "SYMBOL_MAP":
         if not isinstance(v, dict):
             fail("MXM_R1_VALIDATION_TYPE", 15, path)
@@ -173,7 +199,7 @@ def _walk(v, path, key, hex_zone):
         for d in _DATE.findall(v):
             if d not in ALLOWED_DATES or key not in ("from", "until", "s5LookbackFrom"):
                 leak("DATE", path)
-        if v not in K.STATUSES and _OPAQUE.search(v):   # closed status enum is the only long token allowed
+        if v not in K.STATUSES + CAT_OUTCOMES and _OPAQUE.search(v):   # closed status enum is the only long token allowed
             leak("OPAQUE", path)
         if _TOKEN_WORDS.search(v):
             leak("TOKEN", path)
@@ -216,6 +242,10 @@ def _enums(doc):
             if r.get("signalBasis") != A2D_BASIS[K.hypothesis_of(r["configId"])] or r.get("pSource") != "DISJOINT":
                 leak("ENUM", "configRecords[%d]" % i)
             blocks = [("disjoint", r.get("disjoint"), "CONFIRMATORY", K.DISJOINT_MONTHS), ("overlap", r.get("overlap"), "DESCRIPTIVE", K.OVERLAP_MONTHS)]
+        elif r.get("configId") in K.A2_WALKFORWARD_IDS:
+            if r.get("signalBasis") != A2W_BASIS[".".join(r["configId"].split(".")[:2])] or r.get("pSource") != "WALKFORWARD":
+                leak("ENUM", "configRecords[%d]" % i)
+            blocks = [("walkForward", r.get("walkForward"), "CONFIRMATORY", K.FOLD_LABELS)]
         else:
             ws = r.get("windowSplit") or {}
             blocks = [(n, ws[n], "DESCRIPTIVE", m) for n, m in (("disjoint", K.DISJOINT_MONTHS), ("overlap", K.OVERLAP_MONTHS)) if n in ws]
@@ -223,14 +253,33 @@ def _enums(doc):
             if not isinstance(b, dict) or b.get("role") != role or [m.get("month") for m in b.get("months") or []] != list(months):
                 leak("ENUM", "configRecords[%d].%s" % (i, name))
     for i, r in enumerate(doc["foldRecords"]):
-        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_A2_IDS or r.get("fold") not in K.FOLD_LABELS:
+        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_EXTRA_IDS or r.get("fold") not in K.FOLD_LABELS:
             leak("ENUM", "foldRecords[%d]" % i)
     for i, r in enumerate(doc["cellRecords"]):
-        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_A2_IDS or r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
+        if r.get("configId") not in K.CONFIG_IDS + K.PENDING_EXTRA_IDS or r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
             leak("ENUM", "cellRecords[%d]" % i)
     for i, r in enumerate(doc["costCells"]):
         if r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
             leak("ENUM", "costCells[%d]" % i)
+    cat = doc["catalog"]
+    if [r.get("configId") for r in cat["records"]] != list(K.CATALOG_IDS) or cat.get("layer") != "A4_CATALOG_SEPARATE":
+        leak("ENUM", "catalog.records")
+    if any(w not in K.CATALOG_WAVES for w in cat.get("wavesEvaluated") or []):
+        leak("ENUM", "catalog.wavesEvaluated")
+    for i, r in enumerate(cat["records"]):
+        c = r["configId"]
+        fam = next(f for h, f, ids in K.CATALOG if c in ids)
+        if r.get("wave") != K.CATALOG_WAVE_OF[c] or r.get("family") != fam or r.get("H") != c.rsplit(".", 1)[1]:
+            leak("ENUM", "catalog.records[%d]" % i)
+        if r.get("status") == K.NOT_EVALUATED:
+            continue
+        want = "DISJ" if K.CATALOG_FAMILY_OF[c] in K.CATALOG_CONTAMINATED else "DISC"
+        if r.get("stage1Window") != want or (r.get("stage1") or {}).get("window") != want:
+            leak("ENUM", "catalog.records[%d].stage1Window" % i)
+        if r.get("outcome") is not None and r["outcome"] not in CAT_OUTCOMES:
+            leak("ENUM", "catalog.records[%d].outcome" % i)
+        if r.get("stage2") is not None and r["stage2"].get("window") != "CONF":
+            leak("ENUM", "catalog.records[%d].stage2" % i)
 
     def st(v, path):
         if isinstance(v, dict):
@@ -259,7 +308,7 @@ def _suppression(node, path):
     if not isinstance(node, dict):
         return
     status = node.get("status")
-    if status in (K.SUPPRESSED, K.PENDING):
+    if status in (K.SUPPRESSED, K.PENDING, K.PENDING_COST, K.NOT_TESTABLE):
         for k, x in node.items():
             if k in COUNT_KEYS:
                 continue
@@ -336,6 +385,16 @@ def validate(doc) -> None:
                 if not isinstance(r[name], dict) or any(k not in r[name] for k in spec):
                     fail("MXM_R1_VALIDATION_H9_KEYS", 15, name)
             continue
+        if r.get("configId") in K.A2_WALKFORWARD_IDS:
+            for k in A2W_KEYS:
+                if k not in r:
+                    fail("MXM_R1_VALIDATION_WF_KEYS", 15, k)
+            if not isinstance(r["walkForward"], dict) or any(k not in r["walkForward"] for k in WIN_CONF):
+                fail("MXM_R1_VALIDATION_WF_KEYS", 15, "walkForward")
+            want = r["walkForward"].get("pOneSided") if r.get("status") == K.OK else 1.0
+            if r.get("pOneSided") != want:
+                fail("MXM_R1_VALIDATION_WF_P", 15, str(r.get("configId")))     # verdict input = walk-forward p only
+            continue
         for k in CONFIG_KEYS:
             if k not in r and k not in CONFIG_OPTIONAL:
                 fail("MXM_R1_VALIDATION_CONFIG_KEYS", 15, k)
@@ -359,10 +418,13 @@ def guard_document(doc, forbidden_values=()) -> dict:
     if len(raw) > MAX_AGG_BYTES:
         leak("SIZE", "aggregate")
     counts = {k: len(doc[k]) for k in ("configRecords", "foldRecords", "cellRecords", "costCells")}
+    if len(doc["catalog"]["records"]) != K.CATALOG_N:
+        leak("RECORD_COUNT", "catalog")
     folds_max = 10 * sum(1 for r in doc["configRecords"] if isinstance(r, dict)
-                         and r.get("configId") in K.BASE_CONFIG_IDS + K.PENDING_A2_IDS
+                         and r.get("configId") in K.BASE_CONFIG_IDS + K.PENDING_EXTRA_IDS
                          and r.get("status") != K.NOT_EVALUATED)     # 10 monthly folds per evaluated / pending fold-level id
-    if (counts["foldRecords"] > folds_max or counts["cellRecords"] > 2052 or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
+    cells_max = len(K.SYMBOLS) * folds_max // 10      # one cell per symbol per fold-level id (54 base ids -> 2052)
+    if (counts["foldRecords"] > folds_max or counts["cellRecords"] > cells_max or counts["configRecords"] != len(K.ALL_CONFIG_IDS)
             or counts["costCells"] > 114):
         leak("RECORD_COUNT", ",".join("%s=%d" % kv for kv in sorted(counts.items())))
     _enums(doc)

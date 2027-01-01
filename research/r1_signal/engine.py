@@ -42,10 +42,12 @@ class Panel:
         self.symbols = sorted(bars)
         self.cls = {s: K.ASSET_CLASS[s] for s in self.symbols}
         self.open, self.close_ms, self.c, self.h, self.l, self.spr, self.idx, self.miss = {}, {}, {}, {}, {}, {}, {}, {}
+        self.o = {}
         for s in self.symbols:
             rows = bars[s]
             self.open[s] = [r[0] for r in rows]
             self.close_ms[s] = [r[0] + K.HOUR_MS for r in rows]
+            self.o[s] = [r[1] for r in rows]
             self.h[s] = [r[2] for r in rows]
             self.l[s] = [r[3] for r in rows]
             self.c[s] = [r[4] for r in rows]
@@ -195,9 +197,10 @@ class Panel:
         """C2: clone of the panel where every bar closing after t is perturbed (prices and spreads); time structure shared."""
         q = Panel.__new__(Panel)
         q.symbols, q.cls, q.open, q.close_ms, q.idx, q.miss = self.symbols, self.cls, self.open, self.close_ms, self.idx, self.miss
-        q.c, q.h, q.l, q.spr = {}, {}, {}, {}
+        q.c, q.h, q.l, q.spr, q.o = {}, {}, {}, {}, {}
         for s in self.symbols:
             j0 = bisect.bisect_right(self.close_ms[s], t)
+            q.o[s] = self.o[s][:j0] + [v * factor for v in self.o[s][j0:]]
             q.c[s] = self.c[s][:j0] + [v * factor for v in self.c[s][j0:]]
             q.h[s] = self.h[s][:j0] + [v * factor for v in self.h[s][j0:]]
             q.l[s] = self.l[s][:j0] + [v * factor for v in self.l[s][j0:]]
@@ -671,17 +674,18 @@ def _null_metrics(cid):
     return d
 
 
-def _pending_records(p, cfg):
+def _pending_records(p, cfg, status=K.PENDING):
     cid, hl = cfg["configId"], H_LABEL[cfg["H"]]
-    rec = {"configId": cid, "family": cfg["family"], "H": hl, "status": K.PENDING}
+    rec = {"configId": cid, "family": cfg["family"], "H": hl, "status": status}
     rec.update(_null_metrics(cid))
     rec["overfitRisk"] = False
-    rec["pFavStatus"] = K.PENDING
+    rec["pFavStatus"] = status
     rec["controls"] = {"c1PlaceboMean": None, "c1Pass": None, "c2LookaheadPass": None, "c3ShiftedIc": None}
     rec["monetizable"] = _monetizable_null(0, pending=True)
+    rec["monetizable"]["status"] = status
     folds = [{"configId": cid, "fold": lab, "icSpearmanMeanTest": None, "nSectionsTest": 0, "icTrain": None,
-              "nSectionsTrain": 0, "icRealized": None, "status": K.PENDING} for lab in K.FOLD_LABELS]
-    cells = [{"configId": cid, "symbol": s, "H": hl, "n": 0, "icPooledSymbol": None, "status": K.PENDING} for s in p.symbols]
+              "nSectionsTrain": 0, "icRealized": None, "status": status} for lab in K.FOLD_LABELS]
+    cells = [{"configId": cid, "symbol": s, "H": hl, "n": 0, "icPooledSymbol": None, "status": status} for s in p.symbols]
     return {"config": rec, "folds": folds, "cells": cells, "p": 1.0}
 
 
@@ -974,7 +978,7 @@ def bh_block(configs, pvals, waves_present, q):
             rec["qBh"], rec["bhPass"] = _r(q_, 6), q_ is not None and q_ <= q
         else:
             rec["qBh"], rec["bhPass"] = None, False
-            if rec["status"] == K.PENDING:
+            if rec["status"] in (K.PENDING, K.PENDING_COST):
                 rec["pOneSided"] = 1.0
     return {"m": len(K.FINAL_IDS), "q": q, "runKind": K.RUN_FINAL if final else K.RUN_INTERIM, "final": final,
             "wavesEvaluated": [w for w in K.WAVES if w in waves_present]}
@@ -1012,6 +1016,20 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
         a2_recs, a2_p = A2D.run_a2_1(ctx, ids)
         configs.extend(a2_recs)
         pvals.update(a2_p)
+    if any(c in ids for c in K.A2_WALKFORWARD_IDS):  # wave A2-2: H10/H13 computed on the full walk-forward test months
+        from research.r1_signal import a2_walkforward as A2W
+        w_recs, w_p = A2W.run_a2_2(ctx, ids)
+        configs.extend(w_recs)
+        pvals.update(w_p)
+    for cid in K.PENDING_COST_IDS:             # A2-2: H16 held at p = 1 until c_auth (#1310 R0) is a verified job input
+        if cid in ids:
+            hl = cid.rsplit(".", 1)[1]
+            r = _pending_records(ctx.panel, {"configId": cid, "family": K.A2_FAMILY[cid], "H": {"H4": 4, "H8": 8, "D1": 24}[hl]},
+                                 K.PENDING_COST)
+            configs.append(r["config"])
+            folds.extend(r["folds"])
+            cells.extend(r["cells"])
+            pvals[cid] = 1.0
     for cid in K.PENDING_A2_IDS:               # R2: H15 = PENDING_BROKER_COLLECTION (D13 dated swaps), p = 1
         if cid in ids:
             hl = cid.rsplit(".", 1)[1]
@@ -1038,6 +1056,8 @@ def run(panel, params, config_ids=None, terms_current=None, with_core_equivalent
                 v, n = ce[rec["configId"]]
                 rec["icCoreEquivalent"] = _r(v, 6)
                 rec["nCoreEquivalent"] = n
+    from research.r1_signal import catalog_signals as CS     # Amendment A4: SEPARATE layer, never in the 104 / their BH
+    catalog = CS.run_catalog(ctx, [c for c in ids if c in K.CATALOG_IDS])
     costs = cost_cells(ctx) if with_costs else []
     return {"configRecords": configs, "foldRecords": folds, "cellRecords": cells, "costCells": costs, "bh": bh,
-            "counters": dict(ctx.counters)}
+            "catalog": catalog, "counters": dict(ctx.counters)}

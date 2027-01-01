@@ -153,7 +153,9 @@ OK = "OK"
 SUPPRESSED = "SUPPRESSED_LOW_N"
 PENDING = "PENDING_BROKER_COLLECTION"
 NOT_EVALUATED = "NOT_EVALUATED_IN_RUN"      # A2/A3 waves: id outside this run's wave (interim p = 1, no values)
-STATUSES = (OK, SUPPRESSED, PENDING, NOT_EVALUATED)
+PENDING_COST = "PENDING_AUTHENTIC_COST_INPUT"   # H16: c_auth (#1310 R0, A2 section 3 'nelivrat') is not an input of this job
+NOT_TESTABLE = "NOT_TESTABLE_CONSTANT_SIGNAL"   # A2-2 H13.RAN.EU: every pair of the set has the same d -> Pearson undefined
+STATUSES = (OK, SUPPRESSED, PENDING, NOT_EVALUATED, PENDING_COST, NOT_TESTABLE)
 
 
 # ------------------------------------------------------------------------------------------------ Amendment A1
@@ -197,13 +199,20 @@ WAVE_INPUTS = WAVES + ("A4-1", "A4-2", "A4-3", "A4-4", "FINAL")                 
 A1_DECLARED_BH_M = 63          # content of the A1 file (intermediate m); the job's family is BH_M_FINAL = 104
 A2_DECLARED_BH_M = 106         # content of the A2 file (before the A3 removals)
 PENDING_A2_IDS = ("H15.CDS.H8", "H15.CDS.D1", "H15.CARRYxTS.D1")   # R2: PENDING_BROKER_COLLECTION (D13), p = 1
-IMPLEMENTED_WAVES = ("W0", "A2-1", "A2-3")   # A2-3 = H8 + H15, both PENDING_BROKER_COLLECTION until D13 (p = 1); others: exit 20
+PENDING_COST_IDS = ("H16.XS24.H4", "H16.XS24.H8", "H16.XS24.D1", "H16.TS48.H4", "H16.TS48.H8", "H16.TS48.D1",
+                    "H16.DON24.H4", "H16.DON24.H8", "H16.DON24.D1")   # A2-2: c_auth = #1310 R0 aggregates, not a job input yet
+PENDING_EXTRA_IDS = PENDING_A2_IDS + PENDING_COST_IDS                 # ids held at p = 1 with PENDING fold/cell records
+A2_WALKFORWARD_IDS = tuple(c for c in A2_FINAL_IDS if c.split(".")[0] in ("H10", "H13"))   # A2-2 computed (13)
+IMPLEMENTED_WAVES = ("W0", "A2-1", "A2-2", "A2-3", "FINAL", "A4-1", "A4-4")   # A4-2 (H17) / A4-3 (H22): exit 20
 CONTAMINATED_HYPOTHESES = ("H9", "H11", "H12", "H14")   # A1 + A2 + A3 (H14 modified): verdict ONLY on the disjoint window
 VERDICT_DISJOINT, VERDICT_FULL = "DISJOINT_WINDOW_ONLY", "FULL_WALK_FORWARD"
 RUN_INTERIM, RUN_FINAL = "INTERIM", "FINAL"
 DETERMINISM_SUBSET_BY_WAVE = {"W0": DETERMINISM_SUBSET, "FINAL": DETERMINISM_SUBSET,       # spec 7.2, per wave (A2/A3)
                               "A2-1": ("H11.XS24HV.H4", "H12.TS48ER.H4", "H14.C1.H4"),
-                              "A2-3": ("H8.03", "H15.CDS.D1")}
+                              "A2-2": ("H10.EWMA.H4", "H13.RAN.US.H4", "H16.XS24.H4"),
+                              "A2-3": ("H8.03", "H15.CDS.D1"),
+                              "A4-1": ("H18.VCB.H4", "H20.INSIDE.H4", "H21.SPR.H4"),
+                              "A4-4": ("H23.RSI14ADX.H4", "H24.SUPER10x3.H8", "H26.ICHI.H8")}
 
 
 def determinism_subset(waves) -> tuple:
@@ -253,6 +262,8 @@ def verdict_window(cid: str) -> str:
 
 
 def wave_ids(wave: str) -> tuple:
+    if wave in CATALOG_WAVES:                        # A4: catalog ids only, never one of the 104
+        return tuple(c for c in CATALOG_IDS if CATALOG_WAVE_OF[c] == wave)
     return FINAL_IDS if wave == "FINAL" else tuple(c for c in FINAL_IDS if WAVE_OF[c] == wave)
 
 DISJOINT_FROM_MS = DEV_FROM_MS                       # 2024-10-01T00:00Z

@@ -21,7 +21,8 @@ def subset_sha(res, ids=K.DETERMINISM_SUBSET) -> str:
     proj = {"configRecords": [{k: v for k, v in r.items() if k not in DETERMINISM_EXCLUDED}
                               for r in res["configRecords"] if r["configId"] in ids],
             "foldRecords": [r for r in res["foldRecords"] if r["configId"] in ids],
-            "cellRecords": [r for r in res["cellRecords"] if r["configId"] in ids]}
+            "cellRecords": [r for r in res["cellRecords"] if r["configId"] in ids],
+            "catalogRecords": [r for r in res["catalog"]["records"] if r["configId"] in ids]}
     return hashlib.sha256(LG.canonical(proj)).hexdigest()
 
 
@@ -45,7 +46,7 @@ def build_document(res, meta, counters, per_symbol, det, runtime_s) -> dict:
         "counters": cnt,
         "bh": dict(res["bh"] or {"m": 0, "q": 0.0}),
         "configRecords": res["configRecords"], "foldRecords": res["foldRecords"], "cellRecords": res["cellRecords"],
-        "costCells": res["costCells"],
+        "costCells": res["costCells"], "catalog": res["catalog"],
         "acceptance": {"checks": {k: False for k in LG.ACCEPTANCE_CHECKS}, "pass": False},
         "determinism": det,
     }
@@ -63,7 +64,7 @@ def evaluate_bars(bars, counters, per_symbol, meta, params=None, prereg_sha=K.PR
     if counters["s5_targets_evaluated"] != 0:
         fail("MXM_R1_S5_USED_AS_TARGET", 14, str(counters["s5_targets_evaluated"]))
     # spec 7.2: recompute the fixed subset from scratch (new panel, new generators) and compare canonical sha256
-    subset = K.determinism_subset(res["bh"]["wavesEvaluated"])
+    subset = K.determinism_subset(res["bh"]["wavesEvaluated"] + res["catalog"]["wavesEvaluated"])
     res2 = E.run(E.Panel(bars), params, config_ids=subset, with_core_equivalent=False, with_costs=False)
     s1, s2 = subset_sha(res, subset), subset_sha(res2, subset)
     det = {"pass": s1 == s2, "subset": list(subset), "subsetSha256Run1": s1, "subsetSha256Run2": s2}

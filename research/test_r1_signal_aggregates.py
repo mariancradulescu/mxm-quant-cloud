@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import re
 import shutil
 import statistics
@@ -28,6 +29,8 @@ from research.r1_signal import stats as ST
 from research.r1_signal import h9 as H9M
 from research.r1_signal import catalog as CAT
 from research.r1_signal import a2_disjoint as A2D
+from research.r1_signal import a2_walkforward as A2W
+from research.r1_signal import catalog_signals as CS
 from research.r1_signal import prereg as PR
 from research.r1_signal.errors import R1Error
 from research.r1_signal.loader import Loader
@@ -768,7 +771,7 @@ class A1Tests(unittest.TestCase):
         r["pOneSided"] = 0.01
         self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["configsAll"])
         self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_PLACEHOLDER", 15))
-        for w in ("A2-2", "FINAL", "A4-1", "A4-4"):                 # not implemented: internal status, never a data claim
+        for w in ("A4-2", "A4-3"):                                   # not implemented: internal status, never a data claim
             self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
 
     def test_final_bh_requires_all_waves(self):
@@ -1253,6 +1256,233 @@ class A2DisjointTests(unittest.TestCase):
         r["pOneSided"] = r["overlap"]["pOneSided"] if r["overlap"]["pOneSided"] != r["pOneSided"] else 0.0001
         self.assertFalse(AC.compute(d1, SYN_PREREG_SHA, SYN_CONFIG_SHA)["checks"]["contaminatedDisjointOnly"])
         self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_DISJOINT_P", 15))
+
+
+class A2WalkForwardTests(unittest.TestCase):
+    """Wave A2-2 = H10 + H13 COMPUTED on the full walk-forward test months; H16 held at p = 1 (c_auth not an input)."""
+
+    def recs(self, doc):
+        return {r["configId"]: r for r in doc["configRecords"] if r["status"] != K.NOT_EVALUATED}
+
+    def test_a2_2_pipeline_accepts(self):
+        err, doc, code = shared_wave("A2-2")
+        self.assertIsNone(err)
+        self.assertEqual(code, 0, {k: v for k, v in doc["acceptance"]["checks"].items() if v is not True})
+        recs = self.recs(doc)
+        self.assertEqual(sorted(recs), sorted(K.wave_ids("A2-2")))
+        self.assertEqual(len(recs), 22)
+        n_ok = 0
+        for c, r in recs.items():
+            h = K.hypothesis_of(c)
+            self.assertIsNone(r["qBh"])
+            self.assertEqual(r["verdictWindow"], K.VERDICT_FULL, c)
+            if h == "H16":
+                self.assertEqual((r["status"], r["pOneSided"]), (K.PENDING_COST, 1.0), c)
+                continue
+            self.assertEqual((r["pSource"], r["walkForward"]["role"]), ("WALKFORWARD", "CONFIRMATORY"), c)
+            self.assertEqual([m["month"] for m in r["walkForward"]["months"]], list(K.FOLD_LABELS))
+            if r["status"] == K.OK:
+                n_ok += 1
+                self.assertEqual(r["pOneSided"], r["walkForward"]["pOneSided"], c)
+                self.assertTrue(r["controls"]["c2LookaheadPass"], c)
+            else:
+                self.assertEqual(r["pOneSided"], 1.0, c)
+        self.assertEqual(recs["H13.RAN.EU.H4"]["status"], K.NOT_TESTABLE)     # EURJPY/EURUSD/GBPUSD: d is always -1
+        self.assertGreaterEqual(n_ok, 8)
+        self.assertTrue(all(recs[c]["status"] == K.OK for c in K.A2_WALKFORWARD_IDS if c.startswith("H10.")))
+        d1 = copy.deepcopy(doc)
+        r = next(x for x in d1["configRecords"] if x["configId"] == "H10.EWMA.H4")
+        r["pOneSided"] = 0.0001 if r["pOneSided"] != 0.0001 else 0.5
+        self.assertEqual(code_of(lambda: LG.validate(d1)), ("MXM_R1_VALIDATION_WF_P", 15))
+        d2 = copy.deepcopy(doc)
+        next(x for x in d2["configRecords"] if x["configId"] == "H16.TS48.H8")["pOneSided"] = 0.001
+        self.assertFalse(AC.compute(d2, SYN_PREREG_SHA, SYN_CONFIG_SHA)["pass"])
+        d3 = copy.deepcopy(doc)
+        next(x for x in d3["configRecords"] if x["configId"] == "H13.RAN.US.H4")["signalBasis"] = "HAR_VOL_DIC"
+        self.assertEqual(code_of(lambda: LG.guard_document(d3))[1], 16)
+
+    def test_h10_definitions(self):
+        p = shared_panel()
+        s = p.symbols[0]
+        c = p.c[s]
+        v = A2W.ewma_var(p, s)
+        init = [c[k] / c[k - 1] - 1 for k in range(1, 25)]
+        self.assertAlmostEqual(v[24], statistics.pvariance(init), places=15)
+        r = c[30] / c[29] - 1
+        self.assertAlmostEqual(v[30], 0.94 * v[29] + 0.06 * r * r, places=15)
+        ctx = E.Ctx(p, FAST)
+        t = next(t for t in ctx.times[4] if A2W.v_fwd(ctx, s, t, 4) is not None)
+        i = p.fresh_index(s, t)
+        rs = [c[k] / c[k - 1] - 1 for k in range(i + 1, i + 5)]
+        sl = CF.return_std(c, i + 1, 480)
+        self.assertAlmostEqual(A2W.v_fwd(ctx, s, t, 4)[1], math.log(math.sqrt(sum(x * x for x in rs) / 4) / sl), places=12)
+        f = A2W.h10_signals(p, "EWMA", t)[s]
+        self.assertAlmostEqual(f, math.log(math.sqrt(v[i]) / sl), places=12)
+        nv = A2W.naive_signals(p, t)[s]
+        self.assertAlmostEqual(nv, math.log(CF.return_std(c, i + 1, 24) / sl), places=12)
+        pw, thr = A2W.power_h10(0.01)
+        self.assertAlmostEqual(thr, Z_BH_M104 * 0.01, places=9)      # H10: no tier, bar of the FINAL family m = 104
+
+    def test_h13_sets_and_signals(self):
+        class Full:
+            symbols, cls = K.SYMBOLS, K.ASSET_CLASS
+        f = Full()
+        self.assertEqual(A2W.h13_set(f, "H13.RAN.US.H4"), {"AUDUSD": 1.0, "EURUSD": 1.0, "GBPUSD": 1.0, "NZDUSD": 1.0,
+                                                           "USDCAD": -1.0, "USDJPY": -1.0})
+        self.assertEqual(A2W.h13_set(f, "H13.RAN.EU.H4"), {"EURJPY": -1.0, "EURUSD": -1.0, "GBPUSD": -1.0})
+        self.assertEqual(A2W.h13_set(f, "H13.RAN.ASIA.H4"), {"AUDUSD": -1.0, "EURJPY": 1.0, "NZDUSD": -1.0, "USDJPY": 1.0})
+        ny = A2W.h13_set(f, "H13.OPEN.NY.H4")
+        self.assertEqual(sorted(ny), sorted(["US500", "NAS100", "US30"] + [s for s in K.SYMBOLS if s.endswith(".US")]))
+        self.assertEqual(sorted(A2W.h13_set(f, "H13.ROLL.H4")), sorted(s for s in K.SYMBOLS if K.ASSET_CLASS[s] in
+                                                                       ("FxMajor", "FxMinorOrCross", "MetalCfd")))
+        self.assertEqual(A2W.H13_HOUR, {"RAN.EU": 8, "RAN.US": 16, "RAN.ASIA": 0, "OPEN.LON": 8, "OPEN.NY": 15,
+                                        "OPEN.ASIA": 1, "ROLL": 22})
+        a2 = json.loads((FX.REPO_ROOT / K.CONFIG_A2_PATH).read_text())["delta"]["add_configurations"]["H13"]["items"]
+        for cid in K.A2_WALKFORWARD_IDS:
+            if cid.startswith("H13."):
+                self.assertEqual(a2[cid]["t_utc"], "%02d:00" % A2W.H13_HOUR[A2W._h13_key(cid)], cid)
+                self.assertTrue(all(t % K.DAY_MS == A2W.H13_HOUR[A2W._h13_key(cid)] * K.HOUR_MS for t in A2W.h13_times(cid)))
+                self.assertTrue(all(K.FOLD_STARTS_MS[0] <= t < K.DEV_UNTIL_MS for t in A2W.h13_times(cid)))
+        p = shared_panel()
+        t = next(t for t in A2W.h13_times("H13.ROLL.H4") if A2W.h13_signals(p, "H13.ROLL.H4", t))
+        for s, v in A2W.h13_signals(p, "H13.ROLL.H4", t).items():
+            self.assertAlmostEqual(v, -A2W.z_ret(p, s, t, 1), places=15)        # rollover: REVERSAL of the 21->22 move
+        t = next(t for t in A2W.h13_times("H13.OPEN.NY.H4") if A2W.h13_signals(p, "H13.OPEN.NY.H4", t))
+        for s, v in A2W.h13_signals(p, "H13.OPEN.NY.H4", t).items():
+            i = p.fresh_index(s, t)
+            z = (p.c[s][i] / p.c[s][i - 2] - 1) / (max(CF.return_std(p.c[s], i + 1, 24), 1e-5) * math.sqrt(2.0))
+            self.assertAlmostEqual(v, z, places=12)                              # NY: 13:00 -> 15:00, momentum (+)
+
+    def test_final_run_one_bh_m104(self):
+        err, doc, code = shared_wave("FINAL")
+        self.assertIsNone(err)
+        self.assertEqual(code, 0, {k: v for k, v in doc["acceptance"]["checks"].items() if v is not True})
+        bh = doc["bh"]
+        self.assertEqual((bh["final"], bh["runKind"], bh["m"], bh["q"]), (True, "FINAL", 104, 0.10))
+        self.assertEqual(bh["wavesEvaluated"], list(K.WAVES))
+        recs = [r for r in doc["configRecords"]]
+        self.assertEqual(tuple(r["configId"] for r in recs), K.FINAL_IDS)
+        self.assertTrue(all(r["status"] != K.NOT_EVALUATED for r in recs))
+        qv = ST.bh_qvalues([r["pOneSided"] if r["status"] == K.OK else 1.0 for r in recs])
+        for r, q_ in zip(recs, qv):
+            if r["status"] == K.OK:
+                self.assertAlmostEqual(r["qBh"], q_, places=6)
+                self.assertEqual(r["bhPass"], q_ <= 0.10)
+            else:
+                self.assertEqual((r["qBh"], r["bhPass"], r["pOneSided"]), (None, False, 1.0))
+        self.assertFalse(any(c in {r["configId"] for r in recs} for c in K.CATALOG_IDS))
+
+
+class CatalogWaveTests(unittest.TestCase):
+    """A4 waves A4-1 / A4-4: catalog signals COMPUTED on the A4 section 4 windows, a separate layer (never in the 104)."""
+
+    def cat(self, doc):
+        return {r["configId"]: r for r in doc["catalog"]["records"] if r["status"] != K.NOT_EVALUATED}
+
+    def check_wave(self, wave):
+        err, doc, code = shared_wave(wave)
+        self.assertIsNone(err)
+        self.assertEqual(code, 0, {k: v for k, v in doc["acceptance"]["checks"].items() if v is not True})
+        self.assertTrue(doc["acceptance"]["checks"]["catalogSeparate"])
+        self.assertTrue(all(r["status"] == K.NOT_EVALUATED for r in doc["configRecords"]))     # the 104 untouched
+        self.assertEqual((doc["bh"]["m"], doc["bh"]["runKind"], doc["bh"]["wavesEvaluated"]), (104, "INTERIM", []))
+        cat = self.cat(doc)
+        self.assertEqual(sorted(cat), sorted(K.wave_ids(wave)))
+        self.assertEqual((doc["catalog"]["final"], doc["catalog"]["wavesEvaluated"], doc["catalog"]["q"]), (False, [wave], 0.10))
+        for c, r in cat.items():
+            h = K.CATALOG_FAMILY_OF[c]
+            self.assertEqual(r["stage1Window"], "DISJ" if h in K.CATALOG_CONTAMINATED else "DISC", c)
+            self.assertIsNone(r["stage2"], c)                 # CONF never published by an interim wave run
+            self.assertIsNone(r["outcome"], c)
+        self.assertEqual(tuple(doc["determinism"]["subset"]), K.DETERMINISM_SUBSET_BY_WAVE[wave])
+        return doc, cat
+
+    def test_a4_1_pipeline(self):
+        doc, cat = self.check_wave("A4-1")
+        self.assertEqual(sum(r["status"] == K.OK for r in cat.values()), 8)
+        self.assertEqual(cat["H20.GAPFILL.D1"]["status"], K.NOT_TESTABLE)     # synthetic: no qualifying gap -> s == 0
+        for mut, key in ((lambda d: d["catalog"]["records"][4].update(outcome="SURVIVOR_STAGE2_PASS"), "outcome"),
+                         (lambda d: d["catalog"]["records"][4].update(stage1Window="DISC"), "window"),
+                         (lambda d: d["catalog"].update(final=True), "final"),
+                         (lambda d: d["catalog"].update(q=0.05), "q")):
+            d1 = copy.deepcopy(doc)
+            mut(d1)
+            self.assertFalse(AC.catalog_separate(d1), key)
+        d2 = copy.deepcopy(doc)
+        d2["configRecords"][0]["configId"] = "H18.VCB.H4"                  # a catalog id leaking into the 104
+        self.assertFalse(AC.catalog_separate(d2))
+        d3 = copy.deepcopy(doc)
+        r = next(x for x in d3["catalog"]["records"] if x["configId"] == "H18.VCB.H4")
+        r["stage2"] = dict(r["stage1"], window="CONF")                      # CONF for a contaminated family
+        self.assertFalse(AC.catalog_separate(d3))
+
+    def test_a4_4_pipeline(self):
+        doc, cat = self.check_wave("A4-4")
+        self.assertEqual(sum(r["status"] == K.OK for r in cat.values()), 10)
+
+    def test_a4_2_a4_3_not_implemented_internal(self):
+        for w in ("A4-2", "A4-3"):
+            self.assertEqual(code_of(lambda: E.run(shared_panel(), FAST, wave=w)), ("MXM_R1_INTERNAL_ERROR", 20))
+
+    def test_catalog_signal_definitions(self):
+        p = shared_panel()
+        s = next(x for x in p.symbols if K.ASSET_CLASS[x] != "EquityCfd")
+        c, h, l, o = p.c[s], p.h[s], p.l[s], p.o[s]
+        ts = [t for t in E.grid_times(4) if K.WIN_DISJ[0] <= t < K.WIN_DISJ[1] and p.fresh_index(s, t)][::37]
+        self.assertTrue(ts)
+        for t in ts:
+            i = p.fresh_index(s, t)
+            n = i + 1
+            sig24 = CF.return_std(c, n, 24)
+            self.assertAlmostEqual(CS.signal(p, "H19.MR4.H4", s, t), -(c[i] / c[i - 4] - 1) / max(2 * sig24, 1e-5), places=12)
+            sp = p.spr[s]
+            med = statistics.median(sp[i - 120:i])
+            r4 = c[i] / c[i - 4] - 1
+            self.assertAlmostEqual(CS.signal(p, "H21.SPR.H4", s, t), -((r4 > 0) - (r4 < 0)) * max(sp[i] / med - 1, 0), places=12)
+            ins = h[i - 1] < h[i - 2] and l[i - 1] > l[i - 2]
+            want = (1.0 if c[i] > h[i - 1] else -1.0 if c[i] < l[i - 1] else 0.0) if ins else 0.0
+            self.assertEqual(CS.signal(p, "H20.INSIDE.H4", s, t), want)
+            j = i - 26
+            ten = (max(h[j - 8:j + 1]) + min(l[j - 8:j + 1])) / 2
+            kij = (max(h[j - 25:j + 1]) + min(l[j - 25:j + 1])) / 2
+            sa, sb = (ten + kij) / 2, (max(h[j - 51:j + 1]) + min(l[j - 51:j + 1])) / 2
+            want = 1.0 if c[i] > max(sa, sb) else (-1.0 if c[i] < min(sa, sb) else 0.0)
+            self.assertEqual(CS.signal(p, "H26.ICHI.H8", s, t), want)    # cloud displaced 26 bars
+            d0 = (t // K.DAY_MS - 1) * K.DAY_MS
+            ks = [k for k in range(i + 1) if d0 <= p.open[s][k] < d0 + K.DAY_MS]
+            P = (max(h[k] for k in ks) + min(l[k] for k in ks) + c[ks[-1]]) / 3
+            self.assertEqual(CS.signal(p, "H25.PIVD.H4", s, t), float((c[i] > P) - (c[i] < P)))
+        ha = CS.heikin_ashi(p, s)
+        self.assertAlmostEqual(ha[10][1], (ha[9][1] + ha[9][0]) / 2, places=15)
+        self.assertAlmostEqual(ha[10][0], (o[10] + h[10] + l[10] + c[10]) / 4, places=15)
+        r = CS.rsi(p, s)
+        g = [max(c[k] - c[k - 1], 0) for k in range(1, 15)]
+        d = [max(c[k - 1] - c[k], 0) for k in range(1, 15)]
+        self.assertAlmostEqual(r[14], 100 - 100 / (1 + (sum(g) / 14) / (sum(d) / 14)), places=9)
+
+    def test_catalog_signals_causal_and_windows(self):
+        p = shared_panel()
+        ctx = E.Ctx(p, FAST)
+        t = next(t for t in E.grid_times(4) if t >= K.WIN_DISJ[0] + 30 * K.DAY_MS)
+        q = p.perturbed_after(t)
+        for cid in K.CATALOG_IDS:
+            if K.CATALOG_WAVE_OF[cid] in CS.CAT_IMPLEMENTED_WAVES:
+                H = CS.h_of(cid)
+                tt = next(x for x in E.grid_times(H) if x >= t)
+                self.assertEqual(CS.signals(p, cid, tt), CS.signals(p.perturbed_after(tt), cid, tt), cid)
+        for cid in ("H19.MR4.H4", "H21.SPR.H4"):
+            lab = CS.stage1_label(cid)
+            win = CS.WINDOW_MS[lab]
+            for tt, rows in CS.window_rows(ctx, cid, lab):
+                for s_, v, tg in rows:
+                    self.assertTrue(CAT.in_window(tt, tg[3], win))
+                    self.assertLess(tg[3], K.DEV_UNTIL_MS)
+        self.assertEqual(CS.stage2_for_survivors(ctx, ["H18.VCB.H4", "H19.MR4.H4"], {}), {})   # contaminated: no CONF
+        s2 = CS.stage2_for_survivors(ctx, ["H21.SPR.H4"], {"H21.SPR.H4": {"stage1": {"icMean": 0.01}}})
+        self.assertEqual(s2["H21.SPR.H4"]["block"]["window"], "CONF")
+        self.assertIsNone(s2["H21.SPR.H4"]["lb95NetMonetizable"])       # commission PENDING -> stage 2 cannot pass
+        for tt, rows in CS.window_rows(ctx, "H21.SPR.H4", "CONF"):
+            self.assertGreaterEqual(tt, K.WIN_CONF[0] + 48 * K.HOUR_MS)   # 48 h embargo at the DISC/CONF boundary
 
 
 if __name__ == "__main__":
