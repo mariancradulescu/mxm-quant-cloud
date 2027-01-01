@@ -78,3 +78,10 @@ AU-m1d KILLED AU-m1d collector does not sort tiers
 AU-I6 KILLED AU-I6 counts values skip forbidden ints
 AU-I1 KILLED AU-I1 consumer gate ignores FX status
 AU-I2 KILLED AU-I2 consumer gate ignores contemporaneity
+AU-m5a KILLED AU-m5a refDateUtc vs refDateMs not checked
+AU-m5b KILLED AU-m5b EURUSD refBarOpenMs vs sigma1h_24_lastBarOpenMs not checked
+AU-X01 KILLED AU-X01 m-5 refDateUtc check skipped when refDateUtc missing/null
+AU-X02 KILLED AU-X02 m-5 sigma check skipped when sigma1h_24_lastBarOpenMs missing/null
+AU-m6a KILLED AU-m6a duplicate EURUSD row accepted
+AU-m6b KILLED AU-m6b duplicate market-summary row accepted
+AU-m6c KILLED AU-m6c duplicate public-terms row accepted

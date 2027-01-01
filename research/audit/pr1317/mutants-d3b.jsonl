@@ -78,3 +78,10 @@
 {"id": "AU-I6", "mutant": "AU-I6 counts values skip forbidden ints", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-I1", "mutant": "AU-I1 consumer gate ignores FX status", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-I2", "mutant": "AU-I2 consumer gate ignores contemporaneity", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m5a", "mutant": "AU-m5a refDateUtc vs refDateMs not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m5b", "mutant": "AU-m5b EURUSD refBarOpenMs vs sigma1h_24_lastBarOpenMs not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-X01", "mutant": "AU-X01 m-5 refDateUtc check skipped when refDateUtc missing/null", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-X02", "mutant": "AU-X02 m-5 sigma check skipped when sigma1h_24_lastBarOpenMs missing/null", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6a", "mutant": "AU-m6a duplicate EURUSD row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6b", "mutant": "AU-m6b duplicate market-summary row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6c", "mutant": "AU-m6c duplicate public-terms row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
