@@ -48,3 +48,13 @@ DL-02 KILLED DL-02 status forced to OK (public build)
 DL-03 KILLED DL-03 FAILED mapped to OK (closed mapping)
 DL-04 KILLED DL-04 FAILED mapped to OK (capture exception)
 DL-05 KILLED DL-05 empty tiers accepted as OK
+DL-06 KILLED DL-06 raw error text leaked (exception)
+DL-07 KILLED DL-07 raw error text leaked (closed mapping removed)
+DL-08 KILLED DL-08 raw error text leaked (broker errorCode echoed)
+DL-09 KILLED DL-09 completeness flag forced true
+DL-10 KILLED DL-10 consistency check removed
+DL-11 SURVIVED DL-11 status enum check removed
+DL-12 KILLED DL-12 binding check removed
+DL-13 KILLED DL-13 tiers kept on FAILED
+DL-14 KILLED DL-14 log marker dropped
+FX-01 KILLED FX-01 staleness ignored

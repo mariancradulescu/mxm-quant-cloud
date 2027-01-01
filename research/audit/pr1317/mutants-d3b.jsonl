@@ -48,3 +48,13 @@
 {"id": "DL-03", "mutant": "DL-03 FAILED mapped to OK (closed mapping)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "DL-04", "mutant": "DL-04 FAILED mapped to OK (capture exception)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
 {"id": "DL-05", "mutant": "DL-05 empty tiers accepted as OK", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-06", "mutant": "DL-06 raw error text leaked (exception)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-07", "mutant": "DL-07 raw error text leaked (closed mapping removed)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-08", "mutant": "DL-08 raw error text leaked (broker errorCode echoed)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-09", "mutant": "DL-09 completeness flag forced true", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-10", "mutant": "DL-10 consistency check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-11", "mutant": "DL-11 status enum check removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-12", "mutant": "DL-12 binding check removed", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-13", "mutant": "DL-13 tiers kept on FAILED", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-14", "mutant": "DL-14 log marker dropped", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "FX-01", "mutant": "FX-01 staleness ignored", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
