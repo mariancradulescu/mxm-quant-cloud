@@ -100,3 +100,12 @@ M10-01 KILLED M10-01 D3b sealed-terms refusal removed
 M10-02 KILLED M10-02 D3b commission fields re-allowlisted and published
 M10-03 KILLED M10-03 D3b swap fields re-allowlisted and published
 M10-04 KILLED M10-04 D3b per-symbol dynamicLeverageStatus re-published
+
+# rerun survivors after 278daa4c7 (d3b suite + d3c suite)
+T7-11 KILLED d3b=KILLED d3c=SURVIVED T7-11
+N-23 KILLED d3b=KILLED d3c=SURVIVED N-23 NaN NUM check removed (INF-4)
+DL-11 SURVIVED d3b=SURVIVED d3c=SURVIVED DL-11 status enum check removed
+AU-m1b SURVIVED d3b=SURVIVED d3c=SURVIVED AU-m1b builder keeps degenerate tiers as OK
+I9-01 KILLED d3b=SURVIVED d3c=KILLED I9-01 normalization removed (casefold + separators)
+I9-02 KILLED d3b=SURVIVED d3c=KILLED I9-02 casefold removed
+I9-03 KILLED d3b=SURVIVED d3c=KILLED I9-03 substring patterns removed

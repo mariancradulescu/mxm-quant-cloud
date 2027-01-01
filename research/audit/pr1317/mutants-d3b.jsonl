@@ -100,3 +100,10 @@
 {"id": "M10-02", "mutant": "M10-02 D3b commission fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "M10-03", "mutant": "M10-03 D3b swap fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "M10-04", "mutant": "M10-04 D3b per-symbol dynamicLeverageStatus re-published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-11", "mutant": "T7-11", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "DL-11", "mutant": "DL-11 status enum check removed", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "AU-m1b", "mutant": "AU-m1b builder keeps degenerate tiers as OK", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-01", "mutant": "I9-01 normalization removed (casefold + separators)", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-02", "mutant": "I9-02 casefold removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}
