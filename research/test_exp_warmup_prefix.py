@@ -541,7 +541,7 @@ AUDIT_CITATION_RE = re.compile(r"audit: team/([A-Za-z0-9][A-Za-z0-9._-]*\.md) sh
 AUDIT_REPORT_DIR = ROOT / "research" / "audit"
 ALLOWLIST_AUDIT_PATH = ROOT / "research" / "expq1_diff_lint_allowlist_audit.json"
 # M-3a: the frozen allowlist manifest is itself pinned by sha256 (constant here).
-ALLOWLIST_AUDIT_SHA256 = "e66f6d91eb95bbfe49edf4726283c2b97dd2e00e40c93bdb50a580fbc919e949"  # re-frozen: #1301 declares its 4 Wave 2A EXACT_ADDED lines in citedEntries (baseline unchanged)
+ALLOWLIST_AUDIT_SHA256 = "bc3025982ababb2ab06e94b2ebabad6f322b1a5f13b01947e8f9b2253b0f8b0c"  # re-frozen: #1301 declares its 4 Wave 2A EXACT_ADDED lines in citedEntries (baseline unchanged)
 ALLOWLIST_BASELINE_REF = "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5"
 def _fixture_audit_dir(tmp, bindings):
     """Test fixture (temporary, never committed): copy of research/audit plus one APPROVE report per binding

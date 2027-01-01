@@ -29,11 +29,11 @@
   "headSources": {
     "research/wave2eval/Program.cs": {
       "sha256": "bbe0e48294d08477714af5f86d1f8ba832404107593d7980fee2e73e041d8090",
-      "reason": "PR #1301 Val 2A passive observer in Program.cs; OFF byte-identical; audit: team/internal-audit-pr1301-46f1a99f.md sha256:bdbdae748288209bb95b5a3b880eb9cd02a14d61f4da233eccc5afa4b19f139f"
+      "reason": "PR #1301 Val 2A passive observer in Program.cs; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
     },
     "research/mxm_wave2_custody_eval.py": {
       "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",
-      "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-46f1a99f.md sha256:bdbdae748288209bb95b5a3b880eb9cd02a14d61f4da233eccc5afa4b19f139f"
+      "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
     }
   },
   "diskOnlySources": {
