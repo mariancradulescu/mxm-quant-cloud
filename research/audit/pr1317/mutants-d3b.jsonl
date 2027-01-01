@@ -8,3 +8,13 @@
 {"id": "T7-08", "mutant": "T7-08", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "T7-09", "mutant": "T7-09", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "T7-10", "mutant": "T7-10", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-11", "mutant": "T7-11", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-12", "mutant": "T7-12", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-13", "mutant": "T7-13", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-14", "mutant": "T7-14", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-15", "mutant": "T7-15", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-16", "mutant": "T7-16", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-01", "mutant": "N-01 zip digest pin removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-02", "mutant": "N-02 unpinned id accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-03", "mutant": "N-03 purpose check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-04", "mutant": "N-04 API name check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
