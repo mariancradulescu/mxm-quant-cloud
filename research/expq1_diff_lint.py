@@ -56,6 +56,15 @@ EXACT_ADDED |= {
     "RemediationR1Flags.RecordPartial(p, grossMid); // R1: passive bookkeeping, no output effect",
     'if (r1Flags.Enabled) summary["remediationR1"] = r1Flags.Telemetry();',
 }
+# Wave 2A (RC-2 proposal A, 2026-12-28): opt-in passive multi-engine / multi-horizon IC observer
+# ("expWave2aPassiveMultiEngineObserver": true). Private Mxm.Core engine instances, never read by any decision. Exact identity
+# when absent/false and decision-neutral when on (proven by research/test_wave2a_passive_observer.py on synthetic data).
+EXACT_ADDED |= {
+    "Wave2APassiveObserverFlags.SelfTest(Check); // Wave 2A: decision-neutral observer witnesses (default-OFF identity, known-signal IC, no lookahead, n_eff overlap)",
+    "var w2aObs = Wave2APassiveObserverFlags.Parse(cfg, tradeFromMs); // Wave 2A (RC-2 A): opt-in passive multi-engine / multi-horizon observer, exact identity when absent",
+    "w2aObs.OnH1Closed(closeTime, rlsBatch, signals, m5CausalBufBySymbol, terms); // Wave 2A: passive private-engine IC observer; identity when off; never read by any decision",
+    'if (w2aObs.Enabled) summary["expWave2aPassiveObserver"] = w2aObs.Telemetry(endMs); // Wave 2A: passive multi-engine IC ledger; fails closed after window end',
+}
 # D2 remediation (2026-12-24): opt-in realizable rejected-candidate calibration feed, identity when absent/false.
 EXACT_ADDED |= {
     "var d2Flags = RemediationD2Flags.Parse(cfg); // D2 remediation: opt-in realizable rejected-candidate calibration feed, exact identity when absent",

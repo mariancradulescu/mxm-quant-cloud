@@ -707,6 +707,21 @@ jobs:
       - run: python -m unittest research.test_owner_existing_multiasset_cost_envelope -v
       - run: python -m unittest research.test_depth_channel_pilot -v
       - run: python -m unittest research.test_pipeline research.test_intraday_net research.test_flow_net research.test_neighbour_net research.test_funded_replay research.test_relative_gross research.test_tick_volume_net research.test_anchor_signal research.test_session_wick_signal research.test_orchestrated_replay research.test_joint_quote_extension research.test_portfolio_economic research.test_holding_economic research.test_causal_observation
+      - name: Wave 2A passive observer guards (build Wave2Eval warnaserror, selftest, observer tests; synthetic only, no secrets)
+        shell: bash
+        run: |
+          dotnet build research/wave2eval -c Release -p:TreatWarningsAsErrors=true -nologo
+          dotnet research/wave2eval/bin/Release/net10.0/Wave2Eval.dll --selftest | tee wave2a-selftest.log
+          grep -qx "SELFTEST_ALL_PASS" wave2a-selftest.log
+          # Cross-revision checks (default OFF byte-identity vs the base build, Program.cs diff lint) only when this change touches the
+          # Wave 2A observer, its Program.cs wiring, the Track-C reading, the attempt ledger or the Wave 2A workflow jobs (audit 46f1a99f M-4), against the parent commit (PR merge base tip / pre-push main); other changes skip them explicitly.
+          if git rev-parse -q --verify HEAD^1 >/dev/null && ! git diff --quiet HEAD^1 HEAD -- research/wave2eval/Wave2APassiveObserver.cs research/wave2a_passive_observer_reading.py research/wave2eval/Program.cs research/track_c_dev_exp_q1_attribution.py research/wave2a_dev_attempt_ledger.json .github/workflows/verify.yml .github/workflows/mxm-custody-evaluation-and-research.yml; then
+            export MXM_WAVE2A_BASELINE_REF="$(git rev-parse HEAD^1)" MXM_WAVE2A_CROSS_REVISION=1
+          else
+            export MXM_WAVE2A_CROSS_REVISION=0
+          fi
+          echo "MXM_WAVE2A_CROSS_REVISION=$MXM_WAVE2A_CROSS_REVISION baseline=$(printenv MXM_WAVE2A_BASELINE_REF || echo none)"
+          python -m unittest research.test_wave2a_passive_observer -v
       - name: Verify native open-equity monitor from immutable modeled holding marks
         run: python -m research.verify_frozen_risk_observations
       - name: Preserve sampled native risk observation receipt without study replay

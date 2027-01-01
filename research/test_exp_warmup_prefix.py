@@ -541,7 +541,7 @@ AUDIT_CITATION_RE = re.compile(r"audit: team/([A-Za-z0-9][A-Za-z0-9._-]*\.md) sh
 AUDIT_REPORT_DIR = ROOT / "research" / "audit"
 ALLOWLIST_AUDIT_PATH = ROOT / "research" / "expq1_diff_lint_allowlist_audit.json"
 # M-3a: the frozen allowlist manifest is itself pinned by sha256 (constant here).
-ALLOWLIST_AUDIT_SHA256 = "6a77667c6d389500143902994d0c8b548dd86eb0be3f2b6610d6d611d2567fe8"
+ALLOWLIST_AUDIT_SHA256 = "bc3025982ababb2ab06e94b2ebabad6f322b1a5f13b01947e8f9b2253b0f8b0c"  # re-frozen: #1301 declares its 4 Wave 2A EXACT_ADDED lines in citedEntries (baseline unchanged)
 ALLOWLIST_BASELINE_REF = "032b95c091821a1cef0c2d2febaa8bd4f7be4ec5"
 def _fixture_audit_dir(tmp, bindings):
     """Test fixture (temporary, never committed): copy of research/audit plus one APPROVE report per binding
@@ -1541,7 +1541,12 @@ class M3AuditCitation(unittest.TestCase):
     def test_control_committed_citation_passes(self):
         pin = _load_off_source_pin()
         reason = pin["headSources"][self.PROG]["reason"]
-        self.assertIn("audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA), reason)
+        # m-4 re-baseline (audit intern PR #1318 @ f7c942bd): the committed Program.cs reason is no longer pinned to the
+        # #1299 binding citation; any later legitimate declaration (e.g. #1301) cites its own audit report. The reason must
+        # still carry exactly one citation that verifies (committed report, sha256, approving verdict, binding).
+        found = AUDIT_CITATION_RE.findall(reason)
+        self.assertEqual(len(set(found)), 1, reason)
+        self.assertIsNone(_audit_binding_problem(reason, (pin["headSources"][self.PROG]["sha256"], self.PROG)))
         self.assertEqual(hashlib.sha256((AUDIT_REPORT_DIR / self.REPORT).read_bytes()).hexdigest(), self.REPORT_SHA)
         self.assertIsNone(_audit_citation_problem(reason))
         self.assertEqual(_allowlist_audit_problems(), [])
@@ -1605,19 +1610,20 @@ class M3AuditCitation(unittest.TestCase):
         lp = self._lint_copy(extra_added=new_line)
         man = json.loads(ALLOWLIST_AUDIT_PATH.read_text())
         mp = self.tmp / "allow.json"
-        man["citedEntries"] = [{"kind": "EXACT_ADDED", "line": new_line, "citation": "x"}]
+        # m-4 re-baseline: keep citedEntries already declared by the committed manifest (e.g. #1301) and add the fixture entry.
+        man["citedEntries"] = list(man.get("citedEntries") or []) + [{"kind": "EXACT_ADDED", "line": new_line, "citation": "x"}]
         mp.write_text(json.dumps(man))
         probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
         self.assertTrue(any("CITED_ENTRY_AUDIT_CITATION_MISSING" in x for x in probs), probs)
         # The #1299 reports do not mention this line, so a bound citation needs a report that contains it (fixture).
-        man["citedEntries"][0]["citation"] = "audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA)
+        man["citedEntries"][-1]["citation"] = "audit: team/%s sha256:%s" % (self.REPORT, self.REPORT_SHA)
         mp.write_text(json.dumps(man))
         probs = _allowlist_audit_problems(lint_path=lp, manifest_path=mp)
         self.assertTrue(any("CITED_ENTRY_AUDIT_REPORT_NOT_BOUND" in x for x in probs), probs)
         fd = self.tmp / "cited-audit"
         shutil.copytree(AUDIT_REPORT_DIR, fd)
         (fd / "fixture-cited.md").write_text("VERDICT: APPROVE WITH RESERVATIONS\n" + new_line + "\n")
-        man["citedEntries"][0]["citation"] = "audit: team/fixture-cited.md sha256:%s" % hashlib.sha256(
+        man["citedEntries"][-1]["citation"] = "audit: team/fixture-cited.md sha256:%s" % hashlib.sha256(
             (fd / "fixture-cited.md").read_bytes()).hexdigest()
         mp.write_text(json.dumps(man))
         self.assertEqual(_allowlist_audit_problems(lint_path=lp, manifest_path=mp, audit_dir=fd), [])
@@ -1663,6 +1669,12 @@ class DiskOnlyHeadSources(unittest.TestCase):
 
     def setUp(self):
         self.pin = _load_off_source_pin()
+        # m-4 re-baseline (audit intern PR #1318 @ f7c942bd): the committed pin may legitimately declare the diskOnly
+        # path in headSources (e.g. #1301). The undeclared-state controls below start from the committed pin WITHOUT that
+        # declaration, so they keep testing the undeclared diskOnly behaviour whatever the committed state is.
+        self.committed_pin = self.pin
+        self.pin = json.loads(json.dumps(self.pin))
+        self.pin.get("headSources", {}).pop(self.DISK, None)
         self.tmp = Path(tempfile.mkdtemp(prefix="wp-diskonly-"))
         import sys
         self.mod = sys.modules[__name__]
