@@ -1,0 +1,26 @@
+# MC-97 m-14 progress (seal raw leverageId in D3b)
+- 2027-01-01 ~09:50 EET: lock absent. Worktree /tmp/mc97-d3b detached @ origin/main 318f5df3. PR #1317 OPEN, head be9632d2 (not merged).
+- Inventory started: /tmp/mc97-inv/runs.tsv (27 runs of mxm-broker-readonly-collection.yml), arts.tsv (all artifacts).
+- Candidate artifacts: mxm-broker-readonly-collection (22), -incomplete (1), mxm-public-contract-terms (3).
+- Next: download public artifacts, list contents, grep leverageId in non-sealed files.
+- 2027-01-01 11:31 EET: RESUME after interruption. lock absent. Worktree /tmp/mc97-d3b on local branch fix/d3b-leverageid-sealed @ 3b7d374bb (main with #1317), no commits yet, no remote branch, no PR. Uncommitted: d3b/d3c mutants, mxm_public_contract_terms.py fix, D3b tests. mxm_universe_collect.py modified (checking leftover mutant). origin/main now 7974dbd0 (#1316).
+- 2027-01-01 11:33 EET: restored leftover mutant O2-1 in mxm_universe_collect.py (git checkout) and restored D3c O2 tests from /tmp/mc97-inv/test_d3c_new.py. d3c_before.txt incomplete (only baseline GREEN).
+- 2027-01-01 11:38 EET: inventory rescan done (/tmp/mc97-inv/scan3.txt, 29 artifacts incl. new 18391747215 run 53115682772, compare 18392600134, coverage matrix 14994706621). Raw IDs found in 18128841508 public_contract_terms.json (53589 x4) and 14994706621 integrated-coverage-matrix.json (27 distinct).
+- 2027-01-01 11:41 EET: inventory written team/mc97-leverageid-inventory.md sha256 e53e24876bddd8ac917a8187017308d646ab5c29d4461680ad88361ccb2549de
+- 2027-01-01 11:43 EET: merged origin/main 7974dbd0b into fix/d3b-leverageid-sealed -> HEAD 7974dbd0b; status above.
+- 2027-01-01 11:50 EET: tests on merged branch: research.test_mxm_public_contract_terms 73 OK; research.test_mxm_universe_collect + e2e_synthetic 133 OK.
+- 2027-01-01 11:52 EET: D3b mutants after fix: M14-01..M14-06 all KILLED (baseline GREEN). Starting D3c O2 mutants.
+- 12:03 EET: mutant progress: d3c_after2: baseline GREEN;O2-1 KILLED m-12 D3c raw leverageId published instead of the per-run ordinal;O2-2 KILLED O2 D3c raw leverageId published only when small (<= 1000);O2-3 KILLED m-12 D3c validator ordinal check removed;
+- 2027-01-01 ~12:25 EET: mutants. D3b M14-01..06 BEFORE (tests HEAD): 01 KILLED, 02 SURVIVED, 03 KILLED, 04 KILLED, 05 SURVIVED, 06 KILLED; AFTER: all 6 KILLED. D3c O2-1..3 BEFORE (tests HEAD): O2-1 KILLED, O2-2 SURVIVED, O2-3 KILLED; AFTER: all 3 KILLED. Test files restored and verified identical to saved copies. Starting full d3b suite mutants in background.
+- 2027-01-01 12:21 EET: RESUME. Full d3b mutant suite still running (left a mutant applied in mxm_wave2_readonly_collect.py); stopped my own runner pid 3800836 and restored that file with git checkout. Full suite NOT rerun (targeted M14/O2 mutants suffice). Partial log showed pre-existing AU-m1b SURVIVED / DL-10 NOT_APPLIED / DL-11 SURVIVED (declared survivors, not part of this delta).
+- 2027-01-01 12:23 EET: found second leftover mutant from the killed full suite in mxm_public_contract_terms.py (I-6 forbidden-ints check disabled); restored the line. D3b tests rerun next.
+- 2027-01-01 12:24 EET: DIRECTOR decision received: ordinal ordered by MIN symbolId per leverage group (D3b + D3c), not by raw ID; update code+tests, invert M12-5. State: uncommitted 5 files, no commit, no PR.
+- 2027-01-01 ~12:40 EET: ordinal reordered by MIN symbolId in D3b (mxm_public_contract_terms.leverage_ordinal_map) and D3c (mxm_universe_collect.leverage_ordinal_map). Tests updated: D3b 74 OK; D3c universe_collect 130 OK. Mutants regenerated: D3b M14-01..06 + M12-5 (raw-ID order), D3c O2-1..3 + M12-5. Running targeted mutants in background.
+- 12:47 EET: D3b targeted mutants after reorder: M14-01=KILLED M14-02=KILLED M14-03=KILLED M14-04=KILLED M14-05=KILLED M14-06=KILLED M12-5=KILLED | D3c: O2-1=KILLED O2-2=KILLED O2-3=KILLED M12-5=KILLED 
+- 12:47 EET: committed e57f5ce96 on fix/d3b-leverageid-sealed (base 7974dbd0).
+- 12:48 EET: pushed fix/d3b-leverageid-sealed @ e57f5ce96b617133883a12ebed31e81f857a5c2d (lock absent before push).
+- 12:48 EET: draft PR #1326 opened (head e57f5ce96).
+- 13:10 EET: RESUME. Rule #0: lock absent. Worktree /tmp/mc97-d3b clean (git status empty, diff 0 lines), HEAD e57f5ce96 = remote head. PR #1326 OPEN draft. CI 53127742211 in_progress.
+- 13:10 EET: PR #1326 body updated: repo PUBLIC, known exposure (18128841508, 14994706621, evidence custody-batch-E-small-021/-001 kept per DIRECTOR decision (1)), ordinal by MIN symbolId. No raw ID values in body.
+- 13:35 EET: CI run 53127742211 on e57f5ce96 completed: success (verify + 3 r1_e2e_synthetic jobs; D3b/D3c steps 73-76 success).
+- 13:35 EET: delta report team/delta-pr1326-e57f5ce9.md sha256 1caa6aa3067dc095fb5b46849622807c059876a82c28f24e6a3a1f1a2ebc0f48 (+ .sha256). Done.

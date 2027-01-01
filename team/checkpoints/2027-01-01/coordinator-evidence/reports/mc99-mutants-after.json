@@ -1,0 +1,225 @@
+{
+ "baseline": "GREEN",
+ "rows": [
+  {
+   "id": "G01 context repository",
+   "status": "KILLED"
+  },
+  {
+   "id": "G02 context event workflow_dispatch",
+   "status": "KILLED"
+  },
+  {
+   "id": "G03 context ref main",
+   "status": "KILLED"
+  },
+  {
+   "id": "G04 context workflow ref",
+   "status": "KILLED"
+  },
+  {
+   "id": "G05 context actor+actor_id",
+   "status": "KILLED"
+  },
+  {
+   "id": "G06 context triggering actor",
+   "status": "KILLED"
+  },
+  {
+   "id": "G07 context run_attempt==1",
+   "status": "KILLED"
+  },
+  {
+   "id": "G08 context run/sha shape",
+   "status": "KILLED"
+  },
+  {
+   "id": "G09 foreign OAuth lane absent",
+   "status": "KILLED"
+  },
+  {
+   "id": "G10 allowlist predicate",
+   "status": "KILLED"
+  },
+  {
+   "id": "G11 SecretWriter.put allowlist",
+   "status": "KILLED"
+  },
+  {
+   "id": "G12 write_secret allowlist",
+   "status": "KILLED"
+  },
+  {
+   "id": "G13 SecretWriter.metadata allowlist",
+   "status": "KILLED"
+  },
+  {
+   "id": "G14 writer confirms write via metadata",
+   "status": "KILLED"
+  },
+  {
+   "id": "G15 preflight secrets present",
+   "status": "KILLED"
+  },
+  {
+   "id": "G16 preflight proof receipt",
+   "status": "KILLED"
+  },
+  {
+   "id": "G17 preflight claim ruleset protection",
+   "status": "KILLED"
+  },
+  {
+   "id": "G18 preflight writer available",
+   "status": "KILLED"
+  },
+  {
+   "id": "G19 preflight claim not yet existing",
+   "status": "KILLED"
+  },
+  {
+   "id": "G20 existing pair must be READY",
+   "status": "KILLED"
+  },
+  {
+   "id": "G21 existing pair == primary secrets",
+   "status": "KILLED"
+  },
+  {
+   "id": "G22 intent re-derived generation",
+   "status": "KILLED"
+  },
+  {
+   "id": "G23 intent durably written before refresh",
+   "status": "KILLED"
+  },
+  {
+   "id": "G24 claim create-only unique",
+   "status": "KILLED"
+  },
+  {
+   "id": "G25 refresh intent commitment",
+   "status": "KILLED"
+  },
+  {
+   "id": "G26 refresh intent state/generation",
+   "status": "KILLED"
+  },
+  {
+   "id": "G27 refresh token == intent token",
+   "status": "KILLED"
+  },
+  {
+   "id": "G28 refresh claim present",
+   "status": "KILLED"
+  },
+  {
+   "id": "G29 second provider connection forbidden",
+   "status": "KILLED"
+  },
+  {
+   "id": "G30 mask before first use",
+   "status": "KILLED"
+  },
+  {
+   "id": "G31 write-failure closed code",
+   "status": "KILLED"
+  },
+  {
+   "id": "G32 rejected closed code",
+   "status": "KILLED"
+  },
+  {
+   "id": "G33 exactly one call + one ack write",
+   "status": "KILLED"
+  },
+  {
+   "id": "G34 legacy write order refresh-then-access",
+   "status": "KILLED"
+  },
+  {
+   "id": "G35 legacy write failure closed code",
+   "status": "KILLED"
+  },
+  {
+   "id": "G36 readback commitment",
+   "status": "KILLED"
+  },
+  {
+   "id": "G37 readback READY + generation",
+   "status": "KILLED"
+  },
+  {
+   "id": "G38 readback primary == pair",
+   "status": "KILLED"
+  },
+  {
+   "id": "G39 readonly local 3-message allowlist",
+   "status": "KILLED"
+  },
+  {
+   "id": "G40 readonly repo guard",
+   "status": "KILLED"
+  },
+  {
+   "id": "G41 readonly SCOPE_VIEW",
+   "status": "KILLED"
+  },
+  {
+   "id": "G42 readonly exact sequence",
+   "status": "KILLED"
+  },
+  {
+   "id": "G43 receipt closed codes",
+   "status": "KILLED"
+  },
+  {
+   "id": "G44 PublicStop closed code",
+   "status": "KILLED"
+  },
+  {
+   "id": "W01 add schedule trigger",
+   "status": "KILLED"
+  },
+  {
+   "id": "W02 add push trigger",
+   "status": "KILLED"
+  },
+  {
+   "id": "W03 concurrency group changed",
+   "status": "KILLED"
+  },
+  {
+   "id": "W04 refresh job without run_attempt gate",
+   "status": "KILLED"
+  },
+  {
+   "id": "W05 preflight without main ref gate",
+   "status": "KILLED"
+  },
+  {
+   "id": "W06 refresh not chained on claim",
+   "status": "KILLED"
+  },
+  {
+   "id": "W07 contents:write outside claim",
+   "status": "KILLED"
+  },
+  {
+   "id": "W08 foreign lane secret injected",
+   "status": "KILLED"
+  },
+  {
+   "id": "W09 secret in run argv",
+   "status": "KILLED"
+  },
+  {
+   "id": "W10 claim job gets environment",
+   "status": "KILLED"
+  },
+  {
+   "id": "W11 continue-on-error on refresh",
+   "status": "KILLED"
+  }
+ ]
+}
