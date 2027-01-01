@@ -1,0 +1,109 @@
+{"id": "T7-01", "mutant": "T7-01", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-02", "mutant": "T7-02", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-03", "mutant": "T7-03", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-04", "mutant": "T7-04", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-05", "mutant": "T7-05", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-06", "mutant": "T7-06", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-07", "mutant": "T7-07", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-08", "mutant": "T7-08", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-09", "mutant": "T7-09", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-10", "mutant": "T7-10", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-11", "mutant": "T7-11", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-12", "mutant": "T7-12", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-13", "mutant": "T7-13", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-14", "mutant": "T7-14", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-15", "mutant": "T7-15", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-16", "mutant": "T7-16", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-01", "mutant": "N-01 zip digest pin removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-02", "mutant": "N-02 unpinned id accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-03", "mutant": "N-03 purpose check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-04", "mutant": "N-04 API name check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-05", "mutant": "N-05 API head_branch check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-06", "mutant": "N-06 run workflow path removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-07", "mutant": "N-07 fork head_repository removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-08", "mutant": "N-08 manifest run pin removed (decrypt)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-09", "mutant": "N-09 check_tree except narrowed (MIN-1)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-10", "mutant": "N-10 derive_forbidden_values empty (MIN-3)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-11", "mutant": "N-11 hash scan disabled (MIN-3 tree)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-12", "mutant": "N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-13", "mutant": "N-13 bid>ask removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-14", "mutant": "N-14 strictly-increasing removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-15", "mutant": "N-15 hour alignment removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-16", "mutant": "N-16 OHLC consistency removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-17", "mutant": "N-17 unicode-digit int check reverted (P1f)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-18", "mutant": "N-18 crossed source quote removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-19", "mutant": "N-19 sealed envelope head check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-20", "mutant": "N-20 strict sealed recipient removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-21", "mutant": "N-21 public-upload allowlist opened", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-22", "mutant": "N-22 LONG_RUN removed (MIN-6)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-24", "mutant": "N-24 margin decimal finite removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-25", "mutant": "N-25 RAW_BARS flag validator removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-26", "mutant": "N-26 dev bars written in clear instead of sealed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-06", "mutant": "A-06 key read before provenance pin (decrypt_existing)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-06b", "mutant": "A-06b key read before provenance pin (market_summary)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "A-22", "mutant": "A-22 public-upload SHA256SUMS check skipped", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-01", "mutant": "DL-01 status forced to OK (collector rows)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-02", "mutant": "DL-02 status forced to OK (public build)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-03", "mutant": "DL-03 FAILED mapped to OK (closed mapping)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-04", "mutant": "DL-04 FAILED mapped to OK (capture exception)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-05", "mutant": "DL-05 empty tiers accepted as OK", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-06", "mutant": "DL-06 raw error text leaked (exception)", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-07", "mutant": "DL-07 raw error text leaked (closed mapping removed)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-08", "mutant": "DL-08 raw error text leaked (broker errorCode echoed)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-09", "mutant": "DL-09 completeness flag forced true", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-10", "mutant": "DL-10 consistency check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-11", "mutant": "DL-11 status enum check removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-12", "mutant": "DL-12 binding check removed", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "DL-13", "mutant": "DL-13 tiers kept on FAILED", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "DL-14", "mutant": "DL-14 log marker dropped", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "FX-01", "mutant": "FX-01 staleness ignored", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-02", "mutant": "FX-02 stale EURUSD price kept", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-03", "mutant": "FX-03 validator freshness check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "FX-04", "mutant": "FX-04 stale only at >= instead of >", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07", "mutant": "AU-07 validator OK<=>tiers check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07b", "mutant": "AU-07b validator tier-content check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-07c", "mutant": "AU-07c tier validity accepts <=0 values", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09", "mutant": "AU-09 STALE accepted with age <= threshold", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09b", "mutant": "AU-09b declared fxStatus trusted (not derived)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09c", "mutant": "AU-09c declared fxRefAgeMs trusted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-09d", "mutant": "AU-09d negative age accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-11", "mutant": "AU-11 FX reference symbol not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-12", "mutant": "AU-12 counts enum keys not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m2", "mutant": "AU-m2 empty-symbols claim accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m4", "mutant": "AU-m4 legacy failure labelled NOT_REQUESTED", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m1b", "mutant": "AU-m1b builder keeps degenerate tiers as OK", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m1c", "mutant": "AU-m1c collector accepts degenerate tiers", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "AU-m1d", "mutant": "AU-m1d collector does not sort tiers", "result": "KILLED", "target": "research/mxm_wave2_readonly_collect.py"}
+{"id": "AU-I6", "mutant": "AU-I6 counts values skip forbidden ints", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-I1", "mutant": "AU-I1 consumer gate ignores FX status", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-I2", "mutant": "AU-I2 consumer gate ignores contemporaneity", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m5a", "mutant": "AU-m5a refDateUtc vs refDateMs not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m5b", "mutant": "AU-m5b EURUSD refBarOpenMs vs sigma1h_24_lastBarOpenMs not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-X01", "mutant": "AU-X01 m-5 refDateUtc check skipped when refDateUtc missing/null", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-X02", "mutant": "AU-X02 m-5 sigma check skipped when sigma1h_24_lastBarOpenMs missing/null", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6a", "mutant": "AU-m6a duplicate EURUSD row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6b", "mutant": "AU-m6b duplicate market-summary row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6c", "mutant": "AU-m6c duplicate public-terms row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6d", "mutant": "AU-m6d duplicate name not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6e", "mutant": "AU-m6e duplicate id not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1a", "mutant": "AU-M1a vacuous public terms pass check_tree", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1b", "mutant": "AU-M1b vacuous market summary passes check_tree", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1c", "mutant": "AU-M1c helper accepts zero", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1d", "mutant": "AU-M1d helper accepts bool", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-01", "mutant": "I9-01 normalization removed (casefold + separators)", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-02", "mutant": "I9-02 casefold removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "Y05", "mutant": "Y05 sealed-key refusal not recursive through dicts", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "Y05b", "mutant": "Y05b sealed-key refusal not recursive through lists", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-01", "mutant": "M10-01 D3b sealed-terms refusal removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-02", "mutant": "M10-02 D3b commission fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-03", "mutant": "M10-03 D3b swap fields re-allowlisted and published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "M10-04", "mutant": "M10-04 D3b per-symbol dynamicLeverageStatus re-published", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "T7-11", "mutant": "T7-11", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "KILLED", "by": {"d3b": "KILLED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "DL-11", "mutant": "DL-11 status enum check removed", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "AU-m1b", "mutant": "AU-m1b builder keeps degenerate tiers as OK", "result": "SURVIVED", "by": {"d3b": "SURVIVED", "d3c": "SURVIVED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-01", "mutant": "I9-01 normalization removed (casefold + separators)", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-02", "mutant": "I9-02 casefold removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}
+{"id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "KILLED", "by": {"d3b": "SURVIVED", "d3c": "KILLED"}, "rerun": "after 278daa4c7"}

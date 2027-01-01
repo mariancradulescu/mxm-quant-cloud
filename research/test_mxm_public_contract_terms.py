@@ -100,7 +100,7 @@ class D3bTest(unittest.TestCase):
         row = doc["symbols"][0]
         self.assertEqual(row["slDistance"], 10)
         self.assertEqual(row["baseAsset"], "EUR")
-        self.assertEqual(row["dynamicLeverageTiers"], [{"volume": 1_000_000, "leverage": 3000}])
+        self.assertNotIn("dynamicLeverageTiers", row)  # m-10: tiers SEALED
         self.assertEqual(doc["marginAsset"], "EUR")
         self.assertIn(pct.PUBLIC_TERMS_FILE, (out / "SHA256SUMS").read_text())
         self.assertIn(pct._fhash(ACCOUNT_ID), self.fh.read_text().split())   # hashes in RUNNER_TEMP, not in out
@@ -811,8 +811,8 @@ class DynamicLeverageStatusTest(unittest.TestCase):
     def test_success_ok_with_tiers(self):
         doc, out, log = self._run("ok", LevBroker)
         for row in doc["symbols"]:
-            self.assertEqual(row["dynamicLeverageStatus"], "OK")
-            self.assertEqual(row["dynamicLeverageTiers"], [{"volume": 1_000_000, "leverage": 3000}])
+            self.assertNotIn("dynamicLeverageStatus", row)
+            self.assertNotIn("dynamicLeverageTiers", row)  # m-10: tiers SEALED
         self.assertEqual(doc["dynamicLeverageStatusCounts"], {"OK": 2})
         self.assertIs(doc["dynamicLeverageComplete"], True)
         self.assertIn("MXM_DYNAMIC_LEVERAGE_STATUS complete=true OK=2", log)
@@ -821,7 +821,7 @@ class DynamicLeverageStatusTest(unittest.TestCase):
         doc, out, log = self._run("fail", FailLevBroker)
         self.assertEqual(doc["termsStatus"], "TERMS_CAPTURED")
         for row in doc["symbols"]:
-            self.assertEqual(row["dynamicLeverageStatus"], "FAILED_UNKNOWN")
+            self.assertNotIn("dynamicLeverageStatus", row)
             self.assertNotIn("dynamicLeverageTiers", row)
         self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_UNKNOWN": 2})
         self.assertIs(doc["dynamicLeverageComplete"], False)          # visible flag next to TERMS_CAPTURED
@@ -835,16 +835,17 @@ class DynamicLeverageStatusTest(unittest.TestCase):
 
     def test_timeout_and_broker_code_map_to_closed_codes(self):
         doc, _, log = self._run("timeout", TimeoutLevBroker)
-        self.assertEqual({r["dynamicLeverageStatus"] for r in doc["symbols"]}, {"FAILED_TIMEOUT"})
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_TIMEOUT": 2})
         self.assertNotIn("raw server text", log)
         doc, _, _ = self._run("brokercode", BrokerCodeLevBroker)
-        self.assertEqual({r["dynamicLeverageStatus"] for r in doc["symbols"]}, {"FAILED_ENTITY_NOT_FOUND"})
+        self.assertTrue(all("dynamicLeverageStatus" not in r for r in doc["symbols"]))
         self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_ENTITY_NOT_FOUND": 2})
 
     def test_empty_tiers_failed_empty(self):
         doc, _, _ = self._run("empty", EmptyLevBroker)
+        self.assertEqual(doc["dynamicLeverageStatusCounts"], {"FAILED_EMPTY": 2})
         for row in doc["symbols"]:
-            self.assertEqual(row["dynamicLeverageStatus"], "FAILED_EMPTY")
+            self.assertNotIn("dynamicLeverageStatus", row)
             self.assertNotIn("dynamicLeverageTiers", row)
         self.assertIs(doc["dynamicLeverageComplete"], False)
 
@@ -853,7 +854,7 @@ class DynamicLeverageStatusTest(unittest.TestCase):
         doc, _, _ = self._run("absent", NoLeverageIdBroker)
         self.assertEqual(NoLeverageIdBroker.calls, 0)
         for row in doc["symbols"]:
-            self.assertEqual(row["dynamicLeverageStatus"], "NOT_REQUESTED")
+            self.assertNotIn("dynamicLeverageStatus", row)
             self.assertIsNone(row.get("leverageId"))
         self.assertEqual(doc["dynamicLeverageStatusCounts"], {"NOT_REQUESTED": 2})
         self.assertIs(doc["dynamicLeverageComplete"], True)
@@ -899,15 +900,15 @@ class DynamicLeverageStatusTest(unittest.TestCase):
             r.update(kw)
             return pct.build_public_terms({"symbols": [r]})
         d = one(dynamicLeverageStatus="FAILED_" + RAW_ERR)
-        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "FAILED_UNKNOWN")
+        self.assertEqual(d["dynamicLeverageStatusCounts"], {"FAILED_UNKNOWN": 1})
         self.assertNotIn("raw server", json.dumps(d))
         d = one(dynamicLeverageStatus="OK", dynamicLeverageTiersWire=[])
-        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "FAILED_EMPTY")
+        self.assertEqual(d["dynamicLeverageStatusCounts"], {"FAILED_EMPTY": 1})
         d = one(dynamicLeverageStatus="FAILED_TIMEOUT", dynamicLeverageTiersWire=[{"volumeWire": 1, "leverageWire": 1}])
         self.assertNotIn("dynamicLeverageTiers", d["symbols"][0])
         self.assertIs(d["dynamicLeverageComplete"], False)
         d = one()  # legacy specs: no status, no tiers -> NOT_REQUESTED but incomplete (leverageId present)
-        self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "NOT_REQUESTED")
+        self.assertEqual(d["dynamicLeverageStatusCounts"], {"NOT_REQUESTED": 1})
         self.assertIs(d["dynamicLeverageComplete"], False)
         for dd in (d, one(dynamicLeverageStatus="OK", dynamicLeverageTiersWire=[{"volumeWire": 1, "leverageWire": 1}])):
             pct.validate_public_terms(dd)
@@ -929,8 +930,7 @@ class DynamicLeverageStatusTest(unittest.TestCase):
                dict(good, symbols=[dict(s0, dynamicLeverageStatus="FAILED_TIMEOUT"), s1]),
                dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="OK")]),
                dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="FAILED_" + RAW_ERR)]),
-               dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="FAILED_%d" % ACCOUNT_ID)]),
-               dict(good, symbols=[s0, {k: v for k, v in s1.items() if k != "dynamicLeverageStatus"}])]
+               dict(good, symbols=[s0, dict(s1, dynamicLeverageStatus="FAILED_%d" % ACCOUNT_ID)])]
         for b in bad:
             with self.assertRaises(pct.PublicTermsLeak):
                 pct.validate_public_terms(b, [ACCOUNT_ID])
@@ -938,7 +938,7 @@ class DynamicLeverageStatusTest(unittest.TestCase):
         for st in sorted(pct.DYN_LEV_STATUSES - {"OK"}):
             d = pct.build_public_terms({"symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 7,
                                                      "dynamicLeverageStatus": st}]})
-            self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], st)
+            self.assertEqual(d["dynamicLeverageStatusCounts"], {st: 1})
             pct.validate_public_terms(d, [ACCOUNT_ID])
 
 
@@ -1158,10 +1158,10 @@ class Audit1306FixesTest(unittest.TestCase):
         good = self._good_terms()
         pct.validate_public_terms(good, [ACCOUNT_ID])
         s0, s1 = good["symbols"]
-        bare = {k: v for k, v in s1.items() if k != "dynamicLeverageTiers"}
-        self.assertEqual(self._terms_code(dict(good, symbols=[s0, bare])), "DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")
+        # m-10: tiers are sealed; a clear row carrying them (even empty) is refused, and a row without them is normal
         self.assertEqual(self._terms_code(dict(good, symbols=[s0, dict(s1, dynamicLeverageTiers=[])])),
-                         "DYNAMIC_LEVERAGE_STATUS_TIERS_MISMATCH")
+                         "ACCOUNT_FIELD_IN_PUBLIC")
+        pct.validate_public_terms(dict(good, symbols=[s0, s1]), [ACCOUNT_ID])
 
     def test_degenerate_tiers_rejected_m1(self):
         good = self._good_terms()
@@ -1171,18 +1171,18 @@ class Audit1306FixesTest(unittest.TestCase):
                       [{"volume": 9, "leverage": 1}, {"volume": 5, "leverage": 2}],
                       [{"volume": 5}], [{"leverage": 5}], [{"volume": 5, "leverage": 0}]):
             self.assertEqual(self._terms_code(dict(good, symbols=[s0, dict(s1, dynamicLeverageTiers=tiers)])),
-                             "DYNAMIC_LEVERAGE_TIERS_INVALID", tiers)
+                             "ACCOUNT_FIELD_IN_PUBLIC", tiers)  # m-10: sealed
         self.assertTrue(pct.dynamic_leverage_tiers_valid([{"volume": 1, "leverage": 2}, {"volume": 3, "leverage": 1}]))
         self.assertFalse(pct.dynamic_leverage_tiers_valid([{"volume": True, "leverage": 2}]))
         for wire in ([{}], [{"volumeWire": None, "leverageWire": None}], [{"volumeWire": 0, "leverageWire": 5}]):
             d = pct.build_public_terms({"symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 7,
                                                      "dynamicLeverageStatus": "OK", "dynamicLeverageTiersWire": wire}]})
-            self.assertEqual(d["symbols"][0]["dynamicLeverageStatus"], "FAILED_PARSE", wire)
+            self.assertEqual(d["dynamicLeverageStatusCounts"], {"FAILED_PARSE": 1}, wire)
             self.assertNotIn("dynamicLeverageTiers", d["symbols"][0])
             pct.validate_public_terms(d)
             legacy = pct.build_public_terms({"symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 7,
                                                           "dynamicLeverageTiersWire": wire}]})
-            self.assertNotEqual(legacy["symbols"][0]["dynamicLeverageStatus"], "OK")
+            self.assertNotIn("OK", legacy["dynamicLeverageStatusCounts"])
         self.assertEqual(col.dynamic_leverage_capture(lambda lid: {"tiers": [{"volumeWire": None, "leverageWire": None}]}, 7),
                          (None, "FAILED_PARSE"))
         self.assertEqual(col.dynamic_leverage_capture(lambda lid: {"tiers": [{}]}, 7), (None, "FAILED_PARSE"))
@@ -1225,8 +1225,8 @@ class Audit1306FixesTest(unittest.TestCase):
             "symbols": [{"symbol": "EURUSD", "symbolId": 1, "leverageId": 7},
                         {"symbol": "XAUUSD", "symbolId": 2, "leverageId": 8},
                         {"symbol": "GBPUSD", "symbolId": 3}]})
-        st = [r["dynamicLeverageStatus"] for r in d["symbols"]]
-        self.assertEqual(st, ["FAILED_UNKNOWN", "NOT_REQUESTED", "NOT_REQUESTED"])
+        self.assertTrue(all("dynamicLeverageStatus" not in r for r in d["symbols"]))
+        self.assertEqual(d["dynamicLeverageStatusCounts"], {"FAILED_UNKNOWN": 1, "NOT_REQUESTED": 2})
         self.assertIs(d["dynamicLeverageComplete"], False)
         self.assertNotIn("raw server", json.dumps(d))
         pct.validate_public_terms(d, [ACCOUNT_ID])
@@ -1246,3 +1246,29 @@ class Audit1306FixesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class D3bSurvivorTests(unittest.TestCase):
+    def test_T7_11_unknown_benign_symbol_key_rejected(self):
+        base = _terms_base()
+        pct.validate_public_terms(base)
+        bad = dict(base, symbols=[dict(base["symbols"][0], unexpectedPublicNote="ok")])
+        with self.assertRaises(pct.PublicTermsLeak) as cm:
+            pct.validate_public_terms(bad)
+        self.assertIn("KEY_NOT_ALLOWLISTED:symbol", str(cm.exception))
+
+    def test_N_23_nan_on_public_numeric_summary_field_rejected(self):
+        # swapLong NaN is refused earlier as a sealed key, so the NUM finite check needs a public numeric field.
+        src = MarketSummaryTest("test_market_summary_aggregates_only_and_seals_dev_bars")
+        src.setUp()
+        try:
+            rows, ref, start = src._series()
+            doc = json.loads(src._ms(_bars_zip(src.tmp, rows), ref, start, emit=False).read_text())
+        finally:
+            src.doCleanups()
+        pct.validate_market_summary(doc)
+        bad = json.loads(json.dumps(doc))
+        bad["symbols"][0]["refClose"] = float("nan")
+        with self.assertRaises(pct.PublicTermsLeak) as cm:
+            pct.validate_market_summary(bad)
+        self.assertIn("NON_FINITE", str(cm.exception))

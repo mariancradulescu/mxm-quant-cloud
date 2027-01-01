@@ -644,6 +644,10 @@ jobs:
         run: python -m unittest research.test_mxm_public_contract_terms -v
       - name: D0/D3c expanded-universe read-only collector guard, batching, completeness, OOS dating and public allowlist (network-free)
         run: python -m unittest research.test_mxm_universe_collect -v
+      - name: Roster comparison job (reference 13375915680 vs D0 18353278704) allowlist, fail-closed guard and workflow wiring (network-free)
+        run: python -m unittest research.test_mxm_universe_roster_compare -v
+      - name: D3c complete + roster-incomplete and roster-compare E2E synthetic acceptance (same entrypoints, network-free)
+        run: python -m unittest research.test_mxm_universe_e2e_synthetic -v
       - name: Unified collection workflow + P05 gate suites (#1308, previously local-only)
         run: python -m unittest research.test_mxm_unified_workflows research.test_p05_live_source research.test_p05_readonly_wire research.test_p05_receipt_gate research.test_p05_source_economic_gate -v
       - name: Prereg manifest R0/R0-v2/R1 (byte-identical sha256 pinned, R1 base + A1-A3, final BH m = 104) (#1315)

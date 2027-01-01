@@ -1,0 +1,40 @@
+{"id": "R01", "mutant": "reference zip digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R02", "mutant": "reference ciphertext digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R03", "mutant": "reference receipt count not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R04", "mutant": "reference row count not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R05", "mutant": "duplicate symbol id accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R06", "mutant": "envelope run binding ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R07", "mutant": "D0 plaintext digest pin ignored", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R08", "mutant": "missing custody key accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R09", "mutant": "installed key recipient not checked", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R10", "mutant": "added/removed swapped", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R11", "mutant": "sanitized roster row carries a margin field into the clear output", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R12", "mutant": "public item key allowlist not enforced", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R13", "mutant": "sealed-key refusal removed from output validation", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R14", "mutant": "published reference count not required to be 5339", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R15", "mutant": "delta added id present in reference accepted", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R16", "mutant": "check-tree accepts extra files", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R17", "mutant": "check-tree keeps clear files on failure", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R18", "mutant": "compare leaves clear files on failure", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R19", "mutant": "compare returns success after failure", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "R20", "mutant": "delta bound flag ignores the 53 cap", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "W01", "mutant": "valid upload also on failure (always)", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W02", "mutant": "job not restricted to main", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W03", "mutant": "run_attempt 1 not required", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W04", "mutant": "protected custody environment removed", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W05", "mutant": "reference artifact id not pinned in the download step", "result": "SURVIVED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "R01", "mutant": "reference zip digest pin ignored", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R02", "mutant": "reference ciphertext digest pin ignored", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R03", "mutant": "reference receipt count not checked", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R04", "mutant": "reference row count not checked", "result": "SURVIVED", "rerun": "after 6e5fb9fdf"}
+{"id": "R05", "mutant": "duplicate symbol id accepted", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R06", "mutant": "envelope run binding ignored", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R07", "mutant": "D0 plaintext digest pin ignored", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R08", "mutant": "missing custody key accepted", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R09", "mutant": "installed key recipient not checked", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R13", "mutant": "sealed-key refusal removed from output validation", "result": "SURVIVED", "rerun": "after 6e5fb9fdf"}
+{"id": "R14", "mutant": "published reference count not required to be 5339", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R15", "mutant": "delta added id present in reference accepted", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R18", "mutant": "compare leaves clear files on failure", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "R20", "mutant": "delta bound flag ignores the 53 cap", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
+{"id": "W05", "mutant": "reference artifact id not pinned in the download step", "result": "KILLED", "rerun": "after 6e5fb9fdf"}
