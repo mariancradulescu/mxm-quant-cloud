@@ -117,3 +117,12 @@
 {"id": "Q03", "mutant": "roster-incomplete mode ignores drift <= 53", "result": "KILLED"}
 {"id": "Q04", "mutant": "check-tree accepts label with another reason", "result": "SURVIVED"}
 {"id": "Q05", "mutant": "check-tree accepts labelled drift > 53", "result": "SURVIVED"}
+{"id": "Q06", "mutant": "labelled table published as complete", "result": "KILLED"}
+{"id": "Q07", "mutant": "roster-incomplete upload uses the VALID artifact name", "result": "KILLED"}
+{"id": "Q08", "mutant": "margin ladder drops multiples 2/5/10", "result": "KILLED"}
+{"id": "Q09", "mutant": "budget stop does not mark remaining MARGIN_NOT_CAPTURED", "result": "KILLED"}
+{"id": "Q10", "mutant": "client exception recorded as PROVIDER_NO_DETAILS", "result": "KILLED"}
+{"id": "Q01", "mutant": "roster-incomplete mode ignores a second incomplete reason", "result": "KILLED", "rerun": "after f600219aa"}
+{"id": "Q02", "mutant": "roster-incomplete mode ignores absent reference", "result": "SURVIVED", "rerun": "after f600219aa"}
+{"id": "Q04", "mutant": "check-tree accepts label with another reason", "result": "KILLED", "rerun": "after f600219aa"}
+{"id": "Q05", "mutant": "check-tree accepts labelled drift > 53", "result": "KILLED", "rerun": "after f600219aa"}

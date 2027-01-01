@@ -117,3 +117,9 @@ Q02 SURVIVED roster-incomplete mode ignores absent reference
 Q03 KILLED roster-incomplete mode ignores drift <= 53
 Q04 SURVIVED check-tree accepts label with another reason
 Q05 SURVIVED check-tree accepts labelled drift > 53
+
+# rerun after f600219aa (tests for Q01/Q04/Q05)
+Q01 KILLED roster-incomplete mode ignores a second incomplete reason
+Q02 SURVIVED roster-incomplete mode ignores absent reference
+Q04 KILLED check-tree accepts label with another reason
+Q05 KILLED check-tree accepts labelled drift > 53
