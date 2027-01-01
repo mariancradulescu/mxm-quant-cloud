@@ -18,3 +18,8 @@
 {"id": "R18", "mutant": "compare leaves clear files on failure", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
 {"id": "R19", "mutant": "compare returns success after failure", "result": "KILLED", "target": "research/mxm_universe_roster_compare.py"}
 {"id": "R20", "mutant": "delta bound flag ignores the 53 cap", "result": "SURVIVED", "target": "research/mxm_universe_roster_compare.py"}
+{"id": "W01", "mutant": "valid upload also on failure (always)", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W02", "mutant": "job not restricted to main", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W03", "mutant": "run_attempt 1 not required", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W04", "mutant": "protected custody environment removed", "result": "KILLED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}
+{"id": "W05", "mutant": "reference artifact id not pinned in the download step", "result": "SURVIVED", "target": ".github/workflows/mxm-universe-roster-compare.yml"}

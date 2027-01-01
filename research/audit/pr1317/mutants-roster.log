@@ -18,3 +18,8 @@ R17 KILLED check-tree keeps clear files on failure
 R18 SURVIVED compare leaves clear files on failure
 R19 KILLED compare returns success after failure
 R20 SURVIVED delta bound flag ignores the 53 cap
+W01 KILLED valid upload also on failure (always)
+W02 KILLED job not restricted to main
+W03 KILLED run_attempt 1 not required
+W04 KILLED protected custody environment removed
+W05 SURVIVED reference artifact id not pinned in the download step
