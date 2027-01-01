@@ -625,7 +625,7 @@ jobs:
           dotnet research/R0Aggregates/bin/Release/net10.0/R0Aggregates.dll --selftest
           python -m unittest research.test_r0_feasibility_aggregates -v
       - name: R1 custody signal aggregates + Amendment A1, synthetic only (prereg/config pins, OOS/S5 guards, Core ports, H9 negation, disjoint window, SE/power, leak guard, acceptance)
-        run: python -m unittest research.test_r1_signal_aggregates -v
+        run: python -m unittest research.test_r1_signal_aggregates research.test_r1_signal_e2e.ListBoundTests -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
         run: dotnet build src/Mxm.PathResearch -c Release
       - name: Build native dependencies for indirect funding, risk and restoration checks
