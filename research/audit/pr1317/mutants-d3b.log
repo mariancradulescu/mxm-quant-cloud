@@ -18,3 +18,13 @@ N-01 KILLED N-01 zip digest pin removed
 N-02 KILLED N-02 unpinned id accepted
 N-03 KILLED N-03 purpose check removed
 N-04 KILLED N-04 API name check removed
+N-05 KILLED N-05 API head_branch check removed
+N-06 KILLED N-06 run workflow path removed
+N-07 KILLED N-07 fork head_repository removed
+N-08 KILLED N-08 manifest run pin removed (decrypt)
+N-09 KILLED N-09 check_tree except narrowed (MIN-1)
+N-10 KILLED N-10 derive_forbidden_values empty (MIN-3)
+N-11 KILLED N-11 hash scan disabled (MIN-3 tree)
+N-12 KILLED N-12 FORBIDDEN_VALUES_UNAVAILABLE removed
+N-13 KILLED N-13 bid>ask removed (MIN-4)
+N-14 KILLED N-14 strictly-increasing removed (MIN-4)

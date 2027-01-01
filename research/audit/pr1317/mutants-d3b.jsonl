@@ -18,3 +18,13 @@
 {"id": "N-02", "mutant": "N-02 unpinned id accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-03", "mutant": "N-03 purpose check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-04", "mutant": "N-04 API name check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-05", "mutant": "N-05 API head_branch check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-06", "mutant": "N-06 run workflow path removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-07", "mutant": "N-07 fork head_repository removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-08", "mutant": "N-08 manifest run pin removed (decrypt)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-09", "mutant": "N-09 check_tree except narrowed (MIN-1)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-10", "mutant": "N-10 derive_forbidden_values empty (MIN-3)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-11", "mutant": "N-11 hash scan disabled (MIN-3 tree)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-12", "mutant": "N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-13", "mutant": "N-13 bid>ask removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-14", "mutant": "N-14 strictly-increasing removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
