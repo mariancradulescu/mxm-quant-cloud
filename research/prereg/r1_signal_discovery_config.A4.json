@@ -4,7 +4,7 @@
   "amendment_id": "A4",
   "amendment_doc": "research/prereg/quant-r1-signal-discovery-prereg.A4.md",
   "target_repo_path": "research/prereg/r1_signal_discovery_config.A4.json",
-  "decision": "OWNER prin MXM DIRECTOR, 2027-01-01 02:45 EET (H17), extins 02:48 EET (catalog final, fara amendamente ulterioare); completare OWNER prin DIRECTOR 03:02 EET: familia (11) indicatori clasici",
+  "decision": "OWNER prin MXM DIRECTOR, 2027-01-01 02:45 EET (H17), extins 02:48 EET (catalog final, fara amendamente ulterioare); completare OWNER prin DIRECTOR 03:02 EET: familia (11) indicatori clasici; 03:04 EET: familia (11) devine analiza tehnica folosita in practica, exhaustiv",
   "base": {
     "repo_path": "research/prereg/r1_signal_discovery_config.json",
     "sha256": "21a34f3fbeefa2e3bba51ea41bbf427da4b8531099278bb15af6a33c0cbde3a2",
@@ -168,60 +168,146 @@
         "n": 2
       },
       "H23": {
-        "family": "F16_ClassicIndicators",
-        "requested": "(11) indicatori clasici",
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16a_TA_Oscillators",
+        "subfamily": "oscilatori",
         "ids": [
-          "H23.MACD.H8",
-          "H23.MA50200ATR.D1",
-          "H23.RSI14ADX.H4"
+          "H23.RSI14ADX.H4",
+          "H23.CCI20.H4"
+        ],
+        "n": 2,
+        "signal": {
+          "H23.RSI14ADX.H4": "(50-RSI14)/50 * 1[ADX14<20] (Wilder 1978)",
+          "H23.CCI20.H4": "-CCI20/100 (Lambert 1980)"
+        },
+        "power_prior": {
+          "H4": {
+            "se": 0.0137,
+            "0.05": 0.31,
+            "0.08": 0.96
+          }
+        }
+      },
+      "H24": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16b_TA_Trend",
+        "subfamily": "trend",
+        "ids": [
+          "H24.MACD.H8",
+          "H24.MA50200ATR.D1",
+          "H24.SUPER10x3.H8",
+          "H24.HATREND.H4"
+        ],
+        "n": 4,
+        "signal": {
+          "H24.MACD.H8": "hist/(sigma1h(24)*Close), MACD 12/26/9 (Appel 2005)",
+          "H24.MA50200ATR.D1": "sign(SMA50-SMA200)*1[ATR14 > mediana ATR14 120 bare fara t] (Murphy 1999; Wilder 1978)",
+          "H24.SUPER10x3.H8": "directia Supertrend ATR10 x3 (Seban)",
+          "H24.HATREND.H4": "sign(HA_Close-HA_Open) (Heikin-Ashi, Nison 1994)"
+        },
+        "not_added": {
+          "SMA20/50": "dublura tsmom (H3)",
+          "Parabolic SAR 0.02/0.2": "dublura Supertrend/MACD; trailing deja in iesirea H17"
+        },
+        "power_prior": {
+          "H4": {
+            "se": 0.0137,
+            "0.05": 0.31,
+            "0.08": 0.96
+          },
+          "H8": {
+            "se": 0.0195,
+            "0.05": 0.18,
+            "0.08": 0.73
+          },
+          "D1": {
+            "se": 0.0394,
+            "0.05": 0.07,
+            "0.08": 0.25
+          }
+        }
+      },
+      "H25": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC pooled pentru FIB (semnal rar), IC Spearman pentru pivoti",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16c_TA_Levels",
+        "subfamily": "niveluri",
+        "ids": [
+          "H25.FIB.H4",
+          "H25.PIVD.H4",
+          "H25.PIVW.D1"
         ],
         "n": 3,
-        "already_covered": [
-          "H3.* (tsmom)",
-          "H4.* (Donchian ~ Stochastic)",
-          "H9.* (revenire ~ Bollinger %B)"
-        ],
-        "not_added": {
-          "Stochastic(14,3,3)": "dublura pozitiei Donchian (H4)",
-          "Bollinger(20,2)": "dublura revenirii (ema_dev/H9/H19) sau a breakout-ului (H18)",
-          "SMA20/50": "dublura tsmom 48/120 (H3)"
-        },
-        "standard_parameters": {
-          "MACD": "12/26/9 (Appel 2005)",
-          "RSI": "14 Wilder (Wilder 1978)",
-          "ADX": "14 Wilder, prag 20 (Wilder 1978)",
-          "ATR": "14 Wilder (Wilder 1978)",
-          "SMA": "50/200 (Murphy 1999)",
-          "Stochastic": "14,3,3 (Lane 1984)",
-          "Bollinger": "20,2 (Bollinger 2001)"
-        },
         "signal": {
-          "H23.MACD.H8": "hist/(sigma1h(24)*Close), hist = (EMA12-EMA26) - EMA9(EMA12-EMA26)",
-          "H23.MA50200ATR.D1": "sign(SMA50-SMA200) * 1[ATR14(t) > mediana ATR14 pe ultimele 120 bare fara t]",
-          "H23.RSI14ADX.H4": "(50-RSI14)/50 * 1[ADX14 < 20]"
+          "H25.FIB.H4": "swing confirmat dupa 3 bare la dreapta; s = directia swing-ului daca pretul e in zona 38.2/50/61.8% +/-0.25*ATR14, altfel 0; extensii 127.2/161.8 doar descriptiv",
+          "H25.PIVD.H4": "P=(H+L+C)/3 ziua UTC anterioara; s=sign(Close-P)",
+          "H25.PIVW.D1": "idem pe saptamana anterioara"
         },
-        "metric": "IC Spearman transversal (baza 6.1)",
-        "contaminated": true,
-        "contamination_basis": "nicio analiza a indicatorilor clasici pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt pe perioade OOS (> 2025-10-01) si nu au fost folosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
-        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "not_added": {
+          "Camarilla/Woodie": "fara argument distinct fata de pivotul clasic",
+          "extensii Fibonacci ca iesire": "ar fi take-profit fix, interzis"
+        },
         "power_prior": {
-          "H23.MACD.H8": {
-            "se": 0.0195,
-            "0.05": 0.175,
-            "0.08": 0.727
+          "FIB.H4": {
+            "se": 0.0178,
+            "0.05": 0.17,
+            "0.08": 0.8
           },
-          "H23.RSI14ADX.H4": {
+          "PIVD.H4": {
             "se": 0.0137,
-            "0.05": 0.308,
-            "0.08": 0.954
+            "0.05": 0.31,
+            "0.08": 0.96
           },
-          "H23.MA50200ATR.D1": {
+          "PIVW.D1": {
             "se": 0.0394,
-            "0.05": 0.073,
-            "0.08": 0.245
+            "0.05": 0.07,
+            "0.08": 0.25
           }
+        }
+      },
+      "H26": {
+        "contaminated": true,
+        "contamination_basis": "nicio analiza a instrumentelor de analiza tehnica pe Dev sau PROXY; studiile istorice RSI/Bollinger din docs/ sunt OOS si nefolosite; aceeasi clasa cu trend/revenire, directia revenirii din PROXY; conservator",
+        "verdict_window": "DISJOINT_CONFIRM [2024-10-01, 2025-02-01), fara confirmare in Dev",
+        "metric": "IC Spearman transversal (baza 6.1)",
+        "wave": "A4-4",
+        "requested": "(11) analiza tehnica folosita in practica",
+        "family": "F16d_TA_Ichimoku",
+        "subfamily": "ichimoku",
+        "ids": [
+          "H26.ICHI.H8"
+        ],
+        "n": 1,
+        "signal": {
+          "H26.ICHI.H8": "Tenkan 9, Kijun 26, Senkou B 52; norul de la t = norul calculat cu 26 bare in urma; s=+1 peste nor, -1 sub nor, 0 in nor (Hosoda 1969)"
         },
-        "wave": "A4-4"
+        "not_added": {
+          "VWAP/ancore de sesiune/OBV/volum": "nu exista volum real de la broker in barele H1 (doar OHLC BID/ASK si spread)",
+          "Stochastic/Williams %R": "dublura Donchian (H4)",
+          "Bollinger/Keltner": "dublura revenirii/breakout (H9/H18/H19)",
+          "Donchian": "deja H4/H18"
+        },
+        "power_prior": {
+          "H8": {
+            "se": 0.0195,
+            "0.05": 0.18,
+            "0.08": 0.73
+          }
+        }
       }
     },
     "requested_families_without_additions": {
@@ -259,7 +345,7 @@
         "reason": "dublura; PENDING_BROKER_COLLECTION (D13), p=1 pana la colectare"
       }
     },
-    "n_catalog": 18,
+    "n_catalog": 25,
     "layering": {
       "r1_104": {
         "bh": "single BH",
@@ -277,7 +363,7 @@
         "procedure": "hierarchical, separate",
         "reported": "separately from the 104"
       },
-      "reason": "un BH comun m=122 ar schimba pragul celor 104 (z 3.102 -> 3.149) dupa inghetare; straturile separate pastreaza conditia de audit #1315; nicio afirmatie confirmatorie pe reuniune (FDR reuniune necontrolat la 0.10)"
+      "reason": "un BH comun m=129 ar schimba pragul celor 104 (z 3.102 -> 3.165) dupa inghetare; straturile separate pastreaza conditia de audit #1315; nicio afirmatie confirmatorie pe reuniune (FDR reuniune necontrolat la 0.10)"
     },
     "error_control": {
       "windows": {
@@ -290,7 +376,7 @@
       },
       "stage1": {
         "family_p": "Simes: min_i n_F*p_(i)/i",
-        "between_families": "BH q=0.10 peste cele 7 familii cu id-uri",
+        "between_families": "BH q=0.10 peste cele 10 familii/sub-familii cu id-uri",
         "within_admitted_family": "BH q=0.10"
       },
       "stage2": {
@@ -321,10 +407,10 @@
         "A4-4"
       ],
       "counts": {
-        "A4-1": 9,
         "A4-2": 4,
+        "A4-1": 9,
         "A4-3": 2,
-        "A4-4": 3
+        "A4-4": 10
       },
       "id_wave": {
         "H17.VCOMP.DX": "A4-2",
@@ -342,9 +428,16 @@
         "H21.SPR.H8": "A4-1",
         "H22.RIDGE.H4": "A4-3",
         "H22.RIDGE.H8": "A4-3",
-        "H23.MACD.H8": "A4-4",
-        "H23.MA50200ATR.D1": "A4-4",
-        "H23.RSI14ADX.H4": "A4-4"
+        "H23.RSI14ADX.H4": "A4-4",
+        "H23.CCI20.H4": "A4-4",
+        "H24.MACD.H8": "A4-4",
+        "H24.MA50200ATR.D1": "A4-4",
+        "H24.SUPER10x3.H8": "A4-4",
+        "H24.HATREND.H4": "A4-4",
+        "H25.FIB.H4": "A4-4",
+        "H25.PIVD.H4": "A4-4",
+        "H25.PIVW.D1": "A4-4",
+        "H26.ICHI.H8": "A4-4"
       },
       "checkpoints": "dupa fiecare familie si fiecare fereastra"
     },
@@ -358,7 +451,8 @@
       "H17_tension": "iesirea dinamica prelungeste detinerea; evenimentele sunt rare si fara suprapunere pe simbol; cicluri/saptamana scad"
     },
     "net_definition": "NET = BRUT - spread - comision - slippage + swap (swap semnat)",
-    "no_final_amendments_after_a4": true
+    "no_final_amendments_after_a4": true,
+    "family11_cap": 10
   },
   "data_exposure_at_writing": {
     "authentic_r1_targets_seen": false,

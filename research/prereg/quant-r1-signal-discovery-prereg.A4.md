@@ -1,9 +1,9 @@
 # R1 — Amendamentul A4 (FINAL): catalog de familii, inclusiv H17 (payoff asimetric contextual)
 
 **Data:** 2027-01-01, înghețat înainte de commit (EET, UTC+2) · **Autor:** MXM QUANT RESEARCHER · **Destinatar:** MXM DIRECTOR
-**Cerere:** OWNER prin DIRECTOR, 2027-01-01 02:45 EET (H17), extinsă la 02:48 EET: A4 devine **un singur amendament-catalog final**, scris înaintea W0; completată la 03:02 EET cu familia (11), indicatori clasici. **După A4 nu mai există amendamente R1.**
+**Cerere:** OWNER prin DIRECTOR, 2027-01-01 02:45 EET (H17), extinsă la 02:48 EET: A4 devine **un singur amendament-catalog final**, scris înaintea W0; completată la 03:02 EET cu familia (11), indicatori clasici, extinsă la 03:04 EET la „analiză tehnică folosită în practică”. **După A4 nu mai există amendamente R1.**
 **Lanț:** bază `698d099ceffc68596e902fb8786c9f79ca16ebf91f6d28abb30ab55e33221e2b` → A1 `f97e9f61bdabcc7060306f18a7ab610509e2f91343eb5f7f411af85dcc6529a4` → A2 `66d9fcc87e1b8a4aebc78674149b521a0ae7101d8ea6da6875517ac3496da055` → A3 `0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f` → **A4**.
-**Config A4 (delta):** `research/prereg/r1_signal_discovery_config.A4.json` sha256 `bfa369392a5368b0437717128b90a402608f15f96a6c5cfd3d4b8d0d25d20512` (schema `mxm.r1.signal-discovery-config.v1`, extensie declarată în SCHEMA.md §8).
+**Config A4 (delta):** `research/prereg/r1_signal_discovery_config.A4.json` sha256 `7fc8f2ae5754df0049e551d424276abe005c8b57e17e1c98d30881074ee26543` (schema `mxm.r1.signal-discovery-config.v1`, extensie declarată în SCHEMA.md §8).
 **Bază git:** main `ffe490d7`.
 **Lock OWNER:** `OWNER_SUSPEND.lock` ABSENT (verificat 02:46 și 02:49 EET).
 
@@ -14,11 +14,11 @@
 ## 1. Principiu: două straturi, fără amestec
 
 - **Stratul R1-104 (neschimbat):** cele 104 id-uri din bază + A1 + A2 − A3 își păstrează exact designul: **un singur BH final, m = 104, q = 0,10**, valurile W0 60 / A2-1 16 / A2-2 22 / A2-3 6, regula de verdict A1. Condiția de audit #1315 rămâne satisfăcută literal pentru afirmațiile confirmatorii ale celor 104.
-- **Stratul A4-catalog (nou):** 18 id-uri noi, cu **procedură ierarhică proprie** (§4), raportate **separat**. Niciun id A4 nu intră în BH-ul celor 104 și niciun id din cele 104 nu intră în procedura A4.
+- **Stratul A4-catalog (nou):** 25 id-uri noi, cu **procedură ierarhică proprie** (§4), raportate **separat**. Niciun id A4 nu intră în BH-ul celor 104 și niciun id din cele 104 nu intră în procedura A4.
 
-**De ce nu un singur BH pe m = 122.** Ar fi valid, dar ar schimba designul celor 104 după înghețare (pragul z ar crește de la 3,102 la 3,149) și ar încălca „între valuri nu se modifică niciun id fără amendament” într-un mod care atinge verdictele deja preînregistrate. Separarea e validă pentru că **fiecare afirmație confirmatorie aparține unui singur strat**, iar FDR-ul e controlat în interiorul stratului. Costul declarat: FDR-ul pe reuniunea celor două straturi nu e controlat la 0,10; sub independență, limita e 1 − 0,9² ≈ 0,19. De aceea **nicio afirmație comună** („R1 a găsit k semnale”) nu se face pe reuniune; fiecare strat raportează separat. Varianta cu BH comun ar fi preferabilă doar dacă DIRECTOR ar accepta modificarea pragului celor 104; nu o propun.
+**De ce nu un singur BH pe m = 129.** Ar fi valid, dar ar schimba designul celor 104 după înghețare (pragul z ar crește de la 3,102 la 3,165) și ar încălca „între valuri nu se modifică niciun id fără amendament” într-un mod care atinge verdictele deja preînregistrate. Separarea e validă pentru că **fiecare afirmație confirmatorie aparține unui singur strat**, iar FDR-ul e controlat în interiorul stratului. Costul declarat: FDR-ul pe reuniunea celor două straturi nu e controlat la 0,10; sub independență, limita e 1 − 0,9² ≈ 0,19. De aceea **nicio afirmație comună** („R1 a găsit k semnale”) nu se face pe reuniune; fiecare strat raportează separat. Varianta cu BH comun ar fi preferabilă doar dacă DIRECTOR ar accepta modificarea pragului celor 104; nu o propun.
 
-**Impactul A4 asupra puterii celor 104: zero.** m rămâne 104, z = 3,102, ferestrele și p-urile nu se schimbă. (Pentru comparație, la m = 122 puterea la 0,05 ar rămâne tot 0,633 la H4 full-WF, pentru că pragul efectiv e dominat de LB95 ≥ 0,03; dar nu aplicăm această variantă.)
+**Impactul A4 asupra puterii celor 104: zero.** m rămâne 104, z = 3,102, ferestrele și p-urile nu se schimbă. (Pentru comparație, la m = 129 puterea la 0,05 ar rămâne tot 0,633 la H4 full-WF, pentru că pragul efectiv e dominat de LB95 ≥ 0,03; dar nu aplicăm această variantă.)
 
 ## 2. Catalogul: ce există deja și ce se adaugă
 
@@ -34,10 +34,10 @@
 | 8 | Sezonalitate | H13.RAN.*, H13.OPEN.*, H13.ROLL.H4 | nimic. TOM și DOW au fost scoase în A3 pentru putere ~0; **nu există un argument nou de putere**, deci nu revin | 0 |
 | 9 | Carry | H8 (3), H15 (3), toate PENDING_BROKER_COLLECTION (D13) | nimic: dublură; rămân p = 1 până la D13 | 0 |
 | 10 | Combinații multivariate (R3) | H5 e ridge, dar numai pe 4 lideri intermarket | ridge pe cei 18 factori Core fără carry, cu nested walk-forward strict | 2 |
-| 11 | Indicatori clasici | H3 (tsmom 48/120/240), H4 (Donchian), H9 (revenire), `ema_dev_24h` Core (netestat separat în R1) | H23: MACD(12/26/9), încrucișarea SMA 50/200 cu filtru ATR(14), RSI(14) cu filtru ADX(14); Stochastic și Bollinger nu se adaugă (dubluri) | 3 |
-| | **Total A4** | | | **18** |
+| 11 | Analiză tehnică folosită în practică | H3 (tsmom), H4 (Donchian), H9 (revenire), H18 (breakout), `ema_dev_24h` | H23 oscilatori (2), H24 trend (4), H25 niveluri (3), H26 Ichimoku (1); benzi, Stochastic, Williams %R, SAR, VWAP/volum excluse (§3.7) | 10 |
+| | **Total A4** | | | **25** |
 
-**n_A4 = 18** după adăugarea familiei (11). Dacă s-ar pune în același BH, m ar fi 122; nu se face (§1).
+**n_A4 = 25** după extinderea familiei (11). Dacă s-ar pune în același BH, m ar fi 129; nu se face (§1).
 
 ## 3. Definiții exacte
 
@@ -114,43 +114,51 @@ D0 = distanța inițială de stop a candidatului Core pentru simbol și orizont,
 - λ ales se refixează pe toată antrenarea exterioară; predicția pe testul exterior folosește doar acest model. **Nicio informație din testul exterior nu intră în alegerea λ.**
 - s = predicția ridge. IC ca în bază. Se raportează λ ales pe fiecare fold, IC_train vs IC_real și ρ_obs (OVERFIT_RISK ca în bază §8).
 
-### 3.7 H23 — indicatori clasici (familia 11), parametri standard din literatură
+### 3.7 Familia (11) — analiză tehnică folosită în practică, exhaustiv pe spațiul rezonabil
 
-Parametrii sunt cei standard, nealeși pe date. Semnalele folosesc doar bare H1 închise ≤ t, pe mid.
+Cerere OWNER prin DIRECTOR, 03:02 și 03:04 EET. Înlocuiește varianta „indicatori clasici” din commit-ul `93e1147c` (3 id-uri), înainte de orice evaluare. Parametrii sunt cei standard, citați, nealeși pe date. Toate semnalele folosesc doar bare H1 închise ≤ t, pe mid. **Cap declarat: cel mult 10 id-uri pentru toată familia (11).** Rezultă 10.
 
-| Indicator | Parametri | Sursă standard |
+Familia (11) e împărțită în **4 sub-familii**, fiecare tratată ca familie în ierarhia de control (§4): H23 oscilatori, H24 trend, H25 niveluri, H26 Ichimoku. Benzile și volumul nu primesc id-uri (vezi cartografierea).
+
+**Cartografierea suprapunerilor (ce nu se adaugă):**
+
+| Instrument | Decizie | Motiv |
 |---|---|---|
-| MACD | EMA 12, EMA 26, linie de semnal EMA 9 | Appel, G. (2005), *Technical Analysis: Power Tools for Active Investors*, FT Press; parametrii 12/26/9 sunt cei impliciți uzuali |
-| RSI | 14, netezire Wilder | Wilder, J. W. (1978), *New Concepts in Technical Trading Systems*, Trend Research |
-| ADX | 14, netezire Wilder; prag 20 | Wilder (1978); pragul 20 e convenția uzuală pentru „fără trend” |
-| ATR | 14, netezire Wilder | Wilder (1978) |
-| SMA 50/200 | medii simple pe 50 și 200 de bare H1 | convenția „golden cross / death cross” din practica tehnică (de ex. Murphy, J. J. (1999), *Technical Analysis of the Financial Markets*, NYIF) |
-| Stochastic | 14, 3, 3 | Lane, G. C. (1984), „Lane's Stochastics”, *Technical Analysis of Stocks & Commodities* |
-| Bollinger | 20, 2 | Bollinger, J. (2001), *Bollinger on Bollinger Bands*, McGraw-Hill |
-| SMA 20/50 | — | nu se adaugă (vezi suprapunerea) |
+| Stochastic(14,3,3) (Lane 1984) | nu se adaugă | %K e transformarea monotonă a poziției în canal; dublura `donchian_24h` (H4) |
+| Williams %R(14) (Williams 1973) | nu se adaugă | %R = −100·(1 − %K brut); aceeași mărime ca Stochastic/Donchian |
+| Bollinger(20,2) (Bollinger 2001) | nu se adaugă | %B = abatere standardizată față de media 20; revenire de tip `ema_dev_24h`/H9/H19; spargerea benzii = breakout H18 |
+| Keltner(20, 2×ATR10) (Keltner 1960; varianta Chester Keltner / Linda Raschke) | nu se adaugă | aceeași construcție ca Bollinger, cu ATR în loc de σ; dublură |
+| Donchian | nu se adaugă | deja H4 (W24/W72), H9.DON24, H18 |
+| SMA 20/50 | nu se adaugă | dublura tsmom 48/120 (H3) |
+| Parabolic SAR(0,02/0,2) (Wilder 1978) | nu se adaugă | trend-following cu stop trailing; direcția e acoperită de Supertrend și MACD; trailing-ul e deja în ieșirea H17 |
+| VWAP, ancore de sesiune, OBV, volum | nu se adaugă | **nu există volum real de la broker**: barele H1 (`CausalFactorDiscoveryBar`, `NativeTickBar`) conțin doar OHLC BID/ASK și spread; VWAP/OBV ar cere volum tranzacționat. Numărul de tick-uri ar fi doar un proxy de activitate, nedeclarat ca volum. Stare: nu e PENDING_BROKER_COLLECTION, pentru că brokerul nu furnizează volum real pe CFD-uri; declarat indisponibil |
+| Camarilla, Woodie | nu se adaugă | variante ale pivoților; fără argument distinct față de pivotul clasic |
+| Fibonacci extensii 127,2 / 161,8 | nu ca semnal de intrare | sunt niveluri-țintă; folosirea lor ca ieșire ar fi un take-profit fix, interzis (fără R:R fix). Raportate doar descriptiv |
 
-**Suprapunerea și ce se adaugă:**
-- **Stochastic(14,3,3)**: %K = (C − Low14)/(High14 − Low14) e o transformare monotonă a poziției Donchian; `donchian_24h` (H4.W24) e aceeași mărime pe 24 de bare. **Dublură, nu se adaugă.**
-- **Bollinger(20,2)**: %B e o abatere standardizată față de media pe 20 de bare, adică revenire la medie de tipul `ema_dev_24h` / H9 / H19; spargerea benzii e un breakout de tip H18. **Dublură, nu se adaugă.**
-- **SMA 20/50**: încrucișare de medii pe orizont scurt, acoperită de tsmom 48/120 (H3). **Dublură, nu se adaugă.**
-- **SMA 50/200**: orizont mai lung decât tsmom_20d (480 bare) doar parțial; se adaugă **doar cu filtrul ATR**, ca interacțiune trend × volatilitate, care nu există în R1.
-- **MACD(12/26/9)**: diferență de EMA cu linie de semnal; nu e identic cu tsmom, dar e corelat. Se adaugă o singură dată, cu suprapunerea declarată.
-- **RSI(14)**: oscilator de revenire; se adaugă **doar cu filtrul ADX < 20** (revenire doar în regim fără trend), interacțiune absentă din R1. H12 folosește ER, nu ADX.
-- **ADX(14) și ATR(14)**: doar filtre, niciodată semnal de direcție.
+**Ce se adaugă (10 id-uri):**
 
-| Id | Semnal | H |
-|---|---|---|
-| H23.MACD.H8 | s = hist / max(σ1h(24)·Close, 1e-8), hist = MACD − semnal, MACD = EMA12 − EMA26, semnal = EMA9(MACD); EMA inițializate cu SMA pe primele n bare din warm-up | H8 |
-| H23.MA50200ATR.D1 | s = sign(SMA50 − SMA200) · 1[ATR14(t) > mediana ATR14 pe ultimele 120 de bare, fără t] | D1 |
-| H23.RSI14ADX.H4 | s = (50 − RSI14)/50 · 1[ADX14 < 20] | H4 |
+| Sub-familie | Id | Definiție | Sursă standard |
+|---|---|---|---|
+| H23 oscilatori | H23.RSI14ADX.H4 | s = (50 − RSI14)/50 · 1[ADX14 < 20] | Wilder (1978), *New Concepts in Technical Trading Systems* |
+| H23 oscilatori | H23.CCI20.H4 | s = −CCI20/100, CCI = (TP − SMA20(TP))/(0,015·abaterea medie), TP = (H+L+C)/3; revenire | Lambert (1980), *Commodities* |
+| H24 trend | H23→H24.MACD.H8 | s = hist/(σ1h(24)·Close), hist = (EMA12 − EMA26) − EMA9(MACD) | Appel (2005), *Technical Analysis: Power Tools for Active Investors* |
+| H24 trend | H24.MA50200ATR.D1 | s = sign(SMA50 − SMA200) · 1[ATR14(t) > mediana ATR14 pe 120 bare, fără t] | convenția golden/death cross, Murphy (1999); ATR Wilder (1978) |
+| H24 trend | H24.SUPER10x3.H8 | direcția Supertrend: benzi (H+L)/2 ± 3·ATR10, cu regula standard de continuare a benzii; s = +1 trend ascendent, −1 descendent | Supertrend, Olivier Seban; parametri uzuali 10/3 |
+| H24 trend | H24.HATREND.H4 | filtru Heikin-Ashi: s = sign(HA_Close − HA_Open), HA_Close = (O+H+L+C)/4, HA_Open = (HA_Open_prev + HA_Close_prev)/2 | Heikin-Ashi, tehnica japoneză standard (Nison, *Beyond Candlesticks*, 1994) |
+| H25 niveluri | H25.FIB.H4 | swing-uri cauzale: un swing high e confirmat doar după 3 bare H1 la dreapta cu high mai mic (simetric pentru low); ultimul swing confirmat dă intervalul. s = direcția swing-ului dacă prețul e într-o zonă de retracement 38,2/50/61,8% (±0,25·ATR14), altfel 0 (continuare după retracement) | Fibonacci, niveluri standard 38,2/50/61,8 (și 127,2/161,8 descriptiv); Murphy (1999) |
+| H25 niveluri | H25.PIVD.H4 | pivot zilnic clasic din ziua UTC anterioară: P = (H+L+C)/3, R1 = 2P − L, S1 = 2P − H. s = +1 dacă Close > P, −1 dacă Close < P (bias clasic) | pivot clasic, floor trader pivots (Person, *Candlestick and Pivot Point Trading Triggers*, 2007) |
+| H25 niveluri | H25.PIVW.D1 | același calcul pe săptămâna anterioară (luni 00:00 – duminică 24:00 UTC) | idem |
+| H26 Ichimoku | H26.ICHI.H8 | Tenkan 9, Kijun 26, Senkou B 52; norul de la t e cel calculat cu 26 de bare în urmă (deplasarea standard, cauzală). s = +1 dacă Close > max(SpanA, SpanB), −1 dacă Close < min(SpanA, SpanB), 0 în nor | Hosoda (1969), *Ichimoku Kinko Hyo* |
 
-Metrică: IC Spearman transversal, ca în baza §6.1. Trei id-uri, fără grilă de parametri și fără alte combinații.
+Notă de numerotare: MACD și MA50200ATR își păstrează definiția, dar trec din H23 în H24 (sub-familia trend). Id-urile devin `H24.MACD.H8` și `H24.MA50200ATR.D1`.
 
-**Contaminare:** R1 PROXY E1 a calculat doar H1–H7. În `docs/` există studii istorice cu RSI14/EMA12/26 (SPDE1, 2025-11-03…2026-10-30) și Bollinger (`BOLLINGER_OVEREXTENSION_REVERSION`, CPF1), dar pe perioade de după 2025-10-01, deci **OOS**; nu le-am folosit și nu sunt explorări pe Dev. Nu am găsit analize MACD, ADX sau SMA 50/200 pe Dev sau PROXY în `r1-signal/` ori în rapoartele `team/`. Totuși, H23 e din aceeași clasă cu trendul și revenirea, iar direcția revenirii vine din PROXY (A1). **Declarat contaminat, conservator:** descoperire pe DISJ, fără confirmare în Dev.
+**Metrică:** IC Spearman transversal (baza §6.1); pentru semnalele rare (FIB) IC pooled ca H13/H14.
 
-**Putere a priori:** H23.MACD.H8 și H23.RSI14ADX.H4 pe DISJ: se ≈ 0,0195 și 0,0137 (RSI cu filtru are mai puține observații; nu aplic o inflație separată, declarat). H23.MA50200ATR.D1 pe DISJ: se ≈ 0,0394. Puterea la 0,05: H8 ≈ 0,18, H4 ≈ 0,31, D1 ≈ 0,07. La 0,08: 0,73 / 0,96 / 0,25. Rezultatul așteptat la efect 0,05 e NECONCLUDENT.
+**Contaminare:** ca la varianta anterioară: nicio analiză a acestor instrumente pe Dev sau PROXY în `r1-signal/` ori `team/`; studiile istorice RSI/Bollinger din `docs/` sunt pe perioade OOS și nu au fost folosite. Aceeași clasă cu trendul și revenirea, iar direcția revenirii vine din PROXY (A1). **Toate cele 4 sub-familii: contaminate, conservator**; descoperire pe DISJ, fără confirmare în Dev.
 
-**HARD21:** MACD și RSI cu filtru au orizont H8/H4, deci tensiunea e cea a orizontului. SMA 50/200 pe D1 schimbă semnul rar, deci deținerea e lungă și ciclurile/săptămână sunt puține; filtrul ATR reduce și mai mult frecvența. Se raportează ciclurile/săptămână per id.
+**Putere a priori (DISJ):** H4 se ≈ 0,0137, H8 ≈ 0,0195, D1 ≈ 0,0394; FIB, semnal rar, se ×1,3 ≈ 0,0178. Puterea la 0,05 / 0,08: H4 0,31 / 0,96; H8 0,18 / 0,73; D1 0,07 / 0,25; FIB 0,17 / 0,80. La efect 0,05 rezultatul așteptat e NECONCLUDENT pentru toate.
+
+**HARD21:** oscilatorii (H4) și HA (H4) au tensiunea orizontului. Supertrend, MACD (H8) și Ichimoku schimbă direcția mai rar, deci deținere mai lungă. MA 50/200 și pivotul săptămânal (D1) au cea mai lungă deținere și cele mai puține cicluri/săptămână. FIB e rar, deci puține cicluri. Se raportează ciclurile/săptămână per id.
 
 ## 4. Controlul erorilor pentru catalog (preînregistrat)
 
@@ -161,9 +169,9 @@ Metrică: IC Spearman transversal, ca în baza §6.1. Trei id-uri, fără grilă
 - Pentru familiile contaminate de PROXY (§6), verdictul folosește regula A1: **DISJ** = [2024-10-01, 2025-02-01) în loc de DISC, iar confirmarea nu e posibilă în Dev (vezi mai jos).
 
 **Etapa 1 — descoperire ierarhică pe DISC (sau DISJ):**
-- (a) **p pe familie = Simes**: p_F = min_i (n_F · p_(i) / i). **BH între cele 7 familii cu id-uri**, q_F = 0,10.
+- (a) **p pe familie = Simes**: p_F = min_i (n_F · p_(i) / i). **BH între cele 10 familii/sub-familii cu id-uri**, q_F = 0,10.
 - (b) În fiecare familie admisă, **BH între id-urile familiei**, q_w = 0,10. Supraviețuitorii trec în etapa 2.
-- Pragul cel mai permisiv pentru o singură descoperire: z = 2,189 (poarta de familie 0,10/7), mai mic decât 3,102 al BH-ului plat. Ierarhia câștigă putere doar dacă semnalul se grupează pe familii; dacă nu, BH-ul pe familii nu admite nimic.
+- Pragul cel mai permisiv pentru o singură descoperire: z = 2,326 (poarta de familie 0,10/10), mai mic decât 3,102 al BH-ului plat. Ierarhia câștigă putere doar dacă semnalul se grupează pe familii; dacă nu, BH-ul pe familii nu admite nimic.
 
 **Etapa 2 — confirmare temporală pe CONF, doar pentru supraviețuitori:**
 - m_c = numărul de supraviețuitori (mic); BH cu q = 0,10 pe p-urile din CONF.
@@ -178,7 +186,7 @@ Metrică: IC Spearman transversal, ca în baza §6.1. Trei id-uri, fără grilă
 
 ## 5. Puterea a priori (declarată, nu măsurată)
 
-Metodologia A1/A2. Se-urile de referință full-WF: H4 0,0087, H8 0,0124, D1 0,0253 (test 43,4 săptămâni). Scalare cu √(43,4/săptămâni). DISJ: se-ul A1 (H4 0,0136, H8 0,0194). Prag descoperire = max(z·se; 0,03 + 1,96·se), z = 2,189 (cu 7 familii; la 6 familii era 2,128, iar pragul efectiv nu se schimbă, pentru că e dominat de LB95 ≥ 0,03).
+Metodologia A1/A2. Se-urile de referință full-WF: H4 0,0087, H8 0,0124, D1 0,0253 (test 43,4 săptămâni). Scalare cu √(43,4/săptămâni). DISJ: se-ul A1 (H4 0,0136, H8 0,0194). Prag descoperire = max(z·se; 0,03 + 1,96·se), z = 2,326 (cu 10 familii/sub-familii; pragul efectiv nu se schimbă, pentru că e dominat de LB95 ≥ 0,03).
 
 | Familie | Celulă | Fereastră | se | prag | 0,03 | 0,05 | 0,08 | 0,10 |
 |---|---|---|---|---|---|---|---|---|
@@ -214,7 +222,7 @@ Metodologia A1/A2. Se-urile de referință full-WF: H4 0,0087, H8 0,0124, D1 0,0
 | H20 | nicio analiză de inside bar / NR4 / gap fill găsită în `r1-signal/` sau în rapoartele `team/` | necontaminat | DISC → CONF |
 | H21 | spread-ul a fost folosit doar ca și cost (R0, y_net, H16), nu ca semnal | necontaminat | DISC → CONF |
 | H22 | H5 (ridge pe lideri) a fost calculat pe PROXY; H22 folosește alți predictori, dar e aceeași clasă de model | contaminat (conservator) | DISJ, fără confirmare în Dev |
-| H23 | nicio analiză a indicatorilor clasici pe Dev sau PROXY; aceeași clasă cu trend/revenire, direcția revenirii din PROXY | contaminat (conservator) | DISJ, fără confirmare în Dev |
+| H23–H26 | nicio analiză a instrumentelor de analiză tehnică pe Dev sau PROXY; aceeași clasă cu trend/revenire, direcția revenirii din PROXY | contaminat (conservator) | DISJ, fără confirmare în Dev |
 
 Consecință declarată: **H17 nu poate fi confirmat pe Dev.** Rezultatele H17 se raportează pe DISJ, DISC și CONF, toate descriptiv, cu BRUT, costuri, swap, NET, R, durată și cicluri/săptămână.
 
@@ -237,7 +245,7 @@ Valurile fixate rămân neschimbate. Catalogul intră după ele:
 | 5 | **A4-1** | H18 (2), H19 (2), H20 (3), H21 (2) | 9 | BID/ASK pentru H21 |
 | 6 | **A4-2** | H17 (4) | 4 | BID/ASK, politica de ieșire Core |
 | 7 | **A4-3** | H22 (2) | 2 | nested WF |
-| 8 | **A4-4** | H23 (3) | 3 | niciuna nouă |
+| 8 | **A4-4** | H23 (2), H24 (4), H25 (3), H26 (1) | 10 | niciuna nouă |
 
 Checkpoint după fiecare familie și după fiecare fereastră (DISC/DISJ/CONF), cu scriere pe disc. A4-1 e primul pentru că refolosește metricile IC existente.
 

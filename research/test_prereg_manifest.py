@@ -30,8 +30,8 @@ A3_CONFIG_SHA = "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b82012
 SCHEMA_DOC = PREREG / "r1_signal_discovery_config.SCHEMA.md"
 CONFIG_A4 = PREREG / "r1_signal_discovery_config.A4.json"
 R1_A4 = PREREG / "quant-r1-signal-discovery-prereg.A4.md"
-A4_SHA = "4dcd5ededbe2ec1b85d1519bb1f3eb3697006d1b47909700b4417b53f573b528"
-A4_CONFIG_SHA = "bfa369392a5368b0437717128b90a402608f15f96a6c5cfd3d4b8d0d25d20512"
+A4_SHA = "aa661a91ebd012a29a2431e5845bcd0c400de295a5ae1e34c250bc7694fd5168"
+A4_CONFIG_SHA = "7fc8f2ae5754df0049e551d424276abe005c8b57e17e1c98d30881074ee26543"
 
 # m-1 (audit intern 64ff2062): sha-uri fixate în test pentru TOATE fișierele, inclusiv cele 6 R0/R0-v2 și SCHEMA.md,
 # plus lista exactă de căi și sha-ul manifestului însuși.
@@ -50,11 +50,11 @@ PINNED = {
     "research/prereg/r1_signal_discovery_config.A2.json": "8b74ee13cac0a2919f68bd00738767cfb689ce5d709d52a19fdd1d43ae71f67d",
     "research/prereg/quant-r1-signal-discovery-prereg.A3.md": "0f0c3496ac691b54203dd4236abf4647f76e4c268d4da0fefbc8f0b5799f0f1f",
     "research/prereg/r1_signal_discovery_config.A3.json": "e3b026cc4e0ee643b792c7b892b2ace792ec73398e7cea8c342eb6853b820128",
-    "research/prereg/quant-r1-signal-discovery-prereg.A4.md": "4dcd5ededbe2ec1b85d1519bb1f3eb3697006d1b47909700b4417b53f573b528",
-    "research/prereg/r1_signal_discovery_config.A4.json": "bfa369392a5368b0437717128b90a402608f15f96a6c5cfd3d4b8d0d25d20512",
-    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "b16edae46e7017153485d96ef5de9e742448b66a75170919ea019d40aa246a11",
+    "research/prereg/quant-r1-signal-discovery-prereg.A4.md": "aa661a91ebd012a29a2431e5845bcd0c400de295a5ae1e34c250bc7694fd5168",
+    "research/prereg/r1_signal_discovery_config.A4.json": "7fc8f2ae5754df0049e551d424276abe005c8b57e17e1c98d30881074ee26543",
+    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "de01b30d70b98716dc6a2de4de1b80d5a31c7f1b1d95ad955140495f52b79cab",
 }
-MANIFEST_SHA = "dcf37fdfc072770cdf39be70d09bf5e829836eae7408dab221bffaa465cf7273"
+MANIFEST_SHA = "711e9ad4e1dd912b26e2dcd58b303dc59e64e8b8a0d2bbb3374cd5d0bcc0e5f6"
 
 # m-2: timestamp-urile originale declarate (mtime sursă, EET).
 DECLARED_TIMESTAMPS = {
@@ -72,9 +72,9 @@ DECLARED_TIMESTAMPS = {
     "research/prereg/r1_signal_discovery_config.A2.json": "2026-12-31 23:07:05 EET",
     "research/prereg/quant-r1-signal-discovery-prereg.A3.md": "2026-12-31 23:10:41 EET",
     "research/prereg/r1_signal_discovery_config.A3.json": "2026-12-31 23:10:12 EET",
-    "research/prereg/quant-r1-signal-discovery-prereg.A4.md": "2027-01-01 03:03:53 EET",
-    "research/prereg/r1_signal_discovery_config.A4.json": "2027-01-01 03:03:50 EET",
-    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "2027-01-01 03:03:53 EET",
+    "research/prereg/quant-r1-signal-discovery-prereg.A4.md": "2027-01-01 03:05:32 EET",
+    "research/prereg/r1_signal_discovery_config.A4.json": "2027-01-01 03:05:30 EET",
+    "research/prereg/r1_signal_discovery_config.SCHEMA.md": "2027-01-01 03:05:30 EET",
 }
 TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} EET$")
 FINAL_M = 104
@@ -319,8 +319,8 @@ class PreregManifestTest(unittest.TestCase):
         self.assertIn("TREBUIE să folosească BH cu m = 104, într-un singur pas final", text)
 
     def test_a4_catalog_separate_layer_keeps_m_104(self):
-        """A4 FINAL: catalogul are 18 id-uri, disjuncte de cele 104; BH-ul celor 104 rămâne m = 104;
-        lanțul de referințe A1–A3; valuri noi A4-1 9 / A4-2 4 / A4-3 2 / A4-4 3, după cele fixate."""
+        """A4 FINAL: catalogul are 25 id-uri, disjuncte de cele 104; BH-ul celor 104 rămâne m = 104;
+        lanțul de referințe A1–A3; valuri noi A4-1 9 / A4-2 4 / A4-3 2 / A4-4 10, după cele fixate."""
         self.assertEqual(sha(R1_A4), A4_SHA)
         self.assertEqual(sha(CONFIG_A4), A4_CONFIG_SHA)
         a4 = load(CONFIG_A4)
@@ -335,17 +335,17 @@ class PreregManifestTest(unittest.TestCase):
             self.assertEqual(prev[aid]["doc_sha256"], sha(doc))
         self.assertIn(A4_CONFIG_SHA, R1_A4.read_text(encoding="utf-8"))
         cat = a4["delta"]["catalog"]
-        self.assertEqual(list(cat), ["H17", "H18", "H19", "H20", "H21", "H22", "H23"])
+        self.assertEqual(list(cat), ["H17", "H18", "H19", "H20", "H21", "H22", "H23", "H24", "H25", "H26"])
         ids = []
         for h, v in cat.items():
             self.assertEqual(len(v["ids"]), v["n"])
             for cid in v["ids"]:
                 self.assertTrue(cid.startswith(h + "."), cid)
             ids += v["ids"]
-        self.assertEqual(len(ids), 18)
-        self.assertEqual(len(set(ids)), 18)
-        self.assertEqual(a4["delta"]["n_catalog"], 18)
-        self.assertEqual(sum(v["n"] for v in cat.values()), 18)
+        self.assertEqual(len(ids), 25)
+        self.assertEqual(len(set(ids)), 25)
+        self.assertEqual(a4["delta"]["n_catalog"], 25)
+        self.assertEqual(sum(v["n"] for v in cat.values()), 25)
         _, _, _, _, final104 = self.final_ids()
         self.assertEqual(len(final104), FINAL_M)
         self.assertFalse(set(ids) & set(final104))
@@ -360,7 +360,7 @@ class PreregManifestTest(unittest.TestCase):
         counts = {}
         for v in w["id_wave"].values():
             counts[v] = counts.get(v, 0) + 1
-        self.assertEqual(counts, {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 3})
+        self.assertEqual(counts, {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 10})
         self.assertEqual(w["counts"], counts)
         self.assertEqual({i for i in ids if i.startswith("H17.")}, {i for i, v in w["id_wave"].items() if v == "A4-2"})
         self.assertTrue(cat["H17"]["contaminated"])
@@ -370,10 +370,13 @@ class PreregManifestTest(unittest.TestCase):
         chain = self.m["r1Chain"]
         self.assertEqual(chain["amendmentA4"], A4_SHA)
         self.assertEqual(chain["amendmentA4Config"], A4_CONFIG_SHA)
-        self.assertEqual(chain["catalogA4"]["n"], 18)
-        self.assertEqual(chain["catalogA4"]["waves"], {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 3})
+        self.assertEqual(chain["catalogA4"]["n"], 25)
+        self.assertEqual(chain["catalogA4"]["waves"], {"A4-1": 9, "A4-2": 4, "A4-3": 2, "A4-4": 10})
         self.assertEqual(chain["bhM"]["withA1A2A3"], FINAL_M)
         self.assertTrue(a4["delta"]["no_final_amendments_after_a4"])
+        self.assertEqual(sum(cat[h]["n"] for h in ("H23", "H24", "H25", "H26")), 10)
+        self.assertLessEqual(10, a4["delta"]["family11_cap"])
+        self.assertEqual({i for i, v in w["id_wave"].items() if v == "A4-4"}, {i for i in ids if i.split(".")[0] in ("H23", "H24", "H25", "H26")})
         self.assertEqual(a4["data_exposure_at_writing"]["oos_rows_seen"], 0)
         self.assertFalse(a4["data_exposure_at_writing"]["authentic_r1_targets_seen"])
 
