@@ -28,3 +28,13 @@
 {"id": "N-12", "mutant": "N-12 FORBIDDEN_VALUES_UNAVAILABLE removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-13", "mutant": "N-13 bid>ask removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "N-14", "mutant": "N-14 strictly-increasing removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-15", "mutant": "N-15 hour alignment removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-16", "mutant": "N-16 OHLC consistency removed (MIN-4)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-17", "mutant": "N-17 unicode-digit int check reverted (P1f)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-18", "mutant": "N-18 crossed source quote removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-19", "mutant": "N-19 sealed envelope head check removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-20", "mutant": "N-20 strict sealed recipient removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-21", "mutant": "N-21 public-upload allowlist opened", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-22", "mutant": "N-22 LONG_RUN removed (MIN-6)", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-23", "mutant": "N-23 NaN NUM check removed (INF-4)", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "N-24", "mutant": "N-24 margin decimal finite removed", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
