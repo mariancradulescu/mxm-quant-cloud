@@ -85,3 +85,13 @@ AU-X02 KILLED AU-X02 m-5 sigma check skipped when sigma1h_24_lastBarOpenMs missi
 AU-m6a KILLED AU-m6a duplicate EURUSD row accepted
 AU-m6b KILLED AU-m6b duplicate market-summary row accepted
 AU-m6c KILLED AU-m6c duplicate public-terms row accepted
+AU-m6d KILLED AU-m6d duplicate name not checked
+AU-m6e KILLED AU-m6e duplicate id not checked
+AU-M1a KILLED AU-M1a vacuous public terms pass check_tree
+AU-M1b KILLED AU-M1b vacuous market summary passes check_tree
+AU-M1c KILLED AU-M1c helper accepts zero
+AU-M1d KILLED AU-M1d helper accepts bool
+I9-01 SURVIVED I9-01 normalization removed (casefold + separators)
+I9-02 SURVIVED I9-02 casefold removed
+I9-03 SURVIVED I9-03 substring patterns removed
+Y05 KILLED Y05 sealed-key refusal not recursive through dicts

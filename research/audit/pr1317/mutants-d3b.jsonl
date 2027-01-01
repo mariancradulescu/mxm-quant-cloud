@@ -85,3 +85,13 @@
 {"id": "AU-m6a", "mutant": "AU-m6a duplicate EURUSD row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-m6b", "mutant": "AU-m6b duplicate market-summary row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
 {"id": "AU-m6c", "mutant": "AU-m6c duplicate public-terms row accepted", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6d", "mutant": "AU-m6d duplicate name not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-m6e", "mutant": "AU-m6e duplicate id not checked", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1a", "mutant": "AU-M1a vacuous public terms pass check_tree", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1b", "mutant": "AU-M1b vacuous market summary passes check_tree", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1c", "mutant": "AU-M1c helper accepts zero", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "AU-M1d", "mutant": "AU-M1d helper accepts bool", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-01", "mutant": "I9-01 normalization removed (casefold + separators)", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-02", "mutant": "I9-02 casefold removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "I9-03", "mutant": "I9-03 substring patterns removed", "result": "SURVIVED", "target": "research/mxm_public_contract_terms.py"}
+{"id": "Y05", "mutant": "Y05 sealed-key refusal not recursive through dicts", "result": "KILLED", "target": "research/mxm_public_contract_terms.py"}
