@@ -8,6 +8,33 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 183 · E641–E643 · 2 ianuarie 2027
+
+### E641 · Reconciliere de portofoliu pe toate cele 14 brațe, inclusiv cele negative
+
+Audit independent, exclusiv documentar. OWNER a semnalat pierderea continuității între rezultate și restrângerea nejustificată a cercetării. Corecție proprie: UX +54,033490 EUR era deja consemnat, nu este progres economic nou. Nicio reluare sau autorizare operațională. Registru anterior blob 86aaa36783ec99ee519d7347e0b90411574b0c71. Referință executivă la suspendare 418797dcaced7b886e569dd92c0d809cb3ad689e.
+
+Probă Dev [51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), revizie c2fdf9ff99a96d11a3547022d03de2dcfe82bc22, artefact 17930507356 SHA256 ff52110ec844a92d93ed5272c250657b94d37728bd3766a5ea3bf1b395a83139 reverificat. Toate arms/*/native_summary.json, capital inițial 300 EUR fiecare, 2024-10-31 inclusiv – 2025-10-01 exclusiv, tarife proiectate retrospectiv. Identitate verificată a celor 47 chei cleanSlateFitness.eligibleWeekRoundTrips, 12 serii distincte din 14. Pentru fiecare săptămână t, M(t) = maximul numărului de cicluri eligibile între brațele istorice. Suma M = 224. Suma min(21,M) = 219 din 987, deficit 768. Numai 2024-11-04 (25) și 2024-11-11 (22) trec. În 31 săptămâni M < 5. Zero în toate brațele la 2025-03-31, 2025-07-07, 2025-09-22. Chiar și suma brută pe 14 brațe, cu dublări și capital separat, rămâne sub 21 în 30/47. Pentru cele opt brațe cu NET agregat pozitiv, maximul plafonat însumează 199/987, tot 2/47.
+
+Diagnostic retrospectiv al acoperirii prin selecția seriilor fixe. Nu este strategie executabilă, limită pentru un portofoliu recalculat, test de imposibilitate sau permisiune de cumul al capitalului. Nu se însumează profiturile. Schimbarea deciziilor poate modifica toate traiectoriile. Frecvența redusă nu identifică singură cauza.
+
+### E642 · Conservarea rezultatelor și efectele în afara segmentului investigat
+
+| Braț | NET EUR | DD % | Cicluri în 47 săpt. | HARD21 |
+|---|---:|---:|---:|---:|
+| UX_V2_C1on | 54,0335 | 6,5370 | 145 | 0/47 |
+| V5R | 47,2845 | 6,1389 | 136 | 0/47 |
+| V5U | 25,3399 | 8,9724 | 154 | 1/47 |
+| V5UR | 19,7802 | 8,9256 | 147 | 1/47 |
+
+UX are 151 cicluri complete în fereastra totală. 145 în săptămânile eligibile. În expAb.symbolMonthExitReasonFamilyHorizon.rows suma netEur_NET reconciliată cu NET pentru fiecare braț (abatere sub 0,00001 EUR). V5R − UX: ETH B1 −8,9391, ETH B2 +1,1151, rest portofoliu +1,0751, total −6,7490 EUR. V5UR − V5U: ETH B1 −3,8603, ETH B2 0, rest −1,6995, total −5,5597 EUR. În ambele perechi efectul total e negativ, semnul restului diferă. Același istoric, contribuții contabile, fără izolare cauzală pe poziții. Păstrăm UX ca reper de NET în acest grup, V5R ca reper de DD, V5U pentru frecvență. V4G rămâne control extern separat. Niciun braț calificat. Fără selecție retrospectivă de simboluri sau promovare automată.
+
+### E643 · Decizie independentă de integrare și verificare a raportării
+
+La 418797dc, src/Mxm.Core/CleanSlate/CausalPistaBSignalEngine.cs L384–429 înregistrează rolul din partiția primită, dar descrie fix 35% și 4,5%. NativeExecutiveAuthority.cs L294–296 comută pe EXP-C1 când e activ. ExpC1CausalConstraintCleanup.cs L185–196 și L238–264 folosește plafonul de marjă 50% minus consum, limitat și de marja liberă, cu verificare WCL specifică ulterior. research/wave2eval/Program.cs L2178–2186 păstrează implicit 40% pe simbol pentru evaluarea dinamică separată. Descrierea fixă nu dovedește regula aplicată. De verificat pe același ceas, stare, volum și candidat. Nu implică relaxarea protecțiilor.
+
+Recomandare pentru reluarea autorizată: DIRECTOR reconciliază cu implementarea actuală beneficiile, pierderile și excluderile pe întregul portofoliu. COORDINATOR leagă versiunea, configurația efectivă, intrările și acoperirea tuturor săptămânilor. QUANT și CTRADER identifică împreună prima diferență pe lanțul date → semnal → volum/minim și marjă → risc → alocare → fill → gestiune → închidere → feedback. Început cu cele trei săptămâni zero și martori din cele două peste prag, verificare pe toate. Datele necolectate se caută și se colectează prin căile autorizate. AUDITOR verifică reproducerea, efectele colaterale și paritatea. Refolosirea probelor compatibile precede rerularea. Verdict comun cu NET după costuri, DD, distribuția săptămânală, stabilitate pe minimum 12 luni și validare independentă. Păstrați toate responsabilitățile și universul justificat. Această ediție nu închide reconcilierea produsului.
+
 ## Ediția 182 · E638–E640 · 31 decembrie 2026
 
 ### E638 · Reconciliere totală și libertatea de reconstrucție
