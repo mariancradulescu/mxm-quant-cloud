@@ -15,11 +15,206 @@ Acest sumar leagă probele de [registrul executiv existent](https://github.com/m
 | Obiectiv comun și probă | Stare verificată | Ce închide problema |
 |---|---|---|
 | Capital unic 300 EUR, creștere equity, DD global <30%, HARD21, ≥12 luni | E646–647 UX, 335 zile Dev, +54,03 EUR, 0/47. Agregate reconciliate. | DIRECTOR și COORDINATOR identifică aceeași politică, versiune și același flux datat. Închidere pe equity săptămânal și lunar, risc, cicluri și validare separată. |
-| Oportunități → ordine → decontare | E648–654, E656–660. T neutru la toate intrările GBPUSD și EURJPY din V5U și V5UR. Prima diferență NET săptămânală în W45, inversare W46. U aduce +6,21 EUR local și −28,69 EUR diferență totală față de UX. T neutru demonstrat la ≥518/1771 pe intervalul integral. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
+| Oportunități → ordine → decontare | E648–654, E656–661. Comparatorul Q1 și condițiile de decizie sunt în E661. T neutru la toate intrările GBPUSD și EURJPY din V5U și V5UR. Prima diferență NET săptămânală în W45, inversare W46. U aduce +6,21 EUR local și −28,69 EUR diferență totală față de UX. T neutru demonstrat la ≥518/1771 pe intervalul integral. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
 | Cost și dimensionare în Core, Replay și cBot | E476, E652, E655. Domenii diferite Dev și produs. Probleme deschise privind costul înainte de dimensionare și precizia calendarului. | Aceleași intrări contractuale datate, aceeași oră, dovadă de echivalență sau explicație pentru diferențele de cost, volum, decizie și rezultat. |
 | Decizie de continuare | Nicio variantă calificată. | Înaintea unei noi campanii, precizați ce informație lipsește din probe, ce decizie schimbă și ce rezultat ar infirma ipoteza. Colectați lipsurile necesare. |
 
 La verificarea unei reguli externe consemnați în problema existentă sursa oficială exactă, versiunea sau data, domeniul API, termenii contului, locul din cod, proba reproductibilă și efectul economic. Verificați discuțiile relevante în GitHub și forumul cTrader. O discuție poate semnala un caz limită. Pentru contract prevalează specificația aplicabilă și datele datate ale contului. Dacă lipsesc, păstrați statutul necunoscut. Acest sumar documentar nu este jurnalul tranzacțional al cBotului.
+
+## Ediția 200 · E661 · Închiderea ipotezei de supradimensionare H1 și comparatorul Q1
+
+**Decizie de audit.** E258-D și E660, [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), strict aceste patru variante H1 C1. Corecție la E660. Deși există două puncte de raportare pentru REJECT_TWO_TIER_STRESS_WCL_CAP, pentru configurația examinată respingerea după aprobare ar contrazice invariantul alocatorului în aritmetică exactă. Nu atribuiți refuzurile GBPUSD unui volum ales prea mare după dimensionare. Nu reduceți din nou unitățile sub minim. Eliminarea testului timpuriu ar lăsa activ plafonul de factor.
+
+**Demonstrație.** [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L3119-L3126) L1649–1665,1730–1732,2832,3119–3126. [DualContinuousDrawdownTracker](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/TrackAPrA1SurgicalCorrectness.cs#L141-L155) reține maximul equity la închidere. Alocatorul pornește de la aceeași bază, observă fiecare asemenea închidere și suplimentar equity H1. Maximul său Pa este cel puțin Pc=max(peakEquity,E). [ExpC1Flags](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/ExpC1Flags.cs#L93-L99) transmite 1. [ExpC1CausalConstraintCleanup](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/ExpC1CausalConstraintCleanup.cs#L172-L179) L172–179,282–285 fixează C=0,40×(E−0,72×Pc) pentru room pozitiv. [Alocatorul](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs#L600-L675) L375–377,418–424,600–675 acceptă numai WCL_nou + risc_factor_deja_folosit ≤ 0,40×(E−0,72×Pa) ≤ C, risc folosit nenegativ. [Testul final](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/CausalUnitEconomicsGovernance.cs#L574-L598) cere WCL_nou > C pentru acest motiv. Aceeași valoare este transmisă în Program L3276–3284. Excepții de investigat dacă apar în trasă sunt o diferență de versiune, stare sau rotunjirea decimal la limită. Concluzia nu se aplică motivului STOP, altor configurații sau automat produsului.
+
+**Rezultat operațional.** Program L3193–3208 și [calculul volumului](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/CausalUnitEconomicsGovernance.cs#L534-L559) L308–339,534–559 testează în prealabil fezabilitatea minimului. În UX/V5U/V5R/V5UR contoarele de stres sunt 148/690/153/689. Toate au ddThrottleActiveSteps=0 și minWclCapMultiplierObserved=1. Equity și peak pot modifica totuși C. Nicio dovadă că toate oportunitățile ratate au acest motiv.
+
+**Test de decizie la reluarea autorizată.** Comparatorul de mai jos se folosește în custodie pe fișierele originale, fără rulare de piață suplimentară. Întâi separați FILLED→ABSENT, FILLED→refuz, execuțiile comune și cele nou apărute. ABSENT înseamnă lipsă din etapa CANDIDATE. Controlați săptămâna primei schimbări, apoi contribuția semnată a fiecărei tranziții la diferența NET. Dacă FILLED→stres nu explică pierderea, opriți investigația acelui mecanism pentru acele semnale. Dacă o explică, la același ceas comparați WCL_min și C, cu diferența de plafon 0,40ΔE−0,288ΔPc. Separat verificați cotația, conversia, gap-ul aplicat, comisionul, volumul minim și rezervările. Dacă minimul chiar depășește bugetul, testați filtrarea acelei opțiuni înainte de competiția monetară cu menținerea informației și revalidarea la fill. Comparație numai dacă schimbă o decizie, cu aceleași condiții și capital, pe equity săptămânală/lunară, DD și HARD21. Evitați o nouă căutare de parametri înainte de acest rezultat.
+
+**Probă reproductibilă.** [Schema Q1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/ExpQ1PassiveRecorder.cs#L196-L239). Script de audit independent MXM_E661_Q1.py, SHA256 a3f1d944a79403a2b6c7fe0fabcfe69fcf781dc6101a29d60aa542962115ab73. În custodie, directorul de intrare conține subdirectoare UX_V2_C1on, V5U, V5R, V5UR, fiecare cu exp_q1_opportunities.csv și exp_q1_executed.csv deja disponibile în clar prin circuitul autorizat. Comenzi python MXM_E661_Q1.py --test și python MXM_E661_Q1.py DIRECTOR. Fără chei, rețea ori publicarea rândurilor private. Probe efectuate pe metadate native și totaluri lunare, teste unitare de identitate, absență, semn și respingere a digestului incorect. Cele 614.437 înregistrări declarate includ și observații executive. Conținutul celor opt CSV sigilate nu a fost verificat individual. Sumele descriu atribuirea contabilă, fără estimarea profitului ipotetic al refuzurilor. Acest document nu activează agenții.
+
+<details>
+<summary>Anexă reproductibilă de audit offline · MXM_E661_Q1.py</summary>
+
+```python
+"""Audit offline MXM E661, Dev 51993046785. Python 3.9+. Numai în custodie. Fără acces la rețea."""
+META = {'UX_V2_C1on': {'files': {'opportunities': '87342d1f938e356438be19378706939aa5e5754756608dc130a097db69ba4b72',
+                          'executed': '57fc6df92de07ca7723c55ac133bedc1866a674a49eb0ad468af55c9683c68b7'},
+                'net': 54.03349045968328,
+                'positions': 151,
+                'months': {'2024-10': [4639, 5, 3],
+                           '2024-11': [14429, 261, 60],
+                           '2024-12': [15465, 278, 24],
+                           '2025-01': [18574, 294, 8],
+                           '2025-02': [13156, 327, 16],
+                           '2025-03': [11702, 251, 9],
+                           '2025-04': [15988, 340, 10],
+                           '2025-05': [14790, 410, 6],
+                           '2025-06': [14381, 294, 2],
+                           '2025-07': [12586, 317, 2],
+                           '2025-08': [8833, 339, 6],
+                           '2025-09': [8502, 334, 5],
+                           '2025-10': [3, 0, 0]},
+                'stress': 148},
+ 'V5U': {'files': {'opportunities': '554383d4e16f9e968ddd75adc7862ad79936a57561e3479d75ea285832aa917a',
+                   'executed': '05b1439ee3b5b7893e7bfe43d7b66cd5fd9a59014093ace5e65dae392dc27805'},
+         'net': 25.339899724970596,
+         'positions': 160,
+         'months': {'2024-10': [4639, 8, 3],
+                    '2024-11': [14505, 350, 65],
+                    '2024-12': [15563, 406, 27],
+                    '2025-01': [18639, 386, 11],
+                    '2025-02': [13288, 487, 12],
+                    '2025-03': [11819, 382, 8],
+                    '2025-04': [16075, 483, 12],
+                    '2025-05': [14873, 517, 5],
+                    '2025-06': [14466, 395, 2],
+                    '2025-07': [12697, 425, 5],
+                    '2025-08': [8970, 474, 6],
+                    '2025-09': [8634, 478, 4],
+                    '2025-10': [3, 0, 0]},
+         'stress': 690},
+ 'V5R': {'files': {'opportunities': '1f6e9e731366206b811f94e33d90e6d73a1b62fe07f1e4b62b713f8322ec93da',
+                   'executed': '5b569a20c8fd8aa464ce0ef52cbdad1b0950ae0ee81caba99dbe0c3ebfccc214'},
+         'net': 47.28453267169019,
+         'positions': 142,
+         'months': {'2024-10': [4639, 5, 3],
+                    '2024-11': [14430, 262, 60],
+                    '2024-12': [15465, 278, 26],
+                    '2025-01': [18574, 294, 8],
+                    '2025-02': [13158, 329, 14],
+                    '2025-03': [11702, 252, 4],
+                    '2025-04': [15988, 340, 10],
+                    '2025-05': [14790, 410, 5],
+                    '2025-06': [14381, 294, 2],
+                    '2025-07': [12583, 314, 4],
+                    '2025-08': [8833, 339, 4],
+                    '2025-09': [8502, 334, 2],
+                    '2025-10': [3, 0, 0]},
+         'stress': 153},
+ 'V5UR': {'files': {'opportunities': 'ca5fee4ace1d3fccc6180569daa6a1812f354f5b8f6caff68dcc36f4b7bc57b7',
+                    'executed': '054cbd5a24f73df243443c5d7683a901f93a59dd19ae6a69c619004f91da8a68'},
+          'net': 19.780159852019214,
+          'positions': 153,
+          'months': {'2024-10': [4639, 8, 3],
+                     '2024-11': [14507, 352, 65],
+                     '2024-12': [15564, 407, 29],
+                     '2025-01': [18645, 396, 11],
+                     '2025-02': [13288, 487, 11],
+                     '2025-03': [11820, 383, 7],
+                     '2025-04': [16075, 483, 11],
+                     '2025-05': [14873, 517, 3],
+                     '2025-06': [14466, 395, 2],
+                     '2025-07': [12693, 421, 3],
+                     '2025-08': [8967, 465, 5],
+                     '2025-09': [8630, 469, 3],
+                     '2025-10': [3, 0, 0]},
+          'stress': 689}}
+import csv, io, hashlib, json, sys
+from pathlib import Path
+from collections import defaultdict
+from datetime import datetime, timezone
+from decimal import Decimal as D
+
+STRESS = 'REJECT_TWO_TIER_STRESS_WCL_CAP'
+def require(ok, label):
+    if not ok:
+        raise ValueError(label)
+def rows(root, arm, kind):
+    data = (root / arm / ('exp_q1_' + kind + '.csv')).read_bytes()
+    require(hashlib.sha256(data).hexdigest()==META[arm]['files'][kind],arm+' SHA256 '+kind)
+    yield from csv.DictReader(io.TextIOWrapper(io.BytesIO(data),encoding='utf-8-sig',newline=''))
+def read(root, arm):
+    info=META[arm]
+    trades={}
+    for t in rows(root,arm,'executed'):
+        pid=t['position_id']
+        require(pid and pid not in trades,'position_id')
+        require(abs(D(t['gross_mid_eur'])-D(t['cost_eur'])+D(t['swap_eur'])-D(t['net_eur']))<D('.00001'),'cost')
+        trades[pid]=t
+    require(len(trades)==info['positions'],'positions')
+    book={}
+    months=defaultdict(lambda:[0,0,0])
+    seen=set()
+    for r in rows(root,arm,'opportunities'):
+        key=r['opp_key']
+        require(key not in seen and key=='|'.join(r[x] for x in ('decision_ms','symbol','horizon','direction')),'opp_key')
+        seen.add(key)
+        dt=datetime.fromtimestamp(int(r['decision_ms'])/1000,timezone.utc)
+        counts=months[dt.strftime('%Y-%m')]
+        counts[0]+=1
+        trail=r['reason_trail'].split('|')
+        if 'CANDIDATE' not in trail:
+            require(not r['position_id'],'unexpected fill')
+            continue
+        require(trail.count('CANDIDATE')==1 and r['path']=='H1','ambiguous candidate')
+        counts[1]+=1
+        ident=(int(r['decision_ms']),r['symbol'],r['horizon'],r['direction'],r['path'],r['family'],r['timeframe'])
+        require(ident not in book,'duplicate identity')
+        reason=r['final_reason']
+        net=D(0)
+        if r['position_id']:
+            t=trades.pop(r['position_id'])
+            require(key==t['opp_key'] and all(t[x]==r[x] for x in ('symbol','direction','family','timeframe','horizon')),'join')
+            counts[2]+=1
+            reason='FILLED'
+            net=D(t['net_eur'])
+        require(reason and not reason.startswith('FILLED:'),'reason')
+        book[ident]=(reason,net)
+    require(not trades and dict(months)==info['months'],arm+' monthly or unmatched')
+    require(sum(v[0]==STRESS for v in book.values())==info['stress'],'stress')
+    require(abs(sum(v[1] for v in book.values())-D(str(info['net'])))<D('.00001'),'net')
+    return book
+def compare(a,b):
+    # ABSENT means absent from CANDIDATE stage, no economic result imputed.
+    stats=defaultdict(lambda:[0,D(0),D(0)])
+    empty=('ABSENT',D(0))
+    first={}
+    for key in sorted(a.keys()|b.keys()):
+        left,x=a.get(key,empty)
+        right,y=b.get(key,empty)
+        if left!=right:
+            week=datetime.fromtimestamp(key[0]/1000,timezone.utc).strftime('%G-W%V')
+            first.setdefault('reason_or_presence',week)
+            if 'FILLED' in (left,right):
+                first.setdefault('fill_status',week)
+        group=(key[1],left,right)
+        row=stats[group]
+        row[0]+=1
+        row[1]+=x
+        row[2]+=y
+    delta=sum(v[2]-v[1] for v in stats.values())
+    require(delta==sum(v[1] for v in b.values())-sum(v[1] for v in a.values()),'conservation')
+    return dict(first_week=first,delta_eur=str(delta),transitions=[
+        dict(symbol=s,control=l,variant=r,count=n,control_net=str(x),variant_net=str(y),delta_eur=str(y-x))
+        for (s,l,r),(n,x,y) in sorted(stats.items())])
+def test():
+    # Pure unit tests, no simulated or private records saved.
+    k=(1,'TEST','24','1','H1','B2','H24')
+    q=k[:3]+('-1',)+k[4:]
+    f=('FILLED',D(4))
+    a=compare({k:f},{k:(STRESS,D(0)),q:f})
+    require(a['delta_eur']=='0' and len(a['transitions'])==2,'direction')
+    require(compare({k:f},{})['delta_eur']=='-4','absence')
+    require(compare({k:f},{k:('FILLED',D(-1))})['delta_eur']=='-5','both')
+    require(len({h for v in META.values() for h in v['files'].values()})==8,'digests')
+    for v in META.values():
+        require(sum(x[2] for x in v['months'].values())==v['positions'],'monthly fills')
+    print('OK - unit tests and embedded aggregate checks only')
+if __name__=='__main__':
+    if sys.argv[1:]==['--test']:
+        test()
+    elif len(sys.argv)==2:
+        root=Path(sys.argv[1])
+        results={}
+        for left,right in [('UX_V2_C1on','V5U'),('V5R','V5UR')]:
+            results[left+' -> '+right]=compare(read(root,left),read(root,right))
+        print(json.dumps(results,indent=2))
+    else:
+        sys.exit('python MXM_E661_Q1.py --test | DIRECTORY')
+```
+
+</details>
 
 ## Ediția 199 · E660 · Ce poate explica adaptorul înainte de primele trei intrări GBPUSD
 
