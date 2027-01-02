@@ -1,7 +1,7 @@
 {
   "schema": "mxm.exp_warmup_prefix.off_source_pin.v1",
   "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
-  "reason": "extend OFF source pin to research/mxm_wave2_custody_eval.py (audit mutant M4: fail-closed RUN_IDS_WITHOUT_OPT_IN not exercised by OffIdentity); baseline stays efcc1a0c",
+  "reason": "two-sided pin (DIRECTOR option A, #1299): sources stays baseline efcc1a0c; FloorGuard varianta A head changes declared in headSources (DIRECTOR ask-w6svy7, AUDIT_PENDING)",
   "reanchorHistory": [
     {
       "baselineRef": "34261d40b3d9117d8685253b24943560949aef00",
@@ -18,6 +18,10 @@
     {
       "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
       "reason": "two-sided pin (DIRECTOR option A): sources stays the baseline pin (efcc1a0c); PR head source changes are declared in headSources with a non-empty reason; PR #1299 Val 1B wiring in Program.cs; OFF byte-identical (audit 5175eccb)"
+    },
+    {
+      "baselineRef": "efcc1a0c95e3ca34574460cfddaac953f7bd2b9d",
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7, AUDIT_PENDING): dupa merge origin/main 032b95c0, headSources declara Program.cs si NativeContinuousRiskAllocator pe head; sources ramane baseline efcc1a0c. Cherry-pick-ul 06844553d a fost anulat prin revert 20ba6b039; formatul oficial vine din main."
     }
   ],
   "sources": {
@@ -28,16 +32,16 @@
   },
   "headSources": {
     "research/wave2eval/Program.cs": {
-      "sha256": "bbe0e48294d08477714af5f86d1f8ba832404107593d7980fee2e73e041d8090",
-      "reason": "PR #1301 Val 2A passive observer in Program.cs; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
+      "sha256": "ad3571a8098849303a9b3f0ff6e73be89a8df858a1a8f3276a5c28816dd14d9b",
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): Program.cs transmite distanta initiala de stop; audit: team/internal-audit-pr1323-a718b859-binding.md sha256:c3df66c71de2c530a7b9c7a00d571e25fffb2693920935f963d628fc00aa204a"
+    },
+    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
+      "sha256": "77505ddba1d04eb4cea24baa4a259787b47da8ec1d90478c903d334779266829",
+      "reason": "FloorGuard varianta A (DIRECTOR ask-w6svy7): NativeContinuousRiskAllocator foloseste distanta initiala de stop pentru rezerva FloorGuard, cu fallback pe distanta curenta; audit: team/internal-audit-pr1323-a718b859-binding.md sha256:c3df66c71de2c530a7b9c7a00d571e25fffb2693920935f963d628fc00aa204a. Head include si #1309 (bad99455 pe main)."
     },
     "research/mxm_wave2_custody_eval.py": {
       "sha256": "245bb1ee9ce61c1df7c4eb3ded43caa42d6920cd61c5dfbdfa13167a0f47911a",
       "reason": "PR #1301 Val 2A passive observer opt-in wiring in research/mxm_wave2_custody_eval.py; OFF byte-identical; audit: team/internal-audit-pr1301-7b55fd36-binding.md sha256:b2e654147fc233e26a7008e2fc496dbe5c51591fedab2bdab9c22fbb989293e3"
-    },
-    "src/Mxm.Core/CleanSlate/NativeContinuousRiskAllocator.cs": {
-      "sha256": "bad99455536c140020a5cbf56d2218be17021484026d271e9195def83a6eef59",
-      "reason": "PR #1309 Val 1A-2 adds ClosedUnitsSigmaEur, ClosedCycleNetIr (NET/sigma breaker cycle input) and FailClosedUnpriceable to CleanSlateFamilyCircuitBreaker; additive helpers, no change to allocation, sizing or OFF path; audit: team/internal-audit-pr1309-19df6448.md sha256:bca4185018f4587d0c0a199e3afecf9ef4dee6b75f19cde05a40c48108054c00"
     }
   },
   "diskOnlySources": {

@@ -278,6 +278,14 @@ EXACT_REMOVED |= {
     "var standaloneWclEur = (double)((Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU);",
 }
 
+# FloorGuard varianta A (DIRECTOR ask-w6svy7; audit: team/internal-audit-pr1323-2c0731c3.md sha256:fbdae67d5dd05d63d089d39f5fb461f7f189b84daa544fd5e016ff51bd4bf52f): exact linia care transmite distanta initiala de stop in Exposure().
+EXACT_ADDED |= {
+    "Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx, p.StopDistance > 0m ? p.StopDistance : null); // FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop",
+}
+EXACT_REMOVED |= {
+    "Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx);",
+}
+
 def _hunks(diff_text):
     hunks, hunk = [], None
     for line in diff_text.splitlines():

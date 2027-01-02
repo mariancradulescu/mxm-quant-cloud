@@ -1870,7 +1870,7 @@ internal static class Program
             var fx = FxOrFail(t.Contract.QuoteAsset);
             return new CleanSlateExposure(p.Id, p.Symbol, t.Factor, "MH-TSR", CleanSlateExposureKind.Held, p.Units,
                 refPx, p.StopPrice, p.SlipReserve, fx.DebitToEur, p.GapQ99, p.CanCross,
-                Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx);
+                Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx, p.StopDistance > 0m ? p.StopDistance : null); // FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop
         }
 
         void ProcessM5Window(long fromExclusive, long toInclusive, Action<long, Dictionary<string, M5Bar>, decimal>? onSubHourCadenceClosed = null)

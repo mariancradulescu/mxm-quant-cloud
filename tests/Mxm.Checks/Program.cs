@@ -190,6 +190,8 @@ ResearchSpecialistAdmissionChecks.Run(Check);
 PortfolioObservationChecks.Run(Check);
 NativeContinuationDecisionChecks.Run(Check);
 var wave2ChecksBefore = passed;
+FloorGuardC1ProposalChecks.Run(Check);
+FloorGuardC1ProposalChecks.RunReplayShortWitness(Check);
 CleanSlateMhTsrChecks.Run(Check);
 CleanSlateDualModeReplayChecks.Run(Check);
 CleanSlateCloudParityChecks.Run(Check);

@@ -178,6 +178,37 @@ internal static class CbotFillLoopPureChecks
                 $"CBOT-F-18: used 200 of cap 250: GBPUSD passes, the EURUSD of the same close is refused MARGIN_EXCEEDED because the running used margin grew by the first fill margin ({R(r)}, used={r.RunningUsedMarginEur}) [X10]");
         }
 
+        // ---- m-2 (audit intern PR #1322 @ e4a4d55a, team/internal-audit-pr1322-e4a4d55a.md sha256 bbbbd561...5e47) -------------
+        // P1: fillRefPrice must be the fill side of the spread (long on Ask, short on Bid). Wide spread 50 pips (40 bps < 50 bps cap),
+        // tiered margin, used 212.5 of cap 250: the long pays the Ask and is refused MARGIN_EXCEEDED, the short pays the Bid and passes.
+        // P1 (long on Bid / short on Ask) flips both verdicts.
+        {
+            var bars = new Dictionary<string, CloudBarQuote>(StringComparer.Ordinal)
+            {
+                ["GBPUSD"] = Bar(ts1, "GBPUSD", "FX_USD", 1.2480m, 1.2530m, 0.005m, false, tiered: true),
+            };
+            var lng = Run(new Fixture(Ledger(500m, 212.5m, 287.5m), bars, new[] { Intent("GBPUSD", 1.2530m, 1.2400m, 1000m) }, small));
+            var sht = Run(new Fixture(Ledger(500m, 212.5m, 287.5m), bars,
+                new[] { Intent("GBPUSD", 1.2480m, 1.2610m, 1000m) with { Direction = -1, IdempotentLabel = CleanSlateOrderLabel.Format(1, "GBPUSD", -1, ts1) } }, small));
+            C(lng.Receipts.Count == 1 && No(lng, 0, CleanSlateFillRevalidator.ReasonMarginExceeded) && sht.Receipts.Count == 1 && Ok(sht, 0),
+                $"CBOT-F-20: wide spread (Bid 1.2480 / Ask 1.2530), used 212.5 of cap 250: the LONG fill is priced on the Ask and refused MARGIN_EXCEEDED, the SHORT fill is priced on the Bid and passes; the swapped side (P1) flips both verdicts (long={R(lng)}, short={R(sht)}) [P1]");
+        }
+
+        // V1: CommitFill must book the NORMALIZED volume. First GBPUSD asks 1500u, normalized down to 1000u (step 1000); the second
+        // GBPUSD 1000u of the same close sees the committed notional. used 190: with the normalized 1000u committed both pass; booking
+        // the requested 1500u (V1) pushes the second across the 1500 EUR tier -> MARGIN_EXCEEDED.
+        {
+            var bars = new Dictionary<string, CloudBarQuote>(StringComparer.Ordinal)
+            {
+                ["GBPUSD"] = Bar(ts1, "GBPUSD", "FX_USD", 0.7500m, 0.7502m, 0.005m, false, tiered: true),
+            };
+            var i1 = Intent("GBPUSD", 0.7502m, 0.7402m, 1500m);
+            var i2 = Intent("GBPUSD", 0.7502m, 0.7402m, 1000m) with { IdempotentLabel = CleanSlateOrderLabel.Format(2, "GBPUSD", 1, ts1), HorizonBars = 2 };
+            var r = Run(new Fixture(Ledger(500m, 190m, 310m), bars, new[] { i1, i2 }, small));
+            C(r.Receipts.Count == 2 && Ok(r, 0) && r.Receipts[0].NormalizedVolumeUnits == 1000m && Ok(r, 1),
+                $"CBOT-F-21: first GBPUSD requested 1500u is normalized to 1000u and committed at the NORMALIZED volume; the second GBPUSD 1000u of the same close passes (used 190); booking the requested volume (V1) refuses it MARGIN_EXCEEDED ({R(r)}, norm0={(r.Receipts.Count > 0 ? r.Receipts[0].NormalizedVolumeUnits : -1m)}) [V1]");
+        }
+
         // ---- H1 (m-1): Replay fill revalidation consumes decision.HeldPendingWorstCaseEur ------------------------------------
         {
             var res = ReplayHeldPendingSession();

@@ -2073,6 +2073,14 @@ public sealed class CleanSlateCoreSession
         return false;
     }
 
+    /// <summary>FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop |intrare - stop| de la fill / pretul tinta; null daca nu e pozitiva (ramane distanta curenta).</summary>
+    private static decimal? InitialStopDistance(decimal entryPrice, decimal stopPrice)
+    {
+        if (entryPrice <= 0m || stopPrice <= 0m) return null;
+        var d = Math.Abs(entryPrice - stopPrice);
+        return d > 0m ? d : null;
+    }
+
     private IReadOnlyList<CleanSlateExposure> BuildOpenExposures(
         IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars,
         IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders = null)
@@ -2101,7 +2109,8 @@ public sealed class CleanSlateCoreSession
                 CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
-                ObservedMarketPrice: bar.ObservedMarketPrice));
+                ObservedMarketPrice: bar.ObservedMarketPrice,
+                InitialStopDistancePrice: InitialStopDistance(pos.EntryPrice, pos.StopPrice)));
         }
         foreach (var h in _heldEntryFills)
         {
@@ -2123,7 +2132,8 @@ public sealed class CleanSlateCoreSession
                 CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(hp.CloseCostEur, hp.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: hp.MarginEur,
-                ObservedMarketPrice: pb.ObservedMarketPrice));
+                ObservedMarketPrice: pb.ObservedMarketPrice,
+                InitialStopDistancePrice: InitialStopDistance(hp.EntryPrice, hp.StopPrice)));
         }
         if (pendingOrders is not null)
         {
@@ -2146,7 +2156,8 @@ public sealed class CleanSlateCoreSession
                     CloseCostEur: p.CloseCostEur,
                     EntryCostEur: p.EntryCostEur,
                     MarginEur: p.MarginEur,
-                    ObservedMarketPrice: p.ObservedMarketPrice));
+                    ObservedMarketPrice: p.ObservedMarketPrice,
+                    InitialStopDistancePrice: InitialStopDistance(p.TargetPrice, p.StopPrice)));
             }
         }
         return list;

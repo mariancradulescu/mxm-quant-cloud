@@ -360,6 +360,18 @@ public static class CleanSlateBrokerLedgerBridge
         return true;
     }
 
+    /// <summary>
+    /// FloorGuard varianta A (DIRECTOR ask-w6svy7): reconstructie stateless a distantei initiale de stop din pozitia broker,
+    /// |EntryPrice - StopLoss| (pentru ordinele Pending |TargetPrice - StopPrice|). Null daca lipseste sau nu e pozitiva:
+    /// FloorGuard ramane atunci pe distanta curenta (comportamentul anterior, fail-closed).
+    /// </summary>
+    public static decimal? InitialStopDistanceFromBroker(decimal entryPrice, decimal stopPrice)
+    {
+        if (entryPrice <= 0m || stopPrice <= 0m) return null;
+        var d = Math.Abs(entryPrice - stopPrice);
+        return d > 0m ? d : null;
+    }
+
     public static bool ValidateOpenPosition(CloudBrokerOpenPositionRaw? pos, out string? error)
     {
         error = null;
@@ -908,7 +920,8 @@ public static class CleanSlateBrokerLedgerBridge
                 CloseCostEur: TrackACostAccounting.EffectiveSideCommissionEur(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
-                ObservedMarketPrice: observedMarketPrice));
+                ObservedMarketPrice: observedMarketPrice,
+                InitialStopDistancePrice: InitialStopDistanceFromBroker(pos.EntryPrice, pos.StopPrice)));
         }
 
         exposures = list;
@@ -1037,7 +1050,8 @@ public static class CleanSlateBrokerLedgerBridge
                 CloseCostEur: order.CloseCostEur,
                 EntryCostEur: order.EntryCostEur,
                 MarginEur: order.MarginEur,
-                ObservedMarketPrice: observedMarketPrice));
+                ObservedMarketPrice: observedMarketPrice,
+                InitialStopDistancePrice: InitialStopDistanceFromBroker(order.TargetPrice, order.StopPrice)));
         }
 
         exposures = list;

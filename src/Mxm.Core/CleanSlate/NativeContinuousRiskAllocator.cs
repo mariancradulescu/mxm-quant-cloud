@@ -47,7 +47,9 @@ public sealed record CleanSlateExposure(
     decimal CloseCostEur,
     decimal EntryCostEur,
     decimal MarginEur,
-    decimal? ObservedMarketPrice = null);
+    decimal? ObservedMarketPrice = null,
+    // FloorGuard varianta A (DIRECTOR ask-w6svy7): distanta initiala de stop (la admitere/fill), pentru podeaua 0.001 x stop pe expunerile din carte.
+    decimal? InitialStopDistancePrice = null);
 
 public sealed record CleanSlateCandidate(
     string Symbol,
@@ -634,6 +636,16 @@ public sealed class NativeContinuousRiskAllocator
     /// honest one). A non-positive reference price or an overflowing product is treated as a missing reserve.
     /// </summary>
     private bool ReserveBelowMinimum(decimal adverseSlippagePrice, decimal referencePrice, decimal stopDistance, decimal gapFractionQ99, bool canCrossClose)
+        => ReserveBelowMinimum(adverseSlippagePrice, referencePrice, stopDistance, gapFractionQ99, canCrossClose, stopDistance);
+
+    /// <summary>
+    /// PROPUNERE FloorGuard C1: <paramref name="reserveFloorStopDistance"/> este distanta fata de care se aplica podeaua
+    /// 0.001 x stop. Pentru candidat este distanta de stop planificata (neschimbat). Pentru o expunere din carte este
+    /// distanta INITIALA de stop cand apelantul o furnizeaza; altfel distanta CURENTA (comportamentul anterior, fail-closed).
+    /// Podeaua relativa la pret (0.2 bp), geometria stopului si podeaua de gap raman pe valorile curente.
+    /// </summary>
+    private bool ReserveBelowMinimum(decimal adverseSlippagePrice, decimal referencePrice, decimal stopDistance, decimal gapFractionQ99, bool canCrossClose,
+        decimal? reserveFloorStopDistance)
     {
         if (referencePrice <= 0m || adverseSlippagePrice <= 0m) return true;
         if (StopGeometryInvalid(stopDistance, referencePrice)) return true;
@@ -641,13 +653,19 @@ public sealed class NativeContinuousRiskAllocator
         try
         {
             var relative = checked(Config.MinAdverseSlippageFractionOfPrice * referencePrice);
-            var fromStop = checked(MinAdverseSlippageFractionOfStopDistance * stopDistance);
+            // Varianta A (DIRECTOR ask-w6svy7): fara distanta initiala furnizata ramane comportamentul anterior (distanta curenta), fail-closed.
+            var fromStop = checked(MinAdverseSlippageFractionOfStopDistance *
+                (reserveFloorStopDistance is decimal rsd && rsd > 0m ? rsd : stopDistance));
             minSlip = Math.Max(relative, fromStop);
         }
         catch (OverflowException) { return true; }
         return adverseSlippagePrice < minSlip ||
                (canCrossClose && gapFractionQ99 < Config.MinGapReserveFraction);
     }
+
+    /// <summary>FloorGuard varianta A: distanta initiala de stop a unei expuneri din carte, daca este furnizata si pozitiva; altfel null (= distanta curenta, comportament anterior).</summary>
+    private static decimal? BookReserveFloorStopDistance(CleanSlateExposure e) =>
+        e.InitialStopDistancePrice is decimal d && d > 0m ? d : null;
 
     /// <summary>Sentinel id returned by FloorGuard for a null book entry (which has no id of its own).</summary>
     public const string InvalidNullExposureId = "INVALID_NULL_EXPOSURE";
@@ -675,7 +693,7 @@ public sealed class NativeContinuousRiskAllocator
         catch (OverflowException) { return false; }
         if (ObservedMarketPriceMissing(e.ObservedMarketPrice) || ReferencePriceDeviationInvalid(e.ReferencePrice, e.ObservedMarketPrice))
             return false;
-        if (ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, stopDistance, e.GapFractionQ99, e.CanCrossClose))
+        if (ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, stopDistance, e.GapFractionQ99, e.CanCrossClose, BookReserveFloorStopDistance(e)))
             return false;
         try
         {
@@ -714,7 +732,7 @@ public sealed class NativeContinuousRiskAllocator
         return new CleanSlateExposure(id, c.Symbol, c.Factor, c.Family, CleanSlateExposureKind.Pending, volumeUnits,
             c.ReferencePrice, stop, c.AdverseSlippagePrice, c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose,
             c.CloseCostPerUnitEur * volumeUnits, c.EntryCostPerUnitEur * volumeUnits, c.MarginPerUnitEur * volumeUnits,
-            c.ObservedMarketPrice);
+            c.ObservedMarketPrice, c.StopDistancePrice); // FloorGuard varianta A: distanta initiala = stopul planificat
     }
 
     /// <summary>
@@ -762,7 +780,7 @@ public sealed class NativeContinuousRiskAllocator
             if (ReferencePriceDeviationInvalid(e.ReferencePrice, e.ObservedMarketPrice))
                 return Reject(RejectReferencePriceDeviation);
             if (e.VolumeUnits >= 0m && e.ReferencePrice > 0m && e.StopPrice > 0m && e.EurPerUnitPerPrice > 0m && e.GapFractionQ99 >= 0m &&
-                ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, Math.Abs(e.ReferencePrice - e.StopPrice), e.GapFractionQ99, e.CanCrossClose))
+                ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, Math.Abs(e.ReferencePrice - e.StopPrice), e.GapFractionQ99, e.CanCrossClose, BookReserveFloorStopDistance(e)))
                 return Reject(RejectReserveBelowMinimum);
             decimal wcl;
             try
