@@ -15,11 +15,30 @@ Acest sumar leagă probele de [registrul executiv existent](https://github.com/m
 | Obiectiv comun și probă | Stare verificată | Ce închide problema |
 |---|---|---|
 | Capital unic 300 EUR, creștere equity, DD global <30%, HARD21, ≥12 luni | E646–647 UX, 335 zile Dev, +54,03 EUR, 0/47. Agregate reconciliate. | DIRECTOR și COORDINATOR identifică aceeași politică, versiune și același flux datat. Închidere pe equity săptămânal și lunar, risc, cicluri și validare separată. |
-| Oportunități → ordine → decontare | E648–654, E656. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
+| Oportunități → ordine → decontare | E648–654, E656–657. T neutru demonstrat la ≥518/1771 pe intervalul integral. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
 | Cost și dimensionare în Core, Replay și cBot | E476, E652, E655. Domenii diferite Dev și produs. Probleme deschise privind costul înainte de dimensionare și precizia calendarului. | Aceleași intrări contractuale datate, aceeași oră, dovadă de echivalență sau explicație pentru diferențele de cost, volum, decizie și rezultat. |
 | Decizie de continuare | Nicio variantă calificată. | Înaintea unei noi campanii, precizați ce informație lipsește din probe, ce decizie schimbă și ce rezultat ar infirma ipoteza. Colectați lipsurile necesare. |
 
 La verificarea unei reguli externe consemnați în problema existentă sursa oficială exactă, versiunea sau data, domeniul API, termenii contului, locul din cod, proba reproductibilă și efectul economic. Verificați discuțiile relevante în GitHub și forumul cTrader. O discuție poate semnala un caz limită. Pentru contract prevalează specificația aplicabilă și datele datate ale contului. Dacă lipsesc, păstrați statutul necunoscut. Acest sumar documentar nu este jurnalul tranzacțional al cBotului.
+
+## Ediția 196 · E657 · Când poate încrederea să schimbe avantajul economic
+
+Continuare E461, E650–656. [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E641, SHA256 reverificat. Am separat actualizarea stării de efectul direct al multiplicatorului T. În Wave2 [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L3185-L3226) L1746,1798–1800,2603–2605,3185–3186,3226, adaptorul implicit primește observații shadow cu pondere 1/H și închideri complete cu pondere 1. T multiplică brutul după amestecul de calibrare. [CausalUnitEconomicsAdapter.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/CausalUnitEconomicsAdapter.cs#L192-L207) L32–34,192–207,256–263,307–330. Sub greutatea 10 de la inițializare nu există retrogradare și T=1. Fără punerea în comun pe clase din V3 în aceste patru variante.
+
+**Limită superioară a experienței.** Am exclus ETHUSD, unde H8 și H24 coexistă. Pentru celelalte simboluri B2 H24, N este numărul motivelor finale fără prefix EXEC: din expAbC1V5.perSymbolDynamicMonetaryRoleNetWinRateCycles, inclusiv FILLED. Suma tuturor simbolurilor inclusiv ETH este egală cu enqueuedEpisodes și totalRawSignals. F = suma legs fără PARTIAL din symbolMonthExitReasonFamilyHorizon.rows, verificată pe simbol cu FILLED. În UX câmpul cycles al sumarului pe simbol însumează 215 picioare, față de 151 închideri complete. Nu se folosește ca F.
+
+Pentru candidatul cu b propuneri precedente pe simbol, W ≤ 40 × [1 − (39/40)^F × (959/960)^b]. Derivare din actualizarea W' = (1−u/40)W+u. Creditez optimist toate închiderile inclusiv viitoare și toate episoadele precedente ca maturizate, fără resetare. Pentru b=0…N−1 număr L limite strict sub 10. Cel puțin max(0, L + refuzuri NO_NET_EDGE − N) refuzuri pe simbol au T=1. Însumare pe simbol, fără cumul între variante.
+
+| Dev integral | REJECT_NO_NET_EDGE | Minim cu T neutru | Din care pe simboluri sub prag chiar cu tot istoricul creditat |
+|---|---:|---:|---:|
+| UX | 1771 | 518 | 410 |
+| V5U | 2111 | 759 | 426 |
+| V5R | 1702 | 491 | 402 |
+| V5UR | 2096 | 730 | 407 |
+
+UX EURJPY are 209 candidați și 2 închideri complete. Toate 107 refuzurile de acest tip au T=1. Limita pe 335 zile nu se transferă numeric celor 897 din iunie–septembrie. Nu exclude costul, calibrarea, filtrul de spread sau influențe indirecte asupra portofoliului. Library MXM_Ed196_incredere.csv SHA256 954cefda17d873f3d6ce740a679d496d79b6ac6c1ef3e43975a2590b01c2ca90.
+
+**Legătura cu produsul.** La 418797dc, CleanSlateReplayRunner L809–819 și CleanSlateCloudStatelessAdapter L1839–1857 transmit maturizările în RecordShadowMatured. În cele două fișiere nu am găsit consum direct EvaluateContext sau multiplicatorul de mai sus. Reconfirmă E461 în aceste puncte, fără verdict asupra tuturor mecanismelor de învățare. Decizie E645: păstrați controlul, distingeți T=1 de T<1 pe aceleași evenimente. Q1 din E656 permite rezultatul shadow, dar nu conține singur W, T și estimarea intermediară. Refolosiți telemetria alocatorului dacă există pentru aceeași rulare. În lipsă, izolați aceste câmpuri la reproducere înainte de teste de eliminare. Nicio schimbare de implementare.
 
 ## Ediția 195 · E656 · Acoperirea celor 897 și utilizarea informației
 
