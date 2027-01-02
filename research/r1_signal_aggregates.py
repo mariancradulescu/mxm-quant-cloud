@@ -1,16 +1,22 @@
 """R1 protected custody job: signal-discovery AGGREGATES ONLY (spec quant-r1-custody-aggregates-job-spec.md).
 
 Subcommands: technical | prepare | evaluate | validate | check-tree | diagnostic.
-Every failure is an MXM_R1_* code with the spec 7.3 exit code; nothing but codes is ever printed."""
+Every failure is an MXM_R1_* code with the spec 7.3 exit code; nothing but codes is ever printed.
+
+W0 uniqueness (AUDITOR m-8) is OPERATIONAL, not technical: the workflow rejects only a re-run of the same run
+(github.run_attempt == 1); a second NEW W0 dispatch is not blocked by code. The executor must verify, before and after the
+single W0 dispatch, on the list of custody runs, that it is the first and only R1 W0 run (inspection checklist item 1)."""
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -30,7 +36,7 @@ AGG_REL = "public/r1_signal_aggregates.json"
 RECEIPT_REL = "public/r1_receipt.json"
 CODE_FILES = ["research/r1_signal_aggregates.py"] + ["research/r1_signal/%s.py" % n for n in (
     "acceptance", "constants", "core_formulas", "engine", "errors", "leak_guard", "loader", "pins", "pipeline", "prereg",
-    "rng", "stats", "h9", "wave2_bridge", "a2_disjoint", "a2_walkforward", "catalog", "catalog_signals")]
+    "rng", "stats", "h9", "wave2_bridge", "a2_disjoint", "a2_walkforward", "catalog", "catalog_signals", "h17", "h22")]
 _CODE = re.compile(r"MXM_R1_[A-Z0-9_]+")
 
 
@@ -126,20 +132,55 @@ def assert_no_network() -> None:
             fail("MXM_R1_NETWORK_AVAILABLE_DURING_EVALUATION", 19)
 
 
-def _s1_h1_with_parity(tick_file: Path, scratch: Path, tool: Path) -> tuple[Path, str]:
-    """S1 H1 bars from custody ticks (same source as #1310) + byte parity against the R0 Core port (D31 gate)."""
+TICK_RECORD = 21                     # research/mxm_wave2_custody_eval.py TICK = struct.Struct("<qiBq"): at_ms first
+_TICK_AT = struct.Struct("<q")
+
+
+def s1_dev_ticks(tick_file: Path, out_file: Path) -> int:
+    """AUDITOR m-4 / spec 2.1.1: the S1 custody ticks are filtered by their TIMESTAMP (the first 8 bytes of each 21-byte
+    record, read before any value field) BEFORE any tick aggregation: only at < 2025-10-01T00:00Z is copied to the scratch
+    file given to both bar builders (parity unchanged: both consume the same Dev-only file). Returns the number of OOS
+    TICKS dropped (counted in ticks, not bars). A trailing partial record is copied unchanged so that the aggregator's
+    own corruption check still fires (M3)."""
+    dropped = 0
+    with gzip.open(tick_file, "rb") as g, gzip.open(out_file, "wb", compresslevel=1) as w:
+        buf = b""
+        while True:
+            chunk = g.read(TICK_RECORD * 200_000)
+            if not chunk:
+                break
+            buf += chunk
+            n = len(buf) // TICK_RECORD
+            block, buf = buf[: n * TICK_RECORD], buf[n * TICK_RECORD:]
+            keep = bytearray()
+            for off in range(0, len(block), TICK_RECORD):
+                if _TICK_AT.unpack_from(block, off)[0] >= K.DEV_UNTIL_MS:
+                    dropped += 1
+                    continue
+                keep += block[off:off + TICK_RECORD]
+            w.write(bytes(keep))
+        w.write(buf)
+    return dropped
+
+
+def _s1_h1_with_parity(tick_file: Path, scratch: Path, tool: Path) -> tuple[Path, str, int]:
+    """S1 H1 bars from custody ticks (same source as #1310) + byte parity against the R0 Core port (D31 gate). The ticks
+    are first reduced to the Dev window by timestamp (s1_dev_ticks); returns (h1, parity, oos_ticks_dropped)."""
     from research import r0_feasibility_aggregates as R0
     from research.mxm_wave2_custody_eval import ANNUAL_SYMBOLS, aggregate_ticks
     py_h1, py_m5, cs_h1, cs_m5 = (scratch / n for n in ("s1-h1.csv", "s1-m5.csv", "cs-h1.csv", "cs-m5.csv"))
+    dev_ticks = scratch / "s1-dev-ticks.bin.gz"
+    oos_ticks = s1_dev_ticks(tick_file, dev_ticks)
+    tick_file = dev_ticks
     aggregate_ticks([tick_file], list(ANNUAL_SYMBOLS), py_h1, py_m5)
     R0.run_tool(["parity-csv", "--ticks", str(tick_file), "--symbols", ",".join(ANNUAL_SYMBOLS), "--h1", str(cs_h1),
                  "--m5", str(cs_m5)], scratch, tool)
     same = sha256_file(py_h1) == sha256_file(cs_h1) and sha256_file(py_m5) == sha256_file(cs_m5)
-    for p in (py_m5, cs_h1, cs_m5):
+    for p in (py_m5, cs_h1, cs_m5, dev_ticks):
         p.unlink(missing_ok=True)
     if not same:
         internal("barParity")           # our two bar builders disagree: a code failure, not a data verdict
-    return py_h1, "IDENTICAL"
+    return py_h1, "IDENTICAL", oos_ticks
 
 
 def _lines(p: Path):
@@ -176,8 +217,9 @@ def evaluate(work: Path, out_dir: Path, require_isolation: bool = True, tool: Pa
     scratch = work / "r1-scratch"
     scratch.mkdir(parents=True, exist_ok=True)
     try:
-        h1, parity = _s1_h1_with_parity(plain / "annual-ticks.bin.gz", scratch, tool)
+        h1, parity, s1_oos_ticks = _s1_h1_with_parity(plain / "annual-ticks.bin.gz", scratch, tool)
         ld = Loader()
+        ld.counters["oos_rows_dropped_at_load"] += s1_oos_ticks    # S1: OOS counted in TICKS, dropped before aggregation
         ld.add_lines(_lines(h1), "S1")
         for run in sm["runs"]:
             rdir = plain / safe_rel(run["relDir"])
@@ -252,7 +294,8 @@ def check_tree(tree: Path, prereg_sha: str = K.PREREG_SHA256, config_sha: str = 
         if not tree.is_dir():
             fail("MXM_R1_VALIDATION_TREE_MISSING", 15)
         LG.guard_tree(tree)
-        if not re.fullmatch(r"[0-9a-f]{40}\n?", (tree / "revision.txt").read_text(encoding="utf-8")):
+        rev = (tree / "revision.txt").read_text(encoding="utf-8")
+        if not re.fullmatch(r"[0-9a-f]{40}\n?", rev):
             fail("MXM_R1_VALIDATION_REVISION", 15)
         sums = {}
         for ln in (tree / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
@@ -265,6 +308,8 @@ def check_tree(tree: Path, prereg_sha: str = K.PREREG_SHA256, config_sha: str = 
         doc = validate_file(tree / AGG_REL)
         rc = json.loads((tree / RECEIPT_REL).read_text(encoding="utf-8"))
         LG.guard_receipt(rc)
+        if rev.strip() != doc["provenance"].get("gitHeadCommit") or rev.strip() != (rc.get("codeVersion") or {}).get("gitHeadCommit"):
+            fail("MXM_R1_VALIDATION_REVISION", 15)     # AUDITOR m-7: revision.txt bound to the commit that computed the tree
         if (rc["aggregatesSha256"] != sha256_file(tree / AGG_REL) or rc["preregSha256"] != doc["preregSha256"]
                 or rc["configSha256"] != doc["configSha256"] or rc["oos_rows_seen"] != doc["counters"]["oos_rows_seen"]
                 or rc["s5_targets_evaluated"] != doc["counters"]["s5_targets_evaluated"]

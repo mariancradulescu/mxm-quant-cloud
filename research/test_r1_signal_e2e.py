@@ -91,7 +91,7 @@ def build_work(tmp: Path):
     return tmp / "work", h1, sm, wpm
 
 
-def run_e2e(wave: str, tmp: Path) -> dict:
+def run_e2e(wave: str, tmp: Path, breakers=()) -> dict:
     """-> {"evaluateExit", "workflowStatus", "tree": set of files, "doc": aggregates or None, "stderr"}."""
     work, h1, sm, wpm = build_work(tmp)
     codes, out = tmp / "codes", tmp / "evidence" / "r1-signal-aggregates"
@@ -105,13 +105,19 @@ def run_e2e(wave: str, tmp: Path) -> dict:
         return s2_orig(ctx, survivors, stage1_recs)
     with mock.patch.dict(os.environ, {"MXM_RESEARCH_PLAN": json.dumps(plan)}), \
             mock.patch.object(CLI, "assert_no_network", lambda: None), \
-            mock.patch.object(CLI, "_s1_h1_with_parity", lambda *a, **k: (h1, "IDENTICAL")), \
+            mock.patch.object(CLI, "_s1_h1_with_parity", lambda *a, **k: (h1, "IDENTICAL", 0)), \
             mock.patch.object(PN, "verify_restored_inputs", lambda w: dig), \
             mock.patch.object(W2, "_load_and_verify_supplemental_manifest", lambda plain: sm), \
             mock.patch.object(W2, "load_warmup_prefix_manifest", lambda plain, roster: wpm), \
             mock.patch.object(E, "Params", lambda *a, **k: _ORIG_PARAMS(**E2E_PARAMS)), \
             mock.patch.object(CS, "stage2_for_survivors", s2_spy):
-        rc = CLI.main(["--codes-dir", str(codes), "evaluate", "--work", str(work), "--out", str(out)])
+        for x in breakers:
+            x.start()
+        try:
+            rc = CLI.main(["--codes-dir", str(codes), "evaluate", "--work", str(work), "--out", str(out)])
+        finally:
+            for x in breakers:
+                x.stop()
     shim = tmp / "bin"
     shim.mkdir(exist_ok=True)
     (shim / "python").unlink(missing_ok=True)
@@ -167,6 +173,13 @@ class EndToEndSyntheticTests(unittest.TestCase):
         self.assertEqual(len(doc["configRecords"]), 104)
         self.assertEqual(doc["counters"]["oos_rows_seen"], 0)
         self.assertGreater(doc["counters"]["oos_rows_dropped_at_load"], 0)
+        cov = doc["targetCoverage"]                            # QUANT res (2): .US coverage < 50% flagged with counts
+        us = [s for s in cov if s.endswith(".US")]
+        self.assertTrue(us)
+        for s in us:
+            self.assertTrue(cov[s]["sessionLimitedH"], s)
+            for h in cov[s]["sessionLimitedH"]:
+                self.assertLess(cov[s][h]["targetsOk"], 0.5 * cov[s][h]["gridTimes"], s)
         return doc
 
     def test_e2e_w0(self):
@@ -183,8 +196,20 @@ class EndToEndSyntheticTests(unittest.TestCase):
         p1 = [r["stage1"]["pOneSided"] for r in cat["records"] if r["status"] == K.OK]
         self.assertTrue(p1 and any(p != 1.0 for p in p1))      # stage-1 p-values are the computed ones, not all 1.0
         self.assertTrue(all(r["outcome"] is not None for r in cat["records"]))
-        nimp = [r for r in cat["records"] if K.CATALOG_FAMILY_OF[r["configId"]] in K.CATALOG_NOT_IMPLEMENTED]
-        self.assertTrue(nimp and all(r["status"] == K.NOT_IMPLEMENTED and r["stage1"]["pOneSided"] == 1.0 for r in nimp))
+        self.assertEqual(cat["wavesEvaluated"], ["A4-1", "A4-2", "A4-3", "A4-4"])         # M-1: H17 / H22 implemented
+        self.assertFalse([r for r in cat["records"] if r["status"] == K.NOT_IMPLEMENTED])
+        self.assertEqual(cat["familyP"]["H17"], 1.0)
+        for r in cat["records"]:
+            h = K.CATALOG_FAMILY_OF[r["configId"]]
+            if h == "H17":
+                self.assertEqual((r["outcome"], r["stage2"]), ("DESCRIPTIVE_ONLY", None))
+                self.assertEqual(sorted(r["descriptive"]), ["CONF", "DISC"])
+            if h == "H22":
+                self.assertEqual((r["status"], r["stage1Window"]), (K.OK, "DISJ"))
+                self.assertEqual(len(r["nested"]["lambdaMultByFold"]), 3)
+        print("E2E_M1 FINAL %s" % json.dumps({r["configId"]: [r["status"], r["stage1"].get("pOneSided")]
+                                              for r in cat["records"] if K.CATALOG_FAMILY_OF[r["configId"]] in ("H17", "H22")},
+                                             sort_keys=True), flush=True)
         self.assertEqual(len(self.last["stage2Calls"]), 1)     # stage 2 (CONF) invoked once, on the uncontaminated survivors
         conf = sorted(r["configId"] for r in cat["records"] if r["stage2"] is not None)
         self.assertEqual(self.last["stage2Calls"][0], conf)
@@ -194,10 +219,12 @@ class EndToEndSyntheticTests(unittest.TestCase):
                                                   sort_keys=True), flush=True)
 
     def test_e2e_rejects_broken_acceptance(self):
-        """Negative control of the same path: a wave this job cannot evaluate -> exit 20, no VALID tree, diagnostic."""
+        """Negative control of the same path (every declared wave is implemented since M-1): acceptance broken by one
+        failing criterion -> exit 5, no VALID tree, diagnostic."""
+        from research.r1_signal import acceptance as AC
         with tempfile.TemporaryDirectory() as td:
-            r = run_e2e("A4-2", Path(td))
-        self.assertEqual(r["evaluateExit"], 20)
+            r = run_e2e("A4-3", Path(td), breakers=(mock.patch.object(AC, "target_coverage_declared", lambda doc: False),))
+        self.assertEqual(r["evaluateExit"], 5)
         self.assertNotEqual(r["workflowStatus"], 0)
         self.assertEqual(r["tree"], set())
 

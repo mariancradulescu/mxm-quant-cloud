@@ -1,4 +1,9 @@
-"""Spec 7.1 acceptance (16 checks), recomputed independently by the validator and check-tree; spec 7.3 exit mapping."""
+"""Spec 7.1 acceptance: 23 criteria (16 base + 3 A1 + 2 A2/A3 + catalogSeparate + targetCoverageDeclared; AUDITOR m-9),
+recomputed independently by the validator and check-tree; spec 7.3 exit mapping.
+
+Independence (AUDITOR m-1 / m-2, QUANT res (1)): the A4 catalog layer (Simes -> BH between families -> BH within -> stage 2)
+and the single BH of the 104 are RECOMPUTED here from the published p-values with this module's own code; nothing is
+imported from the producer (catalog.catalog_block, catalog_signals.stage1_pvalues, stats.bh_qvalues, engine.bh_block)."""
 from __future__ import annotations
 
 import re
@@ -78,39 +83,108 @@ def _configs_all(doc, recs) -> bool:
     return True
 
 
+def _bh_q(ps) -> list:
+    """Benjamini-Hochberg q-values (step-up, monotone, capped at 1), acceptance's own implementation (m-1 / m-2)."""
+    m = len(ps)
+    order = sorted(range(m), key=lambda i: (ps[i], i))
+    q = [1.0] * m
+    run = 1.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        run = min(run, ps[i] * m / rank)
+        q[i] = min(run, 1.0)
+    return q
+
+
+def _simes(ps) -> float:
+    s = sorted(1.0 if p is None else float(p) for p in ps)
+    return min(1.0, min(len(s) * p / (i + 1) for i, p in enumerate(s))) if s else 1.0
+
+
 def _bh_ok(doc) -> bool:
-    """ONE family m = 104, q = 0.10. INTERIM unless all waves are present; an interim run publishes NO q-value / bhPass."""
+    """ONE family m = 104, q = 0.10. INTERIM unless all waves are present; an interim run publishes NO q-value / bhPass.
+    FINAL (AUDITOR m-2): the 104 q-values are RECOMPUTED here from the published p (status OK -> pOneSided, else 1) and
+    every published qBh / bhPass must match (a fabricated q or bhPass is rejected)."""
     bh = doc["bh"]
     if bh.get("m") != K.BH_M_FINAL or bh.get("q") != K.BH_Q:
         return False
     all_waves = sorted(_evaluated_waves(doc)) == sorted(K.WAVES)
     if bh.get("final") is True:
-        return all_waves and bh.get("runKind") == K.RUN_FINAL and all(
-            r["status"] != K.NOT_EVALUATED for r in doc["configRecords"])
+        recs = doc["configRecords"]
+        if not (all_waves and bh.get("runKind") == K.RUN_FINAL and len(recs) == K.BH_M_FINAL
+                and all(r["status"] != K.NOT_EVALUATED for r in recs)):
+            return False
+        ps = []
+        for r in recs:
+            p = r.get("pOneSided")
+            ps.append(float(p) if (r["status"] == K.OK and isinstance(p, (int, float))) else 1.0)
+        for r, qv in zip(recs, _bh_q(ps)):
+            if r["status"] == K.OK:
+                if not isinstance(r.get("qBh"), (int, float)) or abs(r["qBh"] - qv) > 1e-6 or r.get("bhPass") is not (qv <= K.BH_Q):
+                    return False
+            elif r.get("qBh") is not None or r.get("bhPass") is not False:
+                return False
+        return True
     return (bh.get("final") is False and bh.get("runKind") == K.RUN_INTERIM and not all_waves
             and all(r.get("qBh") is None and r.get("bhPass") is False for r in doc["configRecords"]))
 
 
-def _stage2_inputs(recs) -> dict:
-    out = {}
-    for r in recs:
-        b = r.get("stage2")
-        if b is None:
+def _stage1_p(r) -> float:
+    """Published stage-1 p of a catalog record (own extraction, m-1): the block p when record AND block are OK, else 1;
+    the descriptive-only family is set to p_F = 1 in the family gate itself (_catalog_recompute)."""
+    b = r.get("stage1") or {}
+    if r.get("status") == K.OK and b.get("status") == K.OK and isinstance(b.get("pOneSided"), (int, float)):
+        return float(b["pOneSided"])
+    return 1.0
+
+
+def _catalog_recompute(records) -> dict:
+    """Own implementation of A4 section 4 (m-1): Simes per family, BH between the 10 families, BH within each admitted
+    non-descriptive family, stage 2 (CONF) only for survivors of uncontaminated families."""
+    p1 = {r["configId"]: _stage1_p(r) for r in records}
+    byid = {r["configId"]: r for r in records}
+    fams = [(h, ids) for h, _, ids in K.CATALOG]
+    fam_p = {h: (1.0 if h in K.CATALOG_DESCRIPTIVE_ONLY else _simes([p1[c] for c in ids])) for h, ids in fams}
+    fam_q = dict(zip([h for h, _ in fams], _bh_q([fam_p[h] for h, _ in fams])))
+    admitted = [h for h, _ in fams if fam_q[h] <= K.CATALOG_Q and h not in K.CATALOG_DESCRIPTIVE_ONLY]
+    outcome, conf = {}, []
+    for h, ids in fams:
+        if h in K.CATALOG_DESCRIPTIVE_ONLY:
+            outcome.update({c: "DESCRIPTIVE_ONLY" for c in ids})
             continue
-        ok = b.get("status") == K.OK
-        out[r["configId"]] = {"p": b["pOneSided"] if ok and b.get("pOneSided") is not None else 1.0,
-                              "sameSign": b.get("sameSign") is True, "lb95": b.get("icBoot95Low"),
-                              "lb95NetMonetizable": None if b.get("monetizationStatus") == K.PENDING else 0.0}
-    return out
+        if h not in admitted:
+            outcome.update({c: "FAMILY_NOT_ADMITTED" for c in ids})
+            continue
+        for c, qq in zip(ids, _bh_q([p1[c] for c in ids])):
+            if qq > K.CATALOG_Q:
+                outcome[c] = "ADMITTED_NOT_SURVIVOR"
+            elif h in K.CATALOG_CONTAMINATED:
+                outcome[c] = "SURVIVOR_DISCOVERED_UNCONFIRMED"
+            else:
+                conf.append(c)
+    s2p = []
+    for c in conf:
+        b = byid[c].get("stage2") or {}
+        s2p.append(float(b["pOneSided"]) if (b.get("status") == K.OK and isinstance(b.get("pOneSided"), (int, float))) else 1.0)
+    detail = {}
+    for c, qq in zip(conf, _bh_q(s2p) if conf else []):
+        b = byid[c].get("stage2") or {}
+        ok = qq <= K.CATALOG_Q and b.get("sameSign") is True and (b.get("icBoot95Low") or 0.0) > 0
+        mon = None if b.get("monetizationStatus") == K.PENDING else 0.0
+        outcome[c] = ("SURVIVOR_STAGE2_IC_FAIL" if not ok else "SURVIVOR_STAGE2_IC_PASS_MONETIZATION_PENDING" if mon is None
+                      else "SURVIVOR_STAGE2_FAIL")
+        detail[c] = {"qBh": round(qq, 6), "icStatisticalPass": ok}
+    return {"familyP": {h: round(p, 6) for h, p in fam_p.items()}, "familyQ": {h: round(v, 6) for h, v in fam_q.items()},
+            "admitted": admitted, "outcome": outcome, "conf": conf, "stage2": detail}
 
 
 def catalog_separate(doc) -> bool:
     """A4: the catalog is a separate layer: none of its ids in the 104 (m stays 104), 25 records in SCHEMA order, q = 0.10,
-    evaluated ids == ids of the implemented catalog waves run; H17 / H22 NOT_IMPLEMENTED with p = 1 in every run; stage-1
-    window DISJ (contaminated) / DISC; no CONF block and no outcome unless A4-1 + A4-4 are both in the run (catalog final);
-    in the final every outcome / family p / CONF set is RECOMPUTED from the published stage-1 / stage-2 p-values; CONF never
-    for a contaminated family; monetization PENDING => never SURVIVOR_STAGE2_PASS / FAIL; H17 descriptive only."""
-    from research.r1_signal.catalog_signals import stage1_pvalues
+    evaluated ids == ids of the implemented catalog waves run; a family declared NOT_IMPLEMENTED carries p = 1 in every run;
+    stage-1 window DISJ (contaminated) / DISC; no CONF block and no outcome unless A4-1..A4-4 are all in the run (catalog
+    final); in the final every outcome / family p / CONF set is RECOMPUTED by _catalog_recompute (own code, m-1); CONF
+    never for a contaminated family; monetization PENDING => never SURVIVOR_STAGE2_PASS / FAIL; H17 descriptive only (no
+    stage 2, no placebo claim, DISC / CONF descriptive blocks only in the final); H22 carries its nested-WF report."""
     cat = doc["catalog"]
     if any(r["configId"] in K.CATALOG_IDS for r in doc["configRecords"]) or doc["bh"].get("m") != K.BH_M_FINAL:
         return False
@@ -119,7 +193,7 @@ def catalog_separate(doc) -> bool:
     waves = list(cat.get("wavesEvaluated") or [])
     if waves != [w for w in K.CATALOG_IMPLEMENTED_WAVES if w in waves]:
         return False
-    final = CAT.is_final(waves)
+    final = set(K.CATALOG_IMPLEMENTED_WAVES) <= set(waves)    # own check (m-1), not catalog.is_final
     if cat.get("final") is not final:
         return False
     for r in cat["records"]:
@@ -139,6 +213,17 @@ def catalog_separate(doc) -> bool:
             return False
         if r["status"] == K.NOT_EVALUATED:
             continue
+        if h in K.CATALOG_DESCRIPTIVE_ONLY:
+            ctl = r.get("controls") or {}
+            dsc = r.get("descriptive")
+            if r.get("stage2") is not None or ctl.get("c1Pass") is not None or ctl.get("c1PlaceboMean") is not None:
+                return False
+            if (dsc is not None) != final or (dsc is not None and sorted(dsc) != ["CONF", "DISC"]):
+                return False
+        elif "descriptive" in r:
+            return False
+        if (h == "H22") != ("nested" in r):
+            return False
         if r.get("stage1Window") != ("DISJ" if h in K.CATALOG_CONTAMINATED else "DISC"):
             return False
         if not final and (r.get("stage2") is not None or r.get("outcome") is not None):
@@ -150,7 +235,7 @@ def catalog_separate(doc) -> bool:
             return False
     if not final:
         return not cat.get("familyP") and not cat.get("familyQ") and not cat.get("admitted")
-    lay = CAT.catalog_block(stage1_pvalues(cat["records"]), _stage2_inputs(cat["records"]), waves, K.CATALOG_Q)
+    lay = _catalog_recompute(cat["records"])
     if {r["configId"]: r.get("outcome") for r in cat["records"]} != lay["outcome"]:
         return False
     if sorted(r["configId"] for r in cat["records"] if r.get("stage2") is not None) != sorted(lay["conf"]):
@@ -220,7 +305,9 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
         except SystemExit:
             leak_ok = False
     active = [r for r in doc["configRecords"] if r["status"] == K.OK]
-    cat_active = [r for r in doc["catalog"]["records"] if r["status"] == K.OK]
+    cat_ok = [r for r in doc["catalog"]["records"] if r["status"] == K.OK]
+    cat_active = [r for r in cat_ok if K.CATALOG_FAMILY_OF[r["configId"]] not in K.CATALOG_DESCRIPTIVE_ONLY]
+    cat_desc = [r for r in cat_ok if K.CATALOG_FAMILY_OF[r["configId"]] in K.CATALOG_DESCRIPTIVE_ONLY]
     checks = {
         "preregShaMatch": bool(prereg_sha) and doc["preregSha256"] == prereg_sha,
         "configShaMatch": bool(config_sha) and doc["configSha256"] == config_sha,
@@ -233,8 +320,9 @@ def compute(doc, prereg_sha=K.PREREG_SHA256, config_sha=K.CONFIG_SHA256, leak_ok
                                    if c in recs and recs[c]["status"] != K.NOT_EVALUATED}
                     and all(tuple(v) == K.FOLD_LABELS for v in folds.values())),
         "bhInterimNoVerdict": _bh_ok(doc),
-        "controlsPass": (bool(active) or _only_pending(recs) or bool(cat_active)) and all(
-            r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True for r in active + cat_active),
+        "controlsPass": (bool(active) or _only_pending(recs) or bool(cat_ok)) and all(
+            r["controls"]["c1Pass"] is True and r["controls"]["c2LookaheadPass"] is True for r in active + cat_active) and all(
+            r["controls"]["c2LookaheadPass"] is True for r in cat_desc),     # H17: theta has no IC placebo; look-ahead only
         "leakGuardPass": bool(leak_ok),
         "determinismPass": (doc["determinism"].get("pass") is True
                             and doc["determinism"].get("subsetSha256Run1") == doc["determinism"].get("subsetSha256Run2")

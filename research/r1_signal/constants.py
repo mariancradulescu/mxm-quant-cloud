@@ -206,7 +206,7 @@ PENDING_COST_IDS = ("H16.XS24.H4", "H16.XS24.H8", "H16.XS24.D1", "H16.TS48.H4", 
                     "H16.DON24.H4", "H16.DON24.H8", "H16.DON24.D1")   # A2-2: c_auth = #1310 R0 aggregates, not a job input yet
 PENDING_EXTRA_IDS = PENDING_A2_IDS + PENDING_COST_IDS                 # ids held at p = 1 with PENDING fold/cell records
 A2_WALKFORWARD_IDS = tuple(c for c in A2_FINAL_IDS if c.split(".")[0] in ("H10", "H13"))   # A2-2 computed (13)
-IMPLEMENTED_WAVES = ("W0", "A2-1", "A2-2", "A2-3", "FINAL", "A4-1", "A4-4")   # A4-2 (H17) / A4-3 (H22): exit 20
+IMPLEMENTED_WAVES = ("W0", "A2-1", "A2-2", "A2-3", "FINAL", "A4-1", "A4-2", "A4-3", "A4-4")   # M-1 (DIRECTOR 2027-01-01): H17 / H22 implemented
 CONTAMINATED_HYPOTHESES = ("H9", "H11", "H12", "H14")   # A1 + A2 + A3 (H14 modified): verdict ONLY on the disjoint window
 VERDICT_DISJOINT, VERDICT_FULL = "DISJOINT_WINDOW_ONLY", "FULL_WALK_FORWARD"
 RUN_INTERIM, RUN_FINAL = "INTERIM", "FINAL"
@@ -215,6 +215,8 @@ DETERMINISM_SUBSET_BY_WAVE = {"W0": DETERMINISM_SUBSET, "FINAL": DETERMINISM_SUB
                               "A2-2": ("H10.EWMA.H4", "H13.RAN.US.H4", "H16.XS24.H4"),
                               "A2-3": ("H8.03", "H15.CDS.D1"),
                               "A4-1": ("H18.VCB.H4", "H20.INSIDE.H4", "H21.SPR.H4"),
+                              "A4-2": ("H17.VCOMP.DX", "H17.SES.DX"),
+                              "A4-3": ("H22.RIDGE.H4",),
                               "A4-4": ("H23.RSI14ADX.H4", "H24.SUPER10x3.H8", "H26.ICHI.H8")}
 
 
@@ -247,11 +249,12 @@ WAVE_ORDER = WAVES + CATALOG_WAVES                 # A4 waves strictly after the
 CATALOG_N = 25
 CATALOG_Q = 0.10                                   # Simes -> BH between families -> BH within, all q = 0.10
 CATALOG_CONTAMINATED = ("H17", "H18", "H19", "H22", "H23", "H24", "H25", "H26")
-CATALOG_NOT_IMPLEMENTED = ("H17", "H22")           # QUANT decision: NOT_IMPLEMENTED, p = 1 in stage 1 (H17: Core exit policy needs
-                                                   # Mxm.Core reconciliation; H22: nested ridge on Core factors)
-CATALOG_IMPLEMENTED_WAVES = ("A4-1", "A4-4")       # the catalog final = both of them (in the FINAL run); A4-2 / A4-3 stay exit 20
+CATALOG_NOT_IMPLEMENTED = ()                      # M-1 (DIRECTOR 2027-01-01, delegated OWNER authority): H17 (h17.py) and H22
+                                                   # (h22.py) are implemented; the NOT_IMPLEMENTED (p = 1) path stays for any future
+                                                   # id that truly cannot be implemented (declared deviation, never silent)
+CATALOG_IMPLEMENTED_WAVES = ("A4-1", "A4-2", "A4-3", "A4-4")   # the catalog final = all four waves (in the FINAL run)
 CATALOG_UNCONTAMINATED = ("H20", "H21")            # DISC -> CONF
-CATALOG_DESCRIPTIVE_ONLY = ("H17",)                # never a verdict (contaminated on the whole authentic Dev)
+CATALOG_DESCRIPTIVE_ONLY = ("H17",)                # never a verdict (contaminated on the whole authentic Dev); family gate p = 1
 WIN_DISC = (1_727_740_800_000, 1_743_465_600_000)  # [2024-10-01, 2025-04-01)
 WIN_CONF = (1_743_465_600_000, 1_759_276_800_000)  # [2025-04-01, 2025-10-01)
 WIN_DISJ = (1_727_740_800_000, 1_738_368_000_000)  # [2024-10-01, 2025-02-01)

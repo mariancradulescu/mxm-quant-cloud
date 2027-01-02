@@ -81,6 +81,17 @@ CAT_KEYS = {**dict.fromkeys(("configId", "family", "H", "wave", "status", "stage
             "stage1": CAT_BLOCK, "stage2": "CAT_STAGE2_OR_NULL", "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass")}
 CAT_STAGE2 = CAT_BLOCK + ("qBh", "sameSign", "icStatisticalPass", "monetizationStatus")
 CAT_PLACEHOLDER_KEYS = ("configId", "family", "H", "wave", "status")
+# M-1: H17 (descriptive, theta = mean NET per event) and H22 (nested walk-forward report) record variants
+H17_BLOCK = {**dict.fromkeys(("window", "status", "nEvents", "nCensored", "censoredShare", "thetaNetBps", "thetaBoot95Low",
+                              "pOneSided", "seBootstrap", "ratioR", "mfeMeanBps", "maeMeanBps", "brutMeanBps", "spreadMeanBps",
+                              "slippageBps", "holdMedianH", "cyclesPerWeekMedian", "cyclesPerWeekP10", "weeksGe21",
+                              "weeksInWindow", "commissionStatus", "swapStatus", "netScope")), "netMissingComponents": [None]}
+H17_KEYS = {**dict.fromkeys(("configId", "family", "H", "wave", "status", "stage1Window", "outcome")),
+            "stage1": H17_BLOCK, "stage2": "CAT_STAGE2_OR_NULL", "controls": ("c1PlaceboMean", "c1Pass", "c2LookaheadPass"),
+            "descriptive": "H17_DESC_OR_NULL"}
+H17_DESC = {"DISC": H17_BLOCK, "CONF": H17_BLOCK}
+H22_NESTED = {**dict.fromkeys(("icTrainMean", "icRealMean", "rhoObs", "overfitRisk", "foldsWithModel")),
+              "lambdaMultByFold": "LIST_OR_NULL"}
 CAT_OUTCOMES = ("DESCRIPTIVE_ONLY", "FAMILY_NOT_ADMITTED", "ADMITTED_NOT_SURVIVOR", "SURVIVOR_DISCOVERED_UNCONFIRMED",
                 "SURVIVOR_STAGE2_PASS", "SURVIVOR_STAGE2_FAIL", "SURVIVOR_STAGE2_IC_FAIL",
                 "SURVIVOR_STAGE2_IC_PASS_MONETIZATION_PENDING")
@@ -133,12 +144,17 @@ HEX_KEY = re.compile(r"(Sha256|Digest|Commit|^sha256|^digest|^gitHeadCommit)")
 # value-carrying keys that must be null when the record's status is not OK (suppression rule 6.5.6)
 COUNT_KEYS = frozenset({"configId", "fold", "symbol", "H", "family", "status", "n", "nSectionsTest", "nSectionsTrain",
                         "nSectionsTotal", "nTrades", "pFavN", "pFavStatus", "eurStatus", "commissionStatus", "swapStatus",
-                        "pOneSided", "bhPass", "overfitRisk", "foldsPositive", "shrinkage", "controls", "monetizable",
+                        "pOneSided", "bhPass", "overfitRisk", "foldsPositive", "shrinkage", "monetizable",
                         "nCoreEquivalent", "role", "months", "minNMet", "medianSymbols", "nTimestamps", "mirrorOf",
                         "pSource", "disjoint", "overlap", "windowSplit", "month", "walkForward",
                         "stage1Window", "window", "layer", "wavesEvaluated", "final", "records", "outcome", "stage2",
                         "wave", "verdictWindow", "signalBasis", "netScope", "netMissingComponents", "monetizationStatus",
-                        "familyP", "familyQ", "admitted"})     # fixed labels (enum-checked), never data
+                        "familyP", "familyQ", "admitted", "nEvents", "descriptive"})   # fixed labels (enum-checked), never data
+# AUDITOR m-5 (a): an OK block carrying a value must carry the count it is conditioned on (else a value could ship
+# without its suppression check)
+VALUE_NEEDS_COUNT = {"icMean": "nTimestamps", "thetaNetBps": "nEvents", "icPooledSymbol": "n",
+                     "icSpearmanMeanTest": "nSectionsTest"}
+EPOCH_LIKE = (10 ** 9, MAX_INT)        # m-5 (c): a number in [1e9, 1e12] looks like epoch seconds / old epoch ms
 
 
 def leak(reason: str, where: str = ""):
@@ -163,7 +179,23 @@ def _shape(v, spec, path):
             return
         spec = CAT_STAGE2
     if spec == "CATALOG_RECORD":
-        spec = CAT_PLACEHOLDER_KEYS if (isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED) else CAT_KEYS
+        fam = K.CATALOG_FAMILY_OF.get(v.get("configId")) if isinstance(v, dict) else None
+        if isinstance(v, dict) and v.get("status") == K.NOT_EVALUATED:
+            spec = CAT_PLACEHOLDER_KEYS
+        elif fam == "H17" and v.get("status") != K.NOT_IMPLEMENTED:
+            spec = H17_KEYS
+        elif fam == "H22" and v.get("status") != K.NOT_IMPLEMENTED:
+            spec = {**CAT_KEYS, "nested": H22_NESTED}
+        else:
+            spec = CAT_KEYS
+    if spec == "H17_DESC_OR_NULL":
+        if v is None:
+            return
+        spec = H17_DESC
+    if spec == "LIST_OR_NULL":
+        if v is None:
+            return
+        spec = [None]
     if spec == "TARGET_COVERAGE":
         if not isinstance(v, dict):
             fail("MXM_R1_VALIDATION_TYPE", 15, path)
@@ -200,16 +232,24 @@ def _shape(v, spec, path):
         _shape(x, allowed[k], path + "." + k)
 
 
+def _pinned_artifact_id(path, key) -> bool:
+    """The only integers allowed in [1e9, 1e12]: the pinned GitHub artifact ids of the receipt input layers (public ids,
+    e.g. 17940033755), i.e. key 'artifactIds' under $.inputs only."""
+    return key == "artifactIds" and path.startswith("$.inputs.")
+
+
 def _walk(v, path, key, hex_zone):
     if isinstance(v, bool) or v is None:
         return
     if isinstance(v, int):
-        if abs(v) > MAX_INT:
+        if abs(v) > MAX_INT or (EPOCH_LIKE[0] <= abs(v) <= EPOCH_LIKE[1] and not _pinned_artifact_id(path, key)):
             leak("EPOCH_INT", path)
         return
     if isinstance(v, float):
         if not math.isfinite(v):
             leak("NONFINITE", path)
+        if EPOCH_LIKE[0] <= abs(v) <= EPOCH_LIKE[1]:
+            leak("EPOCH_INT", path)
         return
     if isinstance(v, str):
         if key == "path" and v in ALLOWED_AMENDMENT_PATHS:
@@ -285,6 +325,21 @@ def _enums(doc):
     for i, r in enumerate(doc["costCells"]):
         if r.get("symbol") not in K.SYMBOLS or r.get("H") not in H_LABELS:
             leak("ENUM", "costCells[%d]" % i)
+        if (r.get("commissionBps") or {}).get("status") != K.PENDING or any(
+                ((r.get("swapSignedBps") or {}).get(sd) or {}).get("status") != K.PENDING for sd in ("long", "short")):
+            leak("ENUM", "costCells[%d].commission_swap_pending" % i)   # m-5 (d): D13 not collected -> never a value
+
+    def _pending_cs(node, path):
+        if isinstance(node, dict):
+            for k in ("commissionStatus", "swapStatus"):
+                if k in node and node[k] != K.PENDING:
+                    leak("ENUM", path + "." + k)
+            for k, x in node.items():
+                _pending_cs(x, path + "." + k)
+        elif isinstance(node, list):
+            for j, x in enumerate(node):
+                _pending_cs(x, "%s[%d]" % (path, j))
+    _pending_cs({"configRecords": doc["configRecords"], "catalog": doc["catalog"]}, "$")
     cat = doc["catalog"]
     if [r.get("configId") for r in cat["records"]] != list(K.CATALOG_IDS) or cat.get("layer") != "A4_CATALOG_SEPARATE":
         leak("ENUM", "catalog.records")
@@ -302,6 +357,13 @@ def _enums(doc):
             leak("ENUM", "catalog.records[%d].stage1Window" % i)
         if r.get("outcome") is not None and r["outcome"] not in CAT_OUTCOMES:
             leak("ENUM", "catalog.records[%d].outcome" % i)
+        if K.CATALOG_FAMILY_OF[c] == "H17" and r.get("status") != K.NOT_IMPLEMENTED:
+            dsc = r.get("descriptive")
+            if dsc is not None and any((dsc.get(w) or {}).get("window") != w for w in ("DISC", "CONF")):
+                leak("ENUM", "catalog.records[%d].descriptive" % i)
+            if (r.get("stage1") or {}).get("netScope") != K.NET_SCOPE or (r.get("stage1") or {}).get(
+                    "netMissingComponents") != list(K.NET_MISSING_COMPONENTS):
+                leak("ENUM", "catalog.records[%d].netScope" % i)
         if r.get("stage2") is not None and (r["stage2"].get("window") != "CONF"
                                             or r["stage2"].get("monetizationStatus") not in (K.PENDING, K.OK)):
             leak("ENUM", "catalog.records[%d].stage2" % i)
@@ -349,8 +411,13 @@ def _suppression(node, path):
             if not _nulls(x):
                 leak("SUPPRESSION", path + "." + k)
     if status == K.OK:
+        for vk, nk in VALUE_NEEDS_COUNT.items():
+            if vk in node and nk not in node:
+                leak("SUPPRESSION", path + "." + nk)
         need = None
-        if "icPooledSymbol" in node:
+        if "nEvents" in node:
+            need = ("nEvents", K.MIN_N_TRADES)
+        elif "icPooledSymbol" in node:
             need = ("n", K.MIN_N_CELL_IC)
         elif "nTimestamps" in node:
             need = ("nTimestamps", K.MIN_N_FOLD_SECTIONS)
@@ -468,10 +535,34 @@ def guard_document(doc, forbidden_values=()) -> dict:
     return {"bytes": len(raw), "records": sum(counts.values())}
 
 
+INPUT_LAYER = ("runIds", "artifactIds", "pinDigests", "filesDigest", "files")
+RECEIPT_SPEC = {**dict.fromkeys(RECEIPT_KEYS), "amendments": [("path", "sha256")],
+                "inputs": {"S1": {"runIds": [None], "branchCommits": [None], "filesDigest": None, "files": None},
+                           "S2S4": {**dict.fromkeys(INPUT_LAYER), "runIds": [None], "artifactIds": [None], "pinDigests": [None]},
+                           "S5": {**dict.fromkeys(INPUT_LAYER), "runIds": [None], "artifactIds": [None], "pinDigests": [None]}},
+                "codeVersion": "CODE_VERSION", "leakGuard": ("pass", "bytes", "records"),
+                "determinism": {"pass": None, "subset": [None], "subsetSha256Run1": None, "subsetSha256Run2": None}}
+_CODE_VERSION_KEY = re.compile(r"^(?:[A-Za-z0-9]+Sha256|gitHeadCommit)$")
+
+
+def _receipt_shape(v, spec, path):
+    """AUDITOR m-5 (e): exact nested whitelist of the receipt (guard_receipt used to check the top-level keys only)."""
+    if spec == "CODE_VERSION":
+        if not isinstance(v, dict):
+            fail("MXM_R1_VALIDATION_TYPE", 15, path)
+        for k, x in v.items():
+            if not _CODE_VERSION_KEY.match(str(k)) or isinstance(x, (dict, list)):
+                leak("UNKNOWN_KEY", path + "." + str(k))
+        return
+    _shape(v, spec, path)
+
+
 def guard_receipt(rc) -> int:
     raw = canonical(rc)
     if not isinstance(rc, dict) or set(rc) != set(RECEIPT_KEYS):
         leak("UNKNOWN_KEY", "receipt")
+    for k, spec in RECEIPT_SPEC.items():
+        _receipt_shape(rc[k], spec, "receipt." + k)
     if len(raw) > MAX_RECEIPT_BYTES:
         leak("SIZE", "receipt")
     _walk(rc, "$", "", False)
