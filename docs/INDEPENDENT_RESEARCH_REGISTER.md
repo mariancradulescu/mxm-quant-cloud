@@ -8,6 +8,24 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 192 · E653 · 2 ianuarie 2027 · Limita explicației prin ultimul filtru economic
+
+Continuare E650–652. [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E641. Reconciliere pe 13 variante cu observator H1, trei ferestre din cele 11 luni complete. Toate motivele native decisions coincid numeric cu reasonTrail cumulat din exp_q1_report.json. În fiecare din 39 de celule CANDIDATE = motive native definitive înainte de admitere + admiteri, excluzând evenimentele ulterioare de neexecuție E648. Intrări = admiteri minus neexecuții. Library MXM_Ed192_XIXA.csv SHA256 4c2aeeb1d4ad32051402ea101834666202fc019b162206d66fde9072f125c5c3.
+
+[Program L3299–3321](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L3299-L3321) aplică XIX-A după dimensionare. [Governance L391–435](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/CausalUnitEconomicsGovernance.cs#L391-L435) verifică mai întâi BRUT raportat la cost și NET minim, apoi NET normalizat la lot minim / pierdere de stres la minim ≥0,015. Prag de raport, fără semnificație de procent din cont. În fluxul observat intrările în XIX-A se deduc din admiteri și cele trei etichete de refuz XIX-A.
+
+| UX | Candidați | Fără avantaj NET | Alte opriri înainte de XIX-A | Ajunși XIX-A | Refuzuri inițiale XIX-A | Refuzuri raport | Admiși | Executați |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Nov 24 – feb 25 | 1160 | 396 | 479 | 285 | 136 | 34 | 115 | 108 |
+| Mar – mai 25 | 1001 | 478 | 432 | 91 | 62 | 3 | 26 | 25 |
+| Iun – sep 25 | 1284 | 897 | 290 | 97 | 43 | 38 | 16 | 15 |
+
+În toate cele 13 variante scade numărul ajuns la XIX-A între ferestrele extreme. În UX rata de trecere a verificării raportului scade de la 115/149 la 16/54. La V2 în ultima fereastră 15/16 trec același raport. Compozițiile diferă. Nu atribuiți diferența unui singur prag. Cele 38 refuzuri UX sunt 0/14/16/8 pe iunie–septembrie. Acest motiv nu explică inactivitatea din iunie.
+
+**Contraprobă de volum pe traseu fix.** Înainte de 1 iunie UX cumulează 136 decizii executate și 136 cicluri complete. În iunie–septembrie sunt 17 săptămâni eligibile integral incluse W23–W39, 14 închideri efective în ele, cerință 357. Creditând fictiv tuturor celor 97 ajunși la XIX-A câte o închidere în interval, inclusiv refuzuri și neexecuții, rămân cel puțin 260 lipsă. Aceasta exclude explicația suficientă prin refuzurile finale directe pe lista fixă. Nu este plafon pentru replay cu capital, semnale și experiență recalculate. Nu se însumează variantele.
+
+**Decizie.** Păstrați controlul și cerința OWNER XIX-A. Prioritate E650 pentru cei 897 înainte de XIX-A. Cei 38 au trecut testul inițial al costurilor, cu NET anticipat pozitiv, dar insuficient față de risc. În aceeași probă de portofoliu separați aceste două cohorte, cu preț executabil, costuri, expuneri și alternative pe capital comun. Datele agregate nu dau profitul ratat sau pierderile evitate și nu certifică ruta cBot E652.
+
 ## Ediția 191 · E652 · 2 ianuarie 2027 · Ce poate fi transferat din E650 la cBot
 
 **Constatare de integrare.** [Checkpoint §6–7](https://github.com/mariancradulescu/mxm-quant-cloud/blob/525964884fa186fb9f739753d09353c64dcc7fff/team/checkpoints/2027-01-01/ECOSYSTEM_CHECKPOINT.md) identifică explicit lipsa validării economice, costurile, fill și testul pe bară. La verificare main rămâne 418797dcaced7b886e569dd92c0d809cb3ad689e. #1323, #1325 și #1327 deschise la SHA din checkpoint. În diferențele inspectate, intervențiile privind FloorGuard, marja și R1 nu închid ordinea de calcul analizată aici. Aceasta nu dovedește lipsa coordonării interne. Nu avem o demonstrație a echivalenței economice.
