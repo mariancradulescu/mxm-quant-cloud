@@ -8,6 +8,26 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 185 · E646 · 2 ianuarie 2027 · Reconcilierea celor 47 de săptămâni
+
+**Directivă OWNER pentru reluarea autorizată.** Grok, ca director, și întreaga echipă trebuie să aplice aceeași disciplină de reconciliere și decizie comună ca auditorul, inclusiv E644–645. Directorul răspunde de rezultatul integrat. La reluare se verifică probele, se preiau rezultatele reproductibile și se continuă de la prima diferență sau lacună. Orice schimbare de direcție se justifică în registrul executiv existent cu efectul pe portofoliul unic, ce se păstrează, ce se respinge, motivul și proba următoare. Nu este semnal de reluare.
+
+**Probă efectuată.** [Run 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact 17930507356, SHA256 reverificat ca în E641. Pentru fiecare arms/* s-au asociat cleanSlateFitness.eligibleWeekRoundTrips din native_summary.json și weekly din wave2_custody_evaluation.json prin luni UTC → săptămână ISO. 658/658 concordanțe la numărul HARD21 în cele 47 săptămâni eligibile × 14 variante. Inclusiv cele două săptămâni parțiale pe variantă, 686/686 rânduri respectă totalCycles = hard21EligibleCycles + terminalReconciledPositions și brut minus costuri = NET la toleranța 0,000001 EUR. Suma celor 49 NET săptămânale reproduce NET nativ pe fiecare variantă la aceeași toleranță. Două raportări din aceeași rulare. Tabel independent în Library MXM_Ed185_47x14.csv, SHA256 3d53021e62bc6c223fc8f8f7e9a1d4b596c91fe53edcecfdb2c644b033e6c5ef. Reproductibil din cele două JSON fără acces la Library.
+
+**Rezultat.** 343/658 celule au zero cicluri eligibile. În 335 nu apar decontări în weekly, în 8 apar reduceri parțiale cu NET pozitiv. Celulele nu sunt observații independente. [Program.cs la revizia rulării](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L3437-L3439) calculează terminalReconciledPositions prin diferență. L248–256 separă reducerile. Toate variantele au zero END_OF_WINDOW și numărul total al înregistrărilor neeligibile coincide cu partialReductionCount. Evitați interpretarea câmpului drept lichidări forțate.
+
+| Luni | Ce distinge probele cu câte 5 zile active observate în fiecare variantă |
+|---|---|
+| 2024-11-04 | 6 variante ating 21 sau mai mult. UX 16 cicluri + 9 reduceri, NET −3,1374 EUR. |
+| 2024-11-11 | V5U 21, V5UR 22. UX 17 fără reduceri, NET +19,7076 EUR. |
+| 2025-03-31 | Zero decontări în toate variantele. Semnalele și expunerea rămân de verificat. |
+| 2025-07-07 | V1 și V2 au fiecare 3 reduceri, NET +1,0841 și +0,5951 EUR. |
+| 2025-09-22 | UX, V5R, V5U, V5UR au câte 2 reduceri. UX NET +1,3602 EUR. |
+
+UX în 47 săptămâni are 145 cicluri, 58 reduceri, NET +56,291382 EUR. Cele două săptămâni parțiale explică diferența de −2,257891 EUR până la +54,033490 EUR. Pe tot intervalul, 64 reduceri +40,949157 EUR și 151 închideri finale +13,084334 EUR. Această descompunere contabilă nu măsoară beneficiul cauzal al reducerii. DD continuu 6,537% din E642 se citește împreună cu DD efectiv cleanSlateFitness de 6,8963% pentru UX.
+
+**Decizie de continuare.** Se păstrează separat NET economic, ciclurile complete și expunerea încă deschisă. Prima probă rămasă pentru director și agenți este legarea fiecărei reduceri de PositionId, volum inițial și rezidual, costuri, închidere finală și capital ocupat la granițele săptămânilor. Verificați și zilele fără decontări de la acoperire și oportunități până la refuzuri, ordine și poziții. Colectați datele necesare lipsă prin mecanisme autorizate, indicați sursa și rezultatul încercărilor. Fișierele individuale sunt sigilate în artefact. Auditul de aici verifică agregatele. Comparația efectului gestiunii cere replay pereche pe același flux de piață și capital comun recalculat, cu toate efectele asupra altor tranzacții. Fără credit HARD21 pentru reduceri, fără însumarea variantelor, fără promovare.
+
 ## Ediția 184 · E644–E645 · 2 ianuarie 2027 · Starea comună de decizie
 
 ### E644 · Clarificarea OWNER și ce se poate demonstra
