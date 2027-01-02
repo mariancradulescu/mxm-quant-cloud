@@ -8,6 +8,20 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 190 · E651 · 2 ianuarie 2027 · Ce dovedește controlul cu și fără regula 4
+
+Continuare E648–650. [51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), exp_q1_report.json expAbC1V1V2.arms și comparisons_preregistered, native_summary.json, wave2_custody_evaluation.json weekly. Același univers 17, capital inițial 300 EUR per variantă, EXP-C1 activ. Regula 4 privește ieșirea la lipsa progresului. Slăbirea ei nu testează REJECT_NO_NET_EDGE, plafonul global sau eliminarea altor protecții.
+
+| Variantă | NET EUR | DD efectiv % | Cicluri complete | HARD21 |
+|---|---:|---:|---:|---:|
+| B standard | 41,0241 | 8,9010 | 144 | 0/47 |
+| V1 dezactivată | 12,1583 | 10,2616 | 133 | 0/47 |
+| V2 numai la preț advers | 43,7714 | 6,9156 | 141 | 0/47 |
+
+**Sensibilitate nouă.** Sumele NET decontate pe 49 săptămâni inclusiv marginile parțiale reproduc NET nativ (toleranță 0,000001 EUR). Pentru fiecare pereche calculăm diferența integrală minus contribuția fiecărei săptămâni pe rând. B−V1 +28,8658, minim rămas +14,6657. V2−V1 +31,6131, minim +22,2066. V2−B +2,7473, interval rămas [−5,6001, +10,5931]. Șase săptămâni pot fiecare schimba semnul dacă le scoatem contribuția, 2024-W52, 2025-W04/09/25/30/33. W33 are două închideri în ambele variante, B −7,2885 vs V2 +1,0589. Pe cele 47 eligibile, V2 depășește B în 18, pierde în 19 și egalează în 10 (toleranță 0,000001). Diagnostic contabil pe traiectoriile deja executate, fără recalcularea stării, fără selecție de săptămâni. NET săptămânal diferă conceptual de Δequity E647. Testul intervalului per leg P4 nu trece pentru V1 sau V2.
+
+**Decizie de audit.** Păstrați B drept control și V2 drept comparație. Datele susțin utilitatea regulii în aceste simulări, fără superioritate robustă V2 față de B și fără calificare. Pentru E650 separați limitele de siguranță de estimarea avantajului economic. Comparați fiecare efect pe același flux cu portofoliu recalculat, păstrând limitele OWNER, costurile și alternativele. Un număr mare de refuzuri nu cuantifică dauna sau protecția. Nu extrapolați rezultatul regulii 4 la cele 897 de refuzuri UX.
+
 ## Ediția 189 · E650 · 2 ianuarie 2027 · Unde scade frecvența portofoliului
 
 Continuare E645–648. E649 rămâne supoziție, fără prioritate sau cerință de implementare. [Run Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E641 SHA256 reverificat. Am legat exp_q1_report.json arms.monthlyDecisionCounters de wave2_custody_evaluation.json monthly și weekly. Pentru toate cele 13 variante cu observator (fără C0), 11 luni complete fiecare, plus 12 observații parțiale din octombrie 2024. Macro fără contor în octombrie 2024. Cheia de frontieră 2025-10 exclusă, inclusiv 4 candidați Macro fără execuții. 155/155 identități lunare admiteri minus motivele de neexecuție E648 = filled. Deciziile sunt grupate după luna semnalului, închiderile după ieșire. Library MXM_Ed189_portofoliu.csv SHA256 eab747b79dd4544b3b34d59a1c829fe0249e7ba838c13d871272c18761c9e6db.
