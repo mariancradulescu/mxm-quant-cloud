@@ -15,11 +15,30 @@ Acest sumar leagă probele de [registrul executiv existent](https://github.com/m
 | Obiectiv comun și probă | Stare verificată | Ce închide problema |
 |---|---|---|
 | Capital unic 300 EUR, creștere equity, DD global <30%, HARD21, ≥12 luni | E646–647 UX, 335 zile Dev, +54,03 EUR, 0/47. Agregate reconciliate. | DIRECTOR și COORDINATOR identifică aceeași politică, versiune și același flux datat. Închidere pe equity săptămânal și lunar, risc, cicluri și validare separată. |
-| Oportunități → ordine → decontare | E648–654, E656–659. Prima diferență NET săptămânală în W45, inversare W46. U aduce +6,21 EUR local și −28,69 EUR diferență totală față de UX. T neutru demonstrat la ≥518/1771 pe intervalul integral. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
+| Oportunități → ordine → decontare | E648–654, E656–660. T neutru la toate intrările GBPUSD și EURJPY din V5U și V5UR. Prima diferență NET săptămânală în W45, inversare W46. U aduce +6,21 EUR local și −28,69 EUR diferență totală față de UX. T neutru demonstrat la ≥518/1771 pe intervalul integral. Din 897 refuzuri UX, 889–897 au rezultat shadow maturizat. Prima verificare în custodie folosește fișierul Q1 existent. Efectul lor monetar rămâne necunoscut. | QUANT și CTRADER leagă același eveniment de preț, predicție, cost, volum și alternative în portofoliu. AUDITOR verifică prima diferență pe jurnalul autentic. |
 | Cost și dimensionare în Core, Replay și cBot | E476, E652, E655. Domenii diferite Dev și produs. Probleme deschise privind costul înainte de dimensionare și precizia calendarului. | Aceleași intrări contractuale datate, aceeași oră, dovadă de echivalență sau explicație pentru diferențele de cost, volum, decizie și rezultat. |
 | Decizie de continuare | Nicio variantă calificată. | Înaintea unei noi campanii, precizați ce informație lipsește din probe, ce decizie schimbă și ce rezultat ar infirma ipoteza. Colectați lipsurile necesare. |
 
 La verificarea unei reguli externe consemnați în problema existentă sursa oficială exactă, versiunea sau data, domeniul API, termenii contului, locul din cod, proba reproductibilă și efectul economic. Verificați discuțiile relevante în GitHub și forumul cTrader. O discuție poate semnala un caz limită. Pentru contract prevalează specificația aplicabilă și datele datate ale contului. Dacă lipsesc, păstrați statutul necunoscut. Acest sumar documentar nu este jurnalul tranzacțional al cBotului.
+
+## Ediția 199 · E660 · Ce poate explica adaptorul înainte de primele trei intrări GBPUSD
+
+Continuare E252, E657–659. [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E658. Corecție de precizie pentru 31 octombrie 2024. Avem +3 candidați și +3 refuzuri de stres în agregate. Identitatea individuală a celor trei rămâne neconfirmată. [Program.cs](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L2819-L2826) înscrie în shadow înainte de filtre. L2586–2606 actualizează adaptorul la maturizare. Contorul de stres cumulează verificări anterioare și ulterioare alocării (L3199–3208 și 3276–3284). Competiția apare și la gestiune L2835–2870,2988–3003, însă activePositionManagement.rotationDecisions este zero în toate patru variantele.
+
+**Limita la intrare.** În [adaptor](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/CausalUnitEconomicsAdapter.cs#L192-L220) L32–34,192–220,307–330 și Program L1746,1798–1800,2603–2605,3185–3189,3226, aplic E657 cu f închideri anterioare și toate cele N propuneri pe simbol creditate anticipat ca observații H24 maturizate. W ≤ 40 × [1 − (39/40)^f × (959/960)^N]. B2 singură pe aceste simboluri, fără reduceri parțiale. Numărul FILLED verificat cu rândurile de decontare. Până la a treia intrare inclusiv f≤2.
+
+| Variantă | N GBPUSD | W maxim la f=2 | Intrări GBPUSD cu T=1 garantat | Intrări EURJPY cu T=1 garantat |
+|---|---:|---:|---:|---:|
+| UX | 227 | 9,98605 | ≥3/5 | 2/2 |
+| V5U | 225 | 9,92343 | 3/3 | 1/1 |
+| V5R | 225 | 9,92343 | ≥3/5 | 2/2 |
+| V5UR | 225 | 9,92343 | 3/3 | 1/1 |
+
+Prag 10. Chiar cu această supraestimare, penalizarea directă prin T și retrogradarea adaptorului sunt excluse la intrarea GBPUSD închisă în ianuarie la −7,372468 în ambele variante U. La martori nu se extinde automat la intrarea a cincea. Pe EURJPY limita rămâne sub 10 inclusiv după toate închiderile. Aceasta nu exclude calibrarea comună FX, alte filtre, efectele indirecte sau schimbări de stare după a treia închidere.
+
+**Reconcilierea stresului.** GER40, NAS100, UK100 și USDCAD, reclasificate cu U, însumează 503/690 refuzuri de stres în V5U și 506/689 în V5UR. Zero închideri, W maxim sub 9 pe fiecare, T neutru pe tot intervalul. Dacă un refuz din 31 octombrie aparține unui simbol reclasificat, lista posibilă se restrânge la aceste patru prin totalurile nenegative pe simbol. Niciunul nu poate penaliza direct GBPUSD prin adaptorul propriu. În afara celor patru, stresul crește 148→187 și 153→183. Pe GBPUSD crește 2→84 și 2→92, compensat parțial pe alte simboluri. Numărul global de refuzuri atribuie greșit scara problemei dacă se ignoră compoziția universului.
+
+**Decizie.** În aceeași comparație Q1 E659, separați motivul înainte și după alocare, volumul minim, pierderea de stres la volumul evaluat, equity, maximul anterior, multiplicatorul de drawdown și plafonul efectiv (Program L3119–3126). Verificați prima diferență pe același semnal. Fără relaxarea plafonului sau reglarea T pe baza acestor agregate. Probă MXM_Ed199_adaptor.csv, SHA256 1d31f535e78389359fda37c3da7de936a5ba5524784b9379e97852d78dfc202f.
 
 ## Ediția 198 · E659 · Primele diferențe și descompunerea BRUT–NET
 
