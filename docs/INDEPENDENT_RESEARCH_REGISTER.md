@@ -8,6 +8,28 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 188 · E649 · 2 ianuarie 2027 · Ce explică ocuparea simbolului și orizontului
+
+Continuare E646–648. Ipoteza OWNER despre suplimentarea după reducere rămâne ipoteză. Fără modificare de strategie sau autorizare operațională.
+
+**Corecție E648.** În [rularea Dev](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785) cele șapte variante cu SKIP_ALREADY_OPEN_SYMBOL_HORIZON au subHourCadenceSteps = 0. [Program.cs istoric](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/research/wave2eval/Program.cs#L2683-L2703) deduplică H1 pe simbol, orizont și sens. L3072–3099 verifică deja prospețimea barei, cotația, conversia și estimează NET la minim înaintea verificării repetate L3141+. [PortfolioCandidateRanker L176–265](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c2fdf9ff99a96d11a3547022d03de2dcfe82bc22/src/Mxm.Core/CleanSlate/PortfolioCandidateRanker.cs#L176-L265) cere NET estimat și risc marginal pozitive și exclude sensurile opuse. Pentru UX cu sensuri ±1 Pista B, rezultă cel mult un candidat eligibil pe simbol și orizont per pas. pendingSymbolHorizons este creat gol L3116 și populat numai după admitere L3321. Prin urmare o rezervare de intrare din același pas nu explică singură cele 206 cazuri UX. Inferență din cod pentru această cale. Poziția existentă poate avea o acțiune de ieșire în curs. L3139–3140 abandonează candidatul înainte de alocarea completă, fără ordin în așteptare generat de acel skip. NET preliminar pozitiv nu stabilește forța independentă sau profitul suplimentar executabil.
+
+**Limită măsurată.** Pentru fiecare variantă am reconciliat decisions din native_summary, monthlyDecisionCounters.months.finalReason și perSymbol.rejectionsByFinalReason din exp_q1_report (expAbC1V1V2 / expAbC1V5). Suma legs pentru motive PARTIAL din expAb.symbolMonthExitReasonFamilyHorizon.rows coincide cu partialReductionCount. Excludem din ipoteza post-reducere fiecare skip pe simbol fără vreo reducere în acea variantă pe întregul interval.
+
+| Variantă | Total | Excluse sigur | Maxim compatibil |
+|---|---:|---:|---:|
+| B | 163 | 71 | 92 |
+| V1 | 185 | 76 | 109 |
+| V2 | 195 | 77 | 118 |
+| UX | 206 | 88 | 118 |
+| V5U | 219 | 104 | 115 |
+| V5R | 189 | 92 | 97 |
+| V5UR | 191 | 100 | 91 |
+
+Library MXM_Ed188_limite.csv SHA256 b08f3afd4a6d0fd7cacfab01daf5d75c90d4a61134f0304351f2bd76e67b741b. UX include 50 cazuri excluse pe USDJPY, EURJPY, GBPUSD și EURUSD. Interval post-reducere UX 0–118. Coincidența simbolului nu confirmă aceeași poziție, cronologia sau semnal nou. Datele nu se însumează între variante.
+
+**Decizie.** Păstrăm controlul și proba comună. În jurnalul autorizat separați înainte de prima reducere, reducere decisă dar neexecutată, după fill parțial pe același PositionId și închidere în curs. Verificați cantitatea țintă la prețul actual față de expunerea deja deținută și rezervată. Comparați menținerea cu suplimentarea numai dacă diferența este fezabilă după costuri, risc, protecții și alternative concurente. Nu anticipați marja eliberată. Urmăriți reintrări circulare, equity săptămânal/lunar, DD și HARD21 fără dublarea ciclurilor. Efect economic încă necunoscut.
+
 ## Ediția 187 · E648 · 2 ianuarie 2027 · E645–647, decizii și efectul gestiunii în portofoliu
 
 **Continuitate OWNER.** Clarificările se integrează în problema deschisă. Schimbarea priorității cere o decizie explicită sau o probă care schimbă concluzia, cu motiv și stare păstrate. Aceeași disciplină la reluarea autorizată a echipei. E647 definește măsurarea pentru E646. Cele cinci luni din E647 sunt contraste descriptive. Nu justifică dezvoltarea separată a altor strategii.
