@@ -8,6 +8,23 @@ Marian Rădulescu, 30 decembrie 2026. Directivă explicită pentru auditorul ind
 - Fiecare cercetare, inclusiv eșecurile, se leagă de problema și ipoteza investigată, control, versiune, date, rezultate, limitări, decizie și dovada ulterioară. Urmăriți configurația solicitată și efectivă, intrările, consumul, decizia, execuția, riscul, costul, rezultatul, feedbackul și următoarea decizie. Reconciliați contabilitatea comună, Core–Replay–Cloud, stateless și efectul pe portofoliul unic conform OWNER_SPEC. Păstrați separarea experiențelor finanțate de Shadow și a experimentelor de produs.
 - Raportați domeniul demonstrat, prima divergență, consecința, proba necesară și responsabilul pentru fiecare lacună. Un succes local poate fi consemnat ca atare. Calificarea întregului produs rămâne deschisă cât timp lipsesc dovezile sistemice. Acoperiți toate responsabilitățile din Anexa B și XIX-A, inclusiv E566, E569 și corecțiile ulterioare. Păstrați ZERO LIVE/DEMO/execuție operațională Cloud/ordine reale.
 
+## Ediția 193 · E654 · 2 ianuarie 2027 · Oferta de candidați și valoarea marginală în portofoliu
+
+Continuare E650–653. [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E641 SHA256 reverificat. UX are 3450 evenimente CANDIDATE în fereastra 31 octombrie 2024 – 30 septembrie 2025 inclusiv, dintre care 1771 REJECT_NO_NET_EDGE. 897 este subsetul acestui motiv în iunie–septembrie 2025 din 1284 candidați. Nu presupuneți independența semnalelor. Nu folosiți oportunitățile observatorului ca numitor pentru conversia motorului. Contoarele reasonTrail se reconciliază cu shadowReplay.enqueuedEpisodes pentru 4/4 variante. Library MXM_Ed193_oferta.csv SHA256 f14001d345324dccf210a80d41b61de3ac5550ec3d6da76bd2049117623e64df. 48 rânduri inclusiv octombrie parțial.
+
+**Două comparații în aceeași suită.** Conform exp_q1_report.expAbC1V5.arms, U schimbă clasificarea și factorul pentru nouă instrumente suplimentare, fără schimbarea pragurilor. Nu izolează numai numărul candidaților. R modifică gestiunea după reducere. UX → V5U aduce +1341 candidați, +9 intrări, −28,6936 EUR NET. V5R → V5UR aduce +1332, +11, −27,5044 EUR. Diferențe de portofoliu pe același istoric, fără asociere individuală. În iunie–septembrie efectul pe Δequity este însă +3,4522 și +3,5263 EUR. Nu alegeți retroactiv perioadele.
+
+| Iunie–septembrie | Candidați | Fără NET estimat | Frontieră sub minim | Plafon stres | Rest | Intrări | Cicluri în cele 17 săpt. complete |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| UX | 1284 | 897 | 112 | 58 | 217 | 15 | 14 |
+| V5U | 1772 | 1100 | 211 | 229 | 232 | 17 | 16 |
+| V5R | 1281 | 843 | 171 | 59 | 208 | 12 | 11 |
+| V5UR | 1750 | 1093 | 220 | 230 | 207 | 13 | 12 |
+
+Rest = total mai puțin cele trei etichete finale exclusive. Include intrările și alte opriri. Nu reprezintă candidați confirmați fezabili. În prima pereche +488 candidați lasă +15 în rest, în a doua +469 lasă −1. În fiecare variantă deciziile executate cumulat până la sfârșitul lui mai egalează ciclurile deja închise. Chiar creditând fiecărui eveniment rămas câte o închidere în W23–W39, lipsesc minimum 140, 125, 149, respectiv 150 din 357. Doar diagnostic pe lista fixă, fără recalcularea capitalului. Distribuția candidaților înainte de filtre pe săptămâni rămâne necunoscută. Maximele săptămânale de închideri efective sunt 3, 3, 2, 2.
+
+**Decizie de audit în E645.** Mai mulți candidați ca unic criteriu de succes nu justifică extinderea cercetării. La reluarea autorizată, înaintea explorării costisitoare, proba comună reutilizează E383 și E650–653. Separați pe săptămâni semnalele distincte, costul la volum, avantajul brut și calibrat, riscul, volumele fezabile și contribuția marginală la equity pe același capital. Legați fiecare concluzie de ruta cBot E652. Dacă jurnalul nu permite comparația, identificați exact datele de colectat și limitați repetarea la lipsa demonstrată. Nicio decizie de restrângere retrospectivă a universului sau relaxare a protecțiilor.
+
 ## Ediția 192 · E653 · 2 ianuarie 2027 · Limita explicației prin ultimul filtru economic
 
 Continuare E650–652. [Dev 51993046785](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/51993046785), artefact E641. Reconciliere pe 13 variante cu observator H1, trei ferestre din cele 11 luni complete. Toate motivele native decisions coincid numeric cu reasonTrail cumulat din exp_q1_report.json. În fiecare din 39 de celule CANDIDATE = motive native definitive înainte de admitere + admiteri, excluzând evenimentele ulterioare de neexecuție E648. Intrări = admiteri minus neexecuții. Library MXM_Ed192_XIXA.csv SHA256 4c2aeeb1d4ad32051402ea101834666202fc019b162206d66fde9072f125c5c3.
